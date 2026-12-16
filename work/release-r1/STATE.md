@@ -28,8 +28,14 @@ Ask at most 3 questions, most blocking first. Report briefly.
   recorded order), 4 Major (sold-out in old cart; `Match? YES` with bad item lines, incl. qty 1.5 from
   the product page; no pay-link token type; `sold-out`/`hidden`/`made-to-order` sold as available),
   3 Minor.
-- Running: breaker (slot 1), journey (slot 3), device (slot 4). Still to run: look (slot 5), then
-  tk-qa judges → `work/SD-1/verify.md`.
+- Journey done: `task/SD-1-t-journey` (8d75005), `journey.md`; ~166k tokens, 13 min. 3 Blocker
+  (pay screen with nothing recorded; second tab: ₹225 shown, ₹411 charged; old cart orders a
+  sold-out item at the stored price), 3 Major (product-page qty 1→3 adds 13; reload after "I've paid"
+  asks to pay again; sold-out/hidden → available), 2 Minor.
+- All checkout findings are live v1 behaviour; R1 scope says checkout logic unchanged. **Owner
+  decision needed:** fix the small client ones in R1 or leave for R2.
+- Running: breaker (slot 1), device (slot 4), look (slot 5). Then tk-qa judges →
+  `work/SD-1/verify.md`. Usage: 5-hour limit 69% used at 17 Dec ~03:10, resets ~1h later.
 
 ## Hook and kit problems seen (for the owner report)
 
