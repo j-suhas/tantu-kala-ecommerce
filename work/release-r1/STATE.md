@@ -6,8 +6,7 @@ Read this first after a compaction, a usage-limit stop or a new session.
 
 1. Log decisions and test backend: **done** (D-92…D-100; Script ID in OWNER-INPUTS §3).
 2. Create `release/r1`, fold 8 branches: **done and pushed** (`merges.md`).
-3. Shakedown SD-1: tk-qa plan and 4 testers done, device tester running. Judging (`work/SD-1/verify.md`)
-   not started.
+3. Shakedown SD-1: tk-qa plan and all 5 testers done. Judging (`work/SD-1/verify.md`) not started.
 4. FIX-1: **built and committed** on local branch `task/FIX-1-order-intake` (2f9f099). Not pushed,
    not reviewed, no `verify.md`, no PR. Unit 15/15, fake backend 15/15, build OK, browser 4/4,
    check:pii OK.
@@ -48,10 +47,15 @@ Ask at most 3 questions, most blocking first. Report briefly.
 | journey | 8d75005 | 3 Blocker, 3 Major, 2 Minor | ~166k |
 | breaker | a9923f5 | 3 Blocker, 4 Major, 1 Minor | ~148k |
 | look | 5a73661 | 1 Blocker, 3 Major, 1 Minor, 1 Nit | ~117k |
-| device | running | | |
+| device | 3308a66 | 1 Blocker, 6 Major, 1 Minor | not reported |
 
 tk-qa plan ~97k. Reports are `work/SD-1/tests/<angle>.md` on each branch. The FIX-1 change covers
 the SD-1 findings on formula cells and bad item lines.
+
+Device findings (tester's, not reproduced by the lead): offline at submit still says "Order placed";
+quantity 3 becomes 13; Remove unreachable at 150% text; bad field shows no visible error; reload
+after "I've paid" asks to pay again; pasted phone numbers cut short or wrong; screen reader gets no
+confirmation. Also `ARCHITECTURE.md` and `METRICS.md` still say `Awaiting quote` (for tk-docs).
 
 ## Hook and kit problems seen (for the owner report)
 
