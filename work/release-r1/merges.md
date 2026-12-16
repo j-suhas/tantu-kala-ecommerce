@@ -1,0 +1,30 @@
+# release/r1 merge log
+
+Branch created from `v2` at e6ca946 on 17 Dec 2026. One squash commit per folded PR.
+
+| Folded | PR | Commit | Conflicts (resolved by the lead) | Re-test after merge |
+| --- | --- | --- | --- | --- |
+| Baseline fix: e2e core order test | none | fd70954 | none | Playwright 4/4, three runs |
+| F-1 shared types | #28 | 9931c38 | none | build OK, fake-backend 7 pass + 1 todo, `tsc` shows no error in the new files |
+| F-7 test harness | #29 | 8692d89 | `package.json`, `package-lock.json`: kept both sides (Playwright and Vitest, both already approved) | `npm ci` clean in a fresh worktree |
+| Fix: UAT tools hidden by `.gitignore` | none (S-13, #39) | 82ce278 | none | see next row |
+| Fix: harness fit to kit v4 | none | a09defb | none | build, Vitest 14/14, fake-backend 7 + 1 todo, Playwright 4/4, check scope/deps/pii OK |
+| DZ-1 design audit | #30 | d2b0288 | none | docs only |
+| PK-1 packaging sticker | #22 | 6ad3385 | none | docs only |
+| ADR-006 | #31 | 844f48f | none | docs only |
+| R1 wave 1 briefs | #24 | b12b5bb | none | docs only |
+| DZ-2 briefs, D-89…D-91 | #35 | 0506872 | `OWNER-INPUTS.md`: kept both sets of rows | docs only |
+| Status sync | #23 | e48ef88 | `DECISIONS-LOG.md` (newer D-70/D-71 wording), `OWNER-INPUTS.md` (newer IN-21), `BACKLOG.md` (version header) | docs only |
+| Kit v4 decisions D-92…D-100, test backend facts | none | f1ba11d | `DECISIONS-LOG.md`: kept both; the "DZ-1 labels" open note is settled by D-90 | `decision-check` 136 IDs, 0 problems; all code checks re-run green |
+
+## Old PRs to close, only after the release PR merges
+
+#22, #23, #24, #28, #29, #30, #31, #35. Their branches can be deleted at the same time.
+Not part of this release: the Dependabot PRs (#9, #17, #36, #38), which target `main`.
+
+## Findings from folding
+
+- `.gitignore` had `uat/`, which also matched `scripts/uat/` and `tests/uat/`. The kit v4 local
+  test server, fake backend and tests existed only on the owner's disk. Now committed.
+- The e2e core test failed on plain `v2`: it did not wait for the pincode lookup, and four
+  parallel projects reset one shared fake sheet.
