@@ -4,48 +4,68 @@ Read this first after a compaction, a usage-limit stop or a new session.
 
 ## The owner's steps (from the kick-off message)
 
-1. Log decisions + test backend: **done** (D-92…D-100; Script ID in OWNER-INPUTS §3).
+1. Log decisions and test backend: **done** (D-92…D-100; Script ID in OWNER-INPUTS §3).
 2. Create `release/r1`, fold 8 branches: **done and pushed** (`merges.md`).
-3. Shakedown brutal test SD-1: **running**. Report: what worked, hook messages word for word, token use.
-4. FIX-1 (Devanagari names + README + safe sheet cells): brief and draft plan in `work/FIX-1/`,
-   plan **not yet approved**. One batched "push the test Apps Script" request with exact steps.
-5. Continue R1 backlog; stop only for the CLAUDE.md list.
-6. Release pass, `work/release-r1/UAT.md`, release PR, then tell the owner.
+3. Shakedown SD-1: tk-qa plan and 4 testers done, device tester running. Judging (`work/SD-1/verify.md`)
+   not started.
+4. FIX-1: **built and committed** on local branch `task/FIX-1-order-intake` (2f9f099). Not pushed,
+   not reviewed, no `verify.md`, no PR. Unit 15/15, fake backend 15/15, build OK, browser 4/4,
+   check:pii OK.
+5. Continue R1 backlog.
+6. Release pass, `UAT.md`, release PR, then tell the owner.
 Ask at most 3 questions, most blocking first. Report briefly.
+
+## Next, in order
+
+1. After the usage reset: `tk-security` and `tk-reviewer` on FIX-1, then testers on it (FIX-1 needs
+   the 5-tester pass), `verify.md`, `review.md`, PR with `--base release/r1`.
+2. tk-qa judges SD-1. Cherry-pick tester tests; mark deferred ones `test.fail` / `it.fails`.
+3. `work/release-r1/pr-watch.md` (Sourcery comments on #22–#31, #35: PK-1 SVG notes are minor,
+   INSTALL.md still says tantu-kala-bot, F-6S brief notes wait for F-6S).
+
+## Waiting on the owner
+
+- AI marks on product photos (SD-1 look, Blocker). Checked by the lead: `pastel-flower-rakhi-blue`
+  has "AI-generated content" printed on it; a four-point sparkle is visible on at least 12 of 26.
+  Same files on `origin/main`. PRODUCT.md: real photos only.
+- Live v1 checkout bugs: fix the small ones in R1, or leave for R2.
+- Paste the new `Code.gs` into the test script, then into the live one. The repo is public and
+  `release/r1` already describes the formula hole (FIX-1 brief).
 
 ## Where things are
 
-- Work in the worktree `.claude/worktrees/r1-verify` (checked out: `release/r1`; `npm ci` done).
-  The main checkout stays on `v2`; a dev server of the owner's runs there on port 4321 (leave it).
-- Commits after the last push are local; push with `git push origin release/r1`.
+- Worktree `.claude/worktrees/r1-verify` (checked out: `release/r1`; `npm ci` done). The main
+  checkout stays on `v2`; the owner's dev server runs there on port 4321 (leave it).
+- `release/r1` commits after d5ee23f are local; push with `git push origin release/r1`.
 - Browser tests: `TK_UAT_SLOT=<1-9> npm run test:e2e` (never slot 0).
 - Test sheet runs need the main checkout (the dev env file is only there).
 
-## SD-1 status
+## SD-1 reports (local branches, not pushed)
 
-- Test lead plan done (~97k tokens). Data tester done: branch `task/SD-1-t-data` (55cb218), report
-  `work/SD-1/tests/data.md`; ~167k tokens, 72 tool calls, 12.5 min. 1 Blocker (v1 pay screen with no
-  recorded order), 4 Major (sold-out in old cart; `Match? YES` with bad item lines, incl. qty 1.5 from
-  the product page; no pay-link token type; `sold-out`/`hidden`/`made-to-order` sold as available),
-  3 Minor.
-- Journey done: `task/SD-1-t-journey` (8d75005), `journey.md`; ~166k tokens, 13 min. 3 Blocker
-  (pay screen with nothing recorded; second tab: ₹225 shown, ₹411 charged; old cart orders a
-  sold-out item at the stored price), 3 Major (product-page qty 1→3 adds 13; reload after "I've paid"
-  asks to pay again; sold-out/hidden → available), 2 Minor.
-- All checkout findings are live v1 behaviour; R1 scope says checkout logic unchanged. **Owner
-  decision needed:** fix the small client ones in R1 or leave for R2.
-- Running: breaker (slot 1), device (slot 4), look (slot 5). Then tk-qa judges →
-  `work/SD-1/verify.md`. Usage: 5-hour limit 69% used at 17 Dec ~03:10, resets ~1h later.
+| Tester | Commit | Findings | Tokens |
+| --- | --- | --- | --- |
+| data | 55cb218 | 1 Blocker, 4 Major, 3 Minor | ~167k |
+| journey | 8d75005 | 3 Blocker, 3 Major, 2 Minor | ~166k |
+| breaker | a9923f5 | 3 Blocker, 4 Major, 1 Minor | ~148k |
+| look | 5a73661 | 1 Blocker, 3 Major, 1 Minor, 1 Nit | ~117k |
+| device | running | | |
+
+tk-qa plan ~97k. Reports are `work/SD-1/tests/<angle>.md` on each branch. The FIX-1 change covers
+the SD-1 findings on formula cells and bad item lines.
 
 ## Hook and kit problems seen (for the owner report)
 
 1. guard-bash blocks plain reads when the text has `>` / `=>` / `2>&1` near `package.json`,
    `scripts/ci/`, `.claude/`: "Blocked by Tantu Kala guardrails: shell commands may not change
-   protected files; use Edit/Write inside your scope or hand back to the lead." (tk-qa and data tester).
-2. `.gitignore` `uat/` had hidden the UAT tools from git (fixed, 82ce278).
-3. Testers can't write `work/release-<name>/tests/` (policy.mjs: release folders are lead-only).
-4. Workers can't branch from `release/*`, which brutal-test setup assumes for a release pass.
-5. `tk-qa` "owns the harness" but has no write access to `scripts/uat/`.
-6. No agreed place or marking for known-failing tests; vitest failures stop `npm test` before the
+   protected files; use Edit/Write inside your scope or hand back to the lead." (tk-qa, data, look).
+   It blocked the look tester's wildcard draw (`pick.mjs`), so they had no wildcard rounds.
+2. guard-files blocks scratchpad writes for workers: "... is outside the repository. Propose the
+   change in your handoff note instead." (journey, breaker).
+3. "Blocked by Tantu Kala guardrails: reading or writing .env files is forbidden." also fires when a
+   command only names such a file (breaker, lead).
+4. `.gitignore` `uat/` had hidden the UAT tools from git (fixed, 82ce278).
+5. Testers can't write `work/release-<name>/tests/`; workers can't branch from `release/*`; tk-qa
+   "owns the harness" but can't write `scripts/uat/`.
+6. No agreed marking for known-failing tests; vitest failures stop `npm test` before the
    fake-backend tests.
 7. `verify` lists checks that can't run (`npm run check`, Prettier).
