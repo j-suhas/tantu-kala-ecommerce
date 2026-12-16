@@ -114,6 +114,13 @@ const worker = [
     'worker agents stay on their own task branch',
   ],
   [/\bgit\s+(merge|rebase)\b[^\n]*\b(origin\/)?main\b/, 'workers never merge or rebase onto main'],
+  // kit v4: release branches are the lead's integration branches (GIT-STRATEGY §2a)
+  [/\bgit\s+push\b[^\n]*\brelease\//, 'only the lead pushes release/* branches (push your own task branch)'],
+  [
+    /\bgit\s+(checkout|switch)\s+(-[bBcC]\s+\S+\s+)?(origin\/)?release\//,
+    'worker agents stay on their own task branch; the lead combines release branches',
+  ],
+  [/\bgit\s+merge\b(?!\s+--abort)/, 'task branches are rebased, never merged into (GIT-STRATEGY §3); the lead merges releases'],
   [/\bgh\s+pr\s+(review\s+--approve|ready)\b/, 'approving PRs is for the owner'],
   [
     /\bnpm\s+(i|install|add|uninstall|remove|rm|un|update|up)\b(\s+-\S+)*\s+[^-\s]\S*/,

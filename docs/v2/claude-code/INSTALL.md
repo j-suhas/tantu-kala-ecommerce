@@ -236,3 +236,41 @@ it isn't written into the shared settings file:
 
 Its checks are small Python scripts; install Python 3 if you want them (`winget install
 Python.Python.3.12`), otherwise `tk-social` follows the written method.
+
+## 8. Kit v4 — owner tests, agents review (Dec 2026)
+
+What changes: Suhas tests releases and doesn't review code; five brutal testers + tk-qa test
+every task; task PRs go to `release/<name>` (the lead merges them); one release PR per release
+with a UAT checklist; AI-review comments are watched and triaged. Permission model unchanged
+(new roles are default-deny; workers can no longer push, switch to or merge into `release/*`).
+Hook self-test: **195 cases** (the original 113 unchanged).
+
+```powershell
+git switch v2; git pull
+git switch -c task/S-13-kit-v4
+node C:\Users\suhas\global-workspace\agent-research\builds\tantu-kala-kit-v4\apply.mjs
+node docs/v2/claude-code/install-kit.mjs          # expect "195/195 hook cases passed"
+npm install -D @playwright/test@latest            # ADR-006 amended: Playwright now
+npx playwright install chromium webkit            # browsers (Android Chrome + iPhone Safari engine)
+npm run test:uat                                  # expect: 7 pass, 1 todo (the Devanagari-name issue)
+git add -A docs .claude CLAUDE.md AGENTS.md .github scripts/uat tests/uat e2e playwright.config.mjs package.json package-lock.json .gitignore
+git commit -m "chore(S-13): agent kit v4 — release branches, brutal-test team, UAT tooling, PR watch"
+git push -u origin task/S-13-kit-v4
+```
+
+Open the PR **into `v2`** yourself on GitHub (the gates only run inside Claude Code; this is the
+last kit PR that goes straight to `v2`), merge it, then:
+
+1. **GitHub ruleset for `release/*`** (Settings → Rules → Rulesets → New branch ruleset, target
+   `release/*`): tick *Block force pushes* and *Restrict deletions* only. **Don't** require a PR
+   (the lead pushes merged tasks there) and don't add a bypass list.
+2. **Sourcery (or other AI reviewers):** make sure it reviews PRs whose base is `release/*`, not
+   only the default branch (check its repo settings; assumption: base-branch filters exist).
+3. **Test Google Sheet:** confirm `.env.development` → `PUBLIC_ORDER_WEBHOOK_URL` is the **test**
+   Apps Script deployment, and the test project's Script Properties have `NOTIFY_EMAIL` = your
+   inbox and `SITE_URL` = '' (see `apps-script/Code.gs` header). Then `npm run uat:sheet` works.
+4. Board: add role options `qa-test` (or one per tester) if you track testers there.
+5. Restart the lead (new Claude Code session) so it loads the new agents and skills.
+
+Try it yourself: `npm run uat`, open the Site link, place one order, watch it appear on the Local
+test sheet link with the owner email. `npm run uat:phone` does the same on your phone.

@@ -33,12 +33,20 @@ export const OWNER_ONLY = [
   /^docs\/v2\/claude-code\//, // the install kit is the source of .claude/ — same protection
 ];
 
+/** kit v4 test team: each tester attacks the whole change from its own charters (brutal-test). */
+export const TESTERS = ['tk-test-journey', 'tk-test-breaker', 'tk-test-data', 'tk-test-device', 'tk-test-look'];
+const TESTER_SCOPE = [/^e2e\//, /^tests\//, /^work\/[^/]+\/tests\//];
+
 /** Shared paths: only these roles may edit them (first match wins, most specific first). */
 export const GROUPS = [
   // Process gate files (kit v3): only the lead writes the brief/spec/plan and their approval line;
   // verify/review reports come from the lead or QA. Other work/ files (rulings, handoff) follow scopes.
   { re: /^work\/[^/]+\/(brief|spec|plan)\.md$/, roles: ['lead'] },
   { re: /^work\/[^/]+\/(verify|review)\.md$/, roles: ['lead', 'tk-qa'] },
+  // kit v4: release folders (UAT checklist, merge log, PR-watch log) belong to the lead; the
+  // release-wide verify.md above stays lead or tk-qa. Tester reports live in work/<task>/tests/.
+  { re: /^work\/release-[^/]+\//, roles: ['lead'] },
+  { re: /^work\/[^/]+\/tests\//, roles: ['lead', 'tk-qa', ...TESTERS] },
   { re: /^marketing\//, roles: ['lead', 'tk-social'] },
   { re: /^docs\/v2\/DECISIONS-LOG\.md$/, roles: ['lead'] },
   { re: /^docs\/v2\/product\/(BACKLOG|OWNER-INPUTS)\.md$/, roles: ['lead'] },
@@ -116,6 +124,8 @@ export const ALLOW_ONLY = {
   // kit v3 roles — same default-deny model
   'tk-social': [/^marketing\//, /^work\//],
   'tk-analyst': [/^docs\/v2\/analysis\//],
+  // kit v4 testers — same default-deny model: tests and their own reports only, never feature code
+  ...Object.fromEntries(TESTERS.map((r) => [r, TESTER_SCOPE])),
 };
 
 /** Roles whose shell is limited to read-only commands (READ_ONLY_COMMANDS). */
@@ -127,6 +137,8 @@ export const READ_ONLY_COMMANDS = [
   /^git\s+branch(\s+(--list|-a|-r|--all|--remotes|--show-current|--contains|--merged|--no-merged|-v|-vv)\b[^;]*)?$/,
   /^git\s+worktree\s+list\b/,
   /^gh\s+(pr|issue|run)\s+(view|diff|list|checks|status)\b/,
+  // kit v4: read PR review comments (GET only: no -X/-f/-F/--input, which would make it a write)
+  /^gh\s+api\s+(-H\s+'?[\w./:+-]+'?\s+)?repos\/(\{owner\}|[\w.-]+)\/(\{repo\}|[\w.-]+)\/(pulls|issues)\/\d+\/(comments|reviews)(\/\d+\/comments)?(\?[\w=&]*)?(\s+--paginate)?$/,
   /^(ls|cat|head|tail|wc|grep|uniq|cut|tr|diff|file|stat|pwd|echo|which|date|du)\b/,
   /^sort\b(?!.*\s-o\b)/, // sort -o writes a file
   /^rg\b(?!.*\s--pre\b)/, // rg --pre runs a program
@@ -146,6 +158,10 @@ export const GATES = {
   implementationScopes: [/^src\//, /^apps-script\//, /^public\//, /^scripts\//],
   // Tasks already in flight when the gates arrived (owner may empty this list once they merge).
   exemptTasks: ['F-1', 'F-6S', 'F-7', 'DZ-1', 'BR-1', 'BR-2', 'PK-1'],
+  // kit v4: task PRs must target a release branch (never v2/main directly); a release PR
+  // (release/<name> -> v2) needs work/release-<name>/verify.md PASS and UAT.md.
+  taskPrBase: /^release\/[\w.-]+$/,
+  releasePattern: /^release\/([\w.-]+)$/,
 };
 
 export const KNOWN_ROLES = new Set(['lead', ...Object.keys(ALLOW_ONLY)]);

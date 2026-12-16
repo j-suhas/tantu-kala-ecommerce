@@ -8,7 +8,13 @@
     "build": "astro build",
     "preview": "astro preview",
     "optimize": "node scripts/optimize-images.mjs",
-    "astro": "astro"
+    "astro": "astro",
+    "uat": "node scripts/uat/uat.mjs",
+    "uat:phone": "node scripts/uat/uat.mjs --phone",
+    "uat:sheet": "node scripts/uat/uat.mjs --backend sheet",
+    "uat:reset": "node scripts/uat/uat.mjs --reset",
+    "test:uat": "node --test \"tests/uat/*.test.mjs\"",
+    "test:e2e": "playwright test"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.2.1",
@@ -18,6 +24,7 @@
     "tailwindcss": "3.4.19"
   },
   "devDependencies": {
+    "@playwright/test": "^1.66.0",
     "sharp": "^0.33.5"
   }
 }

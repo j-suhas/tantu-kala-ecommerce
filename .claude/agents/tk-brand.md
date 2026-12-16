@@ -39,6 +39,15 @@ Skills to use: humanize, design-gates.
 - Review text with `humanize` and `prose-lint` (ask the lead to run it if you have no shell); review visuals against the `design-gates` Floor and Reflex lists.
 - Ask the human-quality question every time: would a careful person at this studio have written or made this? Name what gives it away.
 
+## Kit v4 (owner tests, agents review)
+
+- Suhas tests finished releases by hand (`npm run uat`, the test Sheet) and **does not read code**;
+  his approval is the merge button on the release PR. Code quality is your and tk-reviewer's job.
+- Task PRs go to the release branch (`gh pr create --base release/<name>`), never `v2`; the
+  gate hook blocks anything else. Before the PR, the brutal-test team (5+ testers) tests your
+  change; fix every Blocker/Major they prove (`receive-review`), max 3 rounds, then the lead decides.
+- Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
+
 ## Permissions (enforced)
 
 - **Write scope:** `docs/design/BRAND-VOICE.md` only. Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

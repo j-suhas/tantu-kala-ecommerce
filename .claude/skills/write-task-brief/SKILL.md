@@ -22,6 +22,10 @@ description: Turn a Tantu Kala v2 backlog item into a Ready task brief and GitHu
 4. Create/update the GitHub issue (title `[<ID>] <summary>`, labels: role, release, risk) and
    put it in _Ready_ on the project board.
 5. **Kit v3 gates:** this brief is the task's spec (gate G1). Start with `brainstorm` first when the
-   task touches money, customer data, security or the brand and the goal isn't settled. After the
-   owner approves the brief, write `work/<task-id>/plan.md` with `write-plan` — worker agents can't
-   edit code until the plan has an `Approved:` line.
+   task touches money, customer data, security or the brand and the goal isn't settled. Then write
+   `work/<task-id>/plan.md` with `write-plan` — worker agents can't edit code until the plan has an
+   `Approved:` line.
+6. **Kit v4:** inside the owner-approved release scope the **lead** approves briefs and plans
+   (`Approved: lead <date>`); Suhas is asked only for the CLAUDE.md stop list (money rules, brand,
+   scope, new dependency, invented facts). Every brief states: `PR base: release/<name>`, the risk
+   level (sets the test team size), and what Suhas will be able to try in the UAT checklist.

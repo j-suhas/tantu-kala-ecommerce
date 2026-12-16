@@ -231,19 +231,87 @@ gate('plan approved', 'tk-frontend', 'Edit', ed('src/components/CartBadge.astro'
 gate('lead not gated', null, 'Write', ed('src/lib/x.ts'), 0);
 gate('tests not gated', 'tk-qa', 'Write', ed('tests/badge.test.ts'), 0);
 gate('marketing not gated', 'tk-social', 'Write', ed('marketing/social/a.md'), 0);
-gate('PR without verify', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+gate('PR without verify', null, 'Bash', { command: 'gh pr create --base release/r1 --fill' }, 2);
 writeFileSync(`${W}/verify.md`, 'Result: PASS\n');
-gate('PR without review', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+gate('PR without review', null, 'Bash', { command: 'gh pr create --base release/r1 --fill' }, 2);
 writeFileSync(`${W}/review.md`, 'Verdict: request changes\n');
-gate('PR review not approve', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+gate('PR review not approve', null, 'Bash', { command: 'gh pr create --base release/r1 --fill' }, 2);
 writeFileSync(`${W}/review.md`, 'Verdict: approve\n');
-gate('PR all gates passed', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 0);
+gate('PR all gates passed', null, 'Bash', { command: 'gh pr create --base release/r1 --fill' }, 0);
 git('checkout', '-q', '-b', 'task/F-7-test-harness');
 gate('in-flight task exempt', 'tk-qa', 'Bash', { command: 'gh pr create --base v2 --fill' }, 0);
 git('checkout', '-q', '-b', 'task/lead-status-sync');
 gate('lead branch not gated', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 0);
+
+// ---- kit v4: task PRs target release/*, release PRs need the release test pass + UAT ----
+git('checkout', '-q', '-b', 'task/F-9-cart-badge'); // unborn branches: recreate
+gate('v4 task PR straight to v2', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+gate('v4 task PR without --base', null, 'Bash', { command: 'gh pr create --fill' }, 2);
+gate('v4 task PR -B release', 'tk-frontend', 'Bash', { command: 'gh pr create -B release/r1 --fill' }, 0);
+git('checkout', '-q', '-b', 'release/r1');
+const RW = `${G}/work/release-r1`; mkdirSync(RW, { recursive: true });
+gate('v4 release PR, no test pass', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+writeFileSync(`${RW}/verify.md`, 'Result: PASS\n');
+gate('v4 release PR, no UAT checklist', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 2);
+writeFileSync(`${RW}/UAT.md`, '# UAT\n');
+gate('v4 release PR ready', null, 'Bash', { command: 'gh pr create --base v2 --fill' }, 0);
+const gc = (...a) => git('-c', 'user.name=t', '-c', 'user.email=t@t', ...a);
+gc('add', 'work/release-r1'); gc('commit', '-q', '-m', 'release files');
+rmSync(RW, { recursive: true, force: true }); // only the committed copy remains
+git('checkout', '-q', '-b', 'v2');
+gate('v4 release PR via --head, committed files', null, 'Bash', { command: 'gh pr create --base v2 --head release/r1 --fill' }, 0);
+gate('v4 --head unknown release', null, 'Bash', { command: 'gh pr create --base v2 --head release/r9 --fill' }, 2);
 rmSync(G, { recursive: true, force: true });
 
-const total = fileCases.length + shellCases.length + identityCases.length + 1 + v3Files.length + v3Shell.length + gateCount;
+const v4Files = [
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/e2e/attack-total.spec.mjs`, 0],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/tests/uat/tamper.test.mjs`, 0],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/work/F-9/tests/breaker.md`, 0],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/src/lib/pricing.ts`, 2],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/work/F-9/verify.md`, 2],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/work/F-9/rulings.md`, 2],
+  ['tk-test-breaker', `${R}/.claude/worktrees/x/playwright.config.mjs`, 2],
+  ['tk-test-data', `${R}/.claude/worktrees/x/apps-script/Code.gs`, 2],
+  ['tk-test-data', `${R}/.claude/worktrees/x/scripts/uat/fake-apps-script.mjs`, 2],
+  ['tk-test-journey', `${R}/.claude/worktrees/x/.claude/agents/tk-qa.md`, 2],
+  ['tk-test-look', `${R}/.claude/worktrees/x/docs/design/DESIGN-SYSTEM.md`, 2],
+  ['tk-test-device', `${R}/.claude/worktrees/x/work/F-9/tests/device.md`, 0],
+  ['tk-frontend', `${R}/.claude/worktrees/x/work/F-9/tests/journey.md`, 2],
+  ['tk-qa', `${R}/.claude/worktrees/x/work/F-9/tests/summary.md`, 0],
+  ['tk-qa', `${R}/work/release-r1/verify.md`, 0],
+  ['tk-qa', `${R}/work/release-r1/UAT.md`, 2],
+  [null, `${R}/work/release-r1/UAT.md`, 0],
+  [null, `${R}/work/release-r1/merges.md`, 0],
+];
+for (const [role, path, exp] of v4Files) check('guard-files.mjs', role, 'Edit', { file_path: path }, exp, path);
+const v4Shell = [
+  ['tk-test-breaker', 'npx playwright test e2e/attack-total.spec.mjs --project=android', 0],
+  ['tk-test-data', 'node scripts/uat/uat.mjs --ci', 0],
+  ['tk-test-device', 'npm install -D lighthouse', 2],
+  ['tk-test-breaker', 'git push origin release/r1', 2],
+  ['tk-test-breaker', 'git switch release/r1', 2],
+  ['tk-test-journey', 'git merge origin/release/r1', 2],
+  ['tk-test-journey', 'git rebase origin/release/r1', 0],
+  ['tk-frontend', 'git merge --abort', 0],
+  ['tk-frontend', 'git push -u origin task/F-9-cart-badge', 0],
+  ['tk-frontend', 'git push origin HEAD:release/r1', 2],
+  ['tk-frontend', 'gh pr comment 41 --body "Fixed in 3f2a1c: total recomputed (rule 5)"', 0],
+  ['tk-frontend', 'gh api repos/j-suhas/tantu-kala-ecommerce/pulls/41/comments', 0],
+  ['tk-reviewer', 'gh pr view 41 --comments', 0],
+  ['tk-reviewer', 'gh api repos/j-suhas/tantu-kala-ecommerce/pulls/41/comments --paginate', 0],
+  ['tk-security', 'gh api repos/{owner}/{repo}/issues/41/comments', 0],
+  ['tk-security', 'gh pr view 41 --json reviews', 0],
+  ['tk-reviewer', 'gh api repos/x/y/pulls/41/comments -f body=hi', 2],
+  ['tk-reviewer', 'gh api -X POST repos/x/y/issues/41/comments', 2],
+  ['tk-reviewer', 'gh api repos/x/y/pulls/41/comments --input body.json', 2],
+  [null, 'git switch release/r1', 0],
+  [null, 'git merge --squash task/F-9-cart-badge', 0],
+  [null, 'git push origin release/r1', 0],
+  [null, 'gh pr merge 41 --squash', 2],
+  [null, 'git push origin v2', 2],
+];
+for (const [role, cmd, exp] of v4Shell) check('guard-bash.mjs', role, 'Bash', { command: cmd }, exp, cmd);
+
+const total = fileCases.length + shellCases.length + identityCases.length + 1 + v3Files.length + v3Shell.length + v4Files.length + v4Shell.length + gateCount;
 console.log(`${total - failed}/${total} hook cases passed`);
 process.exit(failed ? 1 : 0);

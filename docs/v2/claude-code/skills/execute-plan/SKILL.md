@@ -24,5 +24,5 @@ For each step:
 effect outside the task branch (merge, push to `v2`/`main`, publish, post, message, pay); a plan
 so broken every path is a guess. Everything else continues.
 
-After the last step: `verify` (tk-qa) → `review-task` (tk-reviewer, tk-security if risky) → PR.
+After the last step: `verify` (brutal-test team + tk-qa, kit v4) → `review-task` (tk-reviewer, tk-security if risky) → PR with `--base release/<name>` → `pr-watch` → the lead merges it into the release (`release-merge`).
 Suggest `/clear` or a compact checkpoint to Suhas between tasks (`compact-checkpoint`).
