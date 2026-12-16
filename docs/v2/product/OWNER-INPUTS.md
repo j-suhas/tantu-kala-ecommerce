@@ -34,6 +34,9 @@ How this works:
 | IN-22 | If you start supplying shops (D-41): (a) shop/wholesale prices vs online prices — customers may compare; (b) do shop orders count toward the revenue goal and get their own `channel` (today: `other`); (c) do they share the festival capacity cap; (d) invoices/GST for shop sales — check with a professional | Order log, dashboard, capacity (CMP-4), METRICS | Before the first shop deal | No site change; log shop orders with channel `other` and a note            | Open (low priority)              |
 | IN-29 | Create a **throwaway test** Google Sheet with an Apps Script web app and an empty Drive folder for the F-6S spike (I supply the files and a copy-paste README; dummy data only, never the live order script) | F-6S spike, so checkout | Before F-6S starts | None: F-6S stays Blocked | Asked (22 Oct) |
 | IN-30 | BR-1 brand voice, in your words: 3 adjectives for how Tantu Kala sounds, one sentence you love from the site or Instagram, and 3 things it must never sound like | BR-1 `BRAND-VOICE.md` | Before BR-1 starts | None: BR-1 stays Blocked | Asked (22 Oct) |
+| IN-34 | Homepage shape: 3 collections (one large) instead of 6, one hero button (custom as a text link), products as the 2nd section | DZ-2b homepage | DZ-2b | Yes | Open |
+| IN-35 | Product facts the pages state: making/dispatch time ("ships in 3–5 days" is invented), size and weight per piece, reply time on WhatsApp/email, whether "No metal" is true for pipe-cleaner pieces | DZ-2b copy; L1-2; CX copy | DZ-2b | Show "Made to order" with no day count until given | Open |
+| IN-36 | Respect check: may deity motifs be sold as earrings, coasters and boxes (festival mockup: modak earrings, Ganpati Gifting Box, coasters)? | DZ-2b festival page; catalog | DZ-2b | Ask before showing any deity motif | Open |
 
 ## 2. Recently answered
 
@@ -48,6 +51,9 @@ How this works:
 | — (PK-1)     | No location on packs                                                                 | D-74     |
 | — (PK-1)     | Packs: branding only, no legal label, no professional check                          | D-75     |
 | — (PK-1)     | Instagram handle yes; no material; no QR on main sticker (QR variant for review)     | D-76     |
+| IN-31 | Text colours: three text shades added | D-89 |
+| IN-32 | Small labels in sentence case | D-90 |
+| IN-33 | One shared header with zero-JS menu | D-91 |
 | IN-21        | Machine account `tantu-kala-bot` created; agents use it (INSTALL §1b)               | D-70     |
 | IN-18        | LLD-07 decisions P-1…P-5: all approved                                              | D-68     |
 | IN-19        | Permission model approved; verified in use (S-8, first R1 tasks)                    | D-69     |
