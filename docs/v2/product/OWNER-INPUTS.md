@@ -63,3 +63,16 @@ How this works:
 | IN-04 (part) | Parcels ship mostly from Delhi, some from Pune                                      | D-59     |
 | —            | Routes R-1…R-7 accepted                                                             | D-54     |
 | —            | AI-search approach (`SEO.md` §7) accepted                                           | D-55     |
+
+## 3. Test environment facts
+
+| What | Value |
+| --- | --- |
+| Test Apps Script project, Script ID | `1MbcMV3D3FYRNfpcsuuYv2zeBgLa_taQSLmI9ybg776G9EhSQ6egityWb` |
+| Bound to | a fresh test spreadsheet (no real customer data) |
+| Script Properties | `NOTIFY_EMAIL` = owner's inbox (address not written here: the repo is public); `SITE_URL` empty or unset |
+| Development `/exec` URL | in `.env.development` (git-ignored for agents; owner maintains it) |
+| Production Sheet | never used for testing (D-100) |
+
+Still to do (owner): archive the extra deployment on the **production** project (the one the old
+development URL pointed to, not the one the live site uses). Status: not yet confirmed.
