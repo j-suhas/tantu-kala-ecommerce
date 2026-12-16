@@ -13,8 +13,13 @@
     "uat:phone": "node scripts/uat/uat.mjs --phone",
     "uat:sheet": "node scripts/uat/uat.mjs --backend sheet",
     "uat:reset": "node scripts/uat/uat.mjs --reset",
+    "test": "vitest run && npm run test:uat",
     "test:uat": "node --test \"tests/uat/*.test.mjs\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format:check": "prettier --check .",
+    "check:scope": "node scripts/ci/check-scope.mjs",
+    "check:deps": "node scripts/ci/check-deps.mjs",
+    "check:pii": "node scripts/ci/check-pii.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.2.1",
@@ -25,6 +30,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "vitest": "^2.1.9"
   }
 }
