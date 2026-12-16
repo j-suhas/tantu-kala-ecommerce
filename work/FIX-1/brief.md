@@ -16,6 +16,10 @@ Apps Script. Reviewers: `tk-reviewer` and `tk-security`.
 3. `apps-script/README.md` still says to edit `NOTIFY_EMAIL` in code and to paste the URL into
    `site.mjs`. Both are wrong today.
 
+4. **The tamper check can be passed.** Found by the SD-1 shakedown (data and breaker testers
+   separately): an order with a made-up item, a negative or part quantity, or a sold-out item is
+   recorded with `Match? = YES` when the total matches the arithmetic. This breaks SECURITY T2.
+
 ## Requirements and decisions
 
 - CHK-6: short checkout form (name, phone, address, pincode, one note).
@@ -36,6 +40,10 @@ Apps Script. Reviewers: `tk-reviewer` and `tk-security`.
    formula), so test 3 fails before the fix and passes after it.
 5. README: config lives in Script Properties; the separate test project; how to update an
    existing deployment without changing its URL; where the URL goes now. Plain language.
+
+6. An order with an unknown or sold-out item, or a quantity that is not a positive whole number, is
+   still recorded, reads `Match? = MISMATCH`, and the owner's email says which line and why. A
+   made-to-order item is a normal order. With no price list, quantities are still checked.
 
 ## Out of scope
 

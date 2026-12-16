@@ -33,13 +33,32 @@ function doPost(e) {
     if (order.company) return json({ ok: true });
     var problem = validateOrder(order);
     if (problem) return json({ ok: false, error: problem });
-    var expected = expectedTotal_(order); // server-verified total (null if unavailable)
-    appendToSheet(order, expected);
-    sendEmail(order, expected);
+    var cfg = fetchPricing_(); // the published price list, or null if unavailable
+    var expected = expectedTotal_(order, cfg); // server-verified total (null if unavailable)
+    var bad = badLines_(order, cfg);
+    appendToSheet(order, expected, bad);
+    sendEmail(order, expected, bad);
     return json({ ok: true });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
+}
+
+// A name: letters and their vowel marks in any script (Devanagari and Tamil matras are marks,
+// not letters), the zero-width joiners Marathi conjuncts use, space, dot, apostrophes, hyphen.
+// Mirror of NAME_RE in src/scripts/checkout.ts — keep in sync (tests/unit/name-rule.test.mjs).
+var NAME_RE = /^[\p{L}][\p{L}\p{M}\u200C\u200D\s.'\u2019-]{1,49}$/u;
+
+/**
+ * SECURITY T5 (LLD-06 safeCell). Orders are anonymous, and Sheets runs a cell that begins with
+ * "=" as a formula. A leading apostrophe keeps the text as text and is not shown in the cell.
+ * Anything that is not a number or boolean is turned into text first, so an array or object in
+ * the payload cannot slip past the check.
+ */
+function safeCell_(v) {
+  if (v == null || typeof v === "number" || typeof v === "boolean") return v;
+  var s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }
 
 /** Server-side validation so junk/bot POSTs never hit the sheet or inbox. */
@@ -48,10 +67,7 @@ function validateOrder(o) {
   if (!o.items || !o.items.length) return "no items";
   if (!(Number(o.subtotal) > 0)) return "bad subtotal";
   var c = o.customer || {};
-  // Any letter (Unicode) + space/dot/apostrophe/hyphen; blocks digits/@/<> junk.
-  // Mirror of NAME_RE in src/scripts/checkout.ts — keep in sync.
-  if (!/^[\p{L}][\p{L}\s.'-]{1,49}$/u.test(String(c.name || "")))
-    return "bad name";
+  if (!NAME_RE.test(String(c.name || ""))) return "bad name"; // blocks digits/@/<> junk
   var phone = String(c.phone || "").replace(/\D/g, "");
   if (phone.length === 12 && phone.indexOf("91") === 0) phone = phone.slice(2);
   if (!/^[6-9]\d{9}$/.test(phone)) return "bad phone";
@@ -64,7 +80,7 @@ function doGet() {
   return json({ ok: true, service: "tantu-kala-order-recorder" });
 }
 
-function appendToSheet(order, expected) {
+function appendToSheet(order, expected, bad) {
   var sheet =
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
     SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
@@ -99,14 +115,16 @@ function appendToSheet(order, expected) {
   var coupon = order.coupon
     ? order.coupon.percentOff + "% (-" + order.coupon.discount + ")"
     : "";
-  var match =
-    expected == null
+  // A total can add up and still be wrong (a made-up item, a negative quantity).
+  var match = bad.length
+    ? "MISMATCH"
+    : expected == null
       ? "n/a"
       : Number(expected) === Number(order.payable)
         ? "YES"
         : "MISMATCH";
 
-  sheet.appendRow([
+  var row = [
     istStamp_(order.createdAt),
     order.ref || "",
     itemsStr,
@@ -122,7 +140,8 @@ function appendToSheet(order, expected) {
     c.pincode || "",
     c.note || "",
     "NEW",
-  ]);
+  ];
+  sheet.appendRow(row.map(safeCell_)); // every column: T5
 }
 
 /**
@@ -319,7 +338,7 @@ function refSource_(host) {
   return host;
 }
 
-function sendEmail(order, expected) {
+function sendEmail(order, expected, bad) {
   if (!NOTIFY_EMAIL) return;
   var c = order.customer || {};
   var items = (order.items || [])
@@ -336,6 +355,12 @@ function sendEmail(order, expected) {
       " but server-verified total is Rs." +
       expected +
       ". Do NOT ship until you confirm the correct amount. ***\n";
+  }
+  if (bad.length) {
+    warn +=
+      "\n*** CHECK THE ITEMS: " +
+      bad.join("; ") +
+      ". Do NOT ship until you confirm the order with the customer. ***\n";
   }
 
   // ---- Enrichment: postal location check + browser signals + risk flags ----
@@ -357,6 +382,7 @@ function sendEmail(order, expected) {
   var flags = [];
   if (expected != null && Number(expected) !== Number(order.payable))
     flags.push("Amount mismatch");
+  if (bad.length) flags.push("Check items");
   if (pin.state === "invalid") flags.push("Invalid PIN");
   else if (pin.state === "unverified") flags.push("PIN not verified");
   else {
@@ -500,15 +526,10 @@ function fetchPricing_() {
  * client code, or the verification wouldn't be independent). Keep the ceil-discount +
  * highest-tier-coupon math in sync with src/lib/pricing.ts and src/lib/coupon.ts.
  */
-function expectedTotal_(order) {
-  var cfg = fetchPricing_();
+function expectedTotal_(order, cfg) {
   if (!cfg || !cfg.products) return null;
 
-  var priceMap = {};
-  cfg.products.forEach(function (p) {
-    priceMap[p.slug] = p;
-  });
-
+  var priceMap = priceMap_(cfg);
   var sub = 0;
   (order.items || []).forEach(function (i) {
     var p = priceMap[i.slug];
@@ -533,6 +554,34 @@ function expectedTotal_(order) {
   ship = s.freeAbove && sub >= s.freeAbove ? 0 : s.flat || 0;
 
   return goods + ship;
+}
+
+/** slug -> price-list entry. No prototype, so a slug like "constructor" finds nothing. */
+function priceMap_(cfg) {
+  var map = Object.create(null);
+  cfg.products.forEach(function (p) {
+    map[p.slug] = p;
+  });
+  return map;
+}
+
+/**
+ * SECURITY T2: order lines that need the owner's eye. The order is still recorded — this only
+ * flags it. Quantities are checked always; unknown and sold-out products need the price list.
+ */
+function badLines_(order, cfg) {
+  var map = cfg && cfg.products ? priceMap_(cfg) : null;
+  var bad = [];
+  (order.items || []).forEach(function (i) {
+    var label = String(i.name || i.slug || "?").slice(0, 60);
+    var qty = Number(i.qty);
+    if (!(qty > 0 && Math.floor(qty) === qty))
+      bad.push('quantity "' + String(i.qty).slice(0, 12) + '" for ' + label);
+    if (!map) return;
+    if (!map[i.slug]) bad.push("not in the price list: " + label);
+    else if (map[i.slug].status === "sold_out") bad.push("sold out: " + label);
+  });
+  return bad;
 }
 
 function json(obj) {

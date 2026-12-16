@@ -37,9 +37,10 @@ let placedSummary = ""; // one-line summary shown on the "order placed" screen
 let claimed = false; // guards the claim POST against double taps
 
 // Validation patterns — mirrored server-side in apps-script/Code.gs (validateOrder).
-// Keep the two in sync. Name = any letter (Unicode, so Indian names in any script)
-// plus space/dot/apostrophe/hyphen (D'Souza, Rai-Kumar); blocks digits/@/<> junk.
-const NAME_RE = /^[\p{L}][\p{L}\s.'-]{1,49}$/u;
+// Keep the two in sync (tests/unit/name-rule.test.mjs). Name = letters and their vowel marks in
+// any script (Devanagari and Tamil matras are marks, not letters), the zero-width joiners Marathi
+// conjuncts use, space/dot/apostrophes/hyphen (D'Souza, Rai-Kumar); blocks digits/@/<> junk.
+const NAME_RE = /^[\p{L}][\p{L}\p{M}\u200C\u200D\s.'\u2019-]{1,49}$/u;
 const PHONE_RE = /^[6-9]\d{9}$/;
 const PINCODE_RE = /^[1-9]\d{5}$/;
 
