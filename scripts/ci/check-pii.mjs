@@ -30,6 +30,7 @@ export const ALLOWED_HASHES = new Set([
   '9fbdb74aacb6f47f', 'ed53f08187b75d9a', 'ec687f4f03c8feda', '28247e8fd3006e93', 'cd60dc94ee609262',
   '51690bc929cdd270', '2c025c2ececf011b', '697eaf27b50a2deb', 'f3d702746df9b712', '23065867a4e007e9',
   'ad709c5c5131b2de', '53e6cdc30765aade',
+  '5d1ce093d11f0937', // the documented fake test phone used by the kit's tests and charters
 ]);
 export const hashValue = (v) => createHash('sha256').update(v).digest('hex').slice(0, 16);
 const normalise = (rule, v) => (rule === 'phone' ? v.replace(/\D/g, '').slice(-10) : v.toLowerCase());
