@@ -31,19 +31,27 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
 
   // ---- Google service stand-ins (only what Code.gs uses) ----
   const fetchCache = new Map();
+  // How Sheets treats a value written to a cell: a leading apostrophe marks plain text and is not
+  // shown; a leading "=" is run as a formula (marked here so tests can see it).
+  const toCell = (v) => {
+    if (v == null) return '';
+    if (typeof v !== 'string') return v;
+    if (v.startsWith("'")) return v.slice(1);
+    return v.startsWith('=') ? `#FORMULA! ${v}` : v;
+  };
   const sheetApi = (name) => {
     const rows = (state.sheets[name] ??= []);
     const cell = (r, c) => ({
       getValue: () => rows[r - 1]?.[c - 1] ?? '',
       setValue: (v) => {
         while (rows.length < r) rows.push([]);
-        rows[r - 1][c - 1] = v;
+        rows[r - 1][c - 1] = toCell(v);
       },
     });
     return {
       getLastRow: () => rows.length,
       getLastColumn: () => rows.reduce((m, r) => Math.max(m, r.length), 0),
-      appendRow: (values) => rows.push(values.map((v) => (v == null ? '' : v))),
+      appendRow: (values) => rows.push(values.map(toCell)),
       getRange: (r, c, nr = 1, nc = 1) => ({
         ...cell(r, c),
         getValues: () =>
