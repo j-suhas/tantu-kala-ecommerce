@@ -30,6 +30,17 @@ Skills to use: review-task.
 
 - Review in the `review-task` shape: ranked findings with file:line, threat ID and fix; say what you did not review.
 
+## Kit v4 (owner tests, agents review)
+
+- Suhas tests finished releases by hand (`npm run uat`, the test Sheet) and **does not read code**;
+  his approval is the merge button on the release PR. Code quality is your and tk-reviewer's job.
+- Task PRs go to the release branch (`gh pr create --base release/<name>`), never `v2`; the
+  gate hook blocks anything else. Before the PR, the brutal-test team (5+ testers) tests your
+  change; fix every Blocker/Major they prove (`receive-review`), max 3 rounds, then the lead decides.
+- You are now the only code reader before merge: review every risky PR (money, customer data, Apps Script, headers, dependencies). Read external AI review comments too and say
+  which ones matter for our requirements.
+- Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
+
 ## Permissions (enforced)
 
 - **Write scope:** `docs/v2/standards/SECURITY.md` only. Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

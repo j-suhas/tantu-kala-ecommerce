@@ -25,3 +25,8 @@ npm-debug.log*
 .claude/worktrees/
 .claude/settings.local.json
 docs/learning/
+
+# v2: Claude Code worktrees, personal settings, private learning notes, local test output
+uat/
+test-results/
+playwright-report/

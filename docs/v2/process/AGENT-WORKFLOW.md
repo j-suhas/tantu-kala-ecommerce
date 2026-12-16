@@ -1,9 +1,13 @@
 # Tantu Kala v2 — How agents work on this repo
 
-Version 0.6 · 29 Oct 2026 · Status: **draft**
+Version 0.7 · 17 Dec 2026 · Status: **draft**
 
 Changelog:
 
+- 0.7 — Kit v4: Suhas tests releases and doesn't review code; brutal-test team of five testers
+  (`tk-test-*`) with tk-qa as test lead; task PRs go to `release/<name>`, the lead merges them
+  there and opens one release PR with a UAT checklist; PR comment watch for AI reviewers. Same
+  default-deny permission model; testers write only tests and their reports.
 - 0.6 — Kit v3: gated workflow (plan / verify / review gates by hook), 17 process skills, new
   agents tk-social and tk-analyst, `work/` gate files, `Skill` tool for agents. Permission model
   unchanged — new roles follow the same default-deny rules (table below).
@@ -41,6 +45,8 @@ This document is the operating manual. Every agent reads it at the start of ever
 | **Brand editor**        | `tk-brand`                              | Reviews all customer-facing text and images (brand fit, accuracy, tone, photo quality and theme); drafts `BRAND-VOICE.md`                                                                                                                                                                                                                                       | Write final copy (`tk-content` does); approve AI/stock images as product photos |
 | **Docs keeper**         | `tk-docs`                               | Keeps docs in sync with merged code and decisions; traceability and contradiction checks                                                                                                                                                                                                                                                                        | Create or change decisions                                                      |
 | **Social media manager** | `tk-social` | Instagram/social drafts: reel scripts, captions, carousels, stories, replies, content calendar — facts from `PRODUCT.md`, brand voice, `humanize` | Post, message customers, or invent facts/reviews |
+| **Test lead** | `tk-qa` | Plans each test pass, runs regression + acceptance criteria, judges and merges tester findings into `verify.md`, owns the harness | Fix feature code |
+| **Testers (5)** | `tk-test-journey`, `tk-test-breaker`, `tk-test-data`, `tk-test-device`, `tk-test-look` | Attack every change from their charters (journeys + personas · edge + attack · order data + owner ops · devices + perf + a11y · visual + words) plus 2 seeded wildcard rounds (`brutal-test`) | Fix feature code; push; touch config |
 | **Business analyst** | `tk-analyst` | Business questions: feasibility, pricing, stockists, new lines; sourced recommendation + cheapest next test (`venture-check`) | Decide; give legal/tax advice; write code |
 
 One task = one agent = one branch. The lead may run several agents at once on independent tasks.
@@ -50,7 +56,8 @@ when a task needs them. Repeatable procedures are **skills**, not agents
 `validate-requirement`, `owner-inputs`) plus the kit v3 process skills: `brainstorm`, `write-plan`,
 `execute-plan`, `verify`, `review-task`, `receive-review`, `tdd`, `debug`, `design-gates`, `humanize`,
 `bakeoff`, `truth-file`, `capture-lesson`, `improve-skills`, `write-skill`, `compact-checkpoint`,
-`venture-check` (see CLAUDE.md "Gated workflow"). Agents load skills on demand through the `Skill` tool.
+`venture-check`, and kit v4: `brutal-test` (11 charters + wildcard picker), `pr-watch`, `release-merge`
+(see CLAUDE.md "Gated workflow"). Agents load skills on demand through the `Skill` tool.
 
 **Model policy (owner, 21 Oct — D-72, replaces the 9 Oct "all Opus, high effort" policy D-35):**
 usage limits were blocking work, so models match the job:
@@ -62,6 +69,7 @@ usage limits were blocking work, so models match the job:
 | `tk-frontend`, `tk-data`, `tk-apps-script`, `tk-qa` | Sonnet / medium                                                                                   | Most code volume; tests catch mistakes         |
 | `tk-design`, `tk-content`, `tk-brand`, `tk-seo`, `tk-social`     | Sonnet / medium                                                                                   | Writing and design; images are the costly part |
 | `tk-analyst` | Sonnet / high | Business judgement on evidence |
+| `tk-qa`, `tk-test-*` (kit v4) | Sonnet / high by default; the lead raises to Opus or adds testers for money, Apps Script, security or complex work — **never below Sonnet** (owner, Dec 2026) | Testing is where misses cost most |
 | `tk-docs`                                           | Sonnet / low                                                                                      | Mostly checking and updating text              |
 | Lead (main session)                                 | Owner's choice: Sonnet / medium by default; Opus for planning, release and hard-decision sessions | Long-running context costs the most            |
 
@@ -96,6 +104,7 @@ it may write only inside its scope. Shared paths are further limited to the role
 | `tk-reviewer`                                           | Read, Grep, Glob, Bash                                   | none                                                                                                                                            | read-only |
 | `tk-social` | Read, Grep, Glob, Edit, Write, Bash, Skill | `marketing/**`, `work/<task>/` notes | guarded |
 | `tk-analyst` | Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, Skill | `docs/v2/analysis/**` | read-only |
+| `tk-test-*` (5 testers) | Read, Grep, Glob, Edit, Write, Bash, Skill | `e2e/**`, `tests/**`, `work/<task>/tests/**` | guarded (no installs, no push, no `release/*`) |
 | Built-in agents (Explore, Plan, general-purpose, forks) | as Claude Code gives them                                | none                                                                                                                                            | read-only |
 
 Kit v3 additions: every `tk-*` agent also has the `Skill` tool (skills load on demand); the
@@ -157,9 +166,10 @@ one `task/<task-id>-<slug>` branch in its own git worktree; PR into `v2`; the ow
 3. **Plan** — before coding, the agent writes a short plan in the PR description draft: approach, files touched, risks. Stop and ask if the plan needs a file outside the brief.
 4. **Build** — small commits, conventional messages (`feat(CHK-1): …`, `fix(…)`, `docs(…)`, `test(…)`).
 5. **Self-check** — run what the Definition of Done requires (§6). Paste real command output, not a summary of it.
-6. **PR** — open against `v2` using `templates/PR.md`; link requirement IDs; include screenshots (mobile 360–412 px Android + desktop) for UI.
+6. **Test** (kit v4) — the brutal-test team (5+ testers, 3 at a time) attacks the change; tk-qa judges → `verify.md`. Fix rounds ≤ 3, then the lead decides.
+6b. **PR** — open against `release/<name>` using `templates/PR.md`, then `pr-watch`; link requirement IDs; include screenshots (mobile 360–412 px Android + desktop) for UI.
 7. **Review** — `tk-reviewer` reviews; `tk-qa` verifies acceptance criteria. Findings go back to the author.
-8. **Merge** — owner merges. The lead updates `BACKLOG.md` (Done), and docs if anything changed.
+8. **Merge** — the lead merges the task into `release/<name>` (`release-merge`) and re-tests the combined branch. Suhas merges only the release PR, after testing it locally with `UAT.md`. The lead updates `BACKLOG.md` (Done), and docs if anything changed.
 9. **Handoff** — the agent leaves `templates/HANDOFF.md` notes in the PR: what's done, what's not, surprises, follow-ups.
 
 ## 5. Definition of Ready / Done

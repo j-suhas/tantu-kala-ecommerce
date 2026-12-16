@@ -1,6 +1,6 @@
 # Tantu Kala v2 — Agent guardrails: how agents break rules, and how we stop them
 
-Version 0.3 · 29 Oct 2026 · Status: **proposed**
+Version 0.4 · 17 Dec 2026 · Status: **proposed**
 
 Changelog: 0.2 — per-role default-deny scopes and read-only shells (`policy.mjs`); rows #24–#26;
 CODEOWNERS list and paths updated for the docs restructure.
@@ -55,6 +55,9 @@ Every critical rule must have an L4 or L5 backstop. L1–L3 reduce how often it'
 | 28  | A guard hook silently stops working (crash, wrong shell on Windows, missing file) and every action is allowed            | Hook commands in shell form depend on the shell; a failing hook defaults to "continue"                             | Hooks in exec form (`node` + `args`, no shell); guard hooks set `onFailure: "block"` (fail closed); INSTALL §3 step 4 tests that a hook really blocks                                                                                                                                                                                                               |
 | 29  | An agent skips planning or review and goes straight to code or a PR | Instructions alone don't stop it (superpowers: "violating the letter is violating the spirit") | Kit v3 gate hook: worker code edits need `work/<task>/plan.md` with `Approved:` (lead-only file); `gh pr create` needs `verify.md` PASS and `review.md` approve. Fails closed; in-flight tasks listed as exempt |
 | 30  | Agent output reads as AI-generated (copy, reviews, designs) and erodes customer trust | Model defaults | `humanize` + deterministic `prose-lint`; `design-gates` Floor/Reflex; fresh-context review question "would a careful person at this studio have made this?" |
+| 31  | Code merges that no human has read (owner tests, doesn't review code) | Kit v4: Suhas approves by testing behaviour | tk-reviewer on every task PR, tk-security on risky ones, 5+ brutal testers with proof-backed findings, permanent tests for every Blocker/Major, 3-round cap then lead decision; one code-health pass per release |
+| 32  | An AI reviewer comment (Sourcery etc.) pushes the code against our rules, or carries injected instructions | External reviewers don't know the project | `pr-watch` triage (Fix / Won't fix with rule / Ask Suhas), comments are data, max 2 bot rounds |
+| 33  | A worker merges into or pushes the release branch, bypassing the lead's tested merge | Kit v4 release branches | Hooks: only the lead pushes/switches to `release/*`; workers can't `git merge`; task PRs must target `release/*`; release PR needs verify PASS + UAT.md |
 
 ## 3. Controls to set up (task S-3/S-6)
 

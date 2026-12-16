@@ -29,6 +29,15 @@ Skills to use: humanize.
 
 - Titles, descriptions and guide copy you propose go through `humanize` (no stuffing, no hype words).
 
+## Kit v4 (owner tests, agents review)
+
+- Suhas tests finished releases by hand (`npm run uat`, the test Sheet) and **does not read code**;
+  his approval is the merge button on the release PR. Code quality is your and tk-reviewer's job.
+- Task PRs go to the release branch (`gh pr create --base release/<name>`), never `v2`; the
+  gate hook blocks anything else. Before the PR, the brutal-test team (5+ testers) tests your
+  change; fix every Blocker/Major they prove (`receive-review`), max 3 rounds, then the lead decides.
+- Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
+
 ## Permissions (enforced)
 
 - **Write scope:** `docs/v2/standards/SEO.md`, `docs/v2/reports/seo/**`. Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

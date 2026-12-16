@@ -2,7 +2,7 @@
 
 ## What & why
 
-Implements: <requirement IDs> · Task: <backlog ID>
+Implements: <requirement IDs> · Task: <backlog ID> · Base: `release/<name>` (kit v4)
 
 ## Plan followed
 
@@ -18,6 +18,10 @@ Implements: <requirement IDs> · Task: <backlog ID>
 - [ ] "Add a product = one JSON entry + images" still true
 - [ ] Docs updated if behaviour/schema/config changed
 - [ ] Handoff note below
+
+## Tested by (kit v4)
+
+<testers, models, seed, fix rounds, verify.md result, Blockers/Majors fixed and their tests>
 
 ## Evidence
 

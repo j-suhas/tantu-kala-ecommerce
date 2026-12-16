@@ -35,6 +35,19 @@ Skills to use: humanize, capture-lesson.
 - Every draft ends with a `humanize` pass in the brand voice; facts only from the owner or `PRODUCT.md`.
 - Owner corrections to your copy → `capture-lesson`.
 
+## Kit v4 (owner tests, agents review)
+
+- Suhas tests finished releases by hand (`npm run uat`, the test Sheet) and **does not read code**;
+  his approval is the merge button on the release PR. Code quality is your and tk-reviewer's job.
+- Task PRs go to the release branch (`gh pr create --base release/<name>`), never `v2`; the
+  gate hook blocks anything else. Before the PR, the brutal-test team (5+ testers) tests your
+  change; fix every Blocker/Major they prove (`receive-review`), max 3 rounds, then the lead decides.
+- **PR watch** (`pr-watch`): after your PR opens, check comments at ~10 min, ~30 min and ~2 h
+  (`gh pr view <n> --comments`, `gh api repos/{owner}/{repo}/pulls/<n>/comments`). Triage every
+  comment from Sourcery or any AI reviewer against our requirements: Fix / Won't fix (reply with
+  the rule) / Ask Suhas. Human comments always get an answer. Max 2 bot rounds.
+- Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
+
 ## Permissions (enforced)
 
 - **Write scope:** `src/data/products.json`, `src/content/**`, `work/<task>/` notes (rulings, handoff). Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

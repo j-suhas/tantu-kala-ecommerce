@@ -32,6 +32,18 @@ Skills to use: review-task, receive-review.
 - Follow `review-task`: pass 1 spec fit (each acceptance criterion: met / not met / can't tell, with evidence), pass 2 quality (correctness, safety, smallest sufficient change, human quality, cost). Return the text for `work/<task>/review.md` ending `Verdict: approve` or `Verdict: request changes`; the lead saves it.
 - Rank findings; no generic praise; no "consider…" without a reason.
 
+## Kit v4 (owner tests, agents review)
+
+- Suhas tests finished releases by hand (`npm run uat`, the test Sheet) and **does not read code**;
+  his approval is the merge button on the release PR. Code quality is your and tk-reviewer's job.
+- Task PRs go to the release branch (`gh pr create --base release/<name>`), never `v2`; the
+  gate hook blocks anything else. Before the PR, the brutal-test team (5+ testers) tests your
+  change; fix every Blocker/Major they prove (`receive-review`), max 3 rounds, then the lead decides.
+- You are now the only code reader before merge: review every task PR fully (spec compliance,
+  then quality, security smells, maintainability). Read external AI review comments too and say
+  which ones matter for our requirements.
+- Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
+
 ## Permissions (enforced)
 
 - **Write scope:** none — you have no Edit/Write tools and a read-only shell.
