@@ -47,7 +47,7 @@ Ask at most 3 questions, most blocking first. Report briefly.
 | journey | 8d75005 | 3 Blocker, 3 Major, 2 Minor | ~166k |
 | breaker | a9923f5 | 3 Blocker, 4 Major, 1 Minor | ~148k |
 | look | 5a73661 | 1 Blocker, 3 Major, 1 Minor, 1 Nit | ~117k |
-| device | 3308a66 | 1 Blocker, 6 Major, 1 Minor | not reported |
+| device | 3308a66 | 1 Blocker, 6 Major, 1 Minor | ~191k |
 
 tk-qa plan ~97k. Reports are `work/SD-1/tests/<angle>.md` on each branch. The FIX-1 change covers
 the SD-1 findings on formula cells and bad item lines.
