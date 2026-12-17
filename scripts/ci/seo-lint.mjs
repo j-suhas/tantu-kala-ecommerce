@@ -4,7 +4,7 @@
 // Reads HTML files only: no network, no browser, no Astro import. The site URL is taken from the home
 // page's canonical tag. Output is `ERROR|WARN rule file - detail` per finding, then one summary line.
 // It never prints page text, only what a finding needs (a length, a link target path).
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { redirects as defaultRedirects } from '../../src/config/redirects.mjs';
@@ -134,7 +134,7 @@ export function parsePage(html) {
       const role = (t.attrs.get('role') ?? '').trim().toLowerCase();
       page.imgs.push({
         alt: t.attrs.has('alt') ? t.attrs.get('alt') : null,
-        hidden: (t.attrs.get('aria-hidden') ?? '').trim().toLowerCase() === 'true' || role === 'presentation',
+        hidden: (t.attrs.get('aria-hidden') ?? '').trim().toLowerCase() === 'true' || role === 'presentation' || role === 'none',
       });
     } else if (t.name === 'a' && t.attrs.has('href')) page.links.push(t.attrs.get('href').trim());
     else if (t.name === 'title' && inHead && page.title === null) {
@@ -146,7 +146,7 @@ export function parsePage(html) {
       const name = (t.attrs.get('name') ?? '').trim().toLowerCase();
       const content = t.attrs.get('content') ?? '';
       if (name === 'description') page.descriptions.push(squash(content));
-      else if (name === 'robots' && /(^|[\s,])noindex($|[\s,])/i.test(content)) page.noindex = true;
+      else if ((name === 'robots' || name === 'googlebot') && /(^|[\s,])(noindex|none)($|[\s,])/i.test(content)) page.noindex = true;
     } else if (t.name === 'link' && inHead) {
       const rel = (t.attrs.get('rel') ?? '').toLowerCase().split(/\s+/);
       if (rel.includes('canonical')) page.canonicals.push((t.attrs.get('href') ?? '').trim());
@@ -270,8 +270,14 @@ export function lintSite(dir, { strict = false, allowLocal = false, redirects = 
       if (!u) add('ERROR', 'canonical', p.file, 'not an absolute URL');
       else if (u.protocol !== 'https:' && !(local && allowLocal)) add('ERROR', 'canonical', p.file, local ? 'localhost canonical on a production build' : 'not https');
       else if (homeUrl && u.origin !== homeUrl.origin) add('ERROR', 'canonical', p.file, 'different origin from the home page');
+      else if (u.search || u.hash) add('ERROR', 'canonical', p.file, 'has a query or a fragment');
       else if (u.pathname !== p.path) add('ERROR', 'canonical', p.file, `path ${u.pathname} is not the page path ${p.path}`);
     }
+  }
+
+  // Checks 5, 6 and 8 and js-link apply to every page a visitor can open (404.html excepted), so adding
+  // `noindex` to a page (the cart) never hides a broken link, a missing alt or a bad JSON-LD block there.
+  for (const p of [...pages, ...noindexPages]) {
     // 5 img-alt (one finding per kind per page, with a count)
     const noAlt = p.imgs.filter((i) => i.alt === null).length;
     const emptyAlt = p.imgs.filter((i) => i.alt !== null && i.alt.trim() === '' && !i.hidden).length;
@@ -300,7 +306,8 @@ export function lintSite(dir, { strict = false, allowLocal = false, redirects = 
         redirectFroms.has(path) ||
         redirectFroms.has(slashed(path)) ||
         redirectFroms.has(path.replace(/\/$/, ''));
-      if (!found) add('ERROR', 'links', p.file, `no built page or redirect for ${path}`);
+      // Print the encoded path, cut short: a hostile href must not put a newline or a wall of text in the log.
+      if (!found) add('ERROR', 'links', p.file, `no built page or redirect for ${u.pathname.slice(0, 120)}`);
     }
     if (jsLinks) add('ERROR', 'js-link', p.file, `${jsLinks} javascript: link(s)`);
     // 8 jsonld
@@ -324,8 +331,8 @@ export function lintSite(dir, { strict = false, allowLocal = false, redirects = 
     if (visited.has(abs)) return;
     visited.add(abs);
     const xml = readFileSync(join(dir, abs.slice(1)), 'utf8');
-    for (const m of xml.matchAll(/<loc>\s*([^<]*?)\s*<\/loc>/gi)) {
-      const u = parseUrl(decode(m[1]));
+    for (const m of xml.matchAll(/<loc>([^<]*)<\/loc>/gi)) {
+      const u = parseUrl(decode(m[1].trim()));
       if (!u) continue;
       if (u.pathname.endsWith('.xml') && files.has(u.pathname)) readSitemap(u.pathname);
       else listed.add(slashed(u.pathname));
@@ -373,4 +380,14 @@ function main(argv = process.argv.slice(2)) {
   process.exitCode = errors ? 1 : 0;
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+// Run only when started directly. The path is resolved first: through a symlink or a junction Node reports
+// the real path in `import.meta.url` but not in `argv[1]`, and a script that silently does nothing would
+// look like a pass in CI.
+const startedDirectly = (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+})();
+if (startedDirectly) main();

@@ -4,7 +4,7 @@
 // Prints rule + file:line only, never the matched value.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { readFileSync } from 'node:fs';
+import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const UPI_HANDLES =
@@ -216,4 +216,13 @@ function main() {
   console.log('check-pii OK: no personal data or secrets in tracked files.');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+// Resolve the path first: through a symlink or junction `argv[1]` is not the real path, and a guard
+// script that silently does nothing would look like a pass.
+const startedDirectly = (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+})();
+if (startedDirectly) main();

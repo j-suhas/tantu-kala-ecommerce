@@ -325,14 +325,58 @@ describe('check 6: links', () => {
     expect(find(res, 'js-link', 'ERROR', 'about/index.html')).toHaveLength(1);
     expect(find(res, 'links')).toEqual([]);
   });
-  it('does not check links on a noindex page or in the 404 page', () => {
+  it('checks links on a noindex page too (visitors still open it), but not in the 404 page', () => {
     const res = lint(
       cleanSite({
         'cart/index.html': page({ path: '/cart/', head: '<meta name="robots" content="noindex">', body: '<a href="/nope/">x</a>' }),
-        '404.html': page({ path: '/404.html', title: 'Nf', description: null, canonical: null, h1: '', body: '<a href="/nope/">x</a>' }),
+        '404.html': page({ path: '/404.html', title: 'Nf', description: null, canonical: null, h1: '', body: '<a href="/nope2/">x</a>' }),
       }),
     );
-    expect(find(res, 'links')).toEqual([]);
+    expect(find(res, 'links').map((f) => f.file)).toEqual(['cart/index.html']);
+  });
+  it('errors on a broken link written with an upper-case scheme and host', () => {
+    expect(find(withBody('<a href="HTTPS://SHOP.EXAMPLE/gone/">x</a>'), 'links', 'ERROR')).toHaveLength(1);
+  });
+  it('prints a hostile link target encoded and cut short, on one line', () => {
+    const res = withBody(`<a href="/a%0Ab${'x'.repeat(500)}/">x</a>`);
+    const detail = find(res, 'links', 'ERROR')[0].detail;
+    expect(detail).not.toMatch(/[\r\n]/);
+    expect(detail.length).toBeLessThan(200);
+  });
+});
+
+describe('after the first review: what counts on a noindex page, canonicals with a query, robots variants', () => {
+  const cartHead = '<meta name="robots" content="noindex">';
+  it('still reports a missing alt, a javascript: link and a bad JSON-LD block on a noindex page', () => {
+    const body = '<img src="a.png"><a href="javascript:void(0)">x</a><script type="application/ld+json">{bad</script>';
+    const res = lint(cleanSite({ 'cart/index.html': page({ path: '/cart/', head: cartHead, body }), 'sitemap-0.xml': SITEMAP(['/', '/about/']) }));
+    for (const rule of ['img-alt', 'js-link', 'jsonld']) expect(find(res, rule, 'ERROR', 'cart/index.html')).toHaveLength(1);
+  });
+  it('does not ask a noindex page for a title, description, H1 or canonical', () => {
+    const res = lint(cleanSite({ 'cart/index.html': page({ path: '/cart/', head: cartHead, title: null, description: null, canonical: null, h1: '' }) }));
+    expect(res.findings).toEqual([]);
+  });
+  it('errors on a canonical with a query or a fragment', () => {
+    for (const bad of [`${ORIGIN}/about/?utm=1`, `${ORIGIN}/about/#top`]) {
+      const res = lint(cleanSite({ 'about/index.html': page({ path: '/about/', canonical: bad }) }));
+      expect(find(res, 'canonical', 'ERROR', 'about/index.html').map((f) => f.detail)).toEqual(['has a query or a fragment']);
+    }
+  });
+  it('reads content="none" and a googlebot meta as noindex', () => {
+    expect(parsePage('<meta name="robots" content="none">').noindex).toBe(true);
+    expect(parsePage('<meta name="googlebot" content="noindex, nofollow">').noindex).toBe(true);
+    expect(parsePage('<meta name="robots" content="index, follow">').noindex).toBe(false);
+  });
+  it('treats role="none" like role="presentation" for an empty alt', () => {
+    const files = cleanSite({ 'about/index.html': page({ path: '/about/', body: '<img src="a.png" alt="" role="none">' }) });
+    expect(find(lint(files), 'img-alt')).toEqual([]);
+  });
+  it('reads a sitemap entry with a very long run of white space in linear time', () => {
+    const big = `<urlset><url><loc>${' '.repeat(300000)}${ORIGIN}/</loc></url><url><loc>${ORIGIN}/about/</loc></url></urlset>`;
+    const t0 = Date.now();
+    const res = lint(cleanSite({ 'sitemap-0.xml': big }));
+    expect(Date.now() - t0).toBeLessThan(3000);
+    expect(find(res, 'sitemap')).toEqual([]);
   });
 });
 
