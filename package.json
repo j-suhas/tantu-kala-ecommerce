@@ -19,7 +19,11 @@
     "format:check": "prettier --check .",
     "check:scope": "node scripts/ci/check-scope.mjs",
     "check:deps": "node scripts/ci/check-deps.mjs",
-    "check:pii": "node scripts/ci/check-pii.mjs"
+    "check:pii": "node scripts/ci/check-pii.mjs",
+    "check:seo": "node scripts/ci/seo-lint.mjs",
+    "check:urls": "node scripts/check-url-registry.mjs",
+    "check:content": "node scripts/validate-content.mjs",
+    "gen:redirects": "node scripts/gen-redirects.mjs"
   },
   "dependencies": {
     "@astrojs/sitemap": "3.2.1",

@@ -140,4 +140,4 @@ confirmation. Also `ARCHITECTURE.md` and `METRICS.md` still say `Awaiting quote`
 
 ## Latest checkpoint
 
-Read `work/release-r1/CHECKPOINT-0055.md` first (00:55, night of 18 Dec): what is merged, what is running, every hook block quoted, next steps.
+Read `work/release-r1/CHECKPOINT-0140.md` first (01:40, night of 18 Dec): what is merged, why nothing else runs, what to do on a night tick. The earlier `CHECKPOINT-0055.md` has the full list of hook blocks.

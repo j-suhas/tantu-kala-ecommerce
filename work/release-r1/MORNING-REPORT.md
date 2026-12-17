@@ -1,4 +1,4 @@
-# Morning report, R1 night of 18 Dec 2026 (draft, SEO-C in review)
+# Morning report, R1 night of 18 Dec 2026
 
 Read this first. Everything is on the `release/r1` branch (pushed). Nothing was pushed to `main` or `v2`, nothing was deployed, and no secret or customer record was touched.
 
@@ -14,8 +14,9 @@ Read this first. Everything is on the `release/r1` branch (pushed). Nothing was 
 | RT-1 URL builders, URL registry, redirects | Merged | `src/lib/urls.ts`, `src/data/url-registry.json` |
 | C-1 part 1 tagging proposal | Merged as a proposal only; no product data changed | `work/C-1/tag-proposal.md` |
 | S-14 stricter personal-data scanner | Merged after a security review: first pass asked for changes (2 Major, 7 Minor), all fixed, re-check approved | `scripts/ci/check-pii.mjs`, `work/S-14/review.md` |
+| SEO-C SEO lint over the built site | Merged after a review (approve; 8 Minor, 3 Nit, the ones that matter fixed). Today's site: 31 pages, 0 errors, 1 warning (one product title is 61 characters) | `scripts/ci/seo-lint.mjs`, `npm run check:seo` |
 
-Vitest on `release/r1`: 237 passed (14 files); node:test for the order script: 39 passed and 2 old todo; the build passes; `check-pii` passes.
+Vitest on `release/r1`: 318 passed (16 files); node:test for the order script: 39 passed and 2 old todo; the build passes; `check-pii` passes.
 
 ## What each check found (short)
 
@@ -62,4 +63,4 @@ F-3 (fonts: downloads need your yes), F-4, L1-1, L1-2, L7-1, L8-1 (pages: blocke
 
 ## Lesson for the lead
 
-A stricter checker has to be run on the merged release tree, not only on its own branch: it failed on files other tasks added, and on the old tests that encoded the old behaviour. Check a worker's tool set before giving it a shell step.
+A stricter checker has to be run on the merged release tree, not only on its own branch: it failed on files other tasks added, and on the old tests that encoded the old behaviour. Check a worker's tool set before giving it a shell step. Also: a guard script that exits 0 without printing anything looks like a pass. Four of our CI scripts did exactly that when started through a link (the SEO-C reviewer found it; all four are fixed and tested). Package scripts `check:seo`, `check:urls`, `check:content` and `gen:redirects` are wired; none is part of `npm run build` yet.
