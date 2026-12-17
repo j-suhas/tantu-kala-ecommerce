@@ -17,7 +17,7 @@ Reviewer: tk-reviewer (18 Dec 2026, read-only, nothing run): "approve", no Block
 
 | # | Level | Finding | Result |
 | --- | --- | --- | --- |
-| 1 | Minor | The phone-number guard for order references was a heuristic ("has a letter"): `TK9876543210` got through | Fixed: a reference must match `TK-` plus 4 to 6 digits, a dash and 4 capitals or digits (the shape `order.ts` makes, `TK-1812-E607`; also `TK-261023-ABCD`). The two LLDs disagree on the format; the code, the live order and the type test agree with this pattern. |
+| 1 | Minor | The phone-number guard for order references was a heuristic ("has a letter"): `TK` followed by a ten-digit phone number got through | Fixed: a reference must match `TK-` plus 4 to 6 digits, a dash and 4 capitals or digits (the shape `order.ts` makes, `TK-1812-E607`; also `TK-261023-ABCD`). The two LLDs disagree on the format; the code, the live order and the type test agree with this pattern. |
 | 2 | Minor | `.gitignore` lacked the generated `public/_redirects` | Fixed by the lead (commit 4c274c0). |
 | 3 | Minor | `shop()` takes the site index as optional, so a caller who forgets it never gets a clean URL | Kept optional (the LLD signature is `shop(state?)`); a doc comment now says pages must pass the index. |
 | 4 | Minor | Nothing tests the exit codes 0, 1, 2 of the scripts | Partly fixed: two tests run `check-url-registry.mjs` on a missing and a malformed file. The lead ran the happy path after a build (exit 0). |
