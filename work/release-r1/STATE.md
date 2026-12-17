@@ -7,20 +7,32 @@ Read this first after a compaction, a usage-limit stop or a new session.
 1. Log decisions and test backend: **done** (D-92…D-100; Script ID in OWNER-INPUTS §3).
 2. Create `release/r1`, fold 8 branches: **done and pushed** (`merges.md`).
 3. Shakedown SD-1: tk-qa plan and all 5 testers done. Judging (`work/SD-1/verify.md`) not started.
-4. FIX-1: **built and committed** on local branch `task/FIX-1-order-intake` (2f9f099). Not pushed,
-   not reviewed, no `verify.md`, no PR. Unit 15/15, fake backend 15/15, build OK, browser 4/4,
-   check:pii OK.
+4. FIX-1 (now "order intake and checkout fixes", Part B = D-102): built on local branch
+   `task/FIX-1-order-intake` (ece5fec), with the five SD-1 tester commits cherry-picked in. Not pushed.
+   Unit 57 + fake backend 15, build OK, browser 56 passed and 24 skipped (4 projects), check:pii and
+   check:scope OK. Reviews running (tk-security, tk-reviewer), then the 5-tester pass, `verify.md`,
+   `review.md`, PR with `--base release/r1`.
 5. Continue R1 backlog.
 6. Release pass, `UAT.md`, release PR, then tell the owner.
 Ask at most 3 questions, most blocking first. Report briefly.
 
 ## Next, in order
 
+0. Reviews of FIX-1 are running in the background (started 17 Dec after the owner answered). Save each
+   verdict into `work/FIX-1/review.md` on the task branch. Then the 5-tester pass (3 at a time).
+
 1. After the usage reset: `tk-security` and `tk-reviewer` on FIX-1, then testers on it (FIX-1 needs
    the 5-tester pass), `verify.md`, `review.md`, PR with `--base release/r1`.
 2. tk-qa judges SD-1. Cherry-pick tester tests; mark deferred ones `test.fail` / `it.fails`.
 3. `work/release-r1/pr-watch.md` (Sourcery comments on #22–#31, #35: PK-1 SVG notes are minor,
    INSTALL.md still says tantu-kala-bot, F-6S brief notes wait for F-6S).
+
+## Owner answers (17 Dec, in chat)
+
+- Photos: real captures of the products, AI used only for background and lighting (D-101). Still
+  open: rule wording in `PRODUCT.md`, and what to do about the marks left in the pictures.
+- Smaller checkout bugs: fix in R1 (D-102). Done on the FIX-1 branch. Not fixed (R2): order not
+  recorded still shows the pay screen.
 
 ## Waiting on the owner
 
