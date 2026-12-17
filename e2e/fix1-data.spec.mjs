@@ -235,14 +235,15 @@ test.describe('dark mode, reduced motion, Fast 3G', () => {
   });
 });
 
-test('FIX-1-data: a quantity of 1000 is a normal order, 1001 is recorded but flagged for the owner', async ({ page, request }, testInfo) => {
+test('FIX-1-data: a quantity of 1000 is a normal order, a bag holding 1001 is cut to 1000 before ordering', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'android-small', '360 px phone only');
-  for (const [qty, match] of [[1000, 'YES'], [1001, 'MISMATCH']]) {
+  // The order script flags 1001 (tests/uat/fix1-breaker-server.test.mjs); the page no longer lets it through.
+  for (const [seeded, qty, match] of [[1000, 1000, 'YES'], [1001, 1000, 'YES']]) {
     await request.post(`${FAKE}/__reset`);
     await page.evaluate(() => sessionStorage.clear()).catch(() => {});
     const p = await page.context().newPage();
     await p.route('https://api.postalpincode.in/**', (r) => r.fulfill({ json: [{ Status: 'Success', PostOffice: [{ District: 'Pune', State: 'Maharashtra' }] }] }));
-    await openCart(p, [['flower-rakhi-red-mustard', qty]]);
+    await openCart(p, [['flower-rakhi-red-mustard', seeded]]);
     const payable = Math.ceil(72 * qty * 0.8);
     expect(rupees(await p.locator('#total').innerText())).toBe(payable);
     await fill(p);
@@ -251,7 +252,6 @@ test('FIX-1-data: a quantity of 1000 is a normal order, 1001 is recorded but fla
     const s = await state(request);
     expect(s.orders[0]['Match?']).toBe(match);
     expect(Number(s.orders[0]['To Pay (client)'])).toBe(payable);
-    if (match === 'MISMATCH') expect(s.outbox[0].body).toContain('CHECK THE ITEMS: quantity "1001"');
     await p.close();
   }
 });

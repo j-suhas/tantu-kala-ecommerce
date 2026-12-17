@@ -67,7 +67,6 @@ test('J2: the same item added from the listing and the product page is one line 
 
 // J3: removing the last item gives the empty state, the header forgets the count, a reload agrees.
 test('J3: removing the last item shows the empty bag and the header count goes', async ({ page }) => {
-  test.fail(true, 'Minor finding, see work/FIX-1/tests/journey.md: remove this line when fixed');
   await page.goto(PRODUCT, { waitUntil: 'networkidle' });
   await page.locator('#add-btn').click();
   await page.goto('/cart/', { waitUntil: 'networkidle' });
@@ -226,7 +225,6 @@ test('J11: after a reload the customer still knows why the bag changed', async (
 
 // J12: an old bag with only a sold-out item AND an unpaid order from earlier today.
 test('J12: a bag emptied by the sold-out check still tells the customer why', async ({ page }) => {
-  test.fail(true, 'Minor finding, see work/FIX-1/tests/journey.md: remove this line when fixed');
   await page.addInitScript(([k, l]) => {
     if (!sessionStorage.getItem('seeded')) {
       localStorage.setItem(k, JSON.stringify([{ slug: 'pastel-flower-rakhi-blue', name: 'Pastel Flower Rakhi Blue', price: 100, qty: 1 }]));
@@ -303,7 +301,6 @@ test('J15: double-tapping Place order on a slow connection records one order', a
 
 // J16: tap Remove then Place order focus; keyboard.
 test('J16: after Remove, focus is not lost to the page top for a keyboard user', async ({ page }) => {
-  test.fail(true, 'Minor finding, see work/FIX-1/tests/journey.md: remove this line when fixed');
   await page.goto(PRODUCT, { waitUntil: 'networkidle' });
   await page.locator('#add-btn').click();
   await page.goto(OTHER, { waitUntil: 'networkidle' });

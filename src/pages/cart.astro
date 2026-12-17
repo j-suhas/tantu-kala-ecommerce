@@ -45,7 +45,7 @@ import { SITE } from '../config/site.mjs';
             <span class="text-sm font-medium">Full name *</span>
             <input name="name" required autocomplete="name"
                    class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-name" role="alert" class="mt-1 text-sm text-henna hidden"></p>
+            <p id="err-name" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
           </label>
           <label class="block">
             <span class="text-sm font-medium">Phone (WhatsApp) *</span>
@@ -54,7 +54,7 @@ import { SITE } from '../config/site.mjs';
               <input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel-national"
                      placeholder="10-digit mobile" class="flex-1 px-3 py-2 outline-none bg-transparent" />
             </div>
-            <p id="err-phone" role="alert" class="mt-1 text-sm text-henna hidden"></p>
+            <p id="err-phone" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
           </label>
         </div>
 
@@ -63,7 +63,7 @@ import { SITE } from '../config/site.mjs';
           <textarea name="address" required rows="3" autocomplete="street-address"
                     placeholder="Flat/house, street, area, city, state"
                     class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2"></textarea>
-          <p id="err-address" role="alert" class="mt-1 text-sm text-henna hidden"></p>
+          <p id="err-address" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
         </label>
 
         <div class="grid gap-4 sm:grid-cols-2">
@@ -71,14 +71,14 @@ import { SITE } from '../config/site.mjs';
             <span class="text-sm font-medium">Pincode *</span>
             <input id="pincode" name="pincode" required inputmode="numeric" maxlength="6" autocomplete="postal-code"
                    class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-pincode" role="alert" class="mt-1 text-sm text-henna hidden"></p>
+            <p id="err-pincode" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
             <p id="pin-hint" class="mt-1 text-xs hidden"></p>
           </label>
           <label class="block">
             <span class="text-sm font-medium">City / District *</span>
             <input id="city" name="city" required autocomplete="address-level2"
                    class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-city" role="alert" class="mt-1 text-sm text-henna hidden"></p>
+            <p id="err-city" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
           </label>
         </div>
 
@@ -125,7 +125,7 @@ import { SITE } from '../config/site.mjs';
       <div class="card p-6 text-center">
         <div id="pay-active">
           <p class="text-leaf font-semibold">✓ Order placed</p>
-          <h2 id="pay-heading" tabindex="-1" class="text-2xl mt-1">Pay <span id="pay-amount"></span> via UPI</h2>
+          <h2 id="pay-heading" tabindex="-1" class="text-2xl mt-1 outline-none">Pay <span id="pay-amount"></span> via UPI</h2>
           <p class="text-sm text-ink/60 mt-1">Order <span id="pay-ref" class="font-semibold text-ink"></span></p>
           <p class="text-sm text-ink/70 mt-1">Paying to <span class="font-semibold text-ink">{SITE.upi.payeeName}</span> — please confirm this name shows in your UPI app before paying.</p>
           <p class="mt-1 text-sm font-medium text-maroon">Please pay exactly <span id="pay-amount-2"></span></p>

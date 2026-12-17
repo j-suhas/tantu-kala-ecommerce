@@ -17,11 +17,11 @@ import CutoffBanner from './CutoffBanner.astro';
       ))}
     </nav>
 
-    <a href="/cart" id="cart-link" class="relative btn-outline !px-4 !py-2 text-sm" aria-label="Cart">
+    <a href="/cart" id="cart-link" class="relative btn-outline !px-4 !py-2 min-h-[44px] text-sm" aria-label="Cart">
       Cart
       <span
         id="cart-count"
-        class="ml-1 inline-flex min-w-5 items-center justify-center rounded-full bg-saffron px-1.5 text-xs text-white"
+        class="ml-1 hidden min-w-5 items-center justify-center rounded-full bg-saffron px-1.5 text-xs text-white"
         hidden
       >0</span>
     </a>
@@ -44,6 +44,9 @@ import CutoffBanner from './CutoffBanner.astro';
     const n = itemCount();
     badge.textContent = String(n);
     badge.hidden = n === 0;
+    // A class that sets display overrides the hidden attribute, so the class is switched too.
+    badge.classList.toggle('hidden', n === 0);
+    badge.classList.toggle('inline-flex', n > 0);
     // A label replaces the link's text for screen readers, so it has to carry the count.
     link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
   }

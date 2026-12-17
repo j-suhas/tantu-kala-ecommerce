@@ -613,7 +613,7 @@ function badLines_(order, cfg) {
       // The sheet shows the line's own name and price, so they must belong to the slug.
       if (Number(i.price) !== unitPrice_(p))
         bad.push("price " + oneLine_(i.price).slice(0, 12) + " is not Rs." + unitPrice_(p) + " for " + label);
-      if (p.name && String(i.name) !== String(p.name))
+      if (p.name && oneLine_(i.name).trim() !== oneLine_(p.name).trim())
         bad.push("name does not match the price list: " + label);
     }
   });

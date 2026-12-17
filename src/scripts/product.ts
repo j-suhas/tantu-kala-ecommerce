@@ -29,6 +29,12 @@ qty?.addEventListener('change', () => {
   qty.value = String(val);
   syncButtons(val);
 });
+// Back and reload put the typed number back in the box without an input event; the buttons follow it.
+function syncFromBox() {
+  if (qty && qty.value.trim() !== '') syncButtons(wholeQty());
+}
+syncFromBox();
+window.addEventListener('pageshow', syncFromBox);
 
 // Share: native Web Share where available, else WhatsApp.
 const shareBtn = document.getElementById('share-btn') as HTMLButtonElement | null;

@@ -96,12 +96,13 @@ function cartRow(it: {
   li.className = "card p-3 flex flex-wrap items-center gap-3";
 
   const info = document.createElement("div");
-  info.className = "flex-1 min-w-[9rem]";
+  // min() keeps the minimum below the card's width: a fixed rem minimum grows with the text size.
+  info.className = "flex-1 min-w-[min(6rem,100%)] break-words";
   const nameP = document.createElement("p");
   nameP.className = "font-medium";
   nameP.textContent = it.name;
   const priceP = document.createElement("p");
-  priceP.className = "text-sm text-ink/60";
+  priceP.className = "text-sm text-ink/70";
   priceP.textContent = `${money(it.price)} each`;
   info.append(nameP, priceP);
 
@@ -113,11 +114,12 @@ function cartRow(it: {
   qty.dataset.slug = it.slug;
   qty.setAttribute("aria-label", `Quantity for ${it.name}`);
   qty.className =
-    "qty w-16 rounded-lg border border-ink/20 px-2 py-1.5 text-center";
+    "qty w-16 min-h-[44px] rounded-lg border border-ink/20 px-2 text-center";
 
   const remove = document.createElement("button");
   remove.dataset.slug = it.slug;
-  remove.className = "remove text-henna text-sm";
+  // Darker terracotta for small text (D-89, DESIGN.md); 44 px tall tap target.
+  remove.className = "remove min-h-[44px] px-2 text-[#9A4D2C] text-sm";
   remove.textContent = "Remove";
   remove.setAttribute("aria-label", `Remove ${it.name}`);
 
@@ -256,7 +258,17 @@ itemsEl.addEventListener("focusout", (e) => {
 
 itemsEl.addEventListener("click", (e) => {
   const el = (e.target as HTMLElement).closest(".remove") as HTMLElement | null;
-  if (el) removeItem(el.dataset.slug!);
+  if (!el) return;
+  removeItem(el.dataset.slug!);
+  // A keyboard user would otherwise lose their place: the row they were on is gone.
+  if ((e as MouseEvent).detail === 0) {
+    const next = itemsEl.querySelector<HTMLElement>(".remove");
+    if (next) next.focus({ preventScroll: true });
+    else {
+      emptyEl.setAttribute("tabindex", "-1");
+      emptyEl.focus({ preventScroll: true });
+    }
+  }
 });
 window.addEventListener(CART_EVENT, ((e: CustomEvent<CartChangeDetail>) => {
   if (e.detail?.cause === "qty") {
@@ -412,7 +424,8 @@ $("checkout-form").addEventListener("submit", async (e) => {
   // was drawn (another tab, an old bag), draw it again and let them look before they order.
   if (String(payable) !== $("total").dataset.payable) {
     renderCart();
-    showCartNote("Your bag changed. Check the total, then place your order again.");
+    showCartNote("Your cart changed. Check the total, then place your order.");
+    $("cart-note").scrollIntoView({ block: "center", behavior: "smooth" });
     return;
   }
   const ref = makeOrderRef();
@@ -499,10 +512,18 @@ function renderPayScreen(ref: string, total: number, waText: string) {
   claimed = false;
   cartSection.classList.add("hidden");
   emptyEl.classList.add("hidden");
+  document.getElementById("cart-note")?.classList.add("hidden");
   paySection.classList.remove("hidden");
   // Ensure we start on the "pay now" view, not a stale "placed" view.
   document.getElementById("pay-active")?.classList.remove("hidden");
   document.getElementById("placed")?.classList.add("hidden");
+  // The pay screen appears under the thumb that tapped Place order. A quick second tap would land
+  // on "I've completed the payment", so that button waits a moment. Nobody has paid in under a second.
+  const paidBtn = document.getElementById("ive-paid") as HTMLButtonElement | null;
+  if (paidBtn) {
+    paidBtn.disabled = true;
+    setTimeout(() => (paidBtn.disabled = false), 900);
+  }
   document.getElementById("sticky-pay")?.classList.add("translate-y-full");
 
   $("pay-amount").textContent = money(total);
@@ -848,7 +869,7 @@ function reconcileCart(): string[] {
   for (const it of getCart()) {
     const p = bySlug.get(it.slug);
     if (!p || p.status === "sold_out") {
-      notes.push(`${it.name} is no longer available, so it was taken out of your bag.`);
+      notes.push(`${it.name} is no longer available, so it was taken out of your cart.`);
       continue;
     }
     let { price, qty } = it;

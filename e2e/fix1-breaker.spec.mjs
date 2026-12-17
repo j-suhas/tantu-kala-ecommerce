@@ -86,7 +86,8 @@ test('FINDING E3: a half-written "last order" in storage breaks /cart (script st
   });
   await page.goto('/cart/', { waitUntil: 'networkidle' });
   expect(errors, 'uncaught error on /cart').toEqual([]);
-  await expect(page.locator('#pay-amount')).not.toHaveText('');
+  // A record that is not whole (no amount) is ignored: the customer sees the empty bag, not a broken page.
+  await expect(page.locator('#empty')).toBeVisible();
 });
 
 test('FINDING E4: a bag with a quantity of 1e999 (Infinity) shows an infinite total and can be ordered', async ({ page }) => {

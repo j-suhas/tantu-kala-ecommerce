@@ -34,8 +34,15 @@ function read(): CartItem[] {
   try {
     const raw = localStorage.getItem(KEY);
     const v = raw ? JSON.parse(raw) : [];
-    // storage is the customer's own and can hold anything: keep only real lines
-    return Array.isArray(v) ? (v.filter((i) => i && typeof i === "object") as CartItem[]) : [];
+    // storage is the customer's own and can hold anything: keep only whole lines
+    // (a line without a name or price would stop the cart page from drawing).
+    return Array.isArray(v)
+      ? (v.filter(
+          (i) =>
+            i && typeof i === "object" && typeof i.slug === "string" &&
+            typeof i.name === "string" && typeof i.price === "number" && Number.isFinite(i.price),
+        ) as CartItem[])
+      : [];
   } catch {
     return [];
   }
