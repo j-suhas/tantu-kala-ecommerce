@@ -72,7 +72,7 @@ How this works:
 
 | What | Value |
 | --- | --- |
-| Test Apps Script project, Script ID | `1MbcMV3D3FYRNfpcsuuYv2zeBgLa_taQSLmI9ybg776G9EhSQ6egityWb` |
+| Test Apps Script project, Script ID | in the test project's Project Settings; not copied here because this repo is public (the PII check flags it) |
 | Bound to | a fresh test spreadsheet (no real customer data) |
 | Script Properties | `NOTIFY_EMAIL` = owner's inbox (address not written here: the repo is public); `SITE_URL` empty or unset |
 | Development `/exec` URL | in `.env.development` (git-ignored for agents; owner maintains it) |
