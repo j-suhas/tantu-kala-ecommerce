@@ -42,6 +42,7 @@ const slugsWithPrefix = (p: RawProduct, prefix: string): string[] =>
   tagsOf(p)
     .filter((t) => t.startsWith(prefix))
     .map((t) => t.slice(prefix.length));
+const PREFIX_LIKE = /^\s*(type|occasion)\s*:/i;
 const isHidden = (p: RawProduct) => p.status === 'hidden';
 
 export function validateProducts(
@@ -58,7 +59,10 @@ export function validateProducts(
   for (const p of products) {
     const slug = typeof p.slug === 'string' && p.slug ? p.slug : '(no slug)';
     // Legacy = never tagged with the type:/occasion: scheme (only free tags or none), task C-1.
-    const legacy = !tagsOf(p).some((t) => t.startsWith('type:') || t.startsWith('occasion:'));
+    // A malformed attempt (Type:rakhis, " type:rakhis", a string instead of a list) is NOT legacy.
+    const tagsBroken = p.tags !== undefined && !Array.isArray(p.tags);
+    const malformed = tagsOf(p).filter((t) => PREFIX_LIKE.test(t) && !/^(type|occasion):/.test(t));
+    const legacy = !tagsBroken && malformed.length === 0 && !tagsOf(p).some((t) => t.startsWith('type:') || t.startsWith('occasion:'));
     const fail = (field: string, what: string, isLegacy = false) =>
       errors.push({ slug, field, message: `${slug}: ${field}: ${what}`, legacy: isLegacy });
 
@@ -74,10 +78,21 @@ export function validateProducts(
       fail('shippingClass', `"${p.shippingClass}" is not one of ${SHIPPING_CLASSES.join(', ')}`);
     }
 
-    if (typeof p.image !== 'string' || !p.image) fail('image', 'missing');
-    else if (!imageExists(p.image)) fail('image', `file "${p.image}" not found in public/images/products/`);
-    if (Array.isArray(p.images)) {
-      for (const f of p.images) if (!imageExists(f)) fail('images', `file "${f}" not found in public/images/products/`);
+    const checkImage = (field: string, f: unknown) => {
+      if (typeof f !== 'string' || !f) fail(field, 'needs a non-empty file name');
+      else if (f === '.' || f === '..' || /[\\/]/.test(f)) fail(field, `"${f}" must be a plain file name`);
+      else if (!imageExists(f)) fail(field, `file "${f}" not found in public/images/products/ (names are case-sensitive)`);
+    };
+    checkImage('image', p.image);
+    if (p.images !== undefined) {
+      if (!Array.isArray(p.images)) fail('images', 'must be a list of file names');
+      else for (const f of p.images) checkImage('images', f);
+    }
+
+    if (tagsBroken) fail('tags', 'must be a list of tags');
+    for (const t of malformed) {
+      const fixed = t.trim().replace(/\s*:\s*/, ':').toLowerCase();
+      fail('tags', `"${t}" is not a valid tag; did you mean "${fixed}"?`);
     }
 
     const types = slugsWithPrefix(p, 'type:');
@@ -87,10 +102,35 @@ export function validateProducts(
       if (!occasionSlugs.has(o)) fail('tags', `unknown occasion "occasion:${o}" (not in taxonomy.mjs)`);
     }
 
-    if (Array.isArray(p.includes)) {
-      for (const inc of p.includes) if (!allSlugs.has(inc)) fail('includes', `unknown product "${inc}"`);
+    if (p.includes !== undefined) {
+      if (!Array.isArray(p.includes)) fail('includes', 'must be a list of product slugs');
+      else {
+        const once = new Set<unknown>();
+        for (const inc of p.includes) {
+          if (once.has(inc)) fail('includes', `"${inc}" is listed twice`);
+          once.add(inc);
+          if (inc === p.slug) fail('includes', 'a product cannot include itself');
+          else if (!allSlugs.has(inc)) fail('includes', `unknown product "${inc}"`);
+        }
+      }
     }
   }
+
+  // Cycles: A includes B includes A (DFS; each cycle reported once, on the product that starts it).
+  const graph = new Map<string, string[]>();
+  for (const p of products) if (Array.isArray(p.includes)) graph.set(p.slug, p.includes.filter((i: unknown) => typeof i === 'string' && i !== p.slug));
+  const state = new Map<string, 1 | 2>();
+  const visit = (node: string, path: string[]) => {
+    state.set(node, 1);
+    for (const next of graph.get(node) ?? []) {
+      if (state.get(next) === 1) {
+        const loop = [...path.slice(path.indexOf(next)), next].join(' -> ');
+        errors.push({ slug: next, field: 'includes', message: `${next}: includes: cycle ${loop}`, legacy: false });
+      } else if (!state.has(next) && graph.has(next)) visit(next, [...path, next]);
+    }
+    state.set(node, 2);
+  };
+  for (const node of graph.keys()) if (!state.has(node)) visit(node, [node]);
   return errors;
 }
 
@@ -126,9 +166,9 @@ export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig):
     if (occasions.length === 0) {
       warnings.push({ rule: 'no-occasion', slug: p.slug, message: `${p.slug} has no occasion tag and no occasion:any, so it won't appear under any occasion filter` });
     }
-    // Primary type page is the only listing: it has a type and no real occasion page.
-    const realOccasions = occasions.filter((o) => o !== 'any');
-    if (slugsWithPrefix(p, 'type:').length === 1 && realOccasions.length === 0 && !isHidden(p)) {
+    // Primary type page is the only listing: one type and no occasion tag. occasion:any counts
+    // as a listing (LLD-03 section 3: those pieces appear under every occasion page).
+    if (slugsWithPrefix(p, 'type:').length === 1 && occasions.length === 0 && !isHidden(p)) {
       warnings.push({ rule: 'only-listing', slug: p.slug, message: `${p.slug} is listed only on its primary type page` });
     }
   }

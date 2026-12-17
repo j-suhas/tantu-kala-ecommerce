@@ -183,3 +183,66 @@ describe('auditProducts (warnings)', () => {
     expect(() => auditProducts([p], taxonomy)).not.toThrow();
   });
 });
+
+describe('fix round 1', () => {
+  const exact = (f: string) => ['a-thing.jpg', 'b.jpg'].includes(f);
+  const fields = (errs: any[]) => errs.map((e) => e.field);
+
+  test('image names must be plain, non-empty strings; matching is exact (case-sensitive)', () => {
+    for (const bad of ['..', '.', '', 5, null, 'sub/a-thing.jpg']) {
+      const errs = run([minimal({ image: bad })], exact);
+      expect(errs, String(bad)).toHaveLength(1);
+      expect(errs[0]).toMatchObject({ slug: 'a-thing', field: 'image' });
+    }
+    expect(run([minimal({ image: 'A-Thing.JPG' })], exact)[0]).toMatchObject({ field: 'image' });
+  });
+
+  test('gallery images: bad entries error without crashing', () => {
+    for (const bad of ['', 5, null, '..', 'B.jpg']) {
+      const errs = run([minimal({ images: [bad] })], exact);
+      expect(errs, String(bad)).toHaveLength(1);
+      expect(errs[0]).toMatchObject({ slug: 'a-thing', field: 'images' });
+    }
+    expect(run([minimal({ images: 'b.jpg' })], exact)[0]).toMatchObject({ field: 'images' });
+  });
+
+  test('malformed prefixes are real errors, not legacy', () => {
+    for (const tag of ['Type:rakhis', ' type:rakhis', 'type :rakhis', 'OCCASION:diwali']) {
+      const errs = run([minimal({ tags: [tag] })]);
+      const bad = errs.find((e) => e.message.includes('did you mean'));
+      expect(bad, tag).toBeDefined();
+      expect(errs.every((e) => e.legacy === false), tag).toBe(true);
+    }
+    expect(run([minimal({ tags: ['Type:rakhis'] })])[0].message).toContain('"type:rakhis"');
+  });
+
+  test('tags present but not a list is a non-legacy error', () => {
+    const errs = run([minimal({ tags: 'type:rakhis' })]);
+    expect(errs.length).toBeGreaterThan(0);
+    expect(errs.every((e) => e.legacy === false)).toBe(true);
+    expect(fields(errs)).toContain('tags');
+  });
+
+  test('includes: self, cycle, non-array, duplicates; empty list is fine', () => {
+    const combo = (slug: string, includes: unknown) => minimal({ slug, includes, tags: ['type:gifts-combos'] });
+    expect(run([minimal(), combo('c', [])])).toEqual([]);
+    expect(run([combo('c', ['c'])])[0]).toMatchObject({ slug: 'c', field: 'includes' });
+    const cyc = run([combo('a', ['b']), combo('b', ['a'])]);
+    expect(cyc).toHaveLength(1);
+    expect(cyc[0].message).toContain('cycle');
+    expect(run([combo('c', 'a-thing'), minimal()])[0]).toMatchObject({ slug: 'c', field: 'includes' });
+    const dup = run([minimal(), combo('c', ['a-thing', 'a-thing'])]);
+    expect(dup).toHaveLength(1);
+    expect(dup[0].message).toContain('twice');
+  });
+
+  test('occasion:any counts as a listing, so not "only listing"', () => {
+    const w = auditProducts([{ ...minimal(), tags: ['type:rakhis', 'occasion:any'] }], taxonomy);
+    expect(w.filter((x) => x.rule === 'only-listing')).toEqual([]);
+  });
+
+  test('taxonomy slugs avoid reserved prefixes', () => {
+    const all = [...taxonomy.types, ...taxonomy.occasions].map((t) => t.slug);
+    for (const reserved of ['hi', 'mr', 'api', 'admin']) expect(all).not.toContain(reserved);
+  });
+});

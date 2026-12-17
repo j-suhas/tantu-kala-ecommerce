@@ -6,9 +6,16 @@
 //   node scripts/validate-content.mjs --strict   every error fails, exit 1 (wired into build by C-1)
 //
 // Needs a Node that runs .ts files directly (Node 22.18+ / 23.6+).
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Check Node before importing the .ts file (needs 22.18 or newer).
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 18)) {
+  console.error(`validate-content needs Node 22.18 or newer, you have ${process.versions.node}`);
+  process.exit(2);
+}
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
@@ -20,14 +27,28 @@ const { auditProducts, validateCollections, validateProducts } = await import(
 
 const products = JSON.parse(readFileSync(resolve(root, 'src/data/products.json'), 'utf8'));
 const imageDir = resolve(root, 'public/images/products');
-const imageExists = (file) => !/[\\/]/.test(file) && existsSync(resolve(imageDir, file));
+// Exact, case-sensitive file names (Linux hosting is case-sensitive; Windows existsSync is not).
+const imageFiles = new Set(
+  readdirSync(imageDir, { withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => d.name),
+);
+const imageExists = (file) => imageFiles.has(file);
 
 let errors = validateProducts(products, taxonomy, imageExists);
 
 const collectionsFile = resolve(root, 'src/config/collections.mjs');
 if (existsSync(collectionsFile)) {
   const mod = await import(pathToFileURL(collectionsFile).href);
-  errors = errors.concat(validateCollections(mod.collections ?? mod.default ?? [], products));
+  const noTypesYet = !products.some(
+    (p) => Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && t.startsWith('type:')),
+  );
+  // Before C-1 tags the products, every collection would "match nothing": treat as legacy warnings.
+  const found = validateCollections(mod.collections ?? mod.default ?? [], products).map((e) => ({
+    ...e,
+    legacy: noTypesYet,
+  }));
+  errors = errors.concat(found);
 }
 
 const failures = strict ? errors : errors.filter((e) => !e.legacy);
