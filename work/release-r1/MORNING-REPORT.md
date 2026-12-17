@@ -1,0 +1,61 @@
+# Morning report, R1 night of 18 Dec 2026 (DRAFT, finished when S-14 lands)
+
+Read this first. Everything is on the `release/r1` branch (pushed). Nothing was pushed to `main` or `v2`, nothing was deployed, and no secret or customer record was touched.
+
+## What is done and where
+
+| Item | State | Where |
+| --- | --- | --- |
+| FIX-1 checkout and order fixes | Merged (929e94c) | Names in Marathi, Hindi and Tamil work; a typed `=` or `+` at the start of a field stays text in the Sheet; a repeated order gives one row; quantity, stale-cart and reload bugs fixed |
+| New `Code.gs` on the TEST script | You pasted it; 5 of 5 checks passed | `work/release-r1/test-sheet-checks.md` |
+| PH-1 photos | 16 photos cleaned of the sparkle (merged, 3be31f8) | `work/PH-1/before-after-1.jpg` to `-3.jpg` |
+| DZ-2a design patterns sheet | Merged | `docs/design/mockups/patterns.html` |
+| F-2 content checks | Merged; default run passes, `--strict` fails until tags exist | `scripts/validate-content.mjs` |
+| RT-1 URL builders, URL registry, redirects | Merged | `src/lib/urls.ts`, `src/data/url-registry.json` |
+| C-1 part 1 tagging proposal | Merged as a proposal only; no product data changed | `work/C-1/tag-proposal.md` |
+| S-14 stricter personal-data scanner | NOT merged. Security review asked for changes; a fix round is running | branch `task/S-14-pii-gaps`, `work/S-14/review.md` |
+
+Vitest on `release/r1`: 185 passed (14 files); node:test for the order script: 39 passed.
+
+## What each check found (short)
+
+- **Test Sheet (new Code.gs):** the Devanagari name was recorded intact; an address starting with `=` was stored as text; quantity 1.5 and an unknown item were flagged MISMATCH and the email said "Check items"; one order sent twice gave one row. A sold-out item was not tested live (local tests only).
+- **Scanner (S-14):** the stricter scanner found three real tracked files (a Script ID and two spaced fake phone examples); they were reworded. The merged RT-1 files later tripped it too and were fixed the same way. That is the scanner working as meant.
+- **Photos:** two photos (shankh-blossom-rakhi-purple-peach, pastel-rainbow-rakhi-set) may still show a very faint sparkle; crescent-evil-eye-rakhi-navy has a soft patch at 3x zoom. The product itself is untouched.
+
+## Night cost (read with the usage tool)
+
+| Window | 5-hour reading | Weekly |
+| --- | --- | --- |
+| Start of night | 14% | 39% |
+| Window 1 end (00:40) | 62% | 45% |
+| Window 2 so far (00:58) | 19% | 48% |
+
+Subagent tokens tonight, roughly: DZ-2a build 120k, F-2 about 135k, RT-1 about 150k, S-14 about 76k plus review 86k, C-1 proposal 50k, reviewers 66k to 85k each. No five-tester pass was run for PH-1, DZ-2a, F-2, RT-1 or S-14 (ruling D-72, budget); the release pass must cover them.
+
+## What the hooks blocked (quoted)
+
+1. "Blocked by Tantu Kala guardrails: worker agents stay on their own task branch; the lead combines release branches." (a worker's `git switch -c ... origin/release/r1`)
+2. "Blocked by Tantu Kala guardrails: shell commands may not change protected files; use Edit/Write inside your scope or hand back to the lead." (plain reads with `2>&1` next to a `.claude/` path; a `node -e` with `=>`; a shell command with `>`; an `rm`; long chained commands)
+3. "Blocked by Tantu Kala guardrails: plain force-push is forbidden; use --force-with-lease on your own task branch." (my `git branch -f`; nothing ran)
+4. "Blocked by Tantu Kala guardrails: reading or writing .env files is forbidden." (a command whose text only named an env file; redone with Edit and Write)
+5. "Blocked by Tantu Kala guardrails: git clean is lead-only." (the F-2 builder)
+6. The reviewer's shell is read-only (git blocked); the content agent has no shell at all.
+
+I worked around none of them: each time I used the Edit or Write tool or split the command.
+
+## Questions for you (at most three, most blocking first)
+
+1. **Paste the same `Code.gs` into the LIVE Apps Script now.** Until you do, anyone can put a formula into your live order sheet. The file is the one already tested on the test script (`apps-script/Code.gs` on `release/r1`).
+2. **Five one-word tagging questions** (IN-41, `work/C-1/tag-proposal.md` section 2): moti bracelet rakhis as Rakhi or also Jewellery, and everyday or festival only; Bhaiya Bhabhi set piece count; should the three sets also sit under Gifts & combos; do all 26 ship as standard. Nothing is applied until you answer.
+3. **AI backgrounds (IN-38):** may `PRODUCT.md` line 40 be reworded to "the piece in the photo is never AI-made or changed; backgrounds and lighting may be", and do you want a one-line note on the site? I have not checked whether a rule on labelling AI images applies to you.
+
+Other open items are in `docs/v2/product/OWNER-INPUTS.md` (IN-37 error colour, IN-39 three photos to eyeball, IN-40 pattern sheet gaps) and `work/release-r1/CHECKPOINT-0055.md`.
+
+## What waits, and why
+
+F-3 (fonts: downloads need your yes), F-4, L1-1, L1-2, L7-1, L8-1 (pages: blocked on IN-34 to IN-36 and IN-40), DZ-2b (IN-34), SEO-A (Q-21, Q-23), PB-1 (touches the Apps Script, you push), C-1 part 2 (needs IN-41). The release test pass (five or more testers, about one full 5-hour window) and `UAT.md` wait for those. Also: the Node version for `--strict` (`engines` and `.nvmrc`), which order-reference format is real (LLD-04 against LLD-06), and a check of the `_redirects` rules on a preview deploy.
+
+## Lesson for the lead
+
+A stricter checker has to be run on the merged release tree, not only on its own branch: it failed on files other tasks added, and on the old tests that encoded the old behaviour. Check a worker's tool set before giving it a shell step.
