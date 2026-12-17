@@ -1,0 +1,410 @@
+[
+ {
+  "name": "bhaiya-bhabhi-rakhi-set",
+  "W": 1024,
+  "H": 1024,
+  "method": "fill",
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 38.1,
+  "edgeAfter": -0.2,
+  "outsideMeanAbsDiff": 0.58,
+  "outsideP999": 6,
+  "outsideMax": 13,
+  "jpgKB": [
+   103,
+   111
+  ],
+  "webpKB": [
+   69,
+   72
+  ]
+ },
+ {
+  "name": "blossom-duo-rakhi-peach-pink",
+  "W": 896,
+  "H": 1195,
+  "method": "fill",
+  "centre": [
+   775.5,
+   1074.5
+  ],
+  "R": 24,
+  "edgeBefore": 6.1,
+  "edgeAfter": 0,
+  "outsideMeanAbsDiff": 0.29,
+  "outsideP999": 4,
+  "outsideMax": 9,
+  "jpgKB": [
+   50,
+   56
+  ],
+  "webpKB": [
+   28,
+   28
+  ]
+ },
+ {
+  "name": "evil-eye-flower-rakhi-blue",
+  "W": 1024,
+  "H": 1024,
+  "method": "fill",
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 9.1,
+  "edgeAfter": -0.5,
+  "outsideMeanAbsDiff": 0.66,
+  "outsideP999": 5,
+  "outsideMax": 13,
+  "jpgKB": [
+   118,
+   127
+  ],
+  "webpKB": [
+   82,
+   82
+  ]
+ },
+ {
+  "name": "evil-eye-star-rakhi-yellow",
+  "W": 928,
+  "H": 1152,
+  "method": "fill",
+  "centre": [
+   807.5,
+   1031.5
+  ],
+  "R": 24,
+  "edgeBefore": 40.3,
+  "edgeAfter": 0.1,
+  "outsideMeanAbsDiff": 1.21,
+  "outsideP999": 8,
+  "outsideMax": 17,
+  "jpgKB": [
+   162,
+   172
+  ],
+  "webpKB": [
+   190,
+   172
+  ]
+ },
+ {
+  "name": "flower-rakhi-red-mustard",
+  "W": 928,
+  "H": 1152,
+  "method": "fill",
+  "centre": [
+   807.5,
+   1031.5
+  ],
+  "R": 24,
+  "edgeBefore": 37.9,
+  "edgeAfter": -0.8,
+  "outsideMeanAbsDiff": 0.46,
+  "outsideP999": 6,
+  "outsideMax": 14,
+  "jpgKB": [
+   77,
+   82
+  ],
+  "webpKB": [
+   62,
+   60
+  ]
+ },
+ {
+  "name": "moti-bracelet-rakhi-forest-green",
+  "W": 1024,
+  "H": 1024,
+  "method": "unblend",
+  "fit": {
+   "cx": 903.5,
+   "cy": 903.5,
+   "R": 24.18592212,
+   "a0": 0.26014200000000004,
+   "w": 0.15100000000000005,
+   "cost": 5.28
+  },
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 28.5,
+  "edgeAfter": -2.8,
+  "outsideMeanAbsDiff": 0.76,
+  "outsideP999": 6,
+  "outsideMax": 11,
+  "jpgKB": [
+   127,
+   136
+  ],
+  "webpKB": [
+   100,
+   98
+  ]
+ },
+ {
+  "name": "moti-bracelet-rakhi-mint-green",
+  "W": 1195,
+  "H": 896,
+  "method": "fill",
+  "centre": [
+   1074.5,
+   775.5
+  ],
+  "R": 24,
+  "edgeBefore": 28.3,
+  "edgeAfter": 0.2,
+  "outsideMeanAbsDiff": 0.6,
+  "outsideP999": 4,
+  "outsideMax": 13,
+  "jpgKB": [
+   100,
+   108
+  ],
+  "webpKB": [
+   67,
+   69
+  ]
+ },
+ {
+  "name": "moti-bracelet-rakhi-terracotta",
+  "W": 1024,
+  "H": 1024,
+  "method": "unblend",
+  "fit": {
+   "cx": 903.5,
+   "cy": 903.5,
+   "R": 24.1529804,
+   "a0": 0.2579955060000001,
+   "w": 0.15100000000000005,
+   "cost": 9.88
+  },
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 27.4,
+  "edgeAfter": -2.8,
+  "outsideMeanAbsDiff": 0.72,
+  "outsideP999": 6,
+  "outsideMax": 12,
+  "jpgKB": [
+   117,
+   125
+  ],
+  "webpKB": [
+   92,
+   88
+  ]
+ },
+ {
+  "name": "pastel-flower-rakhi-blue",
+  "W": 1184,
+  "H": 880,
+  "method": "fill",
+  "centre": [
+   1065.5,
+   772
+  ],
+  "R": 24,
+  "edgeBefore": 14.5,
+  "edgeAfter": 0,
+  "outsideMeanAbsDiff": 0.07,
+  "outsideP999": 3,
+  "outsideMax": 9,
+  "jpgKB": [
+   19,
+   19
+  ],
+  "webpKB": [
+   11,
+   11
+  ]
+ },
+ {
+  "name": "pearl-shell-rakhi",
+  "W": 1195,
+  "H": 896,
+  "method": "fill",
+  "centre": [
+   1074.5,
+   775.5
+  ],
+  "R": 24,
+  "edgeBefore": 50.9,
+  "edgeAfter": -0.5,
+  "outsideMeanAbsDiff": 0.54,
+  "outsideP999": 4,
+  "outsideMax": 11,
+  "jpgKB": [
+   89,
+   95
+  ],
+  "webpKB": [
+   54,
+   56
+  ]
+ },
+ {
+  "name": "shankh-leaf-rakhi-deep-green",
+  "W": 1024,
+  "H": 1024,
+  "method": "fill",
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 46.1,
+  "edgeAfter": -0.8,
+  "outsideMeanAbsDiff": 0.57,
+  "outsideP999": 6,
+  "outsideMax": 17,
+  "jpgKB": [
+   100,
+   108
+  ],
+  "webpKB": [
+   73,
+   73
+  ]
+ },
+ {
+  "name": "triple-shankh-blossom-rakhi-pink",
+  "W": 1195,
+  "H": 896,
+  "method": "fill",
+  "centre": [
+   1074.5,
+   775.5
+  ],
+  "R": 24,
+  "edgeBefore": 35.1,
+  "edgeAfter": -0.2,
+  "outsideMeanAbsDiff": 0.48,
+  "outsideP999": 4,
+  "outsideMax": 14,
+  "jpgKB": [
+   74,
+   81
+  ],
+  "webpKB": [
+   45,
+   46
+  ]
+ },
+ {
+  "name": "vitthal-rakhumai-rakhi-set",
+  "W": 1024,
+  "H": 1024,
+  "method": "fill",
+  "centre": [
+   903.5,
+   119.5
+  ],
+  "R": 24,
+  "edgeBefore": 33.7,
+  "edgeAfter": -0.1,
+  "outsideMeanAbsDiff": 0.62,
+  "outsideP999": 6,
+  "outsideMax": 15,
+  "jpgKB": [
+   103,
+   110
+  ],
+  "webpKB": [
+   66,
+   68
+  ]
+ },
+ {
+  "name": "warkari-tilak-rakhi-yellow",
+  "W": 1195,
+  "H": 896,
+  "method": "unblend",
+  "fit": {
+   "cx": 1074.5,
+   "cy": 775.5,
+   "R": 24.347059600000005,
+   "a0": 0.31914562,
+   "w": 0.18319300000000005,
+   "cost": 0.46
+  },
+  "centre": [
+   1074.5,
+   775.5
+  ],
+  "R": 24,
+  "edgeBefore": 47.9,
+  "edgeAfter": -0.9,
+  "outsideMeanAbsDiff": 1.12,
+  "outsideP999": 7,
+  "outsideMax": 14,
+  "jpgKB": [
+   187,
+   198
+  ],
+  "webpKB": [
+   200,
+   173
+  ]
+ },
+ {
+  "name": "crescent-evil-eye-rakhi-navy",
+  "W": 1195,
+  "H": 896,
+  "method": "fill",
+  "centre": [
+   1074.5,
+   775.5
+  ],
+  "R": 24,
+  "edgeBefore": 10.1,
+  "edgeAfter": -0.3,
+  "outsideMeanAbsDiff": 1.01,
+  "outsideP999": 7,
+  "outsideMax": 22,
+  "jpgKB": [
+   200,
+   213
+  ],
+  "webpKB": [
+   192,
+   182
+  ]
+ },
+ {
+  "name": "rosebud-duo-rakhi-pink-mauve",
+  "W": 1024,
+  "H": 1024,
+  "method": "fill",
+  "centre": [
+   903.5,
+   903.5
+  ],
+  "R": 24,
+  "edgeBefore": 6.1,
+  "edgeAfter": 0.3,
+  "outsideMeanAbsDiff": 0.63,
+  "outsideP999": 5,
+  "outsideMax": 11,
+  "jpgKB": [
+   111,
+   120
+  ],
+  "webpKB": [
+   78,
+   79
+  ]
+ }
+]
