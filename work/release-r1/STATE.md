@@ -21,6 +21,12 @@ Ask at most 3 questions, most blocking first. Report briefly.
 
 ## Next, in order
 
+- Testers running for FIX-1 (17 Dec): breaker (slot 1), data (slot 2), journey (slot 3). Then device
+  (slot 4) and look (slot 5, cart page only; photos are known). tk-qa judges into `work/FIX-1/verify.md`.
+  Reports land on local branches `task/FIX-1-t-<angle>`; cherry-pick them onto the task branch.
+- After FIX-1 merges into release/r1: add backlog row S-14 (PII scanner gaps, tests marked `it.fails`),
+  and `pr-watch.md` is written (work/release-r1/pr-watch.md).
+
 1. After the usage reset: `tk-security` and `tk-reviewer` on FIX-1, then testers on it (FIX-1 needs
    the 5-tester pass), `verify.md`, `review.md`, PR with `--base release/r1`.
 2. tk-qa judges SD-1. Cherry-pick tester tests; mark deferred ones `test.fail` / `it.fails`.
