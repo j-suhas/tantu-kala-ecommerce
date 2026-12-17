@@ -228,3 +228,20 @@ test('with no price list, a bad quantity is still flagged and an honest order re
     rmSync(dir, { recursive: true, force: true });
   }
 });
+
+test('SECURITY T2: infinite, huge and over-the-cap quantities are flagged, never "YES"', async () => {
+  // payable repeats what the server's own arithmetic gives (5% tier, free shipping), so only the
+  // quantity check can catch these. Infinity cannot travel as a JSON number, so it goes as text.
+  const arithmetic = (qty) => String(Math.ceil(179 * Number(qty) * (1 - 5 / 100)));
+  for (const qty of ['Infinity', 1e21, '1e308', 1001]) {
+    await reset();
+    assert.equal((await post(order({ items: [line('rakhi-a', qty)], subtotal: 179, payable: arithmetic(qty) }))).json.ok, true, String(qty));
+    assert.equal((await state()).orders[0]['Match?'], 'MISMATCH', String(qty)); // recorded, flagged
+  }
+});
+
+test('the item warning stays on one line, whatever the customer put in the name', async () => {
+  await reset();
+  await post(order({ items: [{ ...line('no-such-thing', 1), name: 'x\nFORGED LINE\nDo not check this' }] }));
+  assert.match((await state()).outbox[0].body, /CHECK THE ITEMS: [^\n]*FORGED LINE Do not check this/);
+});

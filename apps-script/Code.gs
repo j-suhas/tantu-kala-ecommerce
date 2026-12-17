@@ -556,6 +556,9 @@ function expectedTotal_(order, cfg) {
   return goods + ship;
 }
 
+// The most of one item an order may carry before the owner is asked to look at it.
+var MAX_QTY = 1000;
+
 /** slug -> price-list entry. No prototype, so a slug like "constructor" finds nothing. */
 function priceMap_(cfg) {
   var map = Object.create(null);
@@ -573,10 +576,12 @@ function badLines_(order, cfg) {
   var map = cfg && cfg.products ? priceMap_(cfg) : null;
   var bad = [];
   (order.items || []).forEach(function (i) {
-    var label = String(i.name || i.slug || "?").slice(0, 60);
+    // One line, so a customer cannot start a fake line in the owner's email.
+    var label = String(i.name || i.slug || "?").replace(/\s+/g, " ").slice(0, 60);
     var qty = Number(i.qty);
-    if (!(qty > 0 && Math.floor(qty) === qty))
-      bad.push('quantity "' + String(i.qty).slice(0, 12) + '" for ' + label);
+    // Whole pieces, up to MAX_QTY. Infinity and 1e21 pass a plain "> 0 and whole" test.
+    if (!(Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY))
+      bad.push('quantity "' + String(i.qty).replace(/\s+/g, " ").slice(0, 12) + '" for ' + label);
     if (!map) return;
     if (!map[i.slug]) bad.push("not in the price list: " + label);
     else if (map[i.slug].status === "sold_out") bad.push("sold out: " + label);

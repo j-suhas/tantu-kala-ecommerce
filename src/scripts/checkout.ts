@@ -848,7 +848,8 @@ function reconcileCart(): string[] {
     }
     kept.push({ ...it, price, qty });
   }
-  if (notes.length) setCart(kept);
+  // Save the tidied bag even when there is nothing to tell the customer (a part quantity, say).
+  if (JSON.stringify(kept) !== JSON.stringify(getCart())) setCart(kept);
   return notes;
 }
 

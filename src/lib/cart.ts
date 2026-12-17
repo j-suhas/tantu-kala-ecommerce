@@ -29,7 +29,9 @@ function read(): CartItem[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    const v = raw ? JSON.parse(raw) : [];
+    // storage is the customer's own and can hold anything: keep only real lines
+    return Array.isArray(v) ? (v.filter((i) => i && typeof i === "object") as CartItem[]) : [];
   } catch {
     return [];
   }

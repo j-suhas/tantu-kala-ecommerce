@@ -1,6 +1,6 @@
 // SD-1 device findings (work/SD-1/tests/device.md). One 360 px phone is enough to show each one.
-// "Expected failure" tests cover the cart and pay screens, which R2 rebuilds (L3-1, L3-3).
-// The other two (product page, base layout) are R1 work and stay red until fixed.
+// D1 (offline at submit) is the one expected failure left: it needs the readable reply R2 brings.
+// The rest were fixed in FIX-1 Part B (D-102) and pass.
 // SD1_SHOW_FAILS=1 lifts the expected-failure markers so the real assertion errors print.
 import { test, expect } from '@playwright/test';
 import { FAKE } from '../playwright.config.mjs';
