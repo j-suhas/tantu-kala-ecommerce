@@ -59,7 +59,6 @@ test('SD1-D2 product page: clearing the quantity and typing 3 gives 3, not 13', 
 });
 
 test('SD1-D3 cart at 150% text: Remove stays on screen', async ({ page }) => {
-  laterInR2('cart layout is rebuilt in R2 (L3-1)');
   await toCart(page);
   await page.addStyleTag({ content: 'html{font-size:150%}' });
   const visible = await page.evaluate(() => {
@@ -72,7 +71,6 @@ test('SD1-D3 cart at 150% text: Remove stays on screen', async ({ page }) => {
 });
 
 test('SD1-D4 Place order with one bad field brings the error into view', async ({ page }) => {
-  laterInR2('checkout form is rebuilt in R2 (L3-1)');
   await page.setViewportSize({ width: 360, height: 640 });
   await toCart(page);
   await fillForm(page, 'U');
@@ -82,7 +80,6 @@ test('SD1-D4 Place order with one bad field brings the error into view', async (
 });
 
 test('SD1-D5 after "I\'ve paid", a reload does not ask for payment again', async ({ page }) => {
-  laterInR2('order-placed and UPI screen is rebuilt in R2 (L3-3)');
   await toCart(page);
   await fillForm(page);
   await page.locator('#submit-btn').click();
@@ -93,7 +90,6 @@ test('SD1-D5 after "I\'ve paid", a reload does not ask for payment again', async
 });
 
 test('SD1-D6 pasting a number with country code keeps the right number', async ({ page }) => {
-  laterInR2('maxlength="10" cuts the paste; checkout form is rebuilt in R2 (L3-1)');
   await toCart(page);
   const phone = page.locator('input[name="phone"]');
   for (const pasted of ['+91 90000 00001', '91' + PHONE]) {
@@ -112,7 +108,6 @@ test('SD1-D7a screen reader hears that "Add to cart" worked', async ({ page }) =
 });
 
 test('SD1-D7b cart quantity has a name and focus is not dropped after Place order', async ({ page }) => {
-  laterInR2('cart and pay screens are rebuilt in R2 (L3-1, L3-3)');
   await toCart(page);
   await expect.soft(page.locator('#cart-items .qty')).toHaveAccessibleName(/\S/, { timeout: 2000 });
   await fillForm(page);

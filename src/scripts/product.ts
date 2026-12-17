@@ -7,13 +7,25 @@ const qty = document.getElementById('qty') as HTMLInputElement | null;
 const addBtn = document.getElementById('add-btn') as HTMLElement | null;
 const stickyBtn = document.getElementById('sticky-add') as HTMLElement | null;
 
-// Keep both Add buttons' qty in sync with the number input.
-qty?.addEventListener('input', () => {
-  const max = Number(qty.max) || Infinity;
-  const val = Math.min(max, Math.max(1, Number(qty.value) || 1));
-  qty.value = String(val);
+// Keep both Add buttons' qty in sync with the number input. Whole pieces, 1 up to the stock.
+function wholeQty(): number {
+  const max = Number(qty?.max) || Infinity;
+  const n = Math.floor(Number(qty?.value));
+  return Math.min(max, Math.max(1, Number.isFinite(n) ? n : 1));
+}
+function syncButtons(val: number) {
   if (addBtn) addBtn.dataset.qty = String(val);
   if (stickyBtn) stickyBtn.dataset.qty = String(val);
+}
+// While typing, the box is left alone. Snapping it to 1 mid-edit is what turned "clear, type 3"
+// into 13. The box is tidied when the customer leaves it.
+qty?.addEventListener('input', () => {
+  if (qty.value.trim() !== '') syncButtons(wholeQty());
+});
+qty?.addEventListener('change', () => {
+  const val = wholeQty();
+  qty.value = String(val);
+  syncButtons(val);
 });
 
 // Share: native Web Share where available, else WhatsApp.

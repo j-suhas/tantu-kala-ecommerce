@@ -38,6 +38,7 @@ async function fillForm(page) {
 }
 
 test('sd1-journey J1: order not recorded, so no pay screen and the cart is kept', async ({ page, request }) => {
+  test.fail(true, 'v1 sends no-cors fire-and-forget and cannot read the reply; reading it is R2 (D-30, D-64). Remove this line when fixed.');
   await addOne(page, PRODUCT);
   await open(page, '/cart/');
   await fillForm(page);

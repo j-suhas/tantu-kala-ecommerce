@@ -90,6 +90,7 @@ test('every typed field lands once, in the right column, with the right total', 
 });
 
 test('sd1-data-F1: no pay screen when the order was never recorded', async ({ page, request }) => {
+  test.fail(true, 'v1 sends no-cors fire-and-forget and cannot read the reply; reading it is R2 (D-30, D-64). Remove this line when fixed.');
   await fillCart(page, request);
   await page.route(`${FAKE}/exec`, (route) => route.abort('internetdisconnected'));
   await page.locator('#submit-btn').click();

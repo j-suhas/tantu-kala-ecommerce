@@ -64,8 +64,36 @@ Change: failing tests first; then fetch the price list once in `doPost`, add `ba
 pass its result to the sheet row and the email. Flag only, never reject.
 Verify: `npm run test:uat` → all pass.
 
+## Part B (D-102): smaller checkout bugs
+
+The tester tests already exist on this branch and fail now. Each step: remove that test's
+`test.fail` or `fixme` marker, watch it fail, fix, watch it pass. Verify:
+`TK_UAT_SLOT=1 npx playwright test e2e/sd1-journey.spec.mjs e2e/sd1-device.spec.mjs`.
+
+Step 6: quantity, whole pieces (J4, D2, J7). `product.ts`: leave the box empty while typing, set it
+on blur, round down. `cart.ts` `addItem` and `setQty`: whole numbers, at least 1. `checkout.ts`
+`clampQty`: round down.
+Step 7: another tab (J3). `cart.ts`: on a `storage` event for the cart key, emit the change event
+(new cause `sync`). `checkout.ts`: `renderTotals` stores the shown total on the total element;
+submit stops, re-renders and says "Your bag changed. Check the total and place the order again" when
+the stored total is not the total it is about to record.
+Step 8: old bag (J2). `checkout.ts` before the first render: compare each item with `products`
+(same price rule as the Add button). Remove sold-out and unknown items, set the current price, cap at
+stock, and show a `role="status"` note on the cart page.
+Step 9: paid survives reload (J6, D5). `StoredOrder` gains `claimed`; set it in the "I've paid" handler;
+`restoreOrder` shows the thank-you state when it is set. Move the thank-you code into one function.
+Step 10: phone paste (D6, J8). `cart.astro`: replace `maxlength="10"` with room for a pasted number;
+`normPhone` stays the one place that cleans it.
+Step 11: errors (D4). `showErr` sets `aria-invalid` and `aria-describedby`, `clearErr` removes them;
+a failed submit focuses the first invalid field.
+Step 12: large text (D3). Let the cart row wrap so Remove and the quantity box stay reachable at
+150% and 200%. Small class changes only; if it needs a redesign, defer it and say so.
+Step 13: screen reader (D7). Toast gets `role="status"`; Header cart link label includes the count and
+updates with it; quantity box gets `aria-label`; focus moves to the payment screen heading after Place
+order.
+
 ## Done when
 
-- Every step verified; `verify` → Result: PASS; brief acceptance criteria 1–6 met.
+- Every step verified; `verify` → Result: PASS; brief acceptance criteria 1–14 met.
 
 Approved: lead, 17 Dec 2026 (D-98)

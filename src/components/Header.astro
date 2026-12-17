@@ -17,7 +17,7 @@ import CutoffBanner from './CutoffBanner.astro';
       ))}
     </nav>
 
-    <a href="/cart" class="relative btn-outline !px-4 !py-2 text-sm" aria-label="Cart">
+    <a href="/cart" id="cart-link" class="relative btn-outline !px-4 !py-2 text-sm" aria-label="Cart">
       Cart
       <span
         id="cart-count"
@@ -38,11 +38,14 @@ import CutoffBanner from './CutoffBanner.astro';
 <script>
   import { itemCount, CART_EVENT } from '../lib/cart';
   const badge = document.getElementById('cart-count');
+  const link = document.getElementById('cart-link');
   function render() {
     if (!badge) return;
     const n = itemCount();
     badge.textContent = String(n);
     badge.hidden = n === 0;
+    // A label replaces the link's text for screen readers, so it has to carry the count.
+    link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
   }
   render();
   window.addEventListener(CART_EVENT, render);
