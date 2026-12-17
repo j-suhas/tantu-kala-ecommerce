@@ -28,10 +28,30 @@ Anchored on the existing logo brown `#4D3126` (unchanged), evolved from the curr
 | **Sage**           | `#6B7A5E` | Muted accent — availability/"in stock" labels                                                                                                 | On Warm Ivory: ~4.17:1 — fine for large text/labels, not dense small copy                                                                                              |
 | **Rosewood**       | `#6E2E33` | Deep accent — reserved for festival-scoped moments (Raksha Bandhan/Diwali), kept OUT of the default/everyday identity per the brand direction | On Warm Ivory: ~9.1:1                                                                                                                                                  |
 
-Practical rule: Umber and Charcoal Umber are the only colors safe as small body text on
-light backgrounds. Terracotta and Sage are safe for large/bold text and UI labels. Mustard
-is decoration-only, never text. (Contrast figures are rough WCAG-sense checks, not a formal
-audit.)
+### Text shades (D-89, 29 Oct 2026)
+
+Three darker shades for small text. Brand Terracotta `#B5603A` and Sage `#6B7A5E` stay for
+buttons, bold text of 18.66 px or more, and accents. Ratios are on Warm Ivory `#FAF3E7`, as
+recorded in `docs/truth/DESIGN.md`; `work/DZ-2a/measure.md` re-measures them.
+
+| Name              | Hex       | Role                                                    | On Warm Ivory |
+| ----------------- | --------- | ------------------------------------------------------- | ------------- |
+| **Muted text**    | `#6F6053` | Hints, fine print, "(optional)", breadcrumb separators  | 5.48:1        |
+| **Text terracotta** | `#9A4D2C` | Small links, prices, active nav                       | 5.48:1        |
+| **Text sage**     | `#56634A` | Availability, small success text                        | 5.81:1        |
+
+**Retired:** `#A08D7C` (and the near-twin `#9C8A76`) found in the old mockups. They measure
+2.89 to 3.33:1 and are not part of the palette. Do not use them.
+
+Practical rule: Umber, Charcoal Umber and the three text shades are the colors safe as small
+text on light backgrounds. Brand Terracotta and Sage are for buttons, bold text of 18.66 px or
+more, and accents. Mustard is decoration-only, never text. (Contrast figures outside the
+text-shade table are rough WCAG-sense checks, not a formal audit.)
+
+### Small-label rule (D-90)
+
+Small labels (eyebrows, tags, filter chips, price meta) use sentence case, no letter-spacing,
+12 px or larger. Emphasis comes from weight and colour, not from uppercase or tracking.
 
 ## 2. Typography — proposal
 
@@ -61,7 +81,7 @@ Type scale:
 | H2          | Fraunces Regular/SemiBold                  | 26–28px               | Sub-sections, category headers           |
 | H3          | Karla SemiBold                             | 18–20px               | Card titles, product names               |
 | Body        | Karla Regular                              | 16px, 1.6 line-height | Paragraph copy, descriptions             |
-| Small/label | Karla Medium, +1–1.5px tracking, uppercase | 12–13px               | Eyebrows, tags, filter chips, price meta |
+| Small/label | Karla Medium or SemiBold, sentence case, no tracking (D-90) | 12–13px | Eyebrows, tags, filter chips, price meta |
 
 ## 3. Photography brief
 
