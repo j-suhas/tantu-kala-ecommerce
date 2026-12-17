@@ -350,6 +350,14 @@ const FIELDS = ["name", "phone", "address", "pincode", "city"];
 FIELDS.forEach((f) =>
   fieldEl(f)?.addEventListener("blur", () => validateField(f)),
 );
+// A field that showed an error is checked again as it is edited, so the error goes while the
+// customer types. If it went only on blur, the form would shift under the finger that taps
+// Place order next, and that first tap would land on the form (seen in WebKit).
+FIELDS.forEach((f) =>
+  fieldEl(f)?.addEventListener("input", () => {
+    if (fieldEl(f)?.hasAttribute("aria-invalid")) validateField(f);
+  }),
+);
 
 // Form-fill timing (a very fast fill = bot-like). Stamped on the first real
 // interaction with the checkout form.
@@ -812,6 +820,7 @@ async function runPinLookup() {
     if (cityInput && (cityAuto || !cityInput.value.trim())) {
       cityInput.value = po.District || "";
       cityAuto = true;
+      if (cityInput.value.trim().length >= 2) clearErr("city"); // a filled city is no longer an error
     }
     if (stateInput && (stateAuto || !stateInput.value.trim())) {
       stateInput.value = po.State || "";

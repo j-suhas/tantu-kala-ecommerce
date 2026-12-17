@@ -179,7 +179,6 @@ test('DEV-8 slow backend (5 s): pay screen is instant, double tap records one or
 
 test('DEV-8b a quick double click on Place order must not land on "I\'ve completed the payment"', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'android-small', 'one phone');
-  test.fail(true, 'Minor, pre-existing: the pay screen replaces the form under the finger, so a second click can hit "I\'ve paid" (seen once, depends on where the button sits)');
   await toCart(page);
   await fillRest(page);
   await page.fill('input[name="phone"]', PHONE);
