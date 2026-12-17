@@ -99,6 +99,15 @@ test('FINDING F3: the same order posted twice (same ref) is recorded twice', asy
   assert.equal(s.orders.length, 1, `${s.orders.length} rows and ${s.outbox.length} emails for one ref`);
 });
 
+test('a different order that carries the same ref is still recorded (a clash must not lose an order)', async () => {
+  await reset();
+  const o = order();
+  await post(o);
+  await post({ ...o, payable: o.payable + 100, customer: { ...o.customer, name: 'UAT Someone Else' } });
+  const s = await state();
+  assert.equal(s.orders.length, 2, 'the second, different order was dropped');
+});
+
 test('FINDING F4: an item name with line breaks can print fake lines in the owner email', async () => {
   await reset();
   const o = order({

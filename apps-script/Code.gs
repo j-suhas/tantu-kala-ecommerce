@@ -85,7 +85,7 @@ function appendToSheet(order, expected, bad) {
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
     SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
 
-  if (refExists_(sheet, order.ref)) return false;
+  if (isRepeat_(sheet, order)) return false;
 
   if (sheet.getLastRow() === 0) {
     sheet.appendRow([
@@ -147,14 +147,32 @@ function appendToSheet(order, expected, bad) {
   return true;
 }
 
-/** True when an order with this ref is already on the sheet. */
-function refExists_(sheet, ref) {
+/**
+ * True when this exact order is already on the sheet: same ref, same amount, same name. A double
+ * tap or a retry sends it twice. A different order that happens to carry the same ref is still
+ * recorded, so a clash never costs the owner an order.
+ */
+function isRepeat_(sheet, order) {
+  var ref = order.ref;
   if (!ref || sheet.getLastRow() < 2) return false;
   var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  var col = header.indexOf("Order Ref") + 1;
-  if (!col) return false;
-  var refs = sheet.getRange(2, col, sheet.getLastRow() - 1, 1).getValues();
-  for (var i = 0; i < refs.length; i++) if (String(refs[i][0]) === String(ref)) return true;
+  var cRef = header.indexOf("Order Ref") + 1;
+  var cPay = header.indexOf("To Pay (client)") + 1;
+  var cName = header.indexOf("Name") + 1;
+  if (!cRef || !cPay || !cName) return false;
+  var n = sheet.getLastRow() - 1;
+  var refs = sheet.getRange(2, cRef, n, 1).getValues();
+  var pays = sheet.getRange(2, cPay, n, 1).getValues();
+  var names = sheet.getRange(2, cName, n, 1).getValues();
+  var name = String((order.customer || {}).name || "");
+  for (var i = 0; i < n; i++) {
+    if (
+      String(refs[i][0]) === String(ref) &&
+      String(pays[i][0]) === String(order.payable) &&
+      String(names[i][0]) === name
+    )
+      return true;
+  }
   return false;
 }
 
