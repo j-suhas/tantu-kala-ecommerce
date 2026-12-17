@@ -41,6 +41,7 @@ How this works:
 | IN-38 | Photos made with an AI background: (a) may `PRODUCT.md` line 40 be reworded to "the piece in the photo is never AI-made or changed; backgrounds and lighting may be"? (b) do you want a one-line note on the site saying so? I have not checked whether any rule on labelling AI images applies to you | PH-1, D-101, D-103 | `PRODUCT.md`, About page copy | No | Open |
 | IN-39 | Look at three photos zoomed in: shankh-blossom-rakhi-purple-peach and pastel-rainbow-rakhi-set may still carry a very faint sparkle (not removed, not confirmed); crescent-evil-eye-rakhi-navy has a faint soft patch where one was removed | PH-1 `verify.md` | Final photo sign-off | No | Open |
 | IN-40 | Pattern sheet gaps marked `[OWNER]`: logo file, sold-out wording, stock maximum for the quantity stepper, missing-photo state, button and error wording, whether hello@tantukala.in and the Instagram handle @tantu.kala are live | DZ-2a sheet | DZ-2b pages | Ask before copying them into pages | Open |
+| IN-41 | Tagging the 26 products (task C-1): five one-word questions in `work/C-1/tag-proposal.md`: are the six moti bracelet rakhis Rakhi only or also Jewellery, and should they also show as everyday pieces; how many pieces in the Bhaiya Bhabhi set; should the three sets also sit under Gifts & combos; do all 26 ship as standard parcels | C-1 proposal | C-1 part 2 (apply tags), L1-1 filters, landing pages | Ask before applying | Open |
 
 ## 2. Recently answered
 
