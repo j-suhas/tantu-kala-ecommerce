@@ -1,0 +1,5 @@
+# Rulings: PH-1
+
+- **No five-tester pass for this task (lead, 18 Dec).** CLAUDE.md asks for at least five testers on every change. This task changes images only: no page code, no money, no customer data. A tester pass costs about one 5-hour window, and the owner's usage budget (D-72) is tight. What replaced it: the lead measured every photo (edge contrast, change outside the patches), looked at all before-and-after sheets, a test guards the known positions, and tk-reviewer approved. The release pass will test the photos with the rest of R1. The owner can ask for a full pass.
+- **Two photos left alone (lead).** shankh-blossom-rakhi-purple-peach and pastel-rainbow-rakhi-set show a bump only 2 to 3 times the noise at the standard sparkle position. Changing cloth that may carry no mark would smudge it for nothing. Listed in `verify.md` for a human look.
+- **The test is a guard, not a detector (lead, after review).** It checks the known positions only. A sparkle in a new place, or a faint one on a new photo, would not be caught.

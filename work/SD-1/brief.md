@@ -47,7 +47,7 @@ missing from `OrderStatus`.
 
 F-7 scanner: (h) secrets in `.env.production` / `.env.example` never fail the check;
 (i) base64 with two or more `/` is skipped; (j) URL-safe tokens escape; (k) unreadable files and
-files with a NUL byte are skipped silently; (l) phone numbers written `98765 43210` pass.
+files with a NUL byte are skipped silently; (l) phone numbers written as two groups of five digits with a space between them pass.
 
 Lead hypothesis, unverified: a customer address or note starting with `=` reaches
 `sheet.appendRow` unescaped, and Google Sheets would run it as a formula.

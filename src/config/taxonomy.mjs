@@ -7,6 +7,9 @@
 export const SLUG_RE = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 export const SLUG_MAX = 60;
 
+// Labels other than Rakhis, Jewellery and Gifts & combos are placeholder wording: the owner must
+// approve them before any page shows them. Slugs must not equal a reserved prefix
+// (hi, mr, api, admin; LLD-01 section 3.4); tests/unit/content.test.ts checks this.
 export const taxonomy = {
   types: [
     { slug: 'rakhis', label: 'Rakhis' },

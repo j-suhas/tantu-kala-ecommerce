@@ -18,8 +18,8 @@ const MARKED = new Set(
 );
 
 describe('SD-1 look findings', () => {
-  // Fixed only when the owner supplies real photos.
-  it.fails('L1 no shipped product photo carries an image-generator mark', () => {
+  // Fixed by PH-1 (18 Dec): the marks were taken off the photos (the owner approved a clean-up, D-103).
+  it('L1 no shipped product photo carries an image-generator mark', () => {
     const bad = readdirSync(imageDir).filter((f) =>
       MARKED.has(createHash('sha256').update(readFileSync(`${imageDir}/${f}`)).digest('hex').slice(0, 16)),
     );
