@@ -98,11 +98,13 @@ test('FINDING E4: a bag with a quantity of 1e999 (Infinity) shows an infinite to
     }
   });
   await page.goto('/cart/', { waitUntil: 'networkidle' });
-  // Seen: reconcileCart rewrites the bag with qty null (JSON has no Infinity), the page shows ₹0 and an
-  // order for ₹0 gets a pay screen though the script refuses it ("bad subtotal").
-  await expect(page.locator('#total')).toHaveText(/^₹[\d,]+$/);
-  await expect(page.locator('#total')).not.toHaveText('₹0');
-  expect((await cartOf(page))[0].qty).not.toBeNull();
+  // Seen before the fix: the bag was rewritten with qty null (JSON has no Infinity), the page showed ₹0
+  // and an order for ₹0 got a pay screen though the script refuses it ("bad subtotal").
+  // Now a line with a quantity that is not a real number is dropped when the bag is read: the
+  // customer sees the empty cart, never an infinite or zero total.
+  await expect(page.locator('#empty')).toBeVisible();
+  await expect(page.locator('#cart-section')).toBeHidden();
+  await expect(page.locator('#cart-count')).toBeHidden();
 });
 
 test('FINDING E4b: the same bag lets the customer place a ₹0 order: pay screen for ₹0, nothing recorded', async ({ page, request }) => {
@@ -113,6 +115,11 @@ test('FINDING E4b: the same bag lets the customer place a ₹0 order: pay screen
     }
   });
   await page.goto('/cart/', { waitUntil: 'networkidle' });
+  // The unreal line is dropped, so there is no form to fill and no way to reach a ₹0 pay screen.
+  await expect(page.locator('#empty')).toBeVisible();
+  await expect(page.locator('#pay-section')).toBeHidden();
+  expect((await state(request)).orders.length).toBe(0);
+  if (!(await page.locator('#cart-section').isVisible())) return;
   await fillForm(page);
   await page.locator('#submit-btn').click();
   await page.waitForTimeout(1500);
