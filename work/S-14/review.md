@@ -1,8 +1,8 @@
 # Review: S-14 (security)
 
-Verdict: changes requested
+Verdict: approve (after fix round 1; the first pass asked for changes, see the re-check at the end)
 
-Reviewer: tk-security (18 Dec 2026), read-only; the shell blocked `node`, so every regex result comes from reading the code, not from running it. Fix round 1 is open (the lead's list is below). This file keeps the verdict "changes requested" until the lead re-reads the fix and re-runs the scanner on the merged tree.
+Reviewer: tk-security (18 Dec 2026), read-only; the shell blocked `node`, so every regex result comes from reading the code, not from running it. First pass: 2 Major, 7 Minor. Fix round 1 closed all of them (list below); the same reviewer re-read the fix and approved it. The lead re-ran everything on the merged tree (see `verify.md`).
 
 ## Answers to the six questions
 
@@ -41,3 +41,29 @@ Do now: Major 1 and 2 with tests; Minor 3 (allow a leading 0, unicode separators
 What the reviewer checked: all of `check-pii.mjs`, both test files, the brief, rulings, verify, `CODEOWNERS`, the diff against `release/r1`. Not checked: running the regexes, CI wiring (no workflow file in that checkout), `git ls-files` quoting on this repo, the Script ID's sharing setting, git history, the env files (hooks forbid it).
 
 Lesson for the lead: a scanner is judged by the shapes it still misses, not only the ones it now catches. Run it on the merged release tree, because "OK on my branch" can differ once other tasks land. Check every skip rule by asking whether it also hides something next to the thing it excludes.
+
+## Re-check (round 1 fixed), tip 78dde69 (tk-security, 18 Dec 2026)
+
+Verdict: approve
+
+No Blocker or Major left. Four Nits are optional follow-ups. The reviewer read `scripts/ci/check-pii.mjs`, the "Fix round 1" rulings and the test titles; it ran nothing (read-only shell), so the results below come from reading plus the lead's probes of synthetic values (all in `verify.md`).
+
+| Finding | Result | Note |
+| --- | --- | --- |
+| Major 1 (`git ls-files -z`) | Closed | Names split on NUL; accented, quoted and newline names are tested. |
+| Major 2 (webhook span in the base64 run) | Closed | The span arithmetic is right for every overlap shape. The plain known URL leaves 5 characters, so it stays report-only; a token glued to it is judged alone. |
+| Minor 3 (phone shapes) | Closed for the agreed shapes | Left out on purpose and accepted: numbers split over two lines, non-ASCII digits, 4+3+3 splits, a dot directly before the number. |
+| Minor 4 (`data:` and SRI) | Closed | SRI is matched at exact lengths; a real token elsewhere on the line is still caught; the skip covers the base64 rule only. |
+| Minor 5 (skip list) | Closed | Unlisted binaries (`.mov`, `.mp3`, `.eot`, `.gz`, `.xlsx`) still fail loudly as `unscannable-file`; the fix is one more entry. |
+| Minor 6 (token shapes) | Closed | Still not covered: lowercase-plus-digit tokens that are not hex, and unprefixed tokens of 32 to 39 characters. |
+| Minor 8 (long lines) | Closed | No quadratic path left. |
+| Minor 9 (comments, recipe) | Closed | The recipe matches the code. |
+
+## New Nits (optional, logged for a later pass)
+
+1. `DATA_URI`: a secret placed as `data:,<secret>` is skipped, and so is `metadata:<token>,more`. For a scanner that catches accidents this does not matter. A cheap tightening: a `(?<![A-Za-z0-9])` lookbehind before `data:` and a media type limited to `[A-Za-z0-9.+/;=-]*`.
+2. `findAll` chunk cut (lines over 5,000 characters only): a match that crosses a cut can be reported shorter; no false negative, and an allow-listed email at that exact spot would fail closed.
+3. The `sk-` rule: a kebab-case slug with a standalone `sk` segment followed by 20 or more kebab characters would match. None in the tree. Fix if it ever fires: exclude `-`, `_` and `/` in the lookbehind, or ask for 32 or more characters.
+4. Phone separators lack U+2010, U+2012, U+2212 and U+00AD; more separators could flag two aligned 5-digit numbers in a table. The real-tree run is clean, so no action.
+
+Reviewer's lesson for the lead: a skip rule that works by position is only as strict as how the thing it skips is matched; tighten that pattern before trusting the skip. When a lookbehind speeds up a regex, check that the reported text is the same, because hashes and allow lists key on it.
