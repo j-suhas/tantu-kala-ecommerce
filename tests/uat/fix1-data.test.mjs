@@ -67,7 +67,7 @@ test('the header row is written once, never changes, and every row has the same 
 
 test('the owner adds a column at the end: new orders and claim-paid still work, header kept', async () => {
   const old = order();
-  const { fake, post, rows } = await fakeWith([[...HEADERS, 'Shipped on'], ['x', old.ref, 'old', 1, 1, '', 1, 1, 'YES', 'Old', '+919000000002', 'addr', '411038', '', 'VERIFIED', '5 Aug']]);
+  const { fake, post, rows } = await fakeWith([[...HEADERS, 'Shipped on'], ['x', old.ref, 'old', 1, 1, '', 1, 1, 'YES', 'Old', '+919000000001', 'addr', '411038', '', 'VERIFIED', '5 Aug']]);
   try {
     const o = order();
     assert.equal((await post(o)).ok, true);

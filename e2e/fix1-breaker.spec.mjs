@@ -177,7 +177,7 @@ test('evidence: formulas typed into address and note stay text; nothing private 
   await addAndOpenCart(page);
   await fillForm(page, {
     name: 'UAT Leak Check',
-    phone: '9000000007',
+    phone: '9000000001',
     address: '=HYPERLINK("http://evil.test","Pune lane 12")',
     note: '@SUM(1+1)',
   });
@@ -189,7 +189,7 @@ test('evidence: formulas typed into address and note stay text; nothing private 
   expect(row.Address).toContain('=HYPERLINK');
   expect(row.Note).toBe('@SUM(1+1)');
 
-  const pii = ['UAT Leak', 'UAT%20Leak', '9000000007', 'HYPERLINK', 'Test%20Lane'];
+  const pii = ['UAT Leak', 'UAT%20Leak', '9000000001', 'HYPERLINK', 'Test%20Lane'];
   for (const u of urls.filter((u) => !u.startsWith(FAKE))) for (const p of pii) expect(u, `PII in a URL: ${u}`).not.toContain(p);
   for (const l of logs) for (const p of pii) expect(l).not.toContain(p);
   const keys = await page.evaluate(() => ({

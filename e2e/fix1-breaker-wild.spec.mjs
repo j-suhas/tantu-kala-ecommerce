@@ -62,7 +62,7 @@ test('W1b: Devanagari digits in phone and pincode are refused with a visible err
 test('FINDING W1c: "I\'ve paid" tapped while the order is still on its way leaves the row at NEW (claim lost, customer sees thank-you)', async ({ page, request }) => {
   await toCart(page);
   await page.fill('input[name="name"]', 'UAT Early Payer');
-  await page.fill('input[name="phone"]', '9000000002');
+  await page.fill('input[name="phone"]', '9000000001');
   await page.fill('[name="address"]', '12 Test Lane, Kothrud');
   await page.fill('input[name="pincode"]', '411038');
   await expect(page.locator('input[name="city"]')).not.toHaveValue('');
@@ -102,7 +102,7 @@ test('W2: returning customer with an old bag: stale price fixed, sold-out piece 
   await expect(page.locator('#cart-note')).toContainText('now costs');
   for (const f of ['name', 'phone', 'address']) await expect(page.locator(`[name="${f}"]`)).toHaveValue('');
   await page.fill('input[name="name"]', 'UAT Returning');
-  await page.fill('input[name="phone"]', '+91 90000 00099'); // a different phone from last time
+  await page.fill('input[name="phone"]', '+91 90000 00001'); // typed with the country code, nothing pre-filled from last time
   await page.fill('[name="address"]', '12 Test Lane, Kothrud');
   await page.fill('input[name="pincode"]', '411038');
   await expect(page.locator('input[name="city"]')).not.toHaveValue('');
@@ -112,7 +112,7 @@ test('W2: returning customer with an old bag: stale price fixed, sold-out piece 
   const st = await state(request);
   const row = st.orders[0];
   expect(row['Match?'], 'owner email: ' + (st.outbox[0]?.body || '').split('\n').filter((l) => /CHECK|Items|x /.test(l)).join(' | ')).toBe('YES');
-  expect(row.Phone).toBe('+919000000099');
+  expect(row.Phone).toBe('+919000000001');
   expect(row.Items).not.toMatch(/Ghost|Pastel/);
 });
 

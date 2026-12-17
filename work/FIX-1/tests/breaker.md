@@ -29,13 +29,13 @@ Result: 0 Blocker, 1 Major, 11 Minor, 1 Nit
 
 ## Controls that held (each has a passing test)
 - Formula starters (`=`, `+`, `-`, `@`, tab) in ref, item name, quantity, coupon, phone, address (also as an array), city, state, note: stored as text. claim-paid for a ref that starts with `=` finds its row. (`tests/uat/fix1-breaker-server.test.mjs`)
-- Names: `सुहास जयभाये`, `கார்த்திக்`, `सूर्‍यवंशी`, `D’Souza`, `Anne-Marie O'Neil` accepted; `A1`, `a@b.co`, `<b>x</b>`, `=SUM(1)`, one letter, Devanagari digits, a name with `\nBcc: x@y.z`, emoji refused.
+- Names: `सुहास जयभाये`, `கார்த்திக்`, `सूर्‍यवंशी`, `D’Souza`, `Anne-Marie O'Neil` accepted; `A1`, `Asha@Home`, `<b>x</b>`, `=SUM(1)`, one letter, Devanagari digits, a name with `\nBcc: x@y.z`, emoji refused.
 - Odd quantities (0, -1, 1.5, 1001, 1e21, null, "", "abc", {}) and slugs (`__proto__`, `constructor`, `toString`, missing, null, number) are MISMATCH. Honeypot, junk JSON, `null`, `[]`, wrong types, 1 MB (413) record nothing and do not crash.
 - A price lowered in storage after load is recorded `MISMATCH`, the email carries `AMOUNT MISMATCH` and a warning in the subject.
 - Double click on Place order and a second tab with the same bag record one row.
 - Formulas typed into the form, a Marathi note starting with `=`: row is text. No name, phone, address or note in any request URL, console line, localStorage, sessionStorage, cookie or page URL.
 - Marathi name, long one-line address and note: pay screen under 3 s with a 5 s backend, row exact. Devanagari digits in phone/pincode: error shown beside the field, focus moves there, `aria-invalid` set.
-- Old bag (stale price, sold-out piece, made-up item): corrected with notes; different phone records `+919000000099`; nothing from the earlier visit is pre-filled.
+- Old bag (stale price, sold-out piece, made-up item): corrected with notes; a phone typed with the country code is recorded in full; nothing from the earlier visit is pre-filled.
 
 ## Observations, not findings
 - `claim-paid` is a yes/no oracle on refs and the ref is 16 bits per day (`TK-ddMM-XXXX`); my test walked to a guessed ref and flipped a NEW row. The owner confirms payment by hand, so impact is wasted checking only. Worth R2.

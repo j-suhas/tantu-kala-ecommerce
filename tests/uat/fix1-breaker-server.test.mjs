@@ -168,7 +168,7 @@ test('names: matras and joiners pass; digits, @ < > = and newline-injected subje
     await reset();
     assert.deepEqual((await post(order({ customer: { ...order().customer, name } }))).json, { ok: true }, name);
   }
-  for (const name of ['A1', 'a@b.co', '<b>x</b>', '=SUM(1)', 'A', '१२३४', 'Asha\nBcc: x@y.z', '😀😀']) {
+  for (const name of ['A1', 'Asha@Home', '<b>x</b>', '=SUM(1)', 'A', '१२३४', 'Asha\nBcc: someone', '😀😀']) {
     await reset();
     const r = (await post(order({ customer: { ...order().customer, name } }))).json;
     assert.equal(r.ok, false, JSON.stringify(name));
