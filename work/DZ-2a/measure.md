@@ -38,6 +38,7 @@ Script: `work/DZ-2a/measure.mjs` · target: `docs/design/mockups/patterns.html` 
 - Text contrast: 194 text and pseudo-content pairs checked, lowest 4.68:1 (span.avail.out "Sold out"); 0 fail (pass). 6 disabled-control pairs exempt (WCAG 1.4.3), listed below.
 - Control borders vs surround (non-text 3:1): 30 checked, 0 under 3:1 (pass)
 - Keyboard focus ring on first Tab (A): outline 3px solid, offset 2px (pass)
+- Targets closer than 8 px: 0 found (the check ran; it prints a list only when something is found)
 
 ## 360 px
 - Horizontal overflow: pass (0 px)
@@ -48,6 +49,7 @@ Script: `work/DZ-2a/measure.mjs` · target: `docs/design/mockups/patterns.html` 
   - disabled pairs (informational): button.chip "Festive 0" 4.68:1; span.n "0" 4.68:1; button.btn.full "Place order" 4.68:1; button.btn.btn--secondary.full "Keep browsing" 4.68:1; button.link-btn "View all" 5.48:1; button.step-btn "−" 4.68:1
 - Control borders vs surround (non-text 3:1): 30 checked, 0 under 3:1 (pass)
 - Keyboard focus ring on first Tab (A): outline 3px solid, offset 2px (pass)
+- Targets closer than 8 px: 0 found (the check ran; it prints a list only when something is found)
 
 ## 412 px
 - Horizontal overflow: pass (0 px)
@@ -57,6 +59,7 @@ Script: `work/DZ-2a/measure.mjs` · target: `docs/design/mockups/patterns.html` 
 - Text contrast: 194 text and pseudo-content pairs checked, lowest 4.68:1 (span.avail.out "Sold out"); 0 fail (pass). 6 disabled-control pairs exempt (WCAG 1.4.3), listed below.
 - Control borders vs surround (non-text 3:1): 30 checked, 0 under 3:1 (pass)
 - Keyboard focus ring on first Tab (A): outline 3px solid, offset 2px (pass)
+- Targets closer than 8 px: 0 found (the check ran; it prints a list only when something is found)
 
 ## Not measured
 - 200% text size: the sheet sets sizes in px, so browser text zoom was not emulated. 320 px with wrapping text is the nearest proxy (checked above). Unmeasured.

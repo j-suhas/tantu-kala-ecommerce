@@ -166,6 +166,7 @@ for (const { w, r, ring } of results) {
   nb.forEach((b) => { out(`  - ${b.s}: ${ratio(b.bc, b.bg).toFixed(2)}:1`); f.push('border ' + b.s); });
   out(`- Keyboard focus ring on first Tab (${ring.el}): outline ${ring.w} ${ring.st}, offset ${ring.off} ${ring.st !== 'none' && parseFloat(ring.w) >= 2 ? '(pass)' : 'FAIL'}`);
   if (!(ring.st !== 'none' && parseFloat(ring.w) >= 2)) f.push('focus ring');
+  if (!r.touching.length) out('- Targets closer than 8 px: 0 found (the check ran; it prints a list only when something is found)');
   if (r.touching.length) { out(`- Targets closer than 8 px (informational, MOBILE-UX asks 8 px; list rows that touch are noted): ${r.touching.length}`); [...new Set(r.touching)].slice(0, 12).forEach((t) => out(`  - ${t}`)); }
   if (f.length) fails.push(`${w}px: ${f.length} finding(s)`);
   out('');

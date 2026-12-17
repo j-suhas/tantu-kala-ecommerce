@@ -23,7 +23,7 @@
   --sand: #EDE1CC;
   --charcoal: #33241E;
   --sage: #6B7A5E;            /* accents, bold text of 18.66 px or more */
-  --rosewood: #6E2E33;        /* used here only for the problem tone; owner to confirm (see notes) */
+  /* Rosewood #6E2E33 is festival-only and is not used on this sheet */
   --muted: #6F6053;           /* D-89 */
   --text-terracotta: #9A4D2C; /* D-89 */
   --text-sage: #56634A;       /* D-89 */
@@ -135,7 +135,7 @@ input:focus-visible, textarea:focus-visible, select:focus-visible,
 
 /* ---------- header (D-91): logo, zero-JS menu button, cart ---------- */
 .site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 64px; padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
-.logo { display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 21px/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; overflow-wrap: normal; }
+.logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 21px/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; overflow-wrap: normal; }
 .hdr-actions { display: flex; align-items: center; gap: var(--s2); }
 .hdr-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
@@ -231,19 +231,18 @@ details.menu[open] .t-closed { display: none; }
 textarea.input { min-height: 96px; resize: vertical; }
 .input.is-focus, .input:focus { border-color: var(--umber); }
 .input[disabled] { background: var(--sand); border-style: dashed; color: var(--muted); cursor: not-allowed; }
-.field.has-error .input { border-color: var(--rosewood); border-width: 2px; }
+.field.has-error .input, .step-val.is-error { border-color: var(--umber); border-width: 3px; }
 .field.is-valid .input { border-color: var(--text-sage); border-width: 2px; }
-.err { display: flex; gap: var(--s2); align-items: flex-start; font-size: 14px; font-weight: 600; color: var(--rosewood); }
-.err .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--rosewood); color: var(--ivory); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.err { display: flex; gap: var(--s2); align-items: flex-start; font-size: 14px; font-weight: 700; color: var(--umber); }
+.err .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--umber); color: var(--ivory); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
 .ok { display: flex; gap: var(--s2); align-items: center; font-size: 14px; font-weight: 600; color: var(--text-sage); }
 
 /* ---------- notice (2 tones) ---------- */
 .notice { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--radius); border: 1.5px solid var(--umber); background: var(--sand); color: var(--charcoal); }
 .notice .ic { flex: none; width: 24px; height: 24px; border-radius: 50%; font: 700 14px/24px var(--font-body); text-align: center; background: var(--umber); color: var(--ivory); }
 .notice strong { display: block; color: var(--umber); }
-.notice--problem { background: var(--ivory); border: 2px solid var(--rosewood); }
-.notice--problem .ic { background: var(--rosewood); }
-.notice--problem strong { color: var(--rosewood); }
+.notice--problem { background: var(--ivory); border: 3px solid var(--umber); }
+.notice--problem strong { color: var(--umber); font-weight: 700; }
 
 /* ---------- breadcrumb ---------- */
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
@@ -278,7 +277,10 @@ textarea.input { min-height: 96px; resize: vertical; }
 }
 .toast a:focus-visible, .toast button:focus-visible, .toast .is-focus { outline-color: var(--ivory); }
 .toast a:active, .toast button:active, .toast .is-pressed { background: var(--charcoal); border-radius: var(--radius); }
-.toast--problem { background: var(--rosewood); }
+.toast--problem { background: var(--ivory); color: var(--umber); border: 3px solid var(--umber); font-weight: 700; }
+.toast--problem a, .toast--problem button { color: var(--umber); }
+.toast--problem .bang { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--umber); color: var(--ivory); font: 700 14px/24px var(--font-body); text-align: center; }
+.toast--problem button:focus-visible, .toast--problem .is-focus { outline-color: var(--umber); }
 .toast--success .ok-ic { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ivory); color: var(--umber); font: 700 14px/24px var(--font-body); text-align: center; }
 @media (prefers-reduced-motion: no-preference) {
   .toast.in { animation: toast-in 0.2s ease-out; }
@@ -311,21 +313,20 @@ textarea.input { min-height: 96px; resize: vertical; }
     <li><i style="background:var(--terracotta)"></i>Terracotta #B5603A (accent)</li>
     <li><i style="background:var(--sage)"></i>Sage #6B7A5E (accent)</li>
     <li><i style="background:var(--mustard)"></i>Mustard #C99A44 (decor)</li>
-    <li><i style="background:var(--rosewood)"></i>Rosewood #6E2E33</li>
   </ul>
 </header>
 
 <!-- ================= HEADER ================= -->
 <section class="spec" aria-labelledby="h-header">
   <div class="spec-head"><h2 id="h-header">Header</h2><span class="kind">Static · C-4 zero-JS menu</span></div>
-  <p class="note">One header on every page (D-91): logo, menu button, cart. The cart is an icon with a count badge and a spoken name (Cart, 2 items), so the row fits at 320 px. The menu is a native details element, so it opens with no script and the browser reports open or closed to screen readers. The cart is a plain link.</p>
+  <p class="note">One header on every page (D-91): logo, menu button, cart. The cart is an icon with a count badge and a spoken name (Cart, 2 items), so the row fits at 320 px. The menu is a native details element, so it opens with no script and the browser reports open or closed to screen readers. The cart is a plain link. Limit accepted with C-4: a zero-JS details menu does not close on Escape or on an outside tap. DZ-2b must re-measure the header at 320 px with real Fraunces and Karla; the logo may shrink and clip until then.</p>
   <div class="states">
     <div class="state"><span class="cap">Default, menu closed</span>
       <div class="frame">
         <div class="site-header">
           <a class="logo" href="#">Tantu Kala</a>
           <div class="hdr-actions">
-            <details class="menu"><summary class="hdr-btn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+            <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
               <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#">Jewelry</a><a href="#">Decor</a><a href="#">Festive</a><a href="#">Custom Orders</a></nav></details>
             <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
           </div>
@@ -337,7 +338,7 @@ textarea.input { min-height: 96px; resize: vertical; }
         <div class="site-header">
           <a class="logo" href="#">Tantu Kala</a>
           <div class="hdr-actions">
-            <details class="menu" open><summary class="hdr-btn" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+            <details class="menu" open><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
               <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#" aria-current="page">Jewelry</a><a href="#">Decor</a><a href="#">Festive</a><a href="#" class="is-pressed">Custom Orders</a></nav></details>
             <a class="hdr-btn hdr-cart" href="#" aria-label="Cart, 2 items"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg><span class="count" aria-hidden="true">2</span></a>
           </div>
@@ -350,7 +351,7 @@ textarea.input { min-height: 96px; resize: vertical; }
         <div class="site-header">
           <a class="logo" href="#">Tantu Kala</a>
           <div class="hdr-actions">
-            <details class="menu"><summary class="hdr-btn is-focus" aria-label="Menu"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+            <details class="menu"><summary class="hdr-btn is-focus"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
               <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a></nav></details>
             <a class="hdr-btn hdr-cart is-pressed" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
           </div>
@@ -390,27 +391,27 @@ textarea.input { min-height: 96px; resize: vertical; }
 <!-- ================= PRODUCT CARD ================= -->
 <section class="spec" aria-labelledby="h-card">
   <div class="spec-head"><h2 id="h-card">Product card</h2><span class="kind">Static · C-1</span></div>
-  <p class="note">The whole card is one link, so one big target. Names and prices are real catalog entries. Photo is a placeholder until the real studio shot (1:1) is added.</p>
+  <p class="note">The whole card is one link, so one big target. All four cards are samples: names, prices and availability are invented for the drawing and are not catalog data. Photo is a placeholder until the real studio shot (1:1) is added.</p>
   <div class="states two">
     <div class="state"><span class="cap">Default</span>
       <a class="card" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
-        <div class="body"><span class="tag">Rakhi</span><span class="name">Flower Evil Eye Rakhi — Sky Blue</span><span class="price">₹169</span><span class="avail">In stock</span></div></a></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product name</span><span class="price">₹499</span><span class="avail">In stock</span></div></a></div>
     <div class="state"><span class="cap">Focus-visible</span>
       <a class="card is-focus" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
-        <div class="body"><span class="tag">Rakhi</span><span class="name">Vitthal Rakhumai Rakhi Set</span><span class="price">₹249</span><span class="avail">In stock</span></div></a></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product with a longer name</span><span class="price">₹799</span><span class="avail">In stock</span></div></a></div>
     <div class="state"><span class="cap">Pressed</span>
       <a class="card is-pressed" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
-        <div class="body"><span class="tag">Rakhi</span><span class="name">Star Evil Eye Rakhi — Mustard Yellow</span><span class="price">₹169</span><span class="avail">In stock</span></div></a></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product name</span><span class="price">₹499</span><span class="avail">In stock</span></div></a></div>
     <div class="state"><span class="cap">Unavailable (still visible, never hidden)</span>
       <a class="card" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
-        <div class="body"><span class="tag">Rakhi</span><span class="name">Crescent Evil Eye Rakhi — Navy &amp; White</span><span class="price">₹179</span><span class="avail out">Sold out</span></div></a></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product, unavailable</span><span class="price">₹499</span><span class="avail out">Sold out</span></div></a></div>
   </div>
   <div class="states">
     <div class="state"><span class="cap">Empty (no products match the chosen filters)</span>
       <div class="empty"><h3>No pieces match these filters</h3><p>Clear a filter to see more, or ask us for a custom piece.</p>
         <div class="row" style="margin-top:var(--s3)"><button class="btn btn--secondary" type="button">Clear filters</button><a class="link-btn" href="#">Custom orders</a></div></div></div>
   </div>
-  <p class="note">Disabled does not apply (a sold-out card stays a link). Error and busy do not apply to a card; lists load as static HTML. "Sold out" wording is proposed. [OWNER: confirm the word, and whether sold-out items show.]</p>
+  <p class="note">Discount: all four catalog products carry <code>discountPercent: 10</code> and this card has no discount or struck-price slot. DZ-2b must add one. Disabled does not apply (a sold-out card stays a link). Error and busy do not apply to a card; lists load as static HTML. "Sold out" wording is proposed. [OWNER: confirm the word, and whether sold-out items show.]</p>
 </section>
 
 <!-- ================= CHIP ================= -->
@@ -449,7 +450,7 @@ textarea.input { min-height: 96px; resize: vertical; }
     <div class="state"><span class="cap">Text link: default, focus-visible, pressed, disabled</span>
       <div class="row"><a class="link-btn" href="#">View all</a><a class="link-btn is-focus" href="#">View all</a><a class="link-btn is-pressed" href="#">View all</a><button class="link-btn" type="button" disabled>View all</button></div></div>
   </div>
-  <p class="note">The busy button is disabled while it works (MOBILE-UX §3 Feedback), so a double tap cannot send twice. With reduced motion the spinner sits still and the word "Placing order…" carries the status. Error and empty are shown on the form and notice pieces, not on the button. Button wording is sample copy. [OWNER: final labels.]</p>
+  <p class="note">The busy button keeps full contrast and carries aria-busy and aria-disabled; it is not a native disabled button, so the island must ignore clicks while busy (MOBILE-UX §3 Feedback) so a double tap cannot send twice. With reduced motion the spinner sits still and the word "Placing order…" carries the status. Error and empty are shown on the form and notice pieces, not on the button. Button wording is sample copy. [OWNER: final labels.]</p>
 </section>
 
 <!-- ================= FORM FIELD ================= -->
@@ -494,7 +495,7 @@ textarea.input { min-height: 96px; resize: vertical; }
     <div class="state"><span class="cap">Empty</span>
       <div class="empty"><p style="margin-top:0">Your cart is empty.</p><div class="row" style="margin-top:var(--s3)"><a class="btn btn--secondary" href="#">Browse the catalog</a></div></div></div>
   </div>
-  <p class="note">Default, focus, pressed and disabled do not apply: a notice is not interactive. The problem tone borrows Rosewood because no error colour exists in the palette. [OWNER: confirm Rosewood for errors, or name another token.] Copy is drawing copy.</p>
+  <p class="note">Default, focus, pressed and disabled do not apply: a notice is not interactive. Problems use Umber with a thick border, a "!" icon and bold words, so colour is never the only signal. [OWNER: an error colour is not decided; these pieces work without one.] Copy is drawing copy.</p>
 </section>
 
 <!-- ================= BREADCRUMB ================= -->
@@ -515,13 +516,13 @@ textarea.input { min-height: 96px; resize: vertical; }
   <p class="note">44 px buttons, 8 px apart; the number can also be typed. Replaces the 26 px and 36 px steppers.</p>
   <div class="states">
     <div class="state"><span class="cap">Default</span>
-      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity value"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
     <div class="state"><span class="cap">Focus-visible (plus) and pressed (minus)</span>
-      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn is-pressed" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity"><button class="step-btn is-focus" type="button" aria-label="Increase quantity">+</button></div></div>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn is-pressed" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity value"><button class="step-btn is-focus" type="button" aria-label="Increase quantity">+</button></div></div>
     <div class="state"><span class="cap">Disabled at the minimum (1)</span>
-      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity" disabled>−</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity" disabled>−</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity value"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
     <div class="state"><span class="cap">Error (value not allowed)</span>
-      <div class="field has-error"><div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="0" aria-label="Quantity" aria-invalid="true" aria-describedby="se" style="border-color:var(--rosewood);border-width:2px"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div><span class="err" id="se"><span class="ic" aria-hidden="true">!</span>Enter 1 or more.</span></div></div>
+      <div class="field has-error"><div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input type="text" inputmode="numeric" value="0" aria-label="Quantity value" aria-invalid="true" aria-describedby="se" class="step-val is-error"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div><span class="err" id="se"><span class="ic" aria-hidden="true">!</span>Enter 1 or more.</span></div></div>
   </div>
   <p class="note">Busy, empty and success do not apply. A maximum is not drawn: no stock limit exists in the data. [OWNER: say if one is wanted.]</p>
 </section>
@@ -534,11 +535,11 @@ textarea.input { min-height: 96px; resize: vertical; }
     <div class="state"><span class="cap">Success</span>
       <div class="toast toast--success in" role="status"><span class="ok-ic" aria-hidden="true">✓</span><span class="msg">Added to cart.</span><a href="#">View cart</a><button type="button" aria-label="Dismiss">✕</button></div></div>
     <div class="state"><span class="cap">Problem</span>
-      <div class="toast toast--problem" role="alert"><span class="msg">That did not save. Try again.</span><button type="button" aria-label="Dismiss">✕</button></div></div>
+      <div class="toast toast--problem" role="alert"><span class="bang" aria-hidden="true">!</span><span class="msg">That did not save. Try again.</span><button type="button" aria-label="Dismiss">✕</button></div></div>
     <div class="state"><span class="cap">Focus-visible (view cart) and pressed (dismiss)</span>
       <div class="toast"><span class="msg">Added to cart.</span><a href="#" class="is-focus">View cart</a><button type="button" class="is-pressed" aria-label="Dismiss">✕</button></div></div>
   </div>
-  <p class="note">Disabled, busy and empty do not apply. Fade-in only when motion is allowed. Toast wording is drawing copy.</p>
+  <p class="note">Disabled, busy and empty do not apply. Fade-in only when motion is allowed. Toast wording is drawing copy. The static role="status" and role="alert" on this sheet must not be copied unchanged into pages (one live region per page, set by the island).</p>
 </section>
 
 <!-- ================= PHOTO PLACEHOLDERS ================= -->
