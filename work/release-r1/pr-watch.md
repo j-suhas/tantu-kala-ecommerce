@@ -5,7 +5,7 @@ this project's rules, so each comment was weighed, not obeyed. No release PR exi
 
 | Where | Comment | Call |
 | --- | --- | --- |
-| PK-1 (#31 or #35) | Kraft sticker SVG: label text not in sentence case | Real, minor print note. Fix in the PK-1 follow-up (D-90 sentence case) |
+| PK-1 | Kraft sticker SVG: label text not in sentence case | Real, minor print note. Fix in the PK-1 follow-up (D-90 sentence case) |
 | PK-1 | Cut-contour comments in the SVG are unclear | Real, minor. Same follow-up |
 | Backlog | QR row still said "QR on sticker" | Fixed (`6ad3385`): "no QR for now" (D-82) |
 | INSTALL.md | Still expects the `tantu-kala-bot` account | True. Owner-only file, so it goes to Suhas as a note |
