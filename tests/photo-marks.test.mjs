@@ -1,3 +1,5 @@
+// PH-1: a guard for KNOWN positions, not a detector: a new photo with a sparkle somewhere else, or a faint one
+// on light cloth, would pass. Clean the photo with work/PH-1/clean.mjs and add it to CLEANED.
 // PH-1: no AI sparkle (the four-point star an image tool adds) may come back on a product photo.
 // The sparkle sat 120.5 px from the bottom-right corner (top-right on one photo). We measure how much
 // brighter the inside of the star outline is than just outside it, all the way round. Marked photos scored

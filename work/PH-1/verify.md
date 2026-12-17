@@ -1,6 +1,6 @@
 # Verify: PH-1 sparkle clean-up (18 Dec 2026)
 
-Branch `task/PH-1-photo-marks` (from `release/r1` at 56cef3c). I, the lead, ran every check below; no tester pass (a script job on images; the five-tester pass runs in the release pass).
+Branch `task/PH-1-photo-marks` (from `release/r1` at 56cef3c). I, the lead, ran every check below; no five-tester pass for this task (ruling in `rulings.md`: a script job on images, owner token budget D-72; the release pass tests it with everything else).
 
 ## What was found (all four corners of all 26 photos looked at, with a grid and boosted contrast)
 
@@ -38,8 +38,9 @@ Totals: JPG 1737 KB -> 1861 KB, WebP 1409 KB -> 1357 KB. Worst case outside the 
 | --- | --- |
 | `npx vitest run tests/photo-marks.test.mjs` | 52 passed (26 photos, jpg and webp). Would fail on the old files: their edge contrast was 6 to 51 against a limit of 4 (cleaned) or 12 (others). |
 | Before-and-after sheets `work/PH-1/before-after-1..3.jpg` (3 times zoom, looked at) | 13 of 16 clean at 3x. Faint traces at 3x only: pastel-flower (very faint), crescent-evil-eye (soft smoothed patch in the weave), shankh-leaf and the moti-bracelet pair (clean). The arrow and the text are gone (1:1 crops). |
+| `npm run build` | Completed, no errors |
 | Pixel size, file names, twins | unchanged (same width and height, same names, jpg and webp both replaced) |
 
-Known limits: a cloth photo with a very faint sparkle (crescent) keeps a soft patch where the weave was smoothed; it is only visible zoomed in. The sparkle removal rebuilds the pixels under a mark that sat on the background, never on the product. Not run: `npm run check`, Lighthouse, real devices. The photos are on the same file names, so no page code changes.
+Known limits: a cloth photo with a very faint sparkle (crescent) keeps a soft patch where the weave was smoothed; it is only visible zoomed in. The removal rebuilds the pixels under each mark. The rakhi itself was never touched, but where the sparkle sat over a prop (the pot rim and pattern on moti-bracelet-rakhi-forest-green and -terracotta, a marigold stem on warkari-tilak-rakhi-yellow, the rice bowl edge on evil-eye-flower-rakhi-blue) those prop pixels were rebuilt too, and looked at. Not run: `npm run check`, Lighthouse, real devices. The photos are on the same file names, so no page code changes.
 
 Result: PASS

@@ -1,3 +1,5 @@
+// NOTE: the sources are the ORIGINAL photos (see git history of public/images/products). Running this on the already
+// cleaned files would clean them twice. Run it with <srcDir> pointing at a folder of originals.
 // PH-1: take the four-point AI sparkle (and, on two photos, burned-in text and an arrow) off product photos.
 // Works on COPIES: reads <srcDir>, writes <outDir>. Never edits a photo in place.
 //   node work/PH-1/clean.mjs <srcDir> <outDir> [name ...]     (no names = every photo in CONFIG)
