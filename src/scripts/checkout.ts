@@ -893,7 +893,8 @@ function reconcileCart(): string[] {
       notes.push(`Only ${cap} of ${it.name} left, so the quantity is now ${cap}.`);
       qty = cap;
     }
-    kept.push({ ...it, price, qty });
+    // The name follows the catalogue too: a piece renamed since the customer added it is sent under today's name.
+    kept.push({ ...it, name: p.name, price, qty });
   }
   // Save the tidied bag even when there is nothing to tell the customer (a part quantity, say).
   if (JSON.stringify(kept) !== JSON.stringify(getCart())) setCart(kept);

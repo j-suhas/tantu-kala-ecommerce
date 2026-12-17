@@ -109,8 +109,9 @@ test('W2: returning customer with an old bag: stale price fixed, sold-out piece 
   await page.locator('#submit-btn').click();
   await expect(page.locator('#pay-section')).toBeVisible();
   await expect.poll(async () => (await state(request)).orders.length, { timeout: 15000 }).toBe(1);
-  const row = (await state(request)).orders[0];
-  expect(row['Match?']).toBe('YES');
+  const st = await state(request);
+  const row = st.orders[0];
+  expect(row['Match?'], 'owner email: ' + (st.outbox[0]?.body || '').split('\n').filter((l) => /CHECK|Items|x /.test(l)).join(' | ')).toBe('YES');
   expect(row.Phone).toBe('+919000000099');
   expect(row.Items).not.toMatch(/Ghost|Pastel/);
 });
