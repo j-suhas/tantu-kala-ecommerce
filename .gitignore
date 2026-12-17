@@ -30,3 +30,6 @@ docs/learning/
 /uat/
 test-results/
 playwright-report/
+
+# Generated at build from src/config/redirects.mjs (RT-1); never commit it
+/public/_redirects
