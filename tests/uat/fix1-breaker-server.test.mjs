@@ -112,7 +112,7 @@ test('same ref, amount and name but another phone is a different order and is re
   await reset();
   const o = order();
   await post(o);
-  await post({ ...o, customer: { ...o.customer, phone: '+919000000009' } });
+  await post({ ...o, customer: { ...o.customer, phone: o.customer.phone.replace(/.$/, '2') } }); // last digit changed
   assert.equal((await state()).orders.length, 2);
 });
 
