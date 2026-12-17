@@ -48,8 +48,10 @@ I worked around none of them: each time I used the Edit or Write tool or split t
 ## Questions for you (at most three, most blocking first)
 
 1. **Paste the same `Code.gs` into the LIVE Apps Script now.** Until you do, anyone can put a formula into your live order sheet. The file is the one already tested on the test script (`apps-script/Code.gs` on `release/r1`).
-2. **Five one-word tagging questions** (IN-41, `work/C-1/tag-proposal.md` section 2): moti bracelet rakhis as Rakhi or also Jewellery, and everyday or festival only; Bhaiya Bhabhi set piece count; should the three sets also sit under Gifts & combos; do all 26 ship as standard. Nothing is applied until you answer.
-3. **AI backgrounds (IN-38):** may `PRODUCT.md` line 40 be reworded to "the piece in the photo is never AI-made or changed; backgrounds and lighting may be", and do you want a one-line note on the site? I have not checked whether a rule on labelling AI images applies to you.
+2. **Fonts (IN-42), the one answer that unblocks every page task.** May I download Fraunces (headlines) and Karla (body text), both open-licence fonts, so the site serves them itself? Is Karla fine for body text, or do you prefer Work Sans? Until you say yes, F-3 (tokens, fonts, base layout) cannot start, and F-4, L1-1, L1-2, L7-1 and L8-1 wait behind it. I will state the exact files, source and sizes before I save anything.
+3. **Five one-word tagging questions** (IN-41, `work/C-1/tag-proposal.md` section 2): moti bracelet rakhis as Rakhi or also Jewellery, and everyday or festival only; Bhaiya Bhabhi set piece count; should the three sets also sit under Gifts & combos; do all 26 ship as standard. Nothing is applied until you answer.
+
+Also waiting, not blocking: the AI-background wording (IN-38): may `PRODUCT.md` line 40 be reworded to "the piece in the photo is never AI-made or changed; backgrounds and lighting may be", and do you want a one-line note on the site? I have not checked whether a rule on labelling AI images applies to you.
 
 Other open items are in `docs/v2/product/OWNER-INPUTS.md` (IN-37 error colour, IN-39 three photos to eyeball, IN-40 pattern sheet gaps) and `work/release-r1/CHECKPOINT-0055.md`.
 
