@@ -81,6 +81,18 @@ function doGet() {
 }
 
 function appendToSheet(order, expected, bad) {
+  // One order at a time, so two taps that arrive together cannot both pass the repeat check.
+  // If the lock is not free within 10 s the order is recorded anyway: a second row beats a lost order.
+  var lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
+  var locked = lock ? lock.tryLock(10000) : false;
+  try {
+    return appendOrderRow_(order, expected, bad);
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
+function appendOrderRow_(order, expected, bad) {
   var sheet =
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
     SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
@@ -109,7 +121,7 @@ function appendToSheet(order, expected, bad) {
 
   var itemsStr = (order.items || [])
     .map(function (i) {
-      return i.qty + "x " + oneLine_(i.name) + " @" + i.price;
+      return oneLine_(i.qty).slice(0, 12) + "x " + oneLine_(i.name) + " @" + oneLine_(i.price).slice(0, 12);
     })
     .join("\n");
 
@@ -148,7 +160,7 @@ function appendToSheet(order, expected, bad) {
 }
 
 /**
- * True when this exact order is already on the sheet: same ref, same amount, same name. A double
+ * True when this exact order is already on the sheet: same ref, amount, name and phone. A double
  * tap or a retry sends it twice. A different order that happens to carry the same ref is still
  * recorded, so a clash never costs the owner an order.
  */
@@ -159,17 +171,21 @@ function isRepeat_(sheet, order) {
   var cRef = header.indexOf("Order Ref") + 1;
   var cPay = header.indexOf("To Pay (client)") + 1;
   var cName = header.indexOf("Name") + 1;
-  if (!cRef || !cPay || !cName) return false;
+  var cPhone = header.indexOf("Phone") + 1;
+  if (!cRef || !cPay || !cName || !cPhone) return false;
   var n = sheet.getLastRow() - 1;
   var refs = sheet.getRange(2, cRef, n, 1).getValues();
   var pays = sheet.getRange(2, cPay, n, 1).getValues();
   var names = sheet.getRange(2, cName, n, 1).getValues();
+  var phones = sheet.getRange(2, cPhone, n, 1).getValues();
   var name = String((order.customer || {}).name || "");
+  var phone = String((order.customer || {}).phone || "");
   for (var i = 0; i < n; i++) {
     if (
       String(refs[i][0]) === String(ref) &&
       String(pays[i][0]) === String(order.payable) &&
-      String(names[i][0]) === name
+      String(names[i][0]) === name &&
+      String(phones[i][0]) === phone
     )
       return true;
   }
@@ -380,7 +396,7 @@ function sendEmail(order, expected, bad) {
   var c = order.customer || {};
   var items = (order.items || [])
     .map(function (i) {
-      return "  " + i.qty + "x " + oneLine_(i.name) + "  @Rs." + i.price;
+      return "  " + oneLine_(i.qty).slice(0, 12) + "x " + oneLine_(i.name) + "  @Rs." + oneLine_(i.price).slice(0, 12);
     })
     .join("\n");
 
@@ -480,7 +496,7 @@ function sendEmail(order, expected, bad) {
     (flags.length ? "⚠ FLAGS: " + flags.join(" · ") : "✓ No risk flags") +
     "\n\n" +
     "Tantu Kala order  #" +
-    order.ref +
+    oneLine_(order.ref) +
     "\n" +
     "Placed: " +
     istStamp_(order.createdAt) +
@@ -509,10 +525,10 @@ function sendEmail(order, expected, bad) {
     warn +
     "\nCustomer\n" +
     "  Name:    " +
-    c.name +
+    oneLine_(c.name) +
     "\n" +
     "  Phone:   " +
-    c.phone +
+    oneLine_(c.phone) +
     "\n" +
     "  Address: " +
     fullAddress_(c) +
@@ -524,14 +540,14 @@ function sendEmail(order, expected, bad) {
     locBlock +
     devBlock +
     "\nVerify the UPI payment (amount + ref #" +
-    order.ref +
+    oneLine_(order.ref) +
     ") before dispatch.";
 
   var subject =
     "New order #" +
-    order.ref +
+    oneLine_(order.ref) +
     " — " +
-    (c.name || "") +
+    oneLine_(c.name) +
     (flags.length
       ? "  ⚠ (" + flags.length + " flag" + (flags.length > 1 ? "s" : "") + ")"
       : "  ✓");

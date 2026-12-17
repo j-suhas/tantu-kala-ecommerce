@@ -40,7 +40,8 @@ function read(): CartItem[] {
       ? (v.filter(
           (i) =>
             i && typeof i === "object" && typeof i.slug === "string" &&
-            typeof i.name === "string" && typeof i.price === "number" && Number.isFinite(i.price),
+            typeof i.name === "string" && typeof i.price === "number" && Number.isFinite(i.price) &&
+            typeof i.qty === "number" && Number.isFinite(i.qty),
         ) as CartItem[])
       : [];
   } catch {

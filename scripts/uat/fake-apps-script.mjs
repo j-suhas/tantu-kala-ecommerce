@@ -71,6 +71,9 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
         insertSheet: (n) => ((state.sheets[n] = []), sheetApi(n)),
       }),
     },
+    LockService: {
+      getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }),
+    },
     MailApp: {
       sendEmail: (to, subject, body) => state.outbox.push({ at: new Date().toISOString(), to, subject, body }),
     },

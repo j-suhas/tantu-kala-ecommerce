@@ -57,8 +57,11 @@ row in the **Orders** tab and an email. If not, check that the deployment's acce
 ## Reading the sheet
 
 - `Match?` is `YES` when the total adds up. `MISMATCH` means the total differs, or an item needs a
-  look (not in the price list, sold out, a price or name that does not match the list, or an odd quantity). The email says which. `n/a` means the
-  script had no price list to check against.
+  look (not in the price list, sold out, a price or name that does not match the list, or a
+  quantity that is not a whole number from 1 to 1000). The email says which. `n/a` means the script
+  had no price list to check against.
+- An order sent twice (a double tap, a retry) shows as one row and sends one email. The script
+  treats it as the same order only when the ref, amount, name and phone all match.
 - `Status` starts as `NEW` and becomes `CLAIMED PAID` when the customer taps "I've paid". That tap
   is not proof of payment, so check your UPI app before you ship.
 - Add your own columns only to the right of `Status`. The script writes new rows by position.

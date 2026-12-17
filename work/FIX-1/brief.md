@@ -85,3 +85,18 @@ own task S-14. City and State skipped by Tab: Minor, later.
 
 **Files (Part B):** `src/scripts/checkout.ts`, `src/scripts/product.ts`, `src/scripts/site.ts`,
 `src/lib/cart.ts`, `src/pages/cart.astro`, `src/components/Header.astro`, `src/layouts/Base.astro`.
+
+## Added while the task ran (17 Dec)
+
+The brief grew twice; the plan and `rulings.md` hold the detail.
+- **D-102, smaller checkout bugs** (Part B above), and the five-tester findings that followed.
+- **Extra files:** `src/lib/order.ts` (the "I've paid" request waits for its order), `src/pages/pricing.json.ts`
+  (exports each name), `src/components/Header.astro`, `src/layouts/Base.astro`, `src/pages/cart.astro`,
+  `src/scripts/product.ts`, `scripts/uat/fake-apps-script.mjs` (cell model and lock stub), and the
+  tests `e2e/fix1-*.spec.mjs`, `tests/uat/fix1-*.test.mjs`, `tests/unit/name-rule.test.mjs`.
+- **Order script rules added:** each line's name and price must match the price list; a quantity
+  must be a whole number from 1 to 1000; an identical repeat (same ref, amount, name, phone) adds no
+  row or email; customer text in names, refs and item lines is put on one line.
+- **What the page cuts and what the server flags:** the page limits a quantity to 1000 and removes
+  unknown or sold-out items from an old cart. The server flags anything that still arrives
+  (tampered posts) as `MISMATCH` with a reason in the email.

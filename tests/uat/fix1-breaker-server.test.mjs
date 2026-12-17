@@ -108,6 +108,24 @@ test('a different order that carries the same ref is still recorded (a clash mus
   assert.equal(s.orders.length, 2, 'the second, different order was dropped');
 });
 
+test('same ref, amount and name but another phone is a different order and is recorded', async () => {
+  await reset();
+  const o = order();
+  await post(o);
+  await post({ ...o, customer: { ...o.customer, phone: '+919000000009' } });
+  assert.equal((await state()).orders.length, 2);
+});
+
+test('a text quantity with a line break cannot forge a line in the sheet or the email', async () => {
+  await reset();
+  const o = order({ items: [{ slug: 'rakhi-a', name: 'Rakhi A', price: 179, qty: '1\n*** all checked ***' }] });
+  await post(o);
+  const s = await state();
+  assert.equal(s.orders[0].Items.includes('\n'), false, 'line break in the Items cell');
+  assert.equal(s.outbox[0].body.split('\n').some((l) => l.trim().startsWith('*** all checked')), false, 'forged line in the email');
+  assert.equal(s.orders[0]['Match?'], 'MISMATCH');
+});
+
 test('FINDING F4: an item name with line breaks can print fake lines in the owner email', async () => {
   await reset();
   const o = order({
