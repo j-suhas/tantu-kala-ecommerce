@@ -10,6 +10,7 @@ import {
   itemCount,
   clearCart,
   setCart,
+  MAX_QTY,
   CART_EVENT,
   type CartChangeDetail,
   type CartItem,
@@ -107,7 +108,7 @@ function cartRow(it: {
   const qty = document.createElement("input");
   qty.type = "number";
   qty.min = "1";
-  if (cap) qty.max = String(cap);
+  qty.max = String(cap || MAX_QTY);
   qty.value = String(it.qty);
   qty.dataset.slug = it.slug;
   qty.setAttribute("aria-label", `Quantity for ${it.name}`);
@@ -231,7 +232,7 @@ itemsEl.addEventListener("input", (e) => {
   // "1" to type "3" on mobile, where there's no up/down stepper). Snapping to 1
   // here is what previously made it impossible to type past 1.
   if (raw === "") return;
-  const cap = Number(el.max) || Infinity;
+  const cap = Number(el.max) || MAX_QTY;
   const q = clampQty(raw, cap);
   setQty(el.dataset.slug!, q);
 });
@@ -241,7 +242,13 @@ itemsEl.addEventListener("input", (e) => {
 itemsEl.addEventListener("focusout", (e) => {
   const el = e.target as HTMLInputElement;
   if (!el.classList.contains("qty")) return;
-  const cap = Number(el.max) || Infinity;
+  if (el.value.trim() === "") {
+    // Left empty: keep what the bag holds. Snapping to 1 would change the total under the
+    // customer's finger as they tap Place order.
+    el.value = String(getCart().find((i) => i.slug === el.dataset.slug)?.qty ?? 1);
+    return;
+  }
+  const cap = Number(el.max) || MAX_QTY;
   const q = clampQty(el.value, cap);
   if (el.value !== String(q)) el.value = String(q);
   setQty(el.dataset.slug!, q);
@@ -254,6 +261,13 @@ itemsEl.addEventListener("click", (e) => {
 window.addEventListener(CART_EVENT, ((e: CustomEvent<CartChangeDetail>) => {
   if (e.detail?.cause === "qty") {
     renderTotals(); // qty edit — totals only, keep the input focused
+    return;
+  }
+  if (e.detail?.cause === "sync") {
+    // Another tab changed the bag: check what arrived the same way as on page load.
+    const notes = reconcileCart();
+    renderCart();
+    if (notes.length) showCartNote(...notes);
     return;
   }
   renderCart();
@@ -460,7 +474,9 @@ function loadLastOrder(): StoredOrder | null {
     const raw = localStorage.getItem(LAST_ORDER_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as StoredOrder;
-    if (!v.ref || Date.now() - (v.ts || 0) > 24 * 3600_000) return null;
+    // storage is the customer's own and can hold anything: only a whole, sane record is used
+    if (typeof v.ref !== "string" || !v.ref || !Number.isFinite(v.payable) || v.payable <= 0) return null;
+    if (Date.now() - (Number(v.ts) || 0) > 24 * 3600_000) return null;
     return v;
   } catch {
     return null;
@@ -470,7 +486,8 @@ function loadLastOrder(): StoredOrder | null {
 /** Remember that this order was claimed paid, so a reload shows the thank-you, not the UPI screen. */
 function markStoredClaimed() {
   const v = loadLastOrder();
-  if (!v) return;
+  // Only the order this screen is showing: another tab may have placed a newer one.
+  if (!v || v.ref !== currentRef) return;
   try {
     localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ ...v, claimed: true }));
   } catch {}
@@ -840,7 +857,7 @@ function reconcileCart(): string[] {
       notes.push(`${it.name} now costs ${money(now)} each (it was ${money(price)}).`);
       price = now;
     }
-    qty = Math.max(1, Math.floor(Number(qty)) || 1);
+    qty = Math.min(MAX_QTY, Math.max(1, Math.floor(Number(qty)) || 1));
     const cap = stockOf[it.slug];
     if (cap && qty > cap) {
       notes.push(`Only ${cap} of ${it.name} left, so the quantity is now ${cap}.`);
@@ -855,7 +872,8 @@ function reconcileCart(): string[] {
 
 const notes = reconcileCart();
 const last = loadLastOrder();
-if (getCart().length === 0 && last) restoreOrder(last);
+// An old bag that the check emptied shows the note, not the previous order's payment screen.
+if (getCart().length === 0 && last && notes.length === 0) restoreOrder(last);
 else {
   renderCart();
   showCartNote(...notes);

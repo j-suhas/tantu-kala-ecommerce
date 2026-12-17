@@ -3,13 +3,15 @@
  * mobile sticky "Add to cart" bar. Loaded once from products/[slug].astro.
  */
 
+import { MAX_QTY } from '../lib/cart';
+
 const qty = document.getElementById('qty') as HTMLInputElement | null;
 const addBtn = document.getElementById('add-btn') as HTMLElement | null;
 const stickyBtn = document.getElementById('sticky-add') as HTMLElement | null;
 
 // Keep both Add buttons' qty in sync with the number input. Whole pieces, 1 up to the stock.
 function wholeQty(): number {
-  const max = Number(qty?.max) || Infinity;
+  const max = Number(qty?.max) || MAX_QTY;
   const n = Math.floor(Number(qty?.value));
   return Math.min(max, Math.max(1, Number.isFinite(n) ? n : 1));
 }

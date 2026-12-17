@@ -36,8 +36,8 @@ function doPost(e) {
     var cfg = fetchPricing_(); // the published price list, or null if unavailable
     var expected = expectedTotal_(order, cfg); // server-verified total (null if unavailable)
     var bad = badLines_(order, cfg);
-    appendToSheet(order, expected, bad);
-    sendEmail(order, expected, bad);
+    // A repeat of an order already recorded (same ref) adds nothing and sends no second email.
+    if (appendToSheet(order, expected, bad)) sendEmail(order, expected, bad);
     return json({ ok: true });
   } catch (err) {
     return json({ ok: false, error: String(err) });
@@ -85,6 +85,8 @@ function appendToSheet(order, expected, bad) {
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
     SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
 
+  if (refExists_(sheet, order.ref)) return false;
+
   if (sheet.getLastRow() === 0) {
     sheet.appendRow([
       "Timestamp",
@@ -107,7 +109,7 @@ function appendToSheet(order, expected, bad) {
 
   var itemsStr = (order.items || [])
     .map(function (i) {
-      return i.qty + "x " + i.name + " @" + i.price;
+      return i.qty + "x " + oneLine_(i.name) + " @" + i.price;
     })
     .join("\n");
 
@@ -142,6 +144,23 @@ function appendToSheet(order, expected, bad) {
     "NEW",
   ];
   sheet.appendRow(row.map(safeCell_)); // every column: T5
+  return true;
+}
+
+/** True when an order with this ref is already on the sheet. */
+function refExists_(sheet, ref) {
+  if (!ref || sheet.getLastRow() < 2) return false;
+  var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var col = header.indexOf("Order Ref") + 1;
+  if (!col) return false;
+  var refs = sheet.getRange(2, col, sheet.getLastRow() - 1, 1).getValues();
+  for (var i = 0; i < refs.length; i++) if (String(refs[i][0]) === String(ref)) return true;
+  return false;
+}
+
+/** Customer text on one line, so it cannot start a fake line in the owner's email or sheet. */
+function oneLine_(v) {
+  return String(v == null ? "" : v).replace(/\s+/g, " ");
 }
 
 /**
@@ -343,7 +362,7 @@ function sendEmail(order, expected, bad) {
   var c = order.customer || {};
   var items = (order.items || [])
     .map(function (i) {
-      return "  " + i.qty + "x " + i.name + "  @Rs." + i.price;
+      return "  " + i.qty + "x " + oneLine_(i.name) + "  @Rs." + i.price;
     })
     .join("\n");
 
@@ -534,11 +553,7 @@ function expectedTotal_(order, cfg) {
   (order.items || []).forEach(function (i) {
     var p = priceMap[i.slug];
     if (!p) return;
-    var unit =
-      p.discountPercent > 0
-        ? Math.ceil(p.price * (1 - p.discountPercent / 100))
-        : p.price;
-    sub += unit * (Number(i.qty) || 0);
+    sub += unitPrice_(p) * (Number(i.qty) || 0);
   });
 
   var best = null;
@@ -559,6 +574,13 @@ function expectedTotal_(order, cfg) {
 // The most of one item an order may carry before the owner is asked to look at it.
 var MAX_QTY = 1000;
 
+/** What one piece costs today: the listed price less its own discount, rounded up. */
+function unitPrice_(p) {
+  return p.discountPercent > 0
+    ? Math.ceil(p.price * (1 - p.discountPercent / 100))
+    : p.price;
+}
+
 /** slug -> price-list entry. No prototype, so a slug like "constructor" finds nothing. */
 function priceMap_(cfg) {
   var map = Object.create(null);
@@ -577,14 +599,23 @@ function badLines_(order, cfg) {
   var bad = [];
   (order.items || []).forEach(function (i) {
     // One line, so a customer cannot start a fake line in the owner's email.
-    var label = String(i.name || i.slug || "?").replace(/\s+/g, " ").slice(0, 60);
-    var qty = Number(i.qty);
-    // Whole pieces, up to MAX_QTY. Infinity and 1e21 pass a plain "> 0 and whole" test.
-    if (!(Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY))
-      bad.push('quantity "' + String(i.qty).replace(/\s+/g, " ").slice(0, 12) + '" for ' + label);
+    var label = oneLine_(i.name || i.slug || "?").slice(0, 60);
+    var qty = i.qty;
+    // A real number, whole pieces, up to MAX_QTY. Text such as "0x10" or " 3 " reads as a number
+    // to Number(), and Infinity and 1e21 pass a plain "> 0 and whole" test.
+    if (!(typeof qty === "number" && Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY))
+      bad.push('quantity "' + oneLine_(i.qty).slice(0, 12) + '" for ' + label);
     if (!map) return;
-    if (!map[i.slug]) bad.push("not in the price list: " + label);
-    else if (map[i.slug].status === "sold_out") bad.push("sold out: " + label);
+    var p = map[i.slug];
+    if (!p) bad.push("not in the price list: " + label);
+    else if (p.status === "sold_out") bad.push("sold out: " + label);
+    else {
+      // The sheet shows the line's own name and price, so they must belong to the slug.
+      if (Number(i.price) !== unitPrice_(p))
+        bad.push("price " + oneLine_(i.price).slice(0, 12) + " is not Rs." + unitPrice_(p) + " for " + label);
+      if (p.name && String(i.name) !== String(p.name))
+        bad.push("name does not match the price list: " + label);
+    }
   });
   return bad;
 }

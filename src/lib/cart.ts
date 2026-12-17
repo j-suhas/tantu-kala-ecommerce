@@ -15,7 +15,11 @@ export interface CartItem {
  * work it needs to do — e.g. a qty tweak only needs totals recomputed, not a
  * full list rebuild that would blow away focus on the field being edited.
  */
-export type CartChangeCause = "add" | "remove" | "qty" | "clear" | "sync";
+/** "sync": another tab changed the bag. "tidy": this page brought an old bag up to date. */
+export type CartChangeCause = "add" | "remove" | "qty" | "clear" | "sync" | "tidy";
+
+/** The most of one item a bag may hold. The order script flags anything above it. */
+export const MAX_QTY = 1000;
 
 export interface CartChangeDetail {
   items: CartItem[];
@@ -54,7 +58,7 @@ export function getCart(): CartItem[] {
 }
 
 /** Quantities are whole pieces, at least 1. */
-const wholePieces = (n: number): number => Math.max(1, Math.floor(Number(n)) || 1);
+const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(n)) || 1));
 
 export function addItem(item: Omit<CartItem, "qty">, qty = 1): void {
   qty = wholePieces(qty);
@@ -69,7 +73,7 @@ export function setQty(slug: string, qty: number): void {
   let items = read();
   const whole = Math.floor(Number(qty));
   if (!(whole >= 1)) items = items.filter((i) => i.slug !== slug);
-  else items = items.map((i) => (i.slug === slug ? { ...i, qty: whole } : i));
+  else items = items.map((i) => (i.slug === slug ? { ...i, qty: Math.min(whole, MAX_QTY) } : i));
   write(items, "qty");
 }
 
@@ -86,7 +90,7 @@ export function clearCart(): void {
 
 /** Replace the whole bag (used when an old bag is brought up to date). */
 export function setCart(items: CartItem[]): void {
-  write(items, "sync");
+  write(items, "tidy");
 }
 
 // The bag lives in localStorage, so another tab can change it. Tell this tab's listeners.

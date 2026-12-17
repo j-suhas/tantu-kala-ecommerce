@@ -19,7 +19,7 @@ In the Apps Script editor open **Project Settings → Script Properties**.
 | Property | What it does | Live | Test |
 | --- | --- | --- | --- |
 | `NOTIFY_EMAIL` | who gets order emails (comma-separated) | unset, so the addresses written in `Code.gs` are used | your own inbox |
-| `SITE_URL` | where the script reads `/pricing.json` to check each order | unset, so the live site is used | empty or unset |
+| `SITE_URL` | where the script reads `/pricing.json` to check each order | unset, so the live site is used | empty for no price check, or unset to check against the live list |
 
 With `SITE_URL` empty there is no price check and `Match?` reads `n/a` for a normal order. With it
 unset, orders are checked against the **live** price list, so a product that exists only on your
@@ -57,7 +57,7 @@ row in the **Orders** tab and an email. If not, check that the deployment's acce
 ## Reading the sheet
 
 - `Match?` is `YES` when the total adds up. `MISMATCH` means the total differs, or an item needs a
-  look (not in the price list, sold out, or an odd quantity). The email says which. `n/a` means the
+  look (not in the price list, sold out, a price or name that does not match the list, or an odd quantity). The email says which. `n/a` means the
   script had no price list to check against.
 - `Status` starts as `NEW` and becomes `CLAIMED PAID` when the customer taps "I've paid". That tap
   is not proof of payment, so check your UPI app before you ship.
