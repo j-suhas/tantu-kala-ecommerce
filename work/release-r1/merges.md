@@ -22,6 +22,10 @@ Branch created from `v2` at e6ca946 on 17 Dec 2026. One squash commit per folded
 #22, #23, #24, #28, #29, #30, #31, #35. Their branches can be deleted at the same time.
 Not part of this release: the Dependabot PRs (#9, #17, #36, #38), which target `main`.
 
+## Task branches merged after the fold
+
+- **FIX-1** (order intake and checkout fixes), PR #40, merged 18 Dec by `git merge --no-ff` (merge commit 929e94c, pushed). Before: `verify.md` PASS, `review.md` approve (tk-security and tk-reviewer, two rounds). After the merge: Vitest 57 passed, node:test 39 passed. No AI-reviewer comments: Sourcery declined (PR over its 150,000-character limit); Cloudflare build and GitGuardian passed.
+
 ## Findings from folding
 
 - `.gitignore` had `uat/`, which also matched `scripts/uat/` and `tests/uat/`. The kit v4 local
