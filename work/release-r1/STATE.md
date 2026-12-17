@@ -8,18 +8,18 @@ Read this first after a compaction, a usage-limit stop or a new session.
 2. Create `release/r1`, fold 8 branches: **done and pushed** (`merges.md`).
 3. Shakedown SD-1: tk-qa plan and all 5 testers done. Judging (`work/SD-1/verify.md`) not started.
 4. FIX-1 (now "order intake and checkout fixes", Part B = D-102): built on local branch
-   `task/FIX-1-order-intake` (ece5fec), with the five SD-1 tester commits cherry-picked in. Not pushed.
-   Unit 57 + fake backend 15, build OK, browser 56 passed and 24 skipped (4 projects), check:pii and
-   check:scope OK. Reviews running (tk-security, tk-reviewer), then the 5-tester pass, `verify.md`,
-   `review.md`, PR with `--base release/r1`.
+   `task/FIX-1-order-intake` (tip: see `git log`), five SD-1 tester commits cherry-picked in. Not
+   pushed (the public repo would show the live holes before the owner updates the live script).
+   Reviews round 1 done: tk-security approve (Minors fixed: quantity cap 1000, one-line warning,
+   storage read, saved tidy bag); tk-reviewer "changes requested" (tests for ACs, qty cap): fixed,
+   10 new tests in `e2e/fix1-checkout.spec.mjs`, all fail on old code, pass on new. Unit 57, fake
+   backend 17, e2e 56+10, build OK. Next: 5-tester pass (slots 1 to 5, 3 at a time), `verify.md`,
+   round-2 review, `review.md`, PR `--base release/r1`, squash into release/r1, log in merges.md.
 5. Continue R1 backlog.
 6. Release pass, `UAT.md`, release PR, then tell the owner.
 Ask at most 3 questions, most blocking first. Report briefly.
 
 ## Next, in order
-
-0. Reviews of FIX-1 are running in the background (started 17 Dec after the owner answered). Save each
-   verdict into `work/FIX-1/review.md` on the task branch. Then the 5-tester pass (3 at a time).
 
 1. After the usage reset: `tk-security` and `tk-reviewer` on FIX-1, then testers on it (FIX-1 needs
    the 5-tester pass), `verify.md`, `review.md`, PR with `--base release/r1`.
