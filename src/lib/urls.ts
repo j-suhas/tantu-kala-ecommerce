@@ -59,11 +59,11 @@ function slug(value: string, what = 'slug'): string {
   return value;
 }
 
-/** Order reference: letters, digits, dashes; at least one letter, so a phone number can't fit. */
-const REF_RE = /^[A-Za-z0-9-]{1,40}$/;
+/** Order reference as made by order.ts: `TK-<ddMM or ddMMyy>-<4 uppercase hex/alphanumerics>`. A phone number can't fit. */
+const REF_RE = /^TK-\d{4,6}-[A-Z0-9]{4}$/;
 function ref(value: string): string {
-  if (typeof value !== 'string' || !REF_RE.test(value) || !/[A-Za-z]/.test(value)) {
-    throw new Error('Invalid order reference: use letters, digits and dashes only (never a phone number)');
+  if (typeof value !== 'string' || !REF_RE.test(value)) {
+    throw new Error('Invalid order reference: expected the form TK-1812-E607 (never a phone number)');
   }
   return value;
 }
@@ -89,7 +89,10 @@ export function absolute(path: string, siteUrl: string): string {
 const norm = (values: string[] | undefined): string[] =>
   [...new Set((values ?? []).map((v) => String(v).trim().toLowerCase()).filter(Boolean))].sort();
 
-/** The one function that turns filter state into a URL (LLD-01 section 5). */
+/**
+ * The one function that turns filter state into a URL (LLD-01 section 5).
+ * Without `index` every link is the query form (`/shop/?type=...`), so a page must pass the site index.
+ */
 export function shop(state?: Partial<ShopState>, index?: SiteIndex): string {
   const types = norm(state?.types);
   const occasions = norm(state?.occasions);
@@ -113,7 +116,10 @@ const TRACKING = /^(utm_[a-z0-9_]*|igsh|fbclid)$/i;
 const MAX_PAIRS = 200;
 const MAX_IGNORED = 10;
 
-/** Never throws. Unknown or invalid values are dropped and listed in `ignored`. */
+/**
+ * Never throws. Unknown or invalid values are dropped and listed in `ignored`.
+ * `ignored` holds raw visitor text: callers must render it escaped, never as HTML.
+ */
 export function parseShopQuery(search: string, index?: SiteIndex): { state: ShopState; ignored: string[] } {
   const types = new Set<string>();
   const occasions = new Set<string>();

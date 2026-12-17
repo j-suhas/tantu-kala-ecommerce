@@ -1,3 +1,4 @@
+import { spawnSync } from 'node:child_process';
 import { describe, expect, it } from 'vitest';
 import { checkRedirects, findMissingUrls, formatRedirects } from '../../src/lib/redirects.mjs';
 import { redirects as realRedirects } from '../../src/config/redirects.mjs';
@@ -33,6 +34,31 @@ describe('checkRedirects', () => {
   it('refuses a status other than 301 and whitespace in paths', () => {
     expect(checkRedirects([{ from: '/a/', to: '/b/', status: 302 }]).join()).toMatch(/301/);
     expect(checkRedirects([{ from: '/a b/', to: '/b/', status: 301 }]).join()).toMatch(/space/i);
+  });
+});
+
+describe('checkRedirects: Cloudflare special characters', () => {
+  it('refuses // starts, and * or : in from', () => {
+    expect(checkRedirects([{ from: '//evil.com/', to: '/b/', status: 301 }]).join()).toMatch(/\/\//);
+    expect(checkRedirects([{ from: '/a/', to: '//evil.com/', status: 301 }]).join()).toMatch(/\/\//);
+    expect(checkRedirects([{ from: '/a/*', to: '/b/', status: 301 }]).join()).toMatch(/wildcard|placeholder/i);
+    expect(checkRedirects([{ from: '/a/:id', to: '/b/', status: 301 }]).join()).toMatch(/wildcard|placeholder/i);
+  });
+});
+
+describe('check-url-registry script', () => {
+  const run = (...args: string[]) =>
+    spawnSync(process.execPath, ['scripts/check-url-registry.mjs', ...args], { encoding: 'utf8' });
+  it('exits 3 with its own message for a missing registry file', () => {
+    const r = run('.', 'no-such-registry.json');
+    expect(r.status).toBe(3);
+    expect(r.stderr).toMatch(/cannot read .*no-such-registry\.json/);
+    expect(r.stderr).not.toMatch(/at .*\.mjs:\d+/);
+  });
+  it('exits 3 for a malformed registry file', () => {
+    const r = run('.', 'package.json');
+    expect(r.status).toBe(3);
+    expect(r.stderr).toMatch(/cannot read .*package\.json/);
   });
 });
 

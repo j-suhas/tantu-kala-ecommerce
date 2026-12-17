@@ -25,6 +25,16 @@ export function checkRedirects(list) {
         shapeOk = false;
       }
     }
+    for (const side of ['from', 'to']) {
+      if (typeof r[side] === 'string' && r[side].startsWith('//')) {
+        errors.push(`${label}: "${side}" must not start with "//" (it would leave the site)`);
+        shapeOk = false;
+      }
+    }
+    if (typeof r.from === 'string' && /[*:]/.test(r.from)) {
+      errors.push(`${label}: "from" must not contain "*" or ":" (Cloudflare reads them as wildcard and placeholder)`);
+      shapeOk = false;
+    }
     if (r.status !== 301) errors.push(`${label}: status must be 301`);
     if (!shapeOk) continue;
     if (froms.has(r.from)) errors.push(`${label}: duplicate rule for "${r.from}"`);

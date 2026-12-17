@@ -96,9 +96,13 @@ describe('order-reference builders', () => {
     expect(orderStatus('TK-1812-E607')).toBe('/order-status/?ref=TK-1812-E607');
     expect(orderStatus()).toBe('/order-status/');
     expect(newReview('TK-1812-E607')).toBe('/reviews/new/?ref=TK-1812-E607');
+    expect(pay('TK-261023-ABCD')).toBe('/pay/?ref=TK-261023-ABCD');
   });
   it('refuse a phone number or anything odd', () => {
-    for (const bad of ['0123456789', '9876543210', '98765-43210', 'a b', '', 'TK&x=1', '+919876543210', 'TK-1812-E607\n', 'A'.repeat(41)]) {
+    for (const bad of [
+      '0123456789', '9876543210', '98765-43210', 'a b', '', 'TK&x=1', '+919876543210', 'TK-1812-E607\n', 'A'.repeat(41),
+      'TK9876543210', 'p9876543210', 'TK-98765-43210', 'tk-1812-e607', 'TK-12-E607', 'TK-1812-E60', 'TK-1812-E6070',
+    ]) {
       expect(() => pay(bad), bad).toThrow(/reference/i);
       expect(() => newReview(bad), bad).toThrow(/reference/i);
       expect(() => orderStatus(bad), bad).toThrow(/reference/i);

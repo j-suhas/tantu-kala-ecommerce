@@ -1,6 +1,6 @@
 // Every URL ever published must still work: built, or redirected (RT-1, LLD-01 section 6).
-//   node scripts/check-url-registry.mjs [folder]   folder defaults to "dist"
-// Exit 0 = all covered, 1 = some missing (listed), 2 = the folder does not exist.
+//   node scripts/check-url-registry.mjs [folder] [registry.json]   defaults: "dist", src/data/url-registry.json
+// Exit 0 = all covered, 1 = some missing (listed), 2 = the folder does not exist, 3 = registry unreadable.
 import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -15,8 +15,16 @@ if (!existsSync(dist) || !statSync(dist).isDirectory()) {
   process.exit(2);
 }
 
-const registry = JSON.parse(readFileSync(join(root, 'src/data/url-registry.json'), 'utf8'));
-const paths = registry.urls.map((u) => u.path);
+const registryFile = resolve(process.argv[3] ?? join(root, 'src/data/url-registry.json'));
+let paths;
+try {
+  const registry = JSON.parse(readFileSync(registryFile, 'utf8'));
+  paths = registry.urls.map((u) => u.path);
+  if (!paths.every((p) => typeof p === 'string')) throw new Error('every "urls" entry needs a string "path"');
+} catch (err) {
+  console.error(`cannot read ${registryFile}: ${err.message}`);
+  process.exit(3);
+}
 
 const isBuilt = (p) => {
   const clean = p.split('?')[0].split('#')[0];
