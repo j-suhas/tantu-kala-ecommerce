@@ -12,6 +12,7 @@ export const GET: APIRoute = () => {
   const body = {
     products: products.map((p) => ({
       slug: p.slug,
+      name: p.name, // lets the order script check that a line's name belongs to its slug
       price: p.price,
       discountPercent: p.discountPercent ?? 0,
       status: p.status,

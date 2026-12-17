@@ -93,19 +93,23 @@ export function orderText(o: OrderPayload): string {
  * Fire-and-forget with `no-cors` so it never blocks the UI; the sheet is
  * the source of truth, the customer flow continues regardless.
  */
-export async function recordOrder(o: OrderPayload): Promise<void> {
-  if (!SITE.orderWebhookUrl) return;
-  try {
-    await fetch(SITE.orderWebhookUrl, {
-      method: 'POST',
-      mode: 'no-cors',
-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify(o),
-    });
-  } catch {
-    /* best-effort; the customer still gets their pay screen */
-  }
+export function recordOrder(o: OrderPayload): Promise<void> {
+  if (!SITE.orderWebhookUrl) return Promise.resolve();
+  // Remembered, so a quick "I've paid" waits for the order to land before it asks to flip the row.
+  inFlightOrder = fetch(SITE.orderWebhookUrl, {
+    method: 'POST',
+    mode: 'no-cors',
+    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+    body: JSON.stringify(o),
+  }).then(
+    () => undefined,
+    () => undefined, // best-effort; the customer still gets their pay screen
+  );
+  return inFlightOrder;
 }
+
+/** The order request that is still on its way, if any. */
+let inFlightOrder: Promise<void> = Promise.resolve();
 
 /**
  * The customer tapped "I've paid" — tell the sheet so the owner sees the row
@@ -114,6 +118,8 @@ export async function recordOrder(o: OrderPayload): Promise<void> {
  */
 export async function claimPaid(ref: string): Promise<void> {
   if (!SITE.orderWebhookUrl || !ref) return;
+  // A claim that reaches the sheet before its order finds no row to flip.
+  await inFlightOrder;
   try {
     await fetch(SITE.orderWebhookUrl, {
       method: 'POST',

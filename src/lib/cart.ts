@@ -15,7 +15,11 @@ export interface CartItem {
  * work it needs to do — e.g. a qty tweak only needs totals recomputed, not a
  * full list rebuild that would blow away focus on the field being edited.
  */
-export type CartChangeCause = "add" | "remove" | "qty" | "clear";
+/** "sync": another tab changed the bag. "tidy": this page brought an old bag up to date. */
+export type CartChangeCause = "add" | "remove" | "qty" | "clear" | "sync" | "tidy";
+
+/** The most of one item a bag may hold. The order script flags anything above it. */
+export const MAX_QTY = 1000;
 
 export interface CartChangeDetail {
   items: CartItem[];
@@ -29,7 +33,17 @@ function read(): CartItem[] {
   if (typeof localStorage === "undefined") return [];
   try {
     const raw = localStorage.getItem(KEY);
-    return raw ? (JSON.parse(raw) as CartItem[]) : [];
+    const v = raw ? JSON.parse(raw) : [];
+    // storage is the customer's own and can hold anything: keep only whole lines
+    // (a line without a name or price would stop the cart page from drawing).
+    return Array.isArray(v)
+      ? (v.filter(
+          (i) =>
+            i && typeof i === "object" && typeof i.slug === "string" &&
+            typeof i.name === "string" && typeof i.price === "number" && Number.isFinite(i.price) &&
+            typeof i.qty === "number" && Number.isFinite(i.qty),
+        ) as CartItem[])
+      : [];
   } catch {
     return [];
   }
@@ -51,7 +65,11 @@ export function getCart(): CartItem[] {
   return read();
 }
 
+/** Quantities are whole pieces, at least 1. */
+const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(n)) || 1));
+
 export function addItem(item: Omit<CartItem, "qty">, qty = 1): void {
+  qty = wholePieces(qty);
   const items = read();
   const found = items.find((i) => i.slug === item.slug);
   if (found) found.qty += qty;
@@ -61,8 +79,9 @@ export function addItem(item: Omit<CartItem, "qty">, qty = 1): void {
 
 export function setQty(slug: string, qty: number): void {
   let items = read();
-  if (qty <= 0) items = items.filter((i) => i.slug !== slug);
-  else items = items.map((i) => (i.slug === slug ? { ...i, qty } : i));
+  const whole = Math.floor(Number(qty));
+  if (!(whole >= 1)) items = items.filter((i) => i.slug !== slug);
+  else items = items.map((i) => (i.slug === slug ? { ...i, qty: Math.min(whole, MAX_QTY) } : i));
   write(items, "qty");
 }
 
@@ -75,6 +94,21 @@ export function removeItem(slug: string): void {
 
 export function clearCart(): void {
   write([], "clear");
+}
+
+/** Replace the whole bag (used when an old bag is brought up to date). */
+export function setCart(items: CartItem[]): void {
+  write(items, "tidy");
+}
+
+// The bag lives in localStorage, so another tab can change it. Tell this tab's listeners.
+if (typeof window !== "undefined") {
+  window.addEventListener("storage", (e) => {
+    if (e.key === KEY || e.key === null)
+      window.dispatchEvent(
+        new CustomEvent<CartChangeDetail>(EVENT, { detail: { items: read(), cause: "sync" } }),
+      );
+  });
 }
 
 export function itemCount(items: CartItem[] = read()): number {

@@ -9,8 +9,11 @@ import {
   subtotal as calcSubtotal,
   itemCount,
   clearCart,
+  setCart,
+  MAX_QTY,
   CART_EVENT,
   type CartChangeDetail,
+  type CartItem,
 } from "../lib/cart";
 import {
   makeOrderRef,
@@ -22,6 +25,7 @@ import {
 } from "../lib/order";
 import { autoCoupon } from "../lib/coupon";
 import { upiLink } from "../lib/upi";
+import { payablePrice } from "../lib/pricing";
 import { products } from "../data/products";
 import { SITE } from "../config/site.mjs";
 
@@ -37,9 +41,10 @@ let placedSummary = ""; // one-line summary shown on the "order placed" screen
 let claimed = false; // guards the claim POST against double taps
 
 // Validation patterns — mirrored server-side in apps-script/Code.gs (validateOrder).
-// Keep the two in sync. Name = any letter (Unicode, so Indian names in any script)
-// plus space/dot/apostrophe/hyphen (D'Souza, Rai-Kumar); blocks digits/@/<> junk.
-const NAME_RE = /^[\p{L}][\p{L}\s.'-]{1,49}$/u;
+// Keep the two in sync (tests/unit/name-rule.test.mjs). Name = letters and their vowel marks in
+// any script (Devanagari and Tamil matras are marks, not letters), the zero-width joiners Marathi
+// conjuncts use, space/dot/apostrophes/hyphen (D'Souza, Rai-Kumar); blocks digits/@/<> junk.
+const NAME_RE = /^[\p{L}][\p{L}\p{M}\u200C\u200D\s.'\u2019-]{1,49}$/u;
 const PHONE_RE = /^[6-9]\d{9}$/;
 const PINCODE_RE = /^[1-9]\d{5}$/;
 
@@ -87,31 +92,36 @@ function cartRow(it: {
 }): HTMLLIElement {
   const cap = stockOf[it.slug];
   const li = document.createElement("li");
-  li.className = "card p-3 flex items-center gap-3";
+  // flex-wrap: at large text sizes the quantity box and Remove drop to a second line, not off the card.
+  li.className = "card p-3 flex flex-wrap items-center gap-3";
 
   const info = document.createElement("div");
-  info.className = "flex-1";
+  // min() keeps the minimum below the card's width: a fixed rem minimum grows with the text size.
+  info.className = "flex-1 min-w-[min(6rem,100%)] break-words";
   const nameP = document.createElement("p");
   nameP.className = "font-medium";
   nameP.textContent = it.name;
   const priceP = document.createElement("p");
-  priceP.className = "text-sm text-ink/60";
+  priceP.className = "text-sm text-ink/70";
   priceP.textContent = `${money(it.price)} each`;
   info.append(nameP, priceP);
 
   const qty = document.createElement("input");
   qty.type = "number";
   qty.min = "1";
-  if (cap) qty.max = String(cap);
+  qty.max = String(cap || MAX_QTY);
   qty.value = String(it.qty);
   qty.dataset.slug = it.slug;
+  qty.setAttribute("aria-label", `Quantity for ${it.name}`);
   qty.className =
-    "qty w-16 rounded-lg border border-ink/20 px-2 py-1.5 text-center";
+    "qty w-16 min-h-[44px] rounded-lg border border-ink/20 px-2 text-center";
 
   const remove = document.createElement("button");
   remove.dataset.slug = it.slug;
-  remove.className = "remove text-henna text-sm";
+  // Darker terracotta for small text (D-89, DESIGN.md); 44 px tall tap target.
+  remove.className = "remove min-h-[44px] px-2 text-[#9A4D2C] text-sm";
   remove.textContent = "Remove";
+  remove.setAttribute("aria-label", `Remove ${it.name}`);
 
   const thumb = document.createElement("img");
   thumb.src = `/images/products/${imageOf[it.slug] || it.slug + ".jpg"}`;
@@ -165,8 +175,10 @@ function renderTotals() {
   }
 
   renderShipping(sub, ship);
-  const totalStr = money(sub - (coupon ? coupon.discount : 0) + ship);
+  const payable = sub - (coupon ? coupon.discount : 0) + ship;
+  const totalStr = money(payable);
   $("total").textContent = totalStr;
+  $("total").dataset.payable = String(payable); // what is on screen; submit checks it
   const stickyTotal = document.getElementById("sticky-total");
   if (stickyTotal) stickyTotal.textContent = totalStr;
 
@@ -210,7 +222,7 @@ function renderCart() {
  *  Empty/non-numeric input falls back to 1 — shared by the input and
  *  focusout handlers so the bounds logic only lives in one place. */
 function clampQty(raw: string, cap: number): number {
-  const n = Number(raw);
+  const n = Math.floor(Number(raw)); // whole pieces
   return Math.min(cap, Math.max(1, Number.isFinite(n) ? n : 1));
 }
 
@@ -222,7 +234,7 @@ itemsEl.addEventListener("input", (e) => {
   // "1" to type "3" on mobile, where there's no up/down stepper). Snapping to 1
   // here is what previously made it impossible to type past 1.
   if (raw === "") return;
-  const cap = Number(el.max) || Infinity;
+  const cap = Number(el.max) || MAX_QTY;
   const q = clampQty(raw, cap);
   setQty(el.dataset.slug!, q);
 });
@@ -232,7 +244,13 @@ itemsEl.addEventListener("input", (e) => {
 itemsEl.addEventListener("focusout", (e) => {
   const el = e.target as HTMLInputElement;
   if (!el.classList.contains("qty")) return;
-  const cap = Number(el.max) || Infinity;
+  if (el.value.trim() === "") {
+    // Left empty: keep what the bag holds. Snapping to 1 would change the total under the
+    // customer's finger as they tap Place order.
+    el.value = String(getCart().find((i) => i.slug === el.dataset.slug)?.qty ?? 1);
+    return;
+  }
+  const cap = Number(el.max) || MAX_QTY;
   const q = clampQty(el.value, cap);
   if (el.value !== String(q)) el.value = String(q);
   setQty(el.dataset.slug!, q);
@@ -240,11 +258,28 @@ itemsEl.addEventListener("focusout", (e) => {
 
 itemsEl.addEventListener("click", (e) => {
   const el = (e.target as HTMLElement).closest(".remove") as HTMLElement | null;
-  if (el) removeItem(el.dataset.slug!);
+  if (!el) return;
+  removeItem(el.dataset.slug!);
+  // A keyboard user would otherwise lose their place: the row they were on is gone.
+  if ((e as MouseEvent).detail === 0) {
+    const next = itemsEl.querySelector<HTMLElement>(".remove");
+    if (next) next.focus({ preventScroll: true });
+    else {
+      emptyEl.setAttribute("tabindex", "-1");
+      emptyEl.focus({ preventScroll: true });
+    }
+  }
 });
 window.addEventListener(CART_EVENT, ((e: CustomEvent<CartChangeDetail>) => {
   if (e.detail?.cause === "qty") {
     renderTotals(); // qty edit — totals only, keep the input focused
+    return;
+  }
+  if (e.detail?.cause === "sync") {
+    // Another tab changed the bag: check what arrived the same way as on page load.
+    const notes = reconcileCart();
+    renderCart();
+    if (notes.length) showCartNote(...notes);
     return;
   }
   renderCart();
@@ -269,9 +304,15 @@ function showErr(field: string, msg: string) {
     el.textContent = msg;
     el.classList.remove("hidden");
   }
+  const input = fieldEl(field);
+  input?.setAttribute("aria-invalid", "true");
+  input?.setAttribute("aria-describedby", "err-" + field);
 }
 function clearErr(field: string) {
   document.getElementById("err-" + field)?.classList.add("hidden");
+  const input = fieldEl(field);
+  input?.removeAttribute("aria-invalid");
+  input?.removeAttribute("aria-describedby");
 }
 function normPhone(raw: string): string {
   let d = (raw || "").replace(/\D/g, "");
@@ -308,6 +349,14 @@ const FIELDS = ["name", "phone", "address", "pincode", "city"];
 // Validate each field the moment the user leaves it.
 FIELDS.forEach((f) =>
   fieldEl(f)?.addEventListener("blur", () => validateField(f)),
+);
+// A field that showed an error is checked again as it is edited, so the error goes while the
+// customer types. If it went only on blur, the form would shift under the finger that taps
+// Place order next, and that first tap would land on the form (seen in WebKit).
+FIELDS.forEach((f) =>
+  fieldEl(f)?.addEventListener("input", () => {
+    if (fieldEl(f)?.hasAttribute("aria-invalid")) validateField(f);
+  }),
 );
 
 // Form-fill timing (a very fast fill = bot-like). Stamped on the first real
@@ -353,8 +402,14 @@ $("checkout-form").addEventListener("submit", async (e) => {
   )
     return;
 
-  const ok = FIELDS.map(validateField).every(Boolean);
-  if (!ok) return;
+  const bad = FIELDS.filter((f) => !validateField(f));
+  if (bad.length) {
+    // Bring the first problem into view and put the cursor there.
+    const first = fieldEl(bad[0]);
+    first?.scrollIntoView({ block: "center" });
+    first?.focus({ preventScroll: true });
+    return;
+  }
 
   const name = fieldVal("name");
   const phone = normPhone(fieldVal("phone"));
@@ -373,6 +428,14 @@ $("checkout-form").addEventListener("submit", async (e) => {
   const items = getCart();
   if (items.length === 0) return;
   const { sub, coupon, ship, payable } = computeTotals();
+  // Hard rule 5: record exactly the total the customer is looking at. If the bag changed since it
+  // was drawn (another tab, an old bag), draw it again and let them look before they order.
+  if (String(payable) !== $("total").dataset.payable) {
+    renderCart();
+    showCartNote("Your cart changed. Check the total, then place your order.");
+    $("cart-note").scrollIntoView({ block: "center", behavior: "smooth" });
+    return;
+  }
   const ref = makeOrderRef();
 
   const payload: OrderPayload = {
@@ -417,6 +480,7 @@ interface StoredOrder {
   ref: string;
   payable: number;
   ts: number;
+  claimed?: boolean; // the customer tapped "I've completed the payment"
 }
 function saveLastOrder(ref: string, payable: number) {
   try {
@@ -431,11 +495,23 @@ function loadLastOrder(): StoredOrder | null {
     const raw = localStorage.getItem(LAST_ORDER_KEY);
     if (!raw) return null;
     const v = JSON.parse(raw) as StoredOrder;
-    if (!v.ref || Date.now() - (v.ts || 0) > 24 * 3600_000) return null;
+    // storage is the customer's own and can hold anything: only a whole, sane record is used
+    if (typeof v.ref !== "string" || !v.ref || !Number.isFinite(v.payable) || v.payable <= 0) return null;
+    if (Date.now() - (Number(v.ts) || 0) > 24 * 3600_000) return null;
     return v;
   } catch {
     return null;
   }
+}
+
+/** Remember that this order was claimed paid, so a reload shows the thank-you, not the UPI screen. */
+function markStoredClaimed() {
+  const v = loadLastOrder();
+  // Only the order this screen is showing: another tab may have placed a newer one.
+  if (!v || v.ref !== currentRef) return;
+  try {
+    localStorage.setItem(LAST_ORDER_KEY, JSON.stringify({ ...v, claimed: true }));
+  } catch {}
 }
 
 function renderPayScreen(ref: string, total: number, waText: string) {
@@ -444,10 +520,18 @@ function renderPayScreen(ref: string, total: number, waText: string) {
   claimed = false;
   cartSection.classList.add("hidden");
   emptyEl.classList.add("hidden");
+  document.getElementById("cart-note")?.classList.add("hidden");
   paySection.classList.remove("hidden");
   // Ensure we start on the "pay now" view, not a stale "placed" view.
   document.getElementById("pay-active")?.classList.remove("hidden");
   document.getElementById("placed")?.classList.add("hidden");
+  // The pay screen appears under the thumb that tapped Place order. A quick second tap would land
+  // on "I've completed the payment", so that button waits a moment. Nobody has paid in under a second.
+  const paidBtn = document.getElementById("ive-paid") as HTMLButtonElement | null;
+  if (paidBtn) {
+    paidBtn.disabled = true;
+    setTimeout(() => (paidBtn.disabled = false), 900);
+  }
   document.getElementById("sticky-pay")?.classList.add("translate-y-full");
 
   $("pay-amount").textContent = money(total);
@@ -506,6 +590,8 @@ function completeOrder(o: OrderPayload, total: number) {
   );
   saveLastOrder(o.ref, total);
   clearCart();
+  // Move screen-reader and keyboard users to the payment screen.
+  document.getElementById("pay-heading")?.focus({ preventScroll: true });
 }
 
 /** Restored order (page refresh): only ref + amount survive, so use a generic message. */
@@ -516,6 +602,10 @@ function restoreOrder(s: StoredOrder) {
     s.payable,
     `Hi, I'd like to confirm my Tantu Kala order #${s.ref} (${money(s.payable)}). I'm paying via UPI.`,
   );
+  if (s.claimed) {
+    claimed = true;
+    showPlaced();
+  }
 }
 
 // Copy to clipboard with inline feedback on the shared #copied indicator. Works
@@ -563,7 +653,14 @@ document.getElementById("ive-paid")?.addEventListener("click", () => {
   if (claimed) return;
   claimed = true;
   void claimPaid(currentRef);
+  markStoredClaimed();
+  showPlaced();
+  window.scrollTo({ top: 0, behavior: "smooth" });
+  celebrate();
+});
 
+/** The thank-you view: shared by the "I've paid" tap and a reload after it. */
+function showPlaced() {
   const summaryEl = document.getElementById("placed-summary");
   if (summaryEl) summaryEl.textContent = placedSummary;
   const waPlaced = document.getElementById(
@@ -576,9 +673,7 @@ document.getElementById("ive-paid")?.addEventListener("click", () => {
 
   document.getElementById("pay-active")?.classList.add("hidden");
   document.getElementById("placed")?.classList.remove("hidden");
-  window.scrollTo({ top: 0, behavior: "smooth" });
-  celebrate();
-});
+}
 
 // Word-of-mouth: share the shop. Web Share API where available, WhatsApp fallback.
 document.getElementById("share-tk")?.addEventListener("click", async () => {
@@ -725,6 +820,7 @@ async function runPinLookup() {
     if (cityInput && (cityAuto || !cityInput.value.trim())) {
       cityInput.value = po.District || "";
       cityAuto = true;
+      if (cityInput.value.trim().length >= 2) clearErr("city"); // a filled city is no longer an error
     }
     if (stateInput && (stateAuto || !stateInput.value.trim())) {
       stateInput.value = po.State || "";
@@ -761,6 +857,55 @@ if (stickyPay && totalObserved && "IntersectionObserver" in window) {
 }
 
 // ---- Init ----
+// A short note above the cart: why the bag changed since the customer last looked.
+function showCartNote(...lines: string[]) {
+  const el = $("cart-note");
+  el.replaceChildren(
+    ...lines.map((l) => {
+      const p = document.createElement("p");
+      p.textContent = l;
+      return p;
+    }),
+  );
+  el.classList.toggle("hidden", lines.length === 0);
+}
+
+/** An old bag is checked against today's catalogue before it can be ordered (LLD-04 §7). */
+function reconcileCart(): string[] {
+  const bySlug = new Map(products.map((p) => [p.slug, p]));
+  const notes: string[] = [];
+  const kept: CartItem[] = [];
+  for (const it of getCart()) {
+    const p = bySlug.get(it.slug);
+    if (!p || p.status === "sold_out") {
+      notes.push(`${it.name} is no longer available, so it was taken out of your cart.`);
+      continue;
+    }
+    let { price, qty } = it;
+    const now = payablePrice(p);
+    if (price !== now) {
+      notes.push(`${it.name} now costs ${money(now)} each (it was ${money(price)}).`);
+      price = now;
+    }
+    qty = Math.min(MAX_QTY, Math.max(1, Math.floor(Number(qty)) || 1));
+    const cap = stockOf[it.slug];
+    if (cap && qty > cap) {
+      notes.push(`Only ${cap} of ${it.name} left, so the quantity is now ${cap}.`);
+      qty = cap;
+    }
+    // The name follows the catalogue too: a piece renamed since the customer added it is sent under today's name.
+    kept.push({ ...it, name: p.name, price, qty });
+  }
+  // Save the tidied bag even when there is nothing to tell the customer (a part quantity, say).
+  if (JSON.stringify(kept) !== JSON.stringify(getCart())) setCart(kept);
+  return notes;
+}
+
+const notes = reconcileCart();
 const last = loadLastOrder();
-if (getCart().length === 0 && last) restoreOrder(last);
-else renderCart();
+// An old bag that the check emptied shows the note, not the previous order's payment screen.
+if (getCart().length === 0 && last && notes.length === 0) restoreOrder(last);
+else {
+  renderCart();
+  showCartNote(...notes);
+}
