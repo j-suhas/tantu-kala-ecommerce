@@ -1,6 +1,7 @@
 // check-scope: fail if a diff touches an owner-only path (mirrors OWNER_ONLY in .claude/hooks/policy.mjs).
 // Usage: node scripts/ci/check-scope.mjs [baseRef=origin/v2]     (diffs baseRef...HEAD)
 import { execFileSync } from 'node:child_process';
+import { realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 export const OWNER_ONLY = [
@@ -34,4 +35,13 @@ function main() {
   console.log('check-scope OK: no owner-only paths changed.');
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1] ?? '').href) main();
+// Resolve the path first: through a symlink or junction `argv[1]` is not the real path, and a guard
+// script that silently does nothing would look like a pass.
+const startedDirectly = (() => {
+  try {
+    return import.meta.url === pathToFileURL(realpathSync(process.argv[1])).href;
+  } catch {
+    return false;
+  }
+})();
+if (startedDirectly) main();
