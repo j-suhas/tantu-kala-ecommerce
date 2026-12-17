@@ -1,4 +1,4 @@
-# Morning report, R1 night of 18 Dec 2026 (DRAFT, finished when S-14 lands)
+# Morning report, R1 night of 18 Dec 2026 (draft, SEO-C in review)
 
 Read this first. Everything is on the `release/r1` branch (pushed). Nothing was pushed to `main` or `v2`, nothing was deployed, and no secret or customer record was touched.
 
@@ -41,7 +41,8 @@ Subagent tokens tonight, roughly: DZ-2a build 120k, F-2 about 135k, RT-1 about 1
 4. "Blocked by Tantu Kala guardrails: reading or writing .env files is forbidden." (a command whose text only named an env file; redone with Edit and Write)
 5. "Blocked by Tantu Kala guardrails: git clean is lead-only." (the F-2 builder)
 6. The reviewer's shell is read-only (git blocked); the content agent has no shell at all.
-7. The same "plain force-push is forbidden" message fired a second time on a chained command that held `git worktree remove --force` next to a `git push` (the word `--force` anywhere in a push command trips it). Nothing ran; I split the command.
+7. A builder's write to a scratch file was refused with "...\scratchpad\peek.mjs is outside the repository. Propose the change in your handoff note instead." (the testers are told elsewhere to use that folder, so the two instructions disagree). The same builder's `node -e` with an inline script got the "shell commands may not change protected files" message again.
+8. The same "plain force-push is forbidden" message fired a second time on a chained command that held `git worktree remove --force` next to a `git push` (the word `--force` anywhere in a push command trips it). Nothing ran; I split the command.
 
 I worked around none of them: each time I used the Edit or Write tool or split the command.
 
