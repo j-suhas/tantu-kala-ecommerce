@@ -1,0 +1,90 @@
+// Content check (F-2; CAT-1, CAT-4, NFR-6). Reads products (and collections if the config exists),
+// runs the pure checks in src/lib/content.ts, prints the audit report and saves it to
+// node_modules/.cache/tantu-kala/content-audit.md (never into dist/, which is public).
+//
+//   node scripts/validate-content.mjs            legacy (untagged) products are WARNINGS, exit 0
+//   node scripts/validate-content.mjs --strict   every error fails, exit 1 (wired into build by C-1)
+//
+// Needs a Node that runs .ts files directly (Node 22.18+ / 23.6+).
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+// Check Node before importing the .ts file (needs 22.18 or newer).
+const [major, minor] = process.versions.node.split('.').map(Number);
+if (major < 22 || (major === 22 && minor < 18)) {
+  console.error(`validate-content needs Node 22.18 or newer, you have ${process.versions.node}`);
+  process.exit(2);
+}
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const strict = process.argv.includes('--strict');
+
+const { taxonomy } = await import(pathToFileURL(resolve(root, 'src/config/taxonomy.mjs')).href);
+const { auditProducts, validateCollections, validateProducts } = await import(
+  pathToFileURL(resolve(root, 'src/lib/content.ts')).href
+);
+
+const products = JSON.parse(readFileSync(resolve(root, 'src/data/products.json'), 'utf8'));
+const imageDir = resolve(root, 'public/images/products');
+// Exact, case-sensitive file names (Linux hosting is case-sensitive; Windows existsSync is not).
+const imageFiles = new Set(
+  readdirSync(imageDir, { withFileTypes: true })
+    .filter((d) => d.isFile())
+    .map((d) => d.name),
+);
+const imageExists = (file) => imageFiles.has(file);
+
+let errors = validateProducts(products, taxonomy, imageExists);
+
+const collectionsFile = resolve(root, 'src/config/collections.mjs');
+if (existsSync(collectionsFile)) {
+  const mod = await import(pathToFileURL(collectionsFile).href);
+  const noTypesYet = !products.some(
+    (p) => Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && t.startsWith('type:')),
+  );
+  // Before C-1 tags the products, every collection would "match nothing": treat as legacy warnings.
+  const found = validateCollections(mod.collections ?? mod.default ?? [], products).map((e) => ({
+    ...e,
+    legacy: noTypesYet,
+  }));
+  errors = errors.concat(found);
+}
+
+const failures = strict ? errors : errors.filter((e) => !e.legacy);
+const legacy = strict ? [] : errors.filter((e) => e.legacy);
+const warnings = auditProducts(products, taxonomy);
+
+const lines = ['# Content audit', '', `Products: ${products.length}. Mode: ${strict ? 'strict' : 'default'}.`, ''];
+lines.push(`## Errors (${failures.length})`, '', ...(failures.length ? failures.map((e) => `- ${e.message}`) : ['None.']), '');
+if (legacy.length) {
+  lines.push(`## Legacy products, not yet tagged (${legacy.length}, warnings in default mode)`, '');
+  lines.push(...legacy.map((e) => `- ${e.message}`), '');
+}
+const byRule = {};
+for (const w of warnings) (byRule[w.rule] ??= []).push(w);
+lines.push(`## Audit warnings (${warnings.length})`, '');
+for (const [rule, list] of Object.entries(byRule)) {
+  lines.push(`### ${rule} (${list.length})`, ...list.map((w) => `- ${w.message}`), '');
+}
+const report = lines.join('\n');
+
+const out = resolve(root, 'node_modules/.cache/tantu-kala/content-audit.md');
+mkdirSync(dirname(out), { recursive: true });
+writeFileSync(out, report);
+
+console.log(report);
+console.log(`Report saved to ${out}`);
+if (failures.length) {
+  const untagged = failures.some((e) => e.legacy);
+  console.error(
+    `\nContent check FAILED: ${failures.length} error(s).` +
+      (untagged ? ' Products without type: tags need tagging: run task C-1.' : ''),
+  );
+  process.exit(1);
+}
+if (legacy.length) {
+  console.log(`\nOK with warnings: ${legacy.length} product(s) not tagged yet (task C-1 adds tags; --strict fails on them).`);
+} else {
+  console.log('\nContent check passed.');
+}
