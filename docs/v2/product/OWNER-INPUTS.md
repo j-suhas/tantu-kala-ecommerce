@@ -37,6 +37,10 @@ How this works:
 | IN-34 | Homepage shape: 3 collections (one large) instead of 6, one hero button (custom as a text link), products as the 2nd section | DZ-2b homepage | DZ-2b | Yes | Open |
 | IN-35 | Product facts the pages state: making/dispatch time ("ships in 3–5 days" is invented), size and weight per piece, reply time on WhatsApp/email, whether "No metal" is true for pipe-cleaner pieces | DZ-2b copy; L1-2; CX copy | DZ-2b | Show "Made to order" with no day count until given | Open |
 | IN-36 | Respect check: may deity motifs be sold as earrings, coasters and boxes (festival mockup: modak earrings, Ganpati Gifting Box, coasters)? | DZ-2b festival page; catalog | DZ-2b | Ask before showing any deity motif | Open |
+| IN-37 | Error colour: the pattern sheet shows form errors and problem messages with a dark brown (Umber) border, a "!" icon and bold words, no red, because Rosewood is reserved for festival moments. Keep that, or choose an error colour (needs a decision-log entry and a design-system change) | DZ-2a review, DZ-2b, F-3, F-4 | DZ-2b pages | Lead's working default until you answer: Umber plus icon | Open |
+| IN-38 | Photos made with an AI background: (a) may `PRODUCT.md` line 40 be reworded to "the piece in the photo is never AI-made or changed; backgrounds and lighting may be"? (b) do you want a one-line note on the site saying so? I have not checked whether any rule on labelling AI images applies to you | PH-1, D-101, D-103 | `PRODUCT.md`, About page copy | No | Open |
+| IN-39 | Look at three photos zoomed in: shankh-blossom-rakhi-purple-peach and pastel-rainbow-rakhi-set may still carry a very faint sparkle (not removed, not confirmed); crescent-evil-eye-rakhi-navy has a faint soft patch where one was removed | PH-1 `verify.md` | Final photo sign-off | No | Open |
+| IN-40 | Pattern sheet gaps marked `[OWNER]`: logo file, sold-out wording, stock maximum for the quantity stepper, missing-photo state, button and error wording, whether hello@tantukala.in and the Instagram handle @tantu.kala are live | DZ-2a sheet | DZ-2b pages | Ask before copying them into pages | Open |
 
 ## 2. Recently answered
 
