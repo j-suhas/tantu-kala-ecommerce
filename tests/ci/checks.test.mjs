@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { ownerOnlyViolations } from '../../scripts/ci/check-scope.mjs';
 import { unapprovedNewDeps } from '../../scripts/ci/check-deps.mjs';
-import { scanFiles, scanText } from '../../scripts/ci/check-pii.mjs';
+import { KNOWN_FINDING_HASHES, scanFiles, scanText } from '../../scripts/ci/check-pii.mjs';
 
 describe('smoke', () => {
   it('runs', () => expect(1 + 1).toBe(2));
@@ -66,10 +66,21 @@ describe('check-pii (fixtures)', () => {
     const real = ['Ab3dE5gH7j', 'K9mN1pQ3sT', '5vW7yZ9bC1', 'eF3hJ5kL7n'].join('');
     expect(scanText(`${pathLike} ${real}`).map((h) => h.rule)).toContain('base64-token');
   });
-  it('fails files with hits but only reports known files', () => {
-    const files = { 'a.md': cases.phone, '.env.production': 'U=https://script.google.com/macros/s/' + 'A'.repeat(30) + '/exec' };
-    const r = scanFiles(Object.keys(files), (f) => files[f]);
-    expect(r.failing.map((h) => h.file)).toEqual(['a.md']);
-    expect(r.reportOnly.map((h) => h.file)).toEqual(['.env.production']);
+  it('fails files with hits, and reports a known finding in a known file without failing', () => {
+    const url = 'U=https://script.google.com/macros/s/' + 'A'.repeat(30) + '/exec';
+    const files = { 'a.md': cases.phone, '.env.production': url };
+    // S-14: a finding in a known file is report-only only if its hash is in KNOWN_FINDING_HASHES.
+    const unknown = scanFiles(Object.keys(files), (f) => files[f]);
+    expect(unknown.failing.map((h) => h.file).sort()).toEqual(['.env.production', 'a.md']);
+    expect(unknown.reportOnly).toEqual([]);
+    const key = scanText(url)[0].key;
+    KNOWN_FINDING_HASHES.add(key);
+    try {
+      const known = scanFiles(Object.keys(files), (f) => files[f]);
+      expect(known.failing.map((h) => h.file)).toEqual(['a.md']);
+      expect(known.reportOnly.map((h) => h.file)).toEqual(['.env.production']);
+    } finally {
+      KNOWN_FINDING_HASHES.delete(key);
+    }
   });
 });
