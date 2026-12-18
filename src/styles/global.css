@@ -21,9 +21,7 @@
   }
   h1, h2, h3, h4 { font-weight: 600; }
   main, [id] { scroll-margin-top: var(--header-h); }
-  /* ring that shows on dark fills (umber on umber is 1:1) */
-  footer a:focus-visible,
-  footer button:focus-visible,
+  /* ring that shows on dark fills (umber on umber is 1:1). The footer is sand since F-4, so it uses the normal umber ring */
   .on-dark a:focus-visible,
   .on-dark button:focus-visible,
   #cutoff-banner a:focus-visible,
