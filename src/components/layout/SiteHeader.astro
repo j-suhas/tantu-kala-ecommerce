@@ -1,0 +1,100 @@
+---
+// One header on every page (D-91). Logo, zero-JS menu (native <details>), cart link with count.
+// The only script is the cart badge, moved here unchanged in behaviour from the v1 Header.
+//
+// [OWNER] D-114: the wordmark below is Fraunces text standing in for the real logo file.
+// Supply the logo file, or confirm the wordmark. Nothing on the page says this.
+import { SITE } from '../../config/site.mjs';
+
+const LINKS = [
+  { label: 'Shop', href: '/' },
+  { label: 'About', href: '/about' },
+  { label: 'Contact', href: '/contact' },
+];
+const path = Astro.url.pathname.replace(/\/$/, '') || '/';
+---
+
+<header class="site-header">
+  <a class="logo" href="/">{SITE.name}</a>
+  <div class="hdr-actions">
+    <details class="menu">
+      <summary class="hdr-btn" data-testid="menu-button">
+        <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"></path></svg>
+        <span class="t-closed">Menu</span><span class="t-open">Close</span>
+      </summary>
+      <nav class="menu-panel" aria-label="Main">
+        {LINKS.map((l) => <a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>)}
+      </nav>
+    </details>
+    <a href="/cart" id="cart-link" class="hdr-btn hdr-cart" aria-label="Cart" data-testid="cart-link">
+      <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
+      <span id="cart-count" class="count" aria-hidden="true" hidden>0</span>
+    </a>
+  </div>
+</header>
+
+<style>
+  .site-header {
+    position: sticky; top: 0; z-index: 40;
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    gap: var(--s2) var(--s3); min-height: 64px; padding: var(--s2) var(--s3);
+    background: var(--ivory); border-bottom: 1px solid var(--sand);
+  }
+  .logo {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2);
+    font: 600 var(--text-h3)/1 var(--font-display); color: var(--umber); text-decoration: none;
+  }
+  .hdr-actions { display: flex; align-items: center; gap: var(--s2); margin-left: auto; }
+  .hdr-btn {
+    display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+    min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3);
+    font: 600 var(--text-body)/1 var(--font-body); color: var(--umber); text-decoration: none;
+    border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory);
+    cursor: pointer; list-style: none; white-space: nowrap;
+  }
+  .hdr-btn:active { background: var(--sand); }
+  .hdr-btn svg { flex: none; }
+  .hdr-cart { position: relative; padding: 0; width: var(--tap); }
+  .count {
+    position: absolute; top: -8px; right: -8px;
+    display: inline-flex; align-items: center; justify-content: center;
+    min-width: 24px; height: 24px; padding: 0 6px; border: 2px solid var(--ivory);
+    border-radius: var(--radius-pill); background: var(--umber); color: var(--ivory);
+    font-size: var(--text-label); font-weight: 700;
+  }
+  .count[hidden] { display: none; }
+  details.menu > summary::-webkit-details-marker { display: none; }
+  details.menu .t-open { display: none; }
+  details.menu[open] .t-open { display: inline; }
+  details.menu[open] .t-closed { display: none; }
+  .menu-panel {
+    position: absolute; left: 0; right: 0; top: 100%; z-index: 2;
+    display: grid; gap: var(--s2); padding: var(--s3);
+    background: var(--ivory); border: 1px solid var(--muted); border-top: 0;
+    border-radius: 0 0 var(--radius) var(--radius);
+  }
+  .menu-panel a {
+    display: flex; align-items: center; min-height: var(--tap); padding: var(--s2) var(--s3);
+    color: var(--charcoal); font-size: var(--text-body); font-weight: 500; text-decoration: none;
+    background: var(--sand); border-radius: var(--radius);
+  }
+  .menu-panel a:active { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+  .menu-panel a[aria-current='page'] { color: var(--text-terracotta); font-weight: 700; }
+</style>
+
+<script>
+  import { itemCount, CART_EVENT } from '../../lib/cart';
+  const badge = document.getElementById('cart-count');
+  const link = document.getElementById('cart-link');
+  function render() {
+    if (!badge) return;
+    const n = itemCount();
+    badge.textContent = String(n);
+    badge.hidden = n === 0;
+    // A label replaces the link's text for screen readers, so it has to carry the count.
+    link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
+  }
+  render();
+  window.addEventListener(CART_EVENT, render);
+  window.addEventListener('pageshow', render);
+</script>

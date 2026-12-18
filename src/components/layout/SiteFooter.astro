@@ -1,0 +1,47 @@
+---
+// One footer on every page. Links are only to pages that exist in the build; contact links are
+// exactly those in site.mjs. No payee-note link: that page does not exist yet.
+import { SITE } from '../../config/site.mjs';
+
+const year = new Date().getFullYear();
+const explore = [
+  { label: 'Shop', href: '/' },
+  { label: 'About', href: '/about' },
+  { label: 'Shipping & Returns', href: '/shipping-returns' },
+  { label: 'Contact', href: '/contact' },
+];
+const reach = [
+  { label: 'WhatsApp', href: `https://wa.me/${SITE.whatsapp}` },
+  { label: 'Instagram', href: SITE.instagram },
+  { label: 'Facebook', href: SITE.facebook },
+  { label: SITE.email, href: `mailto:${SITE.email}` },
+].filter((l) => l.href && !l.href.endsWith('/undefined'));
+---
+
+<footer class="site-footer">
+  <div class="groups">
+    <div>
+      <h2>Explore</h2>
+      {explore.map((l) => <a href={l.href}>{l.label}</a>)}
+    </div>
+    <div>
+      <h2>Reach us</h2>
+      {reach.map((l) => <a href={l.href}>{l.label}</a>)}
+    </div>
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© {year} {SITE.name}</p>
+</footer>
+
+<style>
+  .site-footer { margin-top: var(--s7); background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+  h2 { font: 700 var(--text-small)/1.3 var(--font-body); color: var(--umber); margin-bottom: var(--s1); }
+  a {
+    display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2);
+    color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+  a:active { color: var(--text-terracotta); background: var(--ivory); border-radius: var(--radius); }
+  .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: var(--text-small); color: var(--charcoal); }
+  .place strong { display: block; font: 600 var(--text-h3)/1.3 var(--font-display); color: var(--umber); }
+</style>

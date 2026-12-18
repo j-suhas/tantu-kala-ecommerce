@@ -1,56 +1,8 @@
 ---
-import { SITE, NAV } from '../config/site.mjs';
+// Thin wrapper: every page that uses BaseLayout gets the new header (F-4, D-91).
 import CutoffBanner from './CutoffBanner.astro';
+import SiteHeader from './layout/SiteHeader.astro';
 ---
 
 <CutoffBanner />
-
-<header class="sticky top-0 z-40 bg-cream/90 backdrop-blur ring-1 ring-ink/5">
-  <div class="wrap flex items-center justify-between h-16">
-    <a href="/" class="font-display text-2xl text-maroon font-semibold">
-      {SITE.name}
-    </a>
-
-    <nav class="hidden sm:flex items-center gap-6 text-sm font-medium">
-      {NAV.map((n) => (
-        <a href={n.href} class="text-ink hover:text-henna">{n.label}</a>
-      ))}
-    </nav>
-
-    <a href="/cart" id="cart-link" class="relative btn-outline !px-4 !py-2 min-h-[44px] text-sm" aria-label="Cart">
-      Cart
-      <span
-        id="cart-count"
-        class="ml-1 hidden min-w-5 items-center justify-center rounded-full bg-saffron px-1.5 text-xs text-white"
-        hidden
-      >0</span>
-    </a>
-  </div>
-
-  <!-- mobile nav -->
-  <nav class="sm:hidden wrap flex gap-5 overflow-x-auto pb-2 text-sm font-medium">
-    {NAV.map((n) => (
-      <a href={n.href} class="text-ink hover:text-henna whitespace-nowrap">{n.label}</a>
-    ))}
-  </nav>
-</header>
-
-<script>
-  import { itemCount, CART_EVENT } from '../lib/cart';
-  const badge = document.getElementById('cart-count');
-  const link = document.getElementById('cart-link');
-  function render() {
-    if (!badge) return;
-    const n = itemCount();
-    badge.textContent = String(n);
-    badge.hidden = n === 0;
-    // A class that sets display overrides the hidden attribute, so the class is switched too.
-    badge.classList.toggle('hidden', n === 0);
-    badge.classList.toggle('inline-flex', n > 0);
-    // A label replaces the link's text for screen readers, so it has to carry the count.
-    link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
-  }
-  render();
-  window.addEventListener(CART_EVENT, render);
-  window.addEventListener('pageshow', render);
-</script>
+<SiteHeader />
