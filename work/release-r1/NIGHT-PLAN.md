@@ -5,6 +5,16 @@ It stays adaptive for two weeks (D-108): after each night or long run the lead a
 `NIGHT-LOG.md` and, when something new is learned, one line to "What we learned" below. Review on 1 Jan
 with the owner and keep, change or drop each rule.
 
+## Mode now (owner working elsewhere, from 18 Dec about 10:45 local, D-121)
+
+The owner said he works in other chats and needs the limit for himself. Until he says otherwise:
+- No new agent starts when the 5-hour window is at 70% or more; none at weekly 85% or more.
+- At most two agents run at once (one when the window is above 50%). The 10 to 15 agent allowance of the 09:00 to 11:20 burst is over.
+- Lighter work first: briefs, plans, merges, board upkeep, single-task builders. Testers only for the task that blocks the next merge, two at a time, not five.
+- The lead's own work counts too: short messages, no long reads, one usage reading per tick.
+- The queue still has to hold three ready jobs, so a quiet window loses nothing but time.
+- Weekly goal stays: reach about 90% at the Saturday reset only if the owner's share allows it; his needs come first.
+
 ## What the first night showed (read from `NIGHT-LOG.md`, not guessed)
 
 | Fact | Measured |
