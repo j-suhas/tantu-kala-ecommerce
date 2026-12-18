@@ -1,14 +1,11 @@
 // L1-2: the product page in the new design. Runs at 360 and 412 px wide on whichever project is chosen.
-// Lives in work/L1-2/ because the guard hook blocks tk-frontend from writing in e2e/. The lead moves it
-// to e2e/l1-2-product.spec.mjs (then change the catalog path below to ../src/data/products.json).
-// Run from work/L1-2/pw.config.mjs:
-//   TK_UAT_SLOT=1 npx playwright test -c work/L1-2/pw.config.mjs --project=android-small
+// Run: TK_UAT_SLOT=1 npx playwright test e2e/l1-2-product.spec.mjs --project=android-small
 // Products used are real catalog entries; the three-image case has no catalog data yet and is
 // proven with a throwaway data edit (see handoff).
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 
-const catalog = JSON.parse(readFileSync(new URL('../../src/data/products.json', import.meta.url), 'utf8'));
+const catalog = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
 const available = catalog.find((p) => p.status === 'available' && p.price > 0 && !p.pieces);
 // The catalog entry for the sold-out product has price null, which the loader turns into sold out.
 const soldOut = catalog.find((p) => !(p.price > 0));

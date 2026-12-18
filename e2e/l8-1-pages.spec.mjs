@@ -1,7 +1,5 @@
-// L8-1: home, about, contact and 404. The hook blocks writing under e2e/, so the lead moves this file to
-// e2e/l8-1-pages.spec.mjs. Until then run it with the config next to it:
-//   npx playwright test -c work/L8-1/playwright.l8-1.config.mjs --project=android-small   (360 px)
-//   npx playwright test -c work/L8-1/playwright.l8-1.config.mjs --project=iphone
+// L8-1: home, about, contact and 404.
+// Run: TK_UAT_SLOT=3 npx playwright test e2e/l8-1-pages.spec.mjs --project=android-small
 // JavaScript is off for every check, so these pages must work without script.
 import { test, expect } from '@playwright/test';
 
@@ -57,7 +55,8 @@ test('home: tiles only show real photos, hero has one button, images have alt', 
   for (const t of ['jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${t}`)).toHaveCount(0);
   await expect(page.getByTestId('tile-rakhis')).toBeVisible();
   await expect(page.getByTestId('hero-shop')).toBeVisible();
-  const noAlt = await page.locator('main img:not([alt]), main img[alt=""]').count();
+  // Product-card photos are decorative on purpose (the name link beside each one says the same thing, L1-2), so they keep alt="".
+  const noAlt = await page.locator('main img').evaluateAll((imgs) => imgs.filter((i) => !i.closest('.pcard') && !i.getAttribute('alt')).length);
   expect(noAlt).toBe(0);
 });
 

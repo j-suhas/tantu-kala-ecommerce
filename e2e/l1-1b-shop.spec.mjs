@@ -1,7 +1,6 @@
 // L1-1b: shop pages and the filter island, against the built site and the real 26 products.
 // Counts from the data (L1-1a handoff): rakhis 26, jewellery 6, gifts-combos 3, raksha-bandhan 26, one sold-out piece.
-// Lives in tests/ because the guard hook keeps tk-frontend out of e2e/; the lead moves it to e2e/ (git mv).
-// Run from the repo root: TK_UAT_SLOT=2 npx playwright test -c work/L1-1b/playwright.l1-1b.config.mjs --project=android-small
+// Run: TK_UAT_SLOT=2 npx playwright test e2e/l1-1b-shop.spec.mjs --project=android-small
 import { test, expect } from '@playwright/test';
 
 const hydrated = (page) => page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
