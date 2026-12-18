@@ -5,7 +5,18 @@ It stays adaptive for two weeks (D-108): after each night or long run the lead a
 `NIGHT-LOG.md` and, when something new is learned, one line to "What we learned" below. Review on 1 Jan
 with the owner and keep, change or drop each rule.
 
-## SLOW mode (owner asked, 18 Dec about 12:45 local, D-122)
+## MODE NOW: DEFAULT (owner, 18 Dec late evening, D-126 to D-130). This replaces SLOW mode and the burst allowances below.
+
+The owner saw that burst and night mode use the weekly limit far faster than the hourly one. So:
+- Default way of working: at most two agents at once (one above 50% of the 5-hour window), light work first, testers only for the task that blocks the next merge, two at a time.
+- Limits are shared with his other projects: no new agent at 5-hour 70% or more, or weekly 80% or more. If unsure, wait. Read both windows at every start and tick.
+- All-out night mode (many agents, empty the queue) only when he says he is going to sleep, and only when he says so.
+- He moves tickets to Ready on the board; the lead picks only from Ready, one after another (D-128). Nothing Ready and nothing pending: start nothing. The lead ranks the backlog in the pick list on ticket #64.
+- Commits and PR titles use conventional commit types with a scope (D-127); release PR descriptions group the changes by type.
+- The daily scrum digest also checks ticket health (D-129).
+- The tick runs every two hours: usage row, then the Ready column; it starts the top Ready ticket only if the limits allow.
+
+## SLOW mode (ended by D-126; kept for history) (owner asked, 18 Dec about 12:45 local, D-122)
 
 Exception D-123 (18 Dec about 16:10, owner by voice): the rest of that window may be used on pending work. Slow mode applies again after the window reset (about 16:30).
 
