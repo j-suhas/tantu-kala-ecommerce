@@ -22,3 +22,9 @@ OWN-CI #57 (add the CI and Dependabot files under `.github/`, steps in the ticke
 
 ## Known limits
 F-3 ruling F3-R9: the rupee sign in Fraunces comes from the system font (U+20B9 removed from latin-ext range). `e2e/fix1-device.spec.mjs` DEV-3 is an expected failure caused by page bodies, fixed by the page tasks. The offline "Order placed" gap is R3 (D-30, D-64). Agent worktrees under `.claude/worktrees/agent-*` are not cleaned (owner OK needed).
+
+## Update 11:57
+- F-4 merged into release/r1 (tip 23cba77, pushed) after fix round 1: build 32 pages, 355 unit tests, 39 UAT pass, F-3 and F-4 tester specs pass, check-pii OK. F-3 and F-4 tickets closed. Carried Minors are in `work/F-4/verify.md` (negative cart badge goes to CART-R; breadcrumb on a real page is re-tested by the page tasks).
+- Running (two agents, the cap while the owner works elsewhere): tk-design a150d5b9f8d66bbe5 on `task/DZ-2c-redraw` (mockups), tk-frontend a43c8cbe221d8c09b on `task/L1-2-product-page` (product page). Window 17% at 11:55, weekly 68%.
+- Handling a finished builder branch: cherry-pick tester commits onto a lead branch `task/<id>-lead` cut from release/r1 (branches that agents hold checked out cannot be switched to; merging into task branches is blocked by hook), fix Majors there, write verify.md and review.md, merge with --no-ff.
+- Next after those two: L1-1b (needs DZ-2c merged), L8-1 (needs DZ-2c), CART-R; then UAT-1, VER-1, REL-1.
