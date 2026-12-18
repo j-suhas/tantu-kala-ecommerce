@@ -1,20 +1,23 @@
 ---
-import Base from '../../layouts/Base.astro';
+import StoreLayout from '../../layouts/StoreLayout.astro';
 import StockBadge from '../../components/StockBadge.astro';
 import {
   products,
-  productImage,
-  productImageWebp,
   productOgImage,
   isBuyable,
   type Product,
 } from '../../data/products';
+import raw from '../../data/products.json';
 import { payablePrice } from '../../lib/pricing';
-import { inr } from '../../lib/format';
+import { typePage } from '../../lib/urls';
+import { taxonomy } from '../../config/taxonomy.mjs';
 import PriceTag from '../../components/PriceTag.astro';
 import DeliveryEstimate from '../../components/DeliveryEstimate.astro';
-import ShareButton from '../../components/ShareButton.astro';
 import RelatedProducts from '../../components/RelatedProducts.astro';
+import Gallery from '../../components/product/Gallery.astro';
+import ProductChips from '../../components/product/ProductChips.astro';
+import TweakOrCustom from '../../components/product/TweakOrCustom.astro';
+import NotifyMe from '../../components/product/NotifyMe.astro';
 import { SITE } from '../../config/site.mjs';
 
 export function getStaticPaths() {
@@ -24,6 +27,22 @@ export function getStaticPaths() {
 interface Props { product: Product; }
 const { product } = Astro.props;
 const buyable = isBuyable(product);
+
+// Fields the typed catalog does not carry: extra photos (`images`, optional) and set size (`pieces`).
+const extra = (raw as Array<Record<string, any>>).find((r) => r.slug === product.slug) ?? {};
+const images: string[] = [
+  product.image,
+  ...(Array.isArray(extra.images) ? extra.images.filter((f: unknown) => typeof f === 'string' && f && f !== product.image) : []),
+];
+const pieces = typeof extra.pieces === 'number' && extra.pieces > 1 ? extra.pieces : 0;
+
+const typeSlug = (product.tags ?? []).find((t) => t.startsWith('type:'))?.slice(5);
+const typeHit = taxonomy.types.find((t) => t.slug === typeSlug);
+const crumbs = [
+  { label: 'Home', href: '/' },
+  ...(typeHit ? [{ label: typeHit.label, href: typePage(typeHit.slug) }] : []),
+  { label: product.name },
+];
 
 const availability =
   product.status === 'sold_out'
@@ -59,97 +78,117 @@ const breadcrumbLd = {
 
 const jsonLd = [productLd, breadcrumbLd];
 ---
-<Base
+<StoreLayout
   title={product.name}
   description={product.shortDescription}
   ogImage={productOgImage(product)}
   jsonLd={jsonLd}
+  crumbs={crumbs}
 >
-  <div class="wrap py-8">
-    <a href="/" class="text-sm text-henna hover:underline">← All rakhis</a>
+  <div class="wrap">
+    <article class="pdp" data-testid="product-page">
+      <Gallery images={images} name={product.name} />
 
-    <div class="mt-4 grid gap-8 md:grid-cols-2">
-      <div class="card overflow-hidden relative aspect-square">
-        <picture>
-          <source srcset={productImageWebp(product)} type="image/webp" />
-          <img
-            src={productImage(product)}
-            alt={product.name}
-            width="900" height="900"
-            class="img-fade absolute inset-0 h-full w-full object-cover"
-          />
-        </picture>
-      </div>
-
-      <div>
-        <StockBadge product={product} />
-        <h1 class="mt-3 text-3xl sm:text-4xl">{product.name}</h1>
-        <div class="mt-2"><PriceTag product={product} size="lg" /></div>
-        <DeliveryEstimate class="mt-2" />
-        <p class="mt-4 text-ink/80 leading-relaxed">{product.description}</p>
+      <div class="info">
+        <ProductChips tags={product.tags} />
+        <h1>{product.name}</h1>
+        <p class="short">{product.shortDescription}</p>
+        <div class="price-row"><PriceTag product={product} size="lg" /></div>
+        <div class="status-row"><StockBadge product={product} /></div>
+        {buyable && <DeliveryEstimate class="delivery" />}
 
         {buyable ? (
-          <div class="mt-6 flex items-center gap-3">
-            <label class="text-sm font-medium" for="qty">Qty</label>
-            <input
-              id="qty" type="number" min="1" value="1"
-              max={product.status === 'available' && product.stock ? product.stock : undefined}
-              class="w-20 rounded-lg border border-ink/20 px-3 py-2"
-            />
+          <div class="buy" data-testid="buy">
+            <div>
+              <label class="lbl" for="qty">Quantity</label>
+              <div class="stepper">
+                <button class="step-btn" id="qty-dec" type="button" aria-label="Decrease quantity" hidden>−</button>
+                <input
+                  id="qty" class="step-val" type="number" inputmode="numeric" min="1" value="1"
+                  max={product.status === 'available' && product.stock ? product.stock : undefined}
+                />
+                <button class="step-btn" id="qty-inc" type="button" aria-label="Increase quantity" hidden>+</button>
+              </div>
+            </div>
             <button
               id="add-btn"
-              class="btn-accent add-to-cart"
+              type="button"
+              class="btn add-to-cart"
               data-slug={product.slug}
               data-name={product.name}
               data-price={payablePrice(product)}
               data-qty="1"
             >Add to cart</button>
+            <p class="note">You see the final total before you place the order.</p>
+            <a href="/cart/" class="cart-link">Go to cart and checkout</a>
           </div>
         ) : (
-          <p class="mt-6 rounded-xl bg-sand p-4 text-ink/70">
-            This design is currently sold out. Message us on
-            <a href={`https://wa.me/${SITE.whatsapp}`} class="text-henna font-semibold underline">WhatsApp</a>
-            to ask about a restock.
-          </p>
+          <div class="buy"><NotifyMe name={product.name} /></div>
         )}
 
-        {buyable && (
-          <a href="/cart" class="mt-3 inline-block text-sm text-henna hover:underline">
-            Go to cart & checkout →
-          </a>
+        {pieces > 0 && (
+          <section class="about" data-testid="combo">
+            <h2>What is in this set</h2>
+            <p>A set of {pieces} pieces, made together.</p>
+          </section>
         )}
 
-        <div class="mt-5"><ShareButton title={product.name} /></div>
+        <section class="about" aria-labelledby="h-about">
+          <h2 id="h-about">About this piece</h2>
+          <p>{product.description}</p>
+        </section>
 
-        <div class="mt-8 border-t border-ink/10 pt-5 text-sm text-ink/70 space-y-1">
-          <p>✓ Handmade to order in pure cotton yarn</p>
-          <p>✓ Secure UPI payment · confirmed by us before dispatch</p>
-          <p>✓ Ships across India</p>
-        </div>
+        <div class="switch-wrap"><TweakOrCustom /></div>
       </div>
-    </div>
+    </article>
   </div>
 
   <RelatedProducts product={product} />
 
-  {buyable && (
-    <div
-      id="sticky-bar"
-      class="sm:hidden fixed bottom-0 inset-x-0 z-40 translate-y-full transition-transform duration-300 bg-cream/95 backdrop-blur ring-1 ring-ink/10 px-4 py-3 flex items-center justify-between gap-3"
-    >
-      <span class="font-display text-lg text-maroon">{inr(payablePrice(product))}</span>
-      <button
-        id="sticky-add"
-        class="btn-accent add-to-cart flex-1 max-w-[62%]"
-        data-slug={product.slug}
-        data-name={product.name}
-        data-price={payablePrice(product)}
-        data-qty="1"
-      >Add to cart</button>
-    </div>
-  )}
-
   <script>
     import '../../scripts/product';
   </script>
-</Base>
+</StoreLayout>
+
+<style>
+  .pdp { display: grid; gap: var(--s5); padding: var(--s2) 0 var(--s6); }
+  .info { min-width: 0; display: grid; gap: var(--s3); align-content: start; }
+  h1 { margin: 0; color: var(--umber); }
+  .short { margin: 0; max-width: 34em; }
+  .price-row, .status-row { margin: 0; }
+  .delivery { margin: 0; }
+  .buy { display: grid; gap: var(--s4); margin-top: var(--s2); }
+  .lbl { display: block; margin-bottom: var(--s2); font-weight: 600; color: var(--umber); }
+  .stepper { display: inline-flex; align-items: center; gap: var(--s2); }
+  .step-btn {
+    display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); padding: 0;
+    font: 600 1.5rem/1 var(--font-body); color: var(--umber); background: var(--ivory);
+    border: 1.5px solid var(--umber); border-radius: var(--radius);
+  }
+  .step-btn[hidden] { display: none; }
+  .step-btn:active { background: var(--sand); }
+  .step-val {
+    width: 4.5rem; min-height: var(--tap); padding: 0 var(--s2); text-align: center; appearance: textfield; -moz-appearance: textfield;
+    font: 600 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory);
+    border: 1.5px solid var(--muted); border-radius: var(--radius);
+  }
+  .step-val::-webkit-outer-spin-button, .step-val::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+  .btn {
+    display: flex; align-items: center; justify-content: center; width: 100%; min-height: 48px; padding: 0 var(--s5);
+    font: 600 var(--text-body)/1.2 var(--font-body); text-align: center; color: var(--ivory);
+    background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
+  }
+  .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .note { margin: 0; }
+  .cart-link {
+    display: inline-flex; align-items: center; min-height: var(--tap); width: fit-content; padding: 0 var(--s2);
+    font-weight: 600; color: var(--text-terracotta); text-underline-offset: 3px;
+  }
+  .about { display: grid; gap: var(--s2); margin-top: var(--s2); }
+  .about h2 { margin: 0; font-family: var(--font-body); font-size: var(--text-h3); line-height: var(--lh-h3); color: var(--umber); }
+  .about p { margin: 0; max-width: 34em; }
+  .switch-wrap { margin-top: var(--s3); }
+  @media (min-width: 768px) {
+    .pdp { grid-template-columns: 1.1fr 1fr; gap: var(--s7); align-items: start; }
+  }
+</style>

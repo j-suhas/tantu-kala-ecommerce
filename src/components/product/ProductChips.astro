@@ -1,0 +1,37 @@
+---
+// Type and occasion chips from the product tags (`type:<slug>`, `occasion:<slug>`).
+// Labels come from taxonomy.mjs, links from lib/urls.ts. A tag the taxonomy does not know
+// (including `occasion:any`) is skipped, never guessed.
+import { taxonomy } from '../../config/taxonomy.mjs';
+import { typePage, occasionPage } from '../../lib/urls';
+
+interface Props { tags?: string[]; }
+const { tags = [] } = Astro.props;
+
+const chips: Array<{ label: string; href: string }> = [];
+for (const t of tags) {
+  const [kind, slug] = t.split(':');
+  if (kind === 'type') {
+    const hit = taxonomy.types.find((x) => x.slug === slug);
+    if (hit) chips.push({ label: hit.label, href: typePage(hit.slug) });
+  } else if (kind === 'occasion') {
+    const hit = taxonomy.occasions.find((x) => x.slug === slug);
+    if (hit) chips.push({ label: hit.label, href: occasionPage(hit.slug) });
+  }
+}
+---
+{chips.length > 0 && (
+  <ul class="tags" aria-label="Type and occasion" data-testid="chips">
+    {chips.map((c) => <li><a class="chip" href={c.href}>{c.label}</a></li>)}
+  </ul>
+)}
+
+<style>
+  .tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+  .chip {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4);
+    font: 600 var(--text-small)/1.2 var(--font-body); color: var(--charcoal); text-decoration: none;
+    background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius-pill);
+  }
+  .chip:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+</style>
