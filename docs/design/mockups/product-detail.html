@@ -1,363 +1,264 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Product Detail Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala: product page (DZ-2b-lite redraw)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Product page, redrawn in DZ-2b-lite from docs/design/mockups/patterns.html. PROPOSAL until the owner approves.
+  Plain HTML and CSS, zero JS: the gallery swipes (scroll-snap) and its thumbnails are plain links, so the first photo shows with no script.
+  The stepper and Add to cart are islands in the build (C-3); here they are drawn static.
+  Real photos only; the second gallery slot is a labelled placeholder because the catalog has one photo per product.
+  Product name, price and short line are catalog data (src/data/products.json). D-114: "Made to order", no day count, no size / weight / "No metal" line.
+  New composed sections the sheet lacks (see work/DZ-2b-lite/design-gates.md): gallery, tag chip (link), tweak-or-custom switch, purchase block, sold-out block.
+-->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
-  a { color: inherit; text-decoration: none; }
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
-  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 20px; }
+:root {
+  --umber: #4D3126; --terracotta: #B5603A; --mustard: #C99A44; --ivory: #FAF3E7; --sand: #EDE1CC;
+  --charcoal: #33241E; --sage: #6B7A5E; --muted: #6F6053; --text-terracotta: #9A4D2C; --text-sage: #56634A;
+  --focus-width: 3px; --focus-offset: 2px; --focus-color: var(--umber);
+  --radius: 8px; --radius-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --tap: 44px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-body); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, h2 { font-family: var(--font-display); color: var(--umber); }
+h1 { font-size: 32px; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: var(--umber); }
+p { margin: 0; }
+a { color: var(--text-terracotta); }
+img { display: block; max-width: 100%; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--s4); }
+.owner { display: inline; padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: 14px; font-weight: 600; }
 
-  .photo-placeholder {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-  }
-  .photo-placeholder::after {
-    content: attr(data-label);
-    white-space: pre-line;
-    text-align: center;
-    font-size: 11px;
-    line-height: 1.5;
-    padding: 10px;
-    max-width: 85%;
-  }
-  .photo-studio {
-    background: linear-gradient(155deg, #F7EFE1 0%, #EDE1CC 55%, #E3D5B8 100%);
-  }
-  .photo-studio::after { color: #9c8a76; }
-  .photo-lifestyle {
-    background: linear-gradient(150deg, #E7C9A8 0%, #D9A876 45%, #B5603A 100%);
-  }
-  .photo-lifestyle::after { color: #fff; text-shadow: 0 1px 6px rgba(51,24,14,0.35); }
+/* buttons (sheet) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; min-width: var(--tap); padding: 0 var(--s5); font: 600 16px/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn.full { display: flex; width: 100%; }
+.btn--secondary { background: var(--ivory); color: var(--umber); }
+.btn:active { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.btn--secondary:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.btn[disabled] { background: var(--sand); border: 2px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
+.link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 16px/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
 
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    padding: 14px 0;
-  }
-  .topbar .wrap { display: flex; align-items: center; justify-content: space-between; }
-  .logo { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--umber); }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .cart-pill {
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 8px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    background: #fff;
-  }
+/* header (sheet, D-91) */
+.site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--s8); padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; overflow-wrap: normal; }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); }
+.hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); font: 600 16px/1 var(--font-body); color: var(--umber); text-decoration: none; border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); list-style: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow-wrap: normal; }
+.hdr-cart { position: relative; padding: 0; width: var(--tap); }
+.hdr-btn:active { background: var(--sand); }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu .t-open { display: none; }
+details.menu[open] .t-open { display: inline; }
+details.menu[open] .t-closed { display: none; }
+.menu-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; background: var(--ivory); border: 1px solid var(--muted); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: var(--s3); display: grid; gap: var(--s2); }
+.menu-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--s3); color: var(--charcoal); font-size: 16px; font-weight: 500; text-decoration: none; background: var(--sand); border-radius: var(--radius); }
 
-  .breadcrumb {
-    font-size: 12.5px;
-    color: #a08d7c;
-    padding: 18px 0 0;
-  }
-  .breadcrumb a { color: var(--terracotta); font-weight: 600; }
+/* breadcrumb (sheet) */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.crumbs li { display: inline-flex; align-items: center; }
+.crumbs li + li::before { content: "/"; color: var(--muted); padding: 0 var(--s1); }
+.crumbs a, .crumbs [aria-current] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font-size: 14px; }
+.crumbs a { color: var(--text-terracotta); text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--charcoal); font-weight: 600; }
 
-  /* ===================== PRODUCT LAYOUT ===================== */
-  .product-main {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 40px;
-    padding: 24px 0 20px;
-  }
+/* product card (sheet) with real photo */
+.card { display: block; background: var(--sand); border-radius: var(--radius); color: var(--charcoal); text-decoration: none; overflow: hidden; -webkit-tap-highlight-color: transparent; height: 100%; }
+.card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+.card .body { padding: var(--s3); display: grid; gap: var(--s1); }
+.card .name { font: 600 16px/1.35 var(--font-body); color: var(--umber); }
+.card .price { font: 700 18px/1.3 var(--font-display); color: var(--text-terracotta); }
+.card .avail { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 600; color: var(--text-sage); }
+.card .avail::before { content: ""; width: var(--s2); height: var(--s2); border-radius: 50%; background: var(--text-sage); }
+.card:active { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.ph { position: relative; width: 100%; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); display: grid; place-items: center; align-content: center; text-align: center; padding: var(--s3); color: var(--charcoal); font-size: 14px; font-weight: 600; line-height: 1.4; }
 
-  .gallery { flex: 1 1 420px; }
-  .gallery-main {
-    aspect-ratio: 1 / 1;
-    border-radius: 16px;
-    overflow: hidden;
-    margin-bottom: 12px;
-  }
-  .gallery-thumbs {
-    display: flex;
-    gap: 10px;
-  }
-  .thumb {
-    width: 64px;
-    height: 64px;
-    border-radius: 10px;
-    overflow: hidden;
-    border: 2px solid transparent;
-    cursor: pointer;
-    flex: 0 0 auto;
-  }
-  .thumb.active { border-color: var(--terracotta); }
-  .thumb .photo-placeholder::after { font-size: 8px; padding: 4px; }
-  .gallery-dots {
-    display: none;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 10px;
-  }
-  .gallery-dots .dot {
-    width: 7px; height: 7px; border-radius: 50%;
-    background: var(--clay-sand);
-  }
-  .gallery-dots .dot.active { background: var(--terracotta); }
+/* stepper, field label (sheet) */
+.stepper { display: inline-flex; align-items: center; gap: var(--s2); }
+.step-btn { display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap); font: 600 22px/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); padding: 0; -webkit-tap-highlight-color: transparent; }
+.step-btn:active { background: var(--sand); }
+.step-val { width: 56px; min-height: var(--tap); text-align: center; font: 600 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); padding: 0; }
+.lbl { display: block; margin-bottom: var(--s2); font-size: 16px; font-weight: 600; color: var(--umber); }
 
-  .info { flex: 1 1 380px; }
-  .info-tags { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
-  .info-tag {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 4px 10px;
-    border-radius: 6px;
-  }
-  .info-tag.type { color: var(--umber); background: var(--clay-sand); }
-  .info-tag.occasion { color: #fff; background: var(--rosewood); }
+/* footer (sheet) */
+.site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+.site-footer .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+.site-footer h3 { font-size: 14px; font-weight: 700; color: var(--umber); margin-bottom: var(--s1); }
+.site-footer a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2); color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; }
+.site-footer .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: 14px; color: var(--charcoal); }
+.site-footer .place strong { display: block; font: 600 18px/1.3 var(--font-display); color: var(--umber); }
 
-  .info h1 {
-    font-weight: 600;
-    font-size: clamp(24px, 3.5vw, 30px);
-    line-height: 1.2;
-    margin-bottom: 10px;
-  }
-  .price-row {
-    display: flex;
-    align-items: baseline;
-    gap: 10px;
-    margin-bottom: 16px;
-  }
-  .price { font-family: var(--font-body); font-weight: 700; font-size: 24px; color: var(--terracotta); }
-  .availability {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--sage);
-  }
-  .availability .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--sage); }
+/* ===== composed sections new in this redraw (not in the sheet yet) ===== */
 
-  .description {
-    font-size: 14.5px;
-    color: var(--charcoal-umber);
-    margin: 0 0 22px;
-    max-width: 52ch;
-  }
+.pdp { display: grid; gap: var(--s5); padding: var(--s2) 0 var(--s6); }
 
-  .qty-row {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 16px;
-  }
-  .qty-stepper {
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .qty-stepper button {
-    width: 36px; height: 36px;
-    border: none; background: #fff;
-    font-size: 16px; cursor: pointer;
-    color: var(--umber);
-  }
-  .qty-stepper span { width: 36px; text-align: center; font-weight: 600; font-size: 14px; }
+/* gallery: swipe strip (scroll-snap) + thumbnail links. No script: slide 1 is the first thing in the page. */
+.gal-strip { display: flex; overflow-x: auto; scroll-snap-type: x mandatory; gap: var(--s3); border-radius: var(--radius); -webkit-overflow-scrolling: touch; overscroll-behavior-x: contain; }
+.gal-strip > li { flex: 0 0 100%; scroll-snap-align: start; list-style: none; }
+.gal-strip img, .gal-strip .ph { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--radius); }
+.gal-strip { margin: 0; padding: 0; }
+.gal-count { margin-top: var(--s2); font-size: 14px; color: var(--muted); }
+.thumbs { display: flex; gap: var(--s2); margin: var(--s2) 0 0; padding: 0; list-style: none; }
+.thumbs a { display: block; width: var(--s7); height: var(--s7); border: 1.5px solid var(--muted); border-radius: var(--radius); overflow: hidden; background: var(--sand); }
+.thumbs a:active { outline: 2px solid var(--umber); outline-offset: -2px; }
+.thumbs img { width: 100%; height: 100%; object-fit: cover; }
+.thumbs .t-ph { display: grid; place-items: center; width: 100%; height: 100%; font-size: 14px; font-weight: 600; color: var(--charcoal); }
 
-  .btn-add {
-    display: block;
-    width: 100%;
-    background: var(--umber);
-    color: var(--warm-ivory);
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 15px;
-    padding: 15px;
-    border-radius: 999px;
-    border: none;
-    text-align: center;
-    cursor: pointer;
-    margin-bottom: 14px;
-  }
+/* tag chip as a link (same shape as the sheet chip, goes to a catalog page) */
+.tags { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s3) 0 0; padding: 0; list-style: none; }
+.tag-chip { display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s4); font: 600 14px/1.2 var(--font-body); color: var(--charcoal); text-decoration: none; background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent; }
+.tag-chip:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
 
-  .trust-row {
-    display: flex;
-    gap: 18px;
-    flex-wrap: wrap;
-    font-size: 12px;
-    color: #7a6a5f;
-    padding: 14px 0;
-    border-top: 1px solid var(--clay-sand);
-    margin-top: 4px;
-  }
-  .trust-row span { display: flex; align-items: center; gap: 6px; }
-  .trust-row .ico { width: 6px; height: 6px; border-radius: 50%; background: var(--mustard); }
+.info h1 { margin-top: var(--s2); }
+.short { margin-top: var(--s3); max-width: 34em; }
+.price-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s2) var(--s3); margin-top: var(--s4); }
+.price-now { font: 700 26px/1.2 var(--font-display); color: var(--text-terracotta); }
+.facts { margin: var(--s4) 0 0; padding: var(--s4) 0 0; border-top: 1px solid var(--sand); display: grid; gap: var(--s2); }
+.facts div { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+.facts dt { font-weight: 700; color: var(--umber); }
+.facts dd { margin: 0; }
+.status { display: inline-flex; align-items: center; gap: var(--s2); margin-top: var(--s3); font-size: 14px; font-weight: 600; color: var(--text-sage); }
+.status::before { content: ""; width: var(--s3); height: var(--s3); border-radius: 50%; background: var(--text-sage); }
+.status.out { color: var(--charcoal); }
+.status.out::before { background: transparent; border: 2px solid var(--charcoal); }
 
-  /* Minor tweak hint — low visual weight, points to checkout note field */
-  .minor-tweak-hint {
-    font-size: 12.5px;
-    color: #a08d7c;
-    background: transparent;
-    border: 1px dashed var(--clay-sand);
-    border-radius: 10px;
-    padding: 10px 14px;
-    margin-top: 6px;
-  }
-  .minor-tweak-hint strong { color: #7a6a5f; font-weight: 600; }
+.buy { margin-top: var(--s5); display: grid; gap: var(--s4); }
+.buy-note { font-size: 14px; color: var(--muted); }
 
-  /* Full custom order card — heavier, visually distinct from minor-tweak hint */
-  .custom-card {
-    margin-top: 22px;
-    background: var(--clay-sand);
-    border-radius: 16px;
-    padding: 20px 22px;
-    display: flex;
-    flex-direction: column;
-    gap: 10px;
-  }
-  .custom-card .eyebrow {
-    font-size: 11px;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-  }
-  .custom-card h3 {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 16px;
-    color: var(--charcoal-umber);
-  }
-  .custom-card p {
-    font-size: 13.5px;
-    color: #6b5d51;
-    margin: 0;
-    max-width: 48ch;
-  }
-  .custom-card a {
-    align-self: flex-start;
-    background: var(--rosewood);
-    color: #fff;
-    font-size: 13px;
-    font-weight: 700;
-    padding: 10px 18px;
-    border-radius: 999px;
-    margin-top: 4px;
-  }
+/* tweak-or-custom switch: a quiet hint line, then a heavier sand block. Separate blocks, never nested. */
+.switch { margin-top: var(--s5); display: grid; gap: var(--s4); }
+.tweak { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); font-size: 16px; }
+.custom { background: var(--sand); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s2); justify-items: start; }
+.custom p { max-width: 30em; }
 
-  /* ===================== LOWER PAGE — editorial photo ===================== */
-  .editorial-strip {
-    margin: 48px 0;
-    border-radius: 20px;
-    overflow: hidden;
-    aspect-ratio: 16 / 7;
-  }
+.state-label { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px dashed var(--muted); font-size: 14px; color: var(--muted); }
 
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 30px 0;
-    text-align: center;
-    font-size: 12px;
-    margin-top: 20px;
-  }
+.related { padding: var(--s6) 0 var(--s7); background: var(--sand); }
+.related h2 { margin-bottom: var(--s4); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.related .card { background: var(--ivory); }
+
+.mock-note { padding: var(--s3) var(--s4); font-size: 14px; color: var(--muted); border-top: 1px dashed var(--muted); }
+
+@media (min-width: 768px) {
+  .wrap { padding: 0 var(--s6); }
+  .site-header { padding: var(--s2) var(--s6); }
+  .pdp { grid-template-columns: 1.1fr 1fr; gap: var(--s7); align-items: start; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+  .site-footer { padding-left: var(--s6); padding-right: var(--s6); }
+}
+@media (max-width: 339px) { .logo { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="wrap">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <a href="#" class="cart-pill">Cart (0)</a>
-    </div>
+<header class="site-header">
+  <a class="logo" href="#">Tantu Kala</a>
+  <div class="hdr-actions">
+    <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+      <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#" aria-current="page" style="color:var(--text-terracotta);font-weight:700">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a><a href="#">Custom orders</a></nav></details>
+    <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
   </div>
+</header>
 
+<main id="main">
+<div class="wrap">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">Rakhis</a></li><li><span aria-current="page">Flower Evil Eye Rakhi, Sky Blue</span></li></ol></nav>
+
+  <article class="pdp">
+    <!-- GALLERY: swipe strip + thumbnail links; with one photo the thumbnails and the count are left out (CAT-3) -->
+    <section aria-label="Product photos">
+      <ul class="gal-strip" id="gallery" tabindex="0" aria-label="Photos, swipe sideways">
+        <li id="p1"><img src="../../../public/images/products/evil-eye-flower-rakhi-blue.jpg" width="1200" height="1200" alt="A sky-blue open-weave crochet flower rakhi with a blue evil eye charm in the centre"></li>
+        <li id="p2"><div class="ph">Photo 2<br><span class="owner">[OWNER: more photos of each piece, e.g. worn or in use]</span></div></li>
+      </ul>
+      <p class="gal-count">Photo 1 of 2. Swipe or tap a small photo.</p>
+      <ul class="thumbs" aria-label="Choose a photo">
+        <li><a href="#p1" aria-label="Photo 1"><img src="../../../public/images/products/evil-eye-flower-rakhi-blue.jpg" width="96" height="96" alt=""></a></li>
+        <li><a href="#p2" aria-label="Photo 2"><span class="t-ph">2</span></a></li>
+      </ul>
+    </section>
+
+    <div class="info">
+      <ul class="tags" aria-label="Type and occasion">
+        <li><a class="tag-chip" href="#">Rakhis</a></li>
+        <li><a class="tag-chip" href="#">Raksha Bandhan</a></li>
+      </ul>
+      <h1>Flower Evil Eye Rakhi, Sky Blue</h1>
+      <p class="short">A delicate sky-blue crochet flower holding a traditional protective evil eye amulet.</p>
+      <div class="price-row"><span class="price-now">₹169</span> <span class="owner">[OWNER: show the 10% price cut, or not (D-09)]</span></div>
+      <span class="status">Made to order</span>
+
+      <dl class="facts">
+        <div><dt>Size</dt><dd><span class="owner">[OWNER: size, IN-35]</span></dd></div>
+        <div><dt>Delivery</dt><dd>Made to order. <span class="owner">[OWNER: delivery time, IN-35]</span></dd></div>
+        <div><dt>Shipping</dt><dd>₹89 standard, free above <span class="owner">[OWNER: threshold, IN-06]</span></dd></div>
+      </dl>
+
+      <!-- PURCHASE BLOCK: not sticky, so nothing covers a field when the keyboard opens -->
+      <form class="buy" action="#">
+        <div><span class="lbl" id="qty-l">Quantity</span>
+          <div role="group" aria-labelledby="qty-l" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity" disabled style="background:var(--sand);border-style:dashed;border-color:var(--muted);color:var(--muted)">−</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity value"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
+        <button class="btn full" type="submit">Add to cart</button>
+        <p class="buy-note">You see the final total before you place the order.</p>
+      </form>
+
+      <!-- TWEAK OR CUSTOM: two different things, drawn at two different weights (CAT-6) -->
+      <div class="switch">
+        <p class="tweak">Want a small change? <a class="link-btn" href="#">Write it in the order note at checkout</a></p>
+        <div class="custom">
+          <h3>Want something made new?</h3>
+          <p>Tell us your idea. This sends a request, not an order, and there is no price on it yet.</p>
+          <a class="btn btn--secondary" href="#">Start a custom order</a>
+        </div>
+      </div>
+
+      <!-- SOLD-OUT STATE: drawn for review only. The build shows this block instead of the purchase block when status is sold-out (D-50: still visible). -->
+      <div class="state-label" data-mockup-only>State for review: the same page when the piece is sold out. The build swaps the purchase block for this one.</div>
+      <div class="buy" style="margin-top:var(--s4)">
+        <span class="status out">Sold out</span>
+        <button class="btn full" type="button" disabled>Add to cart</button>
+        <a class="btn btn--secondary full" href="https://wa.me/918999282304?text=Hi%2C%20please%20tell%20me%20when%20the%20Flower%20Evil%20Eye%20Rakhi%2C%20Sky%20Blue%20is%20back.">Tell me when it is back</a>
+        <p class="buy-note">Opens WhatsApp with a message already written. We keep no list on the site. <span class="owner">[OWNER: confirm the wording]</span></p>
+      </div>
+    </div>
+  </article>
+</div>
+
+<!-- RELATED: real catalog items, same card -->
+<section class="related" aria-labelledby="h-rel">
   <div class="wrap">
-    <p class="breadcrumb"><a href="#">All Products</a> / <a href="#">Jewelry</a> / Terracotta Crochet Jhumka Earrings</p>
-
-    <div class="product-main">
-      <div class="gallery">
-        <div class="gallery-main photo-placeholder photo-studio" data-label="studio product photo —&#10;main image, neutral seamless&#10;backdrop, 1:1"></div>
-        <div class="gallery-thumbs">
-          <div class="thumb active"><div class="photo-placeholder photo-studio" data-label="img 1"></div></div>
-          <div class="thumb"><div class="photo-placeholder photo-studio" data-label="img 2 —&#10;angle"></div></div>
-          <div class="thumb"><div class="photo-placeholder photo-studio" data-label="img 3 —&#10;scale ref"></div></div>
-          <div class="thumb"><div class="photo-placeholder photo-lifestyle" data-label="img 4 —&#10;worn"></div></div>
-        </div>
-        <div class="gallery-dots" style="display:flex;">
-          <span class="dot active"></span><span class="dot"></span><span class="dot"></span><span class="dot"></span>
-        </div>
-      </div>
-
-      <div class="info">
-        <div class="info-tags">
-          <span class="info-tag type">Jewelry</span>
-          <span class="info-tag occasion">Ganesh Chaturthi</span>
-        </div>
-        <h1>Terracotta Crochet Jhumka Earrings</h1>
-        <div class="price-row">
-          <span class="price">₹379</span>
-          <span class="availability"><span class="dot"></span>In stock · ships in 3–5 days</span>
-        </div>
-        <p class="description">Hand-crocheted jhumkas in a warm terracotta thread, finished with a small mustard latkan drop. Lightweight, finished on both sides, comes with secure hooks — made to order, one pair at a time.</p>
-
-        <div class="qty-row">
-          <div class="qty-stepper">
-            <button type="button" aria-label="decrease">–</button>
-            <span>1</span>
-            <button type="button" aria-label="increase">+</button>
-          </div>
-        </div>
-
-        <button class="btn-add" type="button">Add to Cart</button>
-
-        <div class="minor-tweak-hint">
-          <strong>Want a small tweak?</strong> Colour or size adjustments to this listing can be requested in the note field at checkout — no need for a separate request.
-        </div>
-
-        <div class="trust-row">
-          <span><span class="ico"></span>Handmade to order</span>
-          <span><span class="ico"></span>Pay via UPI</span>
-          <span><span class="ico"></span>Ships across India</span>
-        </div>
-
-        <div class="custom-card">
-          <p class="eyebrow">Want something different entirely?</p>
-          <h3>Start a full custom order instead</h3>
-          <p>Different design, different materials arrangement, or something we haven't listed at all — describe it and our team will follow up before anything is priced. This is a separate flow from the tweak note above.</p>
-          <a href="#">Start a custom request →</a>
-        </div>
-      </div>
+    <h2 id="h-rel">More rakhis</h2>
+    <div class="grid">
+      <a class="card" href="#"><img src="../../../public/images/products/circular-evil-eye-rakhi-blue-beige.jpg" width="600" height="600" alt="A circular crochet rakhi in beige and blue with an evil eye charm"><span class="body"><span class="name">Circular Evil Eye Rakhi, Beige &amp; Blue</span><span class="price">₹169</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/evil-eye-star-rakhi-yellow.jpg" width="600" height="600" alt="A mustard yellow crochet star rakhi with a central evil eye"><span class="body"><span class="name">Star Evil Eye Rakhi, Mustard Yellow</span><span class="price">₹169</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/crescent-evil-eye-rakhi-navy.jpg" width="600" height="600" alt="A navy and white crochet crescent rakhi holding a blue evil eye charm"><span class="body"><span class="name">Crescent Evil Eye Rakhi, Navy &amp; White</span><span class="price">₹179</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/butterfly-rakhi-sky-blue.jpg" width="600" height="600" alt="A sky-blue crochet butterfly rakhi"><span class="body"><span class="name">Sky Blue Butterfly Rakhi</span><span class="price">₹99</span><span class="avail">Made to order</span></span></a>
     </div>
-
-    <div class="editorial-strip photo-placeholder photo-lifestyle" data-label="editorial lifestyle photo —&#10;jhumkas worn, natural daylight,&#10;close crop, soft bokeh, candid"></div>
   </div>
+</section>
+</main>
 
-  <footer>Mockup for design review — not a live page.</footer>
-
+<footer class="site-footer">
+  <div class="groups">
+    <div><h3>Shop</h3><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a></div>
+    <div><h3>Tantu Kala</h3><a href="#">Custom orders</a><a href="#">Our story</a><a href="#">Contact on WhatsApp</a></div>
+  </div>
+  <div class="groups" style="margin-top:var(--s2)">
+    <div><h3>Say hello</h3><a href="#">tantu.kala@gmail.com</a><a href="#">@tantu_kala_ on Instagram</a></div>
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© 2026 Tantu Kala</p>
+</footer>
+<p class="mock-note" data-mockup-only>Mockup for design review. The build drops this line.</p>
 </body>
 </html>
