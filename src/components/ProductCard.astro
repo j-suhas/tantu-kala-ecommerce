@@ -56,7 +56,8 @@ const buyable = product ? isBuyable(product) : false;
         <source srcset={listWebp} type="image/webp" />
         <img
           src={listImage}
-          alt={listName}
+          alt=""
+          role="presentation"
           width="600"
           height="600"
           loading={eager ? 'eager' : 'lazy'}
@@ -112,8 +113,8 @@ const buyable = product ? isBuyable(product) : false;
   .pcard { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--ivory); border-radius: var(--radius); color: var(--charcoal); }
   .photo { display: block; background: var(--sand); }
   .photo img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
-  .body { display: grid; flex: 1; align-content: start; gap: var(--s1); padding: var(--s3); }
-  h3 { margin: 0; font: 600 var(--text-body)/1.35 var(--font-body); color: var(--umber); }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; gap: var(--s1); padding: var(--s3); }
+  h3 { margin: 0; overflow-wrap: anywhere; font: 600 var(--text-body)/1.35 var(--font-body); color: var(--umber); }
   h3 a { display: flex; align-items: center; min-height: var(--tap); color: inherit; text-decoration: none; }
   .add {
     display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: var(--s2);

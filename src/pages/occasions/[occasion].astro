@@ -17,7 +17,7 @@ const total = main.length + also.length;
 
 <StoreLayout
   title={label}
-  description={`Handmade pieces from Tantu Kala for ${label}. ${total} ${total === 1 ? 'piece' : 'pieces'} to browse.`}
+  description={total > 0 ? `Handmade pieces from Tantu Kala for ${label}. ${total} ${total === 1 ? 'piece' : 'pieces'} to browse.` : `Handmade pieces from Tantu Kala for ${label}.`}
   crumbs={[{ label: 'Home', href: '/' }, { label }]}
 >
   <ShopList heading={label} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />

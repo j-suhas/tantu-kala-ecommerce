@@ -106,7 +106,7 @@ test.describe('R1D-MONEY', () => {
     const shownTotal = rupees(await page.locator('#total').innerText());
     expect(shownTotal).toBeGreaterThan(0);
     await page.fill('input[name="name"]', 'UAT-Device Tester');
-    await page.fill('input[name="phone"]', '9000000002');
+    await page.fill('input[name="phone"]', '9000000001');
     await page.fill('[name="address"]', '12 Test Lane, Kothrud');
     await page.fill('input[name="pincode"]', '411038');
     await expect(page.locator('input[name="city"]')).toHaveValue('Pune');

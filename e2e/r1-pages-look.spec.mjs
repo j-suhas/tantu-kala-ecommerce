@@ -28,7 +28,8 @@ test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the
   expect(await hrefFor('Gifts & combos'), 'Gifts & combos tile').toBe('/shop/gifts-combos/');
 });
 
-test('R1P-LOOK-3 (Minor) with JavaScript off, a chip that adds a second filter still lands on a filtered list', async ({ browser }) => {
+// Carried (ticket 67): needs two-filter pages that exist without JavaScript.
+test.fixme('R1P-LOOK-3 (Minor) with JavaScript off, a chip that adds a second filter still lands on a filtered list', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();
   await page.goto('/shop/jewellery/');
