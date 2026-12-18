@@ -3,7 +3,7 @@
 Brief: `work/F-3/brief.md` (read it first; it is the spec)   Agent: tk-frontend
 Model: default   Branch: `task/F-3-tokens-fonts` (created by the lead; run only `git switch task/F-3-tokens-fonts`)   Do not push, do not open a PR.
 
-Approval line: the lead adds it after the owner confirms the sprint plan (18 Dec). Until it is there, no code edit is allowed by the gate hook.
+Approved: lead, 18 Dec 2026. Inside the R1 scope; the owner approved the sprint plan and D-105, D-110 and D-115 the same day.
 
 Stop line: all files in the brief written, checks run, `work/F-3/handoff.md` written, everything committed on the task branch.
 
