@@ -140,7 +140,6 @@ for (const w of WIDTHS) {
 for (const w of [320, 412]) {
   test(`CART-R-DEV-1 footer at 200% text, ${w}px: page does not scroll sideways`, async ({ page }, info) => {
     test.skip(info.project.name !== 'android', 'one Chromium project');
-    test.fail(true, 'Minor, open: SiteFooter.astro is wider than the screen at 200% text');
     await page.setViewportSize({ width: w, height: 800 });
     await page.goto('/cart/');
     await page.addStyleTag({ content: 'html{font-size:200% !important}' });

@@ -106,7 +106,6 @@ test('keyboard: Enter on Place order with errors lands on the first bad field, e
 // CART-R-DEV-3 (Minor): checkout.ts still sets text-text-sage / text-text-terracotta on the PIN hint, but the new
 // `.ct-hint { color: charcoal }` rule wins, so the green "found" and terracotta "not found" tones are gone.
 test('CART-R-DEV-3 PIN hint keeps its tone (sage when the pincode is found)', async ({ page, request }) => {
-  test.fail(true, 'Minor, open: .ct-hint overrides the tone classes the script sets on #pin-hint');
   await seed(page, request);
   await page.goto('/cart/');
   await page.fill('input[name="pincode"]', '411038');

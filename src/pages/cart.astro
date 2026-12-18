@@ -257,7 +257,9 @@ import { SITE } from '../config/site.mjs';
   @media (min-width: 640px) { .ct-grid { grid-template-columns: 1fr 1fr; } }
   .ct-field { display: grid; gap: var(--s1); align-content: start; min-width: 0; }
   .ct-lbl { font-weight: 600; color: var(--umber); }
-  .ct-hint { font-size: var(--text-small); color: var(--charcoal); }
+  /* :where keeps this at zero specificity so the tone classes the script puts on #pin-hint win. */
+  :where(.ct-hint) { color: var(--charcoal); }
+  .ct-hint { font-size: var(--text-small); }
   .ct-hint.hidden { display: none; }
   .ct-input { width: 100%; min-height: 3rem; padding: 0.625rem var(--s3); font: 400 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); appearance: none; -webkit-appearance: none; }
   textarea.ct-input { min-height: 6rem; resize: vertical; }
