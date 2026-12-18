@@ -1,3 +1,6 @@
+@import './fonts.css';
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,12 +8,29 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-cream text-ink font-body antialiased;
+    font-size: var(--text-body);
+    line-height: var(--lh-body);
   }
   h1, h2, h3 {
     @apply font-display text-maroon;
+  }
+  h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+  h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+  h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
   }
   a {
     @apply transition-colors;

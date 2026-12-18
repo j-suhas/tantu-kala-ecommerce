@@ -1,9 +1,6 @@
 ---
-import '../styles/global.css';
-import Seo from '../components/Seo.astro';
-import Header from '../components/Header.astro';
-import Footer from '../components/Footer.astro';
-import { SITE } from '../config/site.mjs';
+// Thin wrapper kept so v1 pages keep building. New pages import BaseLayout directly.
+import BaseLayout from './BaseLayout.astro';
 
 interface Props {
   title?: string;
@@ -11,56 +8,6 @@ interface Props {
   ogImage?: string;
   jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
 }
-const { title, description, ogImage, jsonLd } = Astro.props;
 ---
 
-<!doctype html>
-<html lang="en">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <meta name="theme-color" content="#4D3126" />
-    <link rel="icon" href="/favicon.ico" sizes="any" />
-    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
-    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16.png" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
-    <link rel="manifest" href="/site.webmanifest" />
-    <link rel="sitemap" href="/sitemap-index.xml" />
-
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Mukta:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-
-    <Seo title={title} description={description} ogImage={ogImage} jsonLd={jsonLd} />
-
-    {SITE.cfAnalyticsToken && (
-      <script
-        defer
-        src="https://static.cloudflareinsights.com/beacon.min.js"
-        data-cf-beacon={`{"token": "${SITE.cfAnalyticsToken}"}`}
-      ></script>
-    )}
-  </head>
-  <body class="flex min-h-screen flex-col">
-    <Header />
-    <main class="flex-1">
-      <slot />
-    </main>
-    <Footer />
-
-    <div
-      id="toast"
-      role="status"
-      aria-live="polite"
-      aria-atomic="true"
-      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-maroon text-cream px-5 py-2.5 text-sm shadow-lg transition-all duration-300 opacity-0 translate-y-3 pointer-events-none"
-    ></div>
-
-    <script>
-      import '../scripts/site';
-    </script>
-  </body>
-</html>
+<BaseLayout {...Astro.props}><slot /></BaseLayout>
