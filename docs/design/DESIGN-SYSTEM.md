@@ -58,7 +58,7 @@ Small labels (eyebrows, tags, filter chips, price meta) use sentence case, no le
 **Display/headline: Fraunces** (unchanged, already confirmed) — high-contrast serif, keep
 for logo-type, H1/H2, hero moments.
 
-**Body: Karla (proposed, replacing Mukta)** — humanist sans with warm, slightly irregular
+**Body: Karla (approved by Suhas 18 Dec, D-105; replaces Mukta)** — humanist sans with warm, slightly irregular
 letterforms. Reasoning:
 
 - Pairs with Fraunces' high-contrast strokes without competing; both carry warmth and a
@@ -69,7 +69,7 @@ letterforms. Reasoning:
 - If Devanagari/Hindi copy becomes a real requirement later, Mukta (or Noto Sans Devanagari)
   can be layered back in as a script-specific fallback — this is a body-Latin-typeface swap,
   not a rejection of Mukta's utility.
-- **Alternative if Karla feels too soft in testing: Work Sans** — cleaner, more neutral,
+- **Alternative, not chosen (D-105): Work Sans** — cleaner, more neutral,
   still warmer than Inter.
 
 Type scale:

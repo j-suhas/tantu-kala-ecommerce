@@ -1,7 +1,7 @@
 # DESIGN: Tantu Kala (truth file)
 
 Approved by Suhas 29 Oct 2026 (D-87) · from `docs/design/DESIGN-SYSTEM.md` (still marked
-PROPOSAL there; exact hex values and Karla are not yet confirmed) and `MOBILE-UX-STANDARD.md` ·
+PROPOSAL there; exact hex values are not yet confirmed; the fonts were approved on 18 Dec, D-105) and `MOBILE-UX-STANDARD.md` ·
 the design-gates skill reads this file.
 
 ## Tokens (proposal)
@@ -21,8 +21,8 @@ the design-gates skill reads this file.
 
 Brand Terracotta and Sage are for buttons, bold text ≥ 18.66 px and accents only (D-89).
 
-Fonts: **Fraunces** for display and H1/H2 (confirmed); **Karla** for body and UI (proposed;
-alternative Work Sans). `ui-lint --fonts "Fraunces,Karla"`. Body 16 px / 1.6.
+Fonts: **Fraunces** for display and H1/H2 (confirmed); **Karla** for body and UI (approved,
+D-105, 18 Dec; Work Sans is not used). Karla has no Devanagari: a Hindi line needs its own fallback font. `ui-lint --fonts "Fraunces,Karla"`. Body 16 px / 1.6.
 
 ## Photography
 Studio register for the catalog (warm ivory paper, one soft light, same angle, 1:1, no props,
