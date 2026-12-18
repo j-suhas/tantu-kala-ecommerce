@@ -1,9 +1,9 @@
 // CART-R: the cart page restyle must not change any number. Three carts, numbers printed as
 // "CARTNUM {...}" so a before run (release/r1 code) and an after run can be compared line by line.
 // Also: no sideways scroll, tap targets >= 44 px, no clipped text at 200% text size.
-// Lives in work/CART-R/ because the guard hook blocks tk-frontend from writing e2e/ (lead moves it).
+// Run: TK_UAT_SLOT=7 npx playwright test e2e/cart-r.spec.mjs --project=android-small
 import { test, expect } from '@playwright/test';
-import { FAKE } from '../../playwright.config.mjs';
+import { FAKE } from '../playwright.config.mjs';
 
 const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 
