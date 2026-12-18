@@ -1,0 +1,54 @@
+---
+// One listing body for /shop/, /shop/<type>/ and /occasions/<occasion>/ (L1-1b): heading, the filter
+// island, then every card of the page's scope as plain HTML (so it works without JavaScript).
+import '../../styles/shop.css';
+import FilterBar from './FilterBar';
+import ProductCard from '../ProductCard.astro';
+import { canSortNew } from '../../lib/filters';
+import type { ProductSummary } from '../../lib/catalog';
+import type { ShopState } from '../../lib/urls';
+import { catalog, chipTypes, occasions, siteIndex, slim } from './shopData';
+
+interface Props {
+  heading: string;
+  lede?: string;
+  /** What the page itself stands for; the island starts from it. */
+  base: ShopState;
+  main: ProductSummary[];
+  /** The "Also good for" group of an occasion page (F-1). */
+  also?: ProductSummary[];
+  alsoHeading?: string;
+}
+const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
+---
+
+<div class="wrap sh-page">
+  <div class="sh-head">
+    <h1>{heading}</h1>
+    {lede && <p class="sh-lede">{lede}</p>}
+  </div>
+
+  <FilterBar
+    client:idle
+    catalog={slim}
+    index={siteIndex}
+    base={base}
+    types={chipTypes}
+    occasions={occasions}
+    canNew={canSortNew(catalog)}
+    customHref="/contact"
+  />
+
+  <ul class="sh-grid" data-shop-grid>
+    {main.map((p, i) => <ProductCard summary={p} eager={i < 2} />)}
+  </ul>
+
+  {also.length > 0 && (
+    <section data-shop-section aria-labelledby="sh-also-h">
+      <h2 class="sh-section-h" id="sh-also-h">{alsoHeading}</h2>
+      <ul class="sh-grid" data-shop-grid>
+        {also.map((p) => <ProductCard summary={p} />)}
+      </ul>
+    </section>
+  )}
+</div>

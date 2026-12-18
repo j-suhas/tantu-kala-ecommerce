@@ -1,19 +1,83 @@
 ---
-// Shared product card (product page "You may also like", catalog, home). Drawn as the sheet card in
-// docs/design/mockups/patterns.html: photo, name, price, status, then Add. Changes in L1-2: tokens
-// instead of Tailwind colours, rem type sizes, status as text under the price (not an overlay),
-// no short description, no hover lift, Add button at least 44 px, sold-out cards at full contrast.
+// Shared product card. Two looks from one component:
+//  - `product`: the sheet card of docs/design/mockups/patterns.html (product page "You may also like",
+//    home). Changes in L1-2: tokens instead of Tailwind colours, rem type sizes, status as text under
+//    the price (not an overlay), no short description, no hover lift, Add button at least 44 px,
+//    sold-out cards at full contrast.
+//  - `summary`: the shop listing item (L1-1b, mockup catalog-nav.html): a list item carrying the data
+//    attributes the filter island reads.
 import type { Product } from '../data/products';
 import { productImage, productImageWebp, isBuyable } from '../data/products';
 import { payablePrice } from '../lib/pricing';
+import type { ProductSummary } from '../lib/catalog';
+import { inr } from '../lib/format';
+import { product as productUrl } from '../lib/urls';
 import PriceTag from './PriceTag.astro';
 import StockBadge from './StockBadge.astro';
 
-interface Props { product: Product; }
-const { product } = Astro.props;
-const href = `/products/${product.slug}`;
-const buyable = isBuyable(product);
+interface Props {
+  /** Product page related pieces and home. */
+  product?: Product;
+  /** Shop listing card (L1-1b). */
+  summary?: ProductSummary;
+  /** Load the photo right away (the first row of a listing). */
+  eager?: boolean;
+}
+const { product, summary, eager = false } = Astro.props;
+
+// Shop listing look
+const listHref = summary ? productUrl(summary.slug) : '';
+const listName = summary ? summary.name.replace(/\s+[-–—]\s+/g, ', ').trim() : '';
+const listImage = summary ? `/images/products/${summary.image}` : '';
+const listWebp = listImage.replace(/\.(jpe?g|png)$/i, '.webp');
+const avail = summary
+  ? { available: 'Available', 'made-to-order': 'Made to order', 'sold-out': 'Sold out' }[summary.status]
+  : '';
+
+// Sheet card look
+const href = product ? `/products/${product.slug}` : '';
+const buyable = product ? isBuyable(product) : false;
 ---
+{summary ? (
+  <li
+    class="sh-item"
+    data-slug={summary.slug}
+    data-types={summary.types.join(' ')}
+    data-occasions={summary.occasions.join(' ')}
+    data-any={summary.anyOccasion ? 'true' : 'false'}
+    data-status={summary.status}
+    data-payable={summary.payable}
+    data-added={summary.addedOn ?? ''}
+    data-featured={summary.featured}
+    data-testid="product-card"
+  >
+    <a class={summary.status === 'sold-out' ? 'sh-card out' : 'sh-card'} href={listHref}>
+      <picture>
+        <source srcset={listWebp} type="image/webp" />
+        <img
+          src={listImage}
+          alt={listName}
+          width="600"
+          height="600"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      </picture>
+      <span class="sh-body">
+        <span class="sh-name">{listName}</span>
+        {summary.payable > 0 && (
+          <span class="sh-price">
+            {inr(summary.payable)}
+            {summary.payable < summary.price && (
+              <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
+            )}
+          </span>
+        )}
+        <span class="sh-avail">{avail}</span>
+      </span>
+    </a>
+  </li>
+) : product && (
 <article class="pcard">
   <a href={href} class="photo" tabindex="-1" aria-hidden="true">
     <picture>
@@ -42,6 +106,7 @@ const buyable = isBuyable(product);
     )}
   </div>
 </article>
+)}
 
 <style>
   .pcard { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--ivory); border-radius: var(--radius); color: var(--charcoal); }
