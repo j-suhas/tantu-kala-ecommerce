@@ -42,3 +42,10 @@ F-3 ruling F3-R9: the rupee sign in Fraunces comes from the system font (U+20B9 
 - Plan: test L1-2 together with L1-1b on one lead branch (`task/L1-2-lead` cut from release/r1, cherry-pick L1-1b then L1-2 builder commits), 2 testers (device, look) once for both, then merge.
 - Running (two agents): L1-1b (ab676d801b54aee7f, `task/L1-1b-shop-pages`) and L8-1 (af2f5b6adeab8a5a6, `task/L8-1-home-pages`; told not to edit ProductCard and friends). Ticket 49 (L1-2) set to In review.
 - After these: CART-R, UAT-1, VER-1, REL-1; CONTENT-2 (ticket 66).
+
+## Update 12:40
+- L8-1 (home, about, contact, 404) BUILT on `task/L8-1-home-pages` (34d2189), not merged: spec passes 15/15 on android-small and iphone, `check:seo` has 2 errors (links to /shop/ until L1-1b), overflow 0 at 320 to 768 and 200% text. Its spec is in `work/L8-1/l8-1-pages.spec.mjs` with `work/L8-1/playwright.l8-1.config.mjs` (hook blocks e2e/ for builders): move the spec into e2e/ and drop the config. Jewellery and decor tiles are hidden (no photos); handoff lists gaps.
+- The "failing UAT test" both builders mention (`fix1-data` quote handling "Pastel' colours please") is a known todo: on release/r1 `npm run test:uat` gives pass 39, fail 0, todo 2 (checked 12:38). Not a regression.
+- Leftover preview servers started by builders (ports 4401 and 4363): not mine, left alone; the owner can stop them (Task Manager or restart).
+- PLAN: when L1-1b hands back, cut `task/R1-pages-lead` from release/r1, cherry-pick the three builders' commits in the order L1-1b, L1-2, L8-1 (ProductCard conflict between L1-1b and L1-2: keep both changes), move the two specs into e2e/ (fix the catalog path inside L1-2's), run build, vitest, test:uat, check:seo (the /shop/ errors must be gone), check:urls, check:pii, then ONE pass of two testers (device, look; slots 5 and 6) on the combined branch (ruling: combined pass for three page tasks to save tokens), cherry-pick their commits, fix Majors, write verify.md and review.md per task, merge --no-ff, close tickets 48, 49, 50.
+- Then CART-R (ticket 51), UAT-1 (52), VER-1 (53), REL-1 (54).
