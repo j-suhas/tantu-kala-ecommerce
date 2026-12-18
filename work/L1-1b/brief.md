@@ -31,3 +31,13 @@
 - [ ] With JavaScript off all pages list the right products and chips are working links.
 - [ ] With JavaScript on: chips filter, counts update, URL changes, Back restores, live region says the count, a dimmed chip explains itself, empty state appears for an old URL with an impossible combination.
 - [ ] No horizontal scroll at 320 to 768; tap targets at least 44 px (numbers pasted); island size reported.
+
+## Carried from the DZ-2c look test (lead ruling, 18 Dec)
+
+- Header, menu and footer come from the built `StoreLayout`; never copy them from a mockup. Use `Breadcrumbs.astro` and check the breadcrumb at 360 px on the real page.
+- Do not copy the mockup's sample-state markup: no duplicate ids (`ft`, `fo`, `sort` appeared three times), no jump from h1 to h3, and no button that removes a filter and gives 0 pieces (show only removal buttons with a count above 0).
+- No link to a type with no visible piece (`home-decor`, `car-decor`, `office-decor` have none today) in chips that lead nowhere: the type chips follow the data (a chip with 0 pieces is dimmed with its reason, as the mockup shows; no landing page is built for a type without pieces).
+- Type labels other than Rakhis, Jewellery and Gifts & combos and the four occasion labels are unapproved: show them only where the data has pieces, and keep an `[OWNER]` marker only if the owner asked for markers in preview (D-114).
+- "Newest" sort is offered only when some product has `addedOn` (none has today); use `canSortNew` from `filters.ts`.
+- Alt text from `products.json` descriptions uses no hype words (six descriptions are being reworded, ticket 66): write plain alt text from the product name and type.
+- Real production fonts differ from the fallback fonts the mockup was measured with: re-measure widths on the built page.

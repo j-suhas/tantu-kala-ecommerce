@@ -27,3 +27,11 @@
 
 - [ ] `npm run build`, `npm test`, `npm run test:uat`, `check:seo`, `check-pii`, `check-deps` pass; the new spec passes on `android-small` and `iphone`.
 - [ ] Measured numbers at 320, 360, 412, 768 pasted; design gates with evidence in `work/L8-1/design-gates.md`; `handoff.md` lists every `[OWNER]` marker and every missing photo.
+
+## Carried from the DZ-2c look test (lead ruling, 18 Dec)
+
+- Header, menu and footer come from the built `StoreLayout`; never copy them from a mockup. `homepage.html` still has the old clipped-logo header and lone-slash breadcrumb: ignore those parts.
+- At 768 px Contact and 404 align to the page column (same left edge as the header and footer), not a centred narrow column.
+- About wording stays inside its sources: "one knot at a time" is not true for every craft; no "made after payment"; who makes the pieces, macramé, pipe cleaner and making time stay `[OWNER]` markers only if the owner asked for markers in preview (D-114), otherwise omit the sentence.
+- No menu or footer link to a type with no pieces; the menu has three links (Shop, About, Contact), as built.
+- Alt text uses no hype words (ticket 66).
