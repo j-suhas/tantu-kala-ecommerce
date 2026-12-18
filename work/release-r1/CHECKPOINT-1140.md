@@ -28,3 +28,11 @@ F-3 ruling F3-R9: the rupee sign in Fraunces comes from the system font (U+20B9 
 - Running (two agents, the cap while the owner works elsewhere): tk-design a150d5b9f8d66bbe5 on `task/DZ-2c-redraw` (mockups), tk-frontend a43c8cbe221d8c09b on `task/L1-2-product-page` (product page). Window 17% at 11:55, weekly 68%.
 - Handling a finished builder branch: cherry-pick tester commits onto a lead branch `task/<id>-lead` cut from release/r1 (branches that agents hold checked out cannot be switched to; merging into task branches is blocked by hook), fix Majors there, write verify.md and review.md, merge with --no-ff.
 - Next after those two: L1-1b (needs DZ-2c merged), L8-1 (needs DZ-2c), CART-R; then UAT-1, VER-1, REL-1.
+
+## Update 12:15
+- Merged into release/r1 (pushed, tip after fb3c515): DZ-2c (mockups, verify PASS, review approve). Tickets 41, 42, 43, 44, 45, 46, 47, 65 closed; new tickets: 65 DZ-2c (closed), 66 CONTENT-2 (reword six product descriptions with banned words; backlog).
+- Running (two agents): tk-frontend a43c8cbe221d8c09b on `task/L1-2-product-page` (product page), tk-frontend ab676d801b54aee7f on `task/L1-1b-shop-pages` (shop pages and filter island). Window 32%, weekly 70% at 12:12.
+- Rulings: the built header, menu and footer are the reference for all pages (not the mockups). Carried findings are appended to the L1-1b and L8-1 briefs.
+- When a builder hands back: create `task/<id>-lead` from release/r1, cherry-pick the builder commits (the builder branch is checked out in the agent worktree), then 2 testers (device, look; slots 5 and 6) on the lead branch, cherry-pick their commits, fix Majors, write verify.md and review.md, merge --no-ff, run build, vitest, test:uat, check-pii, push, close the ticket with a state comment.
+- Next to start when a slot frees: L8-1 (home, about, contact, 404; branch task/L8-1-home-pages, cut from release/r1; needs F-4 and DZ-2c: ready), then CART-R (task/CART-R-cart-restyle; the badge count fix for a damaged cart in src/lib/cart.ts goes there), then UAT-1, VER-1, REL-1. CONTENT-2 needs tk-content then tk-brand then owner approval (cheap, lane C).
+- Context of this session was 86% at 12:12 (auto-compact at 92%).
