@@ -19,6 +19,18 @@
   h1, h2, h3 {
     @apply font-display text-maroon;
   }
+  h1, h2, h3, h4 { font-weight: 600; }
+  main, [id] { scroll-margin-top: var(--header-h); }
+  /* ring that shows on dark fills (umber on umber is 1:1) */
+  footer a:focus-visible,
+  footer button:focus-visible,
+  .on-dark a:focus-visible,
+  .on-dark button:focus-visible,
+  #cutoff-banner a:focus-visible,
+  .bg-maroon a:focus-visible,
+  .bg-saffron a:focus-visible {
+    outline-color: var(--focus-on-dark);
+  }
   h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
   h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
   h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }

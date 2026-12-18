@@ -19,7 +19,7 @@ export default {
         'text-terracotta': c('text-terracotta'),
         'text-sage': c('text-sage'),
         // V1 aliases: removed in the cart restyle task (see work/F-3/rulings.md).
-        saffron: c('terracotta'),
+        saffron: c('text-terracotta'), // small text and fills under small white text (D-89)
         maroon: c('umber'),
         henna: c('text-terracotta'),
         cream: c('ivory'),

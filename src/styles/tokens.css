@@ -45,8 +45,11 @@
   --focus-offset: 2px;
   --focus-color: var(--umber);
 
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  /* U+20B9 (rupee) is outside the shipped font ranges, so it falls through to a system font that draws it */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', system-ui, 'Segoe UI', 'Noto Sans', serif;
+  --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --header-h: 92px; /* sticky header today (F-4 moves it to 64px); used for skip-link scroll offset */
+  --focus-on-dark: var(--ivory);
 
   /* type scale: mobile values; desktop values below */
   --text-display: 40px;

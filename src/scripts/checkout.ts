@@ -147,7 +147,7 @@ function renderShipping(sub: number, ship: number) {
         : "";
     if (strike) {
       const was = document.createElement("span");
-      was.className = "line-through text-ink/40 mr-1";
+      was.className = "line-through text-ink/75 mr-1";
       was.textContent = money(strike);
       el.appendChild(was);
     }
@@ -754,13 +754,13 @@ setLocLocked(true);
 function setHint(text: string, tone: "info" | "ok" | "warn") {
   if (!pinHint) return;
   pinHint.textContent = text;
-  pinHint.classList.remove("hidden", "text-leaf", "text-ink/50", "text-henna");
+  pinHint.classList.remove("hidden", "text-leaf", "text-ink/75", "text-henna");
   pinHint.classList.add(
     tone === "ok"
       ? "text-leaf"
       : tone === "warn"
         ? "text-henna"
-        : "text-ink/50",
+        : "text-ink/75",
   );
 }
 
