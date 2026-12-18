@@ -140,4 +140,4 @@ confirmation. Also `ARCHITECTURE.md` and `METRICS.md` still say `Awaiting quote`
 
 ## Latest checkpoint
 
-Read `work/release-r1/CHECKPOINT-0140.md` first (01:40, night of 18 Dec): what is merged, why nothing else runs, what to do on a night tick. The earlier `CHECKPOINT-0055.md` has the full list of hook blocks.
+Read `work/release-r1/CHECKPOINT-0920.md` first (09:20, Friday 18 Dec, owner awake): his decisions, what is running, board blocker, next steps. `CHECKPOINT-0140.md` and `CHECKPOINT-0055.md` hold the overnight state and the hook-block list.
