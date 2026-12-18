@@ -27,3 +27,10 @@ The owner said: use the whole 5-hour window (resets 11:20 local), up to 10 to 15
 
 ## Known hook limits
 Read-only shells: tk-reviewer, tk-security, tk-docs, tk-seo, tk-analyst (cannot switch branch or commit; tk-docs cannot write BACKLOG, OWNER-INPUTS or `work/`). Commands with `2>&1`, `2>/dev/null`, `>` redirects or env-file names are blocked for workers; commit messages containing an email-shaped trailer were blocked for tk-architect (the lead's commits work). Workers cannot write `public/_headers` (lead, tk-architect only). A fresh agent worktree has no `node_modules` (run `npm ci`).
+
+## Update 10:45
+- Merged since: PREACT-1 (release/r1 tip 8de3552 after the briefs commit). F-3 testers, L1-1a, WIRE-1 and F-4 are running (agent ids are in the transcript; their branches are `task/F-3-t-device`, `task/F-3-t-look` (tester branches), `task/L1-1a-catalog-filters`, `task/WIRE-1-ci-draft`, `task/F-4-header-footer`).
+- Branch layout: `task/F-3-lead` = builder commit + CSP edit (this is what merges); `task/F-4-header-footer` sits on top of it, so merge F-3 first, then F-4.
+- Briefs and plans (all with Approved lines) exist for DZ-2c, L1-2, L1-1b, L8-1, CART-R in `work/<id>/`. Branches for them are cut when each starts (from release/r1 after F-3, F-4 and L1-1a merge).
+- Order after the 11:20 reset: DZ-2c design agent and L1-2 builder first (L1-2 needs F-4 merged), then L1-1b (needs L1-1a, F-4, DZ-2c) and L8-1 (needs F-4, DZ-2c), then CART-R, then UAT-1 and VER-1.
+- Owner asks open: scrum schedules (daily 08:30, Sunday 09:00), sprint Sunday to Saturday, hours he answers.
