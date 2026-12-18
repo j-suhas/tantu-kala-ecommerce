@@ -1,47 +1,126 @@
 ---
+// Shared product card. Two looks from one component:
+//  - `product`: the sheet card of docs/design/mockups/patterns.html (product page "You may also like",
+//    home). Changes in L1-2: tokens instead of Tailwind colours, rem type sizes, status as text under
+//    the price (not an overlay), no short description, no hover lift, Add button at least 44 px,
+//    sold-out cards at full contrast.
+//  - `summary`: the shop listing item (L1-1b, mockup catalog-nav.html): a list item carrying the data
+//    attributes the filter island reads.
 import type { Product } from '../data/products';
 import { productImage, productImageWebp, isBuyable } from '../data/products';
 import { payablePrice } from '../lib/pricing';
+import type { ProductSummary } from '../lib/catalog';
+import { inr } from '../lib/format';
+import { product as productUrl } from '../lib/urls';
 import PriceTag from './PriceTag.astro';
 import StockBadge from './StockBadge.astro';
 
-interface Props { product: Product; }
-const { product } = Astro.props;
-const href = `/products/${product.slug}`;
-const buyable = isBuyable(product);
+interface Props {
+  /** Product page related pieces and home. */
+  product?: Product;
+  /** Shop listing card (L1-1b). */
+  summary?: ProductSummary;
+  /** Load the photo right away (the first row of a listing). */
+  eager?: boolean;
+}
+const { product, summary, eager = false } = Astro.props;
+
+// Shop listing look
+const listHref = summary ? productUrl(summary.slug) : '';
+const listName = summary ? summary.name.replace(/\s+[-–—]\s+/g, ', ').trim() : '';
+const listImage = summary ? `/images/products/${summary.image}` : '';
+const listWebp = listImage.replace(/\.(jpe?g|png)$/i, '.webp');
+const avail = summary
+  ? { available: 'Available', 'made-to-order': 'Made to order', 'sold-out': 'Sold out' }[summary.status]
+  : '';
+
+// Sheet card look
+const href = product ? `/products/${product.slug}` : '';
+const buyable = product ? isBuyable(product) : false;
 ---
-<article class={`card group transition duration-300 hover:-translate-y-1 hover:shadow-lg hover:ring-maroon/15 ${!buyable ? 'opacity-80' : ''}`}>
-  <a href={href} class="block relative aspect-square overflow-hidden bg-sand">
+{summary ? (
+  <li
+    class="sh-item"
+    data-slug={summary.slug}
+    data-types={summary.types.join(' ')}
+    data-occasions={summary.occasions.join(' ')}
+    data-any={summary.anyOccasion ? 'true' : 'false'}
+    data-status={summary.status}
+    data-payable={summary.payable}
+    data-added={summary.addedOn ?? ''}
+    data-featured={summary.featured}
+    data-testid="product-card"
+  >
+    <a class={summary.status === 'sold-out' ? 'sh-card out' : 'sh-card'} href={listHref}>
+      <picture>
+        <source srcset={listWebp} type="image/webp" />
+        <img
+          src={listImage}
+          alt=""
+          role="presentation"
+          width="600"
+          height="600"
+          loading={eager ? 'eager' : 'lazy'}
+          decoding="async"
+        />
+      </picture>
+      <span class="sh-body">
+        <span class="sh-name">{listName}</span>
+        {summary.payable > 0 && (
+          <span class="sh-price">
+            {inr(summary.payable)}
+            {summary.payable < summary.price && (
+              <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
+            )}
+          </span>
+        )}
+        <span class="sh-avail">{avail}</span>
+      </span>
+    </a>
+  </li>
+) : product && (
+<article class="pcard">
+  <a href={href} class="photo" tabindex="-1" aria-hidden="true">
     <picture>
       <source srcset={productImageWebp(product)} type="image/webp" />
       <img
         src={productImage(product)}
-        alt={product.name}
+        alt=""
+        role="presentation"
         loading="lazy"
         decoding="async"
         width="600" height="600"
-        class="img-fade absolute inset-0 h-full w-full object-cover transition group-hover:scale-105"
       />
     </picture>
-    <div class="absolute top-2 left-2"><StockBadge product={product} /></div>
   </a>
-  <div class="p-4">
-    <h3 class="font-display text-lg leading-tight">
-      <a href={href} class="transition-colors group-hover:text-henna">{product.name}</a>
-    </h3>
-    <p class="mt-1 text-sm text-ink/70 line-clamp-2">{product.shortDescription}</p>
-    <div class="mt-3 flex items-center justify-between gap-2">
-      <PriceTag product={product} />
-      {buyable ? (
-        <button
-          class="btn-accent !px-4 !py-2 text-sm add-to-cart shrink-0"
-          data-slug={product.slug}
-          data-name={product.name}
-          data-price={payablePrice(product)}
-        >Add</button>
-      ) : (
-        <span class="text-sm text-ink/75 font-medium">Sold out</span>
-      )}
-    </div>
+  <div class="body">
+    <h3><a href={href}>{product.name}</a></h3>
+    <PriceTag product={product} />
+    <StockBadge product={product} />
+    {buyable && (
+      <button
+        class="add add-to-cart"
+        data-slug={product.slug}
+        data-name={product.name}
+        data-price={payablePrice(product)}
+      >Add<span class="sr"> {product.name} to cart</span></button>
+    )}
   </div>
 </article>
+)}
+
+<style>
+  .pcard { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--ivory); border-radius: var(--radius); color: var(--charcoal); }
+  .photo { display: block; background: var(--sand); }
+  .photo img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+  .body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; gap: var(--s1); padding: var(--s3); }
+  h3 { margin: 0; overflow-wrap: anywhere; font: 600 var(--text-body)/1.35 var(--font-body); color: var(--umber); }
+  h3 a { display: flex; align-items: center; min-height: var(--tap); color: inherit; text-decoration: none; }
+  .add {
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: var(--s2);
+    padding: 0 var(--s4); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--ivory);
+    background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
+  }
+  .add:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+</style>

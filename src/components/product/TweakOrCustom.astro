@@ -1,0 +1,33 @@
+---
+// CAT-6: a small change to this piece (an order note at checkout) versus a new custom piece
+// (a request, not an order, no price yet). Two separate blocks, never nested.
+---
+<div class="switch" data-testid="tweak-or-custom">
+  <p class="tweak">Want a small change? <a class="link-btn" href="/cart/">Write it in the order note at checkout</a></p>
+  <div class="custom">
+    <h2>Want something made new?</h2>
+    <p>Tell us your idea. This sends a request, not an order, and there is no price on it yet.</p>
+    <a class="btn btn--secondary" href="/contact/">Message us about a custom order</a>
+  </div>
+</div>
+
+<style>
+  .switch { display: grid; gap: var(--s4); }
+  .tweak { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s1) var(--s2); margin: 0; }
+  .link-btn {
+    display: inline-flex; align-items: center; min-height: var(--tap); padding: 0 var(--s2);
+    font-weight: 600; color: var(--text-terracotta); text-decoration: underline;
+    text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+  }
+  .link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
+  .custom { display: grid; gap: var(--s2); justify-items: start; padding: var(--s4); background: var(--sand); border-radius: var(--radius); }
+  .custom h2 { margin: 0; font-family: var(--font-body); font-size: var(--text-h3); line-height: var(--lh-h3); color: var(--umber); }
+  .custom p { margin: 0; max-width: 30em; }
+  .btn {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 48px; min-width: var(--tap);
+    padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); text-align: center; text-decoration: none;
+    border: 2px solid var(--umber); border-radius: var(--radius);
+  }
+  .btn--secondary { background: var(--ivory); color: var(--umber); }
+  .btn--secondary:active { background: var(--sand); }
+</style>

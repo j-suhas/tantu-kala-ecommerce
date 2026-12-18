@@ -1,0 +1,75 @@
+---
+// Home collection tiles (L8-1, D-114: one large tile, the rest smaller). A tile shows only when a real
+// photo exists for it: today jewellery and home decor have none, so they are left out, not drawn blank.
+// To add one, give it a `photoSlug` of a product that carries that type tag. Each tile links to its type page
+// with typePage() from lib/urls (L1-1b built those pages).
+import { products, getProduct, productImage, productImageWebp } from '../../data/products';
+import { taxonomy } from '../../config/taxonomy.mjs';
+import { typePage } from '../../lib/urls';
+
+interface Props { ownerNote?: string; }
+const { ownerNote } = Astro.props;
+
+const wanted = [
+  { type: 'rakhis', photoSlug: 'moti-bracelet-rakhi-terracotta', alt: 'A terracotta and ivory crocheted moti bracelet rakhi', blurb: 'Crochet rakhis, made to order' },
+  { type: 'gifts-combos', photoSlug: 'vitthal-rakhumai-rakhi-set', alt: 'A yellow tilak rakhi and a maroon crescent rakhi, a matching pair', blurb: 'Matching sets and pairs' },
+  { type: 'jewellery', photoSlug: '', alt: '', blurb: '' },
+  { type: 'home-decor', photoSlug: '', alt: '', blurb: '' },
+];
+const tiles = wanted
+  .map((w) => {
+    const photo = w.photoSlug ? getProduct(w.photoSlug) : undefined;
+    const has = photo && photo.tags.includes(`type:${w.type}`) && products.some((p) => p.tags.includes(`type:${w.type}`));
+    const label = taxonomy.types.find((t) => t.slug === w.type)?.label ?? w.type;
+    return has ? { ...w, photo, label } : null;
+  })
+  .filter(Boolean);
+---
+
+{tiles.length > 0 && (
+  <section class="collections" id="collections" aria-labelledby="h-coll">
+    <div class="wrap">
+      <h2 id="h-coll">Shop by collection</h2>
+      <ul class="tiles">
+        {tiles.map((t, i) => (
+          <li class={i === 0 ? 'large' : (i === tiles.length - 1 && i % 2 === 1 ? 'wide' : '')}>
+            <a class="tile" href={typePage(t.type)} data-testid={`tile-${t.type}`}>
+              <picture>
+                <source srcset={productImageWebp(t.photo)} type="image/webp" />
+                <img src={productImage(t.photo)} alt={t.alt} width="1200" height="900" loading="lazy" decoding="async" />
+              </picture>
+              <span class="label"><strong>{t.label}</strong><span>{t.blurb}</span></span>
+            </a>
+          </li>
+        ))}
+      </ul>
+      {ownerNote && <p class="owner-line"><span class="owner">{ownerNote}</span></p>}
+    </div>
+  </section>
+)}
+
+<style>
+  .collections { background: var(--sand); padding: var(--s6) 0 var(--s7); }
+  h2 { margin-bottom: var(--s4); font-size: var(--text-h2); line-height: var(--lh-h2); }
+  .tiles { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+  .tiles li { display: flex; }
+  .tiles li:first-child, .tiles li.wide { grid-column: 1 / -1; }
+  .tile { display: block; width: 100%; text-decoration: none; color: var(--charcoal); background: var(--ivory); border-radius: var(--radius); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+  .tile img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .label { display: grid; gap: var(--s1); padding: var(--s3) var(--s4) var(--s4); }
+  .label strong { font: 600 var(--text-h3)/var(--lh-h3) var(--font-body); color: var(--umber); }
+  .large .label strong { font: 600 var(--text-h2)/var(--lh-h2) var(--font-display); }
+  .label span { font-size: var(--text-small); color: var(--muted); }
+  .tile:active { outline: 2px solid var(--umber); outline-offset: -2px; }
+  .tile:focus-visible { outline-offset: var(--s1); }
+  .owner-line { margin-top: var(--s3); }
+  .owner { padding: 0 var(--s1); background: var(--ivory); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: var(--text-small); font-weight: 600; }
+  @media (min-width: 768px) {
+    .tiles { grid-template-columns: 1.6fr 1fr; grid-template-rows: auto; }
+    .tiles li:first-child { grid-column: 1; grid-row: 1 / span 2; }
+    .tiles li.wide { grid-column: 2; }
+    .tiles li:first-child .tile { display: flex; flex-direction: column; }
+    .tiles li:first-child picture { flex: 1; min-height: 0; display: block; }
+    .tiles li:first-child img { height: 100%; aspect-ratio: auto; }
+  }
+</style>

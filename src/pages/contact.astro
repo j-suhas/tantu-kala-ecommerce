@@ -1,43 +1,78 @@
 ---
-import Base from '../layouts/Base.astro';
+import StoreLayout from '../layouts/StoreLayout.astro';
 import { SITE } from '../config/site.mjs';
----
-<Base title="Contact" description="Reach Tantu Kala on WhatsApp, Instagram, or email.">
-  <div class="wrap py-10 max-w-xl">
-    <h1 class="text-4xl">Contact us</h1>
-    <p class="mt-3 text-ink/80">
-      We're a small handmade studio — the fastest way to reach us is WhatsApp or Instagram DM.
-    </p>
 
-    <div class="mt-6 grid gap-3">
-      <a href={`https://wa.me/${SITE.whatsapp}`} class="card p-4 flex items-center justify-between hover:bg-sand">
-        <span class="font-medium">WhatsApp</span><span class="text-henna">Message us →</span>
-      </a>
-      <a href={SITE.instagram} class="card p-4 flex items-center justify-between hover:bg-sand">
-        <span class="font-medium">Instagram</span><span class="text-henna">@tantu_kala_ →</span>
-      </a>
-      <a href={SITE.facebook} class="card p-4 flex items-center justify-between hover:bg-sand">
-        <span class="font-medium">Facebook</span><span class="text-henna">Visit page →</span>
-      </a>
-      <div class="card p-4 flex items-center justify-between gap-3">
-        <div class="min-w-0">
-          <p class="font-medium">Email</p>
-          <p class="text-sm text-ink/70 truncate select-text">{SITE.email}</p>
-        </div>
-        <div class="flex items-center gap-2 shrink-0">
-          <span id="copy-email-done" class="opacity-0 transition-opacity text-leaf text-xs font-medium">Copied ✓</span>
-          <button id="copy-email" data-email={SITE.email} class="btn-outline !px-3 !py-1.5 text-xs">Copy</button>
-          <a href={`mailto:${SITE.email}`} class="text-henna text-sm whitespace-nowrap">Email us →</a>
-        </div>
+// Shown as "+91 89992 82304": built from the one number in site.mjs, never typed here.
+const digits = String(SITE.whatsapp);
+const phoneShown = digits.length === 12 && digits.startsWith('91')
+  ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
+  : `+${digits}`;
+const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
+---
+<StoreLayout
+  title="Contact"
+  description="Reach Tantu Kala on WhatsApp, Instagram, or email."
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Contact' }]}
+>
+  <div class="wrap page">
+    <div class="col">
+      <h1>Contact</h1>
+      <p class="lede">We are a small handmade studio. The fastest way to reach us is WhatsApp or an Instagram message.</p>
+      <div class="primary">
+        <a class="btn" href={`https://wa.me/${SITE.whatsapp}`} data-testid="contact-whatsapp">Message us on WhatsApp</a>
+      </div>
+
+      <ul class="methods" aria-label="Other ways to reach us">
+        <li><span class="k">WhatsApp</span><span class="v">{phoneShown}</span></li>
+        <li><span class="k">Instagram</span><a class="v" href={SITE.instagram}>@{handle}</a></li>
+        <li><span class="k">Facebook</span><a class="v" href={SITE.facebook}>Our Facebook page</a></li>
+        <li>
+          <span class="row-l"><span class="k">Email</span><span class="v">{SITE.email}</span></span>
+          <span class="acts">
+            <span id="copy-email-done" class="done opacity-0" role="status">Copied</span>
+            <button id="copy-email" class="copy" type="button" data-email={SITE.email} hidden>Copy</button>
+            <a class="link-btn" href={`mailto:${SITE.email}`}>Email us</a>
+          </span>
+        </li>
+      </ul>
+
+      <p class="note">We deliver from Delhi and Pune. There is no shop to visit.</p>
+      <p class="note">Ordering? Add pieces to your cart and check out. You do not need to message us first.</p>
+
+      <div class="custom">
+        <h2>Want something made new?</h2>
+        <p>Tell us your idea on WhatsApp. It is a conversation, not an order, and there is no price until we have talked it through.</p>
       </div>
     </div>
-
-    <p class="mt-6 text-sm text-ink/75">
-      Ordering? Just add items to your cart and check out — you don't need to message us first.
-    </p>
   </div>
 
   <script>
     import '../scripts/contact';
   </script>
-</Base>
+</StoreLayout>
+
+<style>
+  /* 16 px side padding at every width: the same left edge as the footer text (the F-4 footer does not widen at 768 px) */
+  .page { padding: var(--s2) var(--s4) var(--s7); }
+  .col { max-width: 40rem; }
+  h1 { margin-top: var(--s2); }
+  .lede { margin-top: var(--s3); max-width: 34em; }
+  .primary { margin-top: var(--s5); display: grid; max-width: 24rem; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
+  .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .methods { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--sand); }
+  .methods li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); min-height: 3.5rem; padding: var(--s2) 0; border-bottom: 1px solid var(--sand); }
+  .k { font-weight: 700; color: var(--umber); }
+  .v { color: var(--charcoal); }
+  a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-underline-offset: 3px; }
+  .row-l { display: grid; gap: var(--s1); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
+  .acts { position: relative; display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  .done { position: absolute; left: 0; top: -0.5rem; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); }
+  .copy { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s4); font: 600 var(--text-body)/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); }
+  .copy:active { background: var(--sand); }
+  .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .note { margin-top: var(--s5); max-width: 34em; }
+  .custom { margin-top: var(--s5); background: var(--sand); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s2); }
+  .custom h2 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+  .custom p { max-width: 30em; }
+</style>

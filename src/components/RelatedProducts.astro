@@ -8,10 +8,19 @@ const { product } = Astro.props;
 const items = relatedProducts(product, 4);
 ---
 {items.length > 0 && (
-  <section class="wrap py-10 mt-2 border-t border-ink/10">
-    <h2 class="text-2xl sm:text-3xl mb-6">You may also like</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
-      {items.map((p) => <ProductCard product={p} />)}
+  <section class="related" aria-labelledby="h-rel" data-testid="related">
+    <div class="wrap">
+      <h2 id="h-rel">You may also like</h2>
+      <div class="grid">
+        {items.map((p) => <ProductCard product={p} />)}
+      </div>
     </div>
   </section>
 )}
+
+<style>
+  .related { padding: var(--s6) 0 var(--s7); background: var(--sand); }
+  h2 { margin: 0 0 var(--s4); color: var(--umber); }
+  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--s3); }
+  @media (min-width: 768px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } }
+</style>

@@ -1,45 +1,89 @@
 ---
-import Base from '../layouts/Base.astro';
+import StoreLayout from '../layouts/StoreLayout.astro';
+import { getProduct, productImage, productImageWebp } from '../data/products';
 import { SITE } from '../config/site.mjs';
+import { typePage } from '../lib/urls';
+
+// Facts come only from the old about page, the footer and the order flow rules. Who makes the pieces,
+// macramé, pipe cleaner and making time are open owner inputs (D-114): left out until she answers.
+const crochet = getProduct('crescent-evil-eye-rakhi-navy');
 ---
-<Base title="Our story" description="The story behind Tantu Kala — handmade crochet, one knot at a time.">
-  <div class="wrap py-10 max-w-2xl">
-    <h1 class="text-4xl">Our story</h1>
-    <p class="mt-2 text-saffron font-semibold">Tantu Kala — "the art of thread"</p>
-
-    <div class="mt-6 space-y-4 text-ink/80 leading-relaxed">
-      <p>
-        Tantu Kala is a small handmade-crochet studio. It started the way most good things
-        do — quietly, with a ball of cotton yarn, a hook, and a few unhurried evenings. What
-        began as a hobby turned into a habit, and then into something we couldn't not share:
-        pieces made slowly, by hand, meant to be kept.
-      </p>
-      <p>
-        Every rakhi is crocheted one knot at a time, in small batches. That means no two are
-        exactly alike — a slightly fuller petal here, a knot that sits a little differently
-        there. Those aren't flaws; they're the fingerprint of something made by a person, for
-        a person.
-      </p>
-      <p>
-        We work in soft cotton yarn and fuss over the little things — colour, finish, the way
-        it sits on the wrist. When a design says "made to order," it's being crocheted
-        especially for you, so it takes a few days. We think it's worth the wait.
-      </p>
-      <p>
-        This Raksha Bandhan we're making a limited number of rakhis. Thank you for choosing
-        something handmade — it genuinely means a lot to a small studio like ours.
-      </p>
+<StoreLayout
+  title="Our story"
+  description="The story behind Tantu Kala — handmade crochet, one knot at a time."
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Our story' }]}
+>
+  <div class="wrap page">
+    <h1>Our story</h1>
+    <p class="lede">Tantu Kala means “the art of thread”. We make crochet, macramé and pipe cleaner gifts by hand, to order, in Delhi and Pune.</p>
+    <div class="prose">
+      <p>It began quietly: a ball of cotton yarn, a hook and a few unhurried evenings. A hobby became a habit, and the habit became pieces we wanted to share.</p>
+      <p>Our crochet is made one knot at a time, in small batches, so no two pieces are exactly alike. A slightly fuller petal or a knot that sits a little differently is the mark of a person's hands, not a flaw.</p>
     </div>
 
-    <div class="mt-8 card p-6 bg-sand">
-      <p class="font-display text-xl text-maroon">Made by hand · Made in India</p>
-      <p class="mt-2 text-sm text-ink/70">
-        Have a custom request or a bulk order? Message us on
-        <a href={`https://wa.me/${SITE.whatsapp}`} class="text-henna font-semibold underline">WhatsApp</a>
-        or <a href={SITE.instagram} class="text-henna font-semibold underline">Instagram</a>.
-      </p>
-    </div>
+    {crochet && (
+      <section class="crafts" aria-labelledby="h-crafts">
+        <h2 id="h-crafts">Crochet</h2>
+        <div class="craft-main">
+          <picture>
+            <source srcset={productImageWebp(crochet)} type="image/webp" />
+            <img src={productImage(crochet)} alt="A navy and white crochet crescent rakhi holding a blue evil eye charm" width="1200" height="1200" loading="lazy" decoding="async" />
+          </picture>
+          <div class="txt">
+            <p>Soft cotton yarn, worked by hand. We fuss over colour, finish and the way a rakhi sits on the wrist.</p>
+            <a class="link-btn" href={typePage('rakhis')}>See the crochet rakhis</a>
+          </div>
+        </div>
+      </section>
+    )}
 
-    <a href="/" class="btn-primary mt-8">Shop this season's rakhis</a>
+    <section class="process" aria-labelledby="h-process">
+      <div>
+        <h2 id="h-process">How an order goes</h2>
+        <p class="intro">Every piece is made to order. Here is the path.</p>
+      </div>
+      <ol class="steps">
+        <li><span>You choose a piece and see the final total before you place the order.</span></li>
+        <li><span>You pay that exact amount by UPI. The total does not change after the order is recorded.</span></li>
+        <li><span>We check your payment and ship your order.</span></li>
+      </ol>
+    </section>
+
+    <section class="cta" aria-labelledby="h-cta">
+      <h2 id="h-cta">Looking for something of your own?</h2>
+      <p>Message us about a custom or bulk piece. There is no price until we have talked it through.</p>
+      <a class="btn" href={`https://wa.me/${SITE.whatsapp}`} data-testid="about-custom">Message us on WhatsApp</a>
+      <a class="link-btn" href="/shop/">Shop the pieces</a>
+    </section>
   </div>
-</Base>
+</StoreLayout>
+
+<style>
+  .page { padding: var(--s2) var(--s4) var(--s7); }
+  h1 { margin-top: var(--s2); }
+  .lede { margin-top: var(--s3); max-width: 34em; font-size: var(--text-h3); line-height: 1.55; }
+  .prose { margin-top: var(--s5); display: grid; gap: var(--s4); max-width: 34em; }
+  .crafts { margin-top: var(--s7); }
+  .crafts h2, .process h2, .cta h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+  .crafts h2 { margin-bottom: var(--s4); }
+  .craft-main { display: grid; gap: var(--s4); background: var(--sand); border-radius: var(--radius); overflow: hidden; }
+  .craft-main img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .txt { padding: 0 var(--s4) var(--s4); display: grid; gap: var(--s2); justify-items: start; }
+  .process { margin-top: var(--s7); display: grid; gap: var(--s5); }
+  .intro { margin-top: var(--s3); max-width: 30em; }
+  .steps { margin: 0; padding: 0; list-style: none; display: grid; gap: var(--s4); counter-reset: s; max-width: 34em; }
+  .steps li { counter-increment: s; display: grid; grid-template-columns: var(--s6) 1fr; gap: var(--s3); align-items: start; }
+  .steps li::before { content: counter(s); display: grid; place-items: center; width: var(--s6); height: var(--s6); border: 1.5px solid var(--umber); border-radius: 50%; font: 700 var(--text-body)/1 var(--font-body); color: var(--umber); }
+  .cta { margin-top: var(--s7); background: var(--sand); border-radius: var(--radius); padding: var(--s5) var(--s4); display: grid; gap: var(--s3); justify-items: start; }
+  .cta p { max-width: 30em; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
+  .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+  .link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
+  @media (min-width: 768px) {
+    .process { grid-template-columns: 1fr 1fr; gap: var(--s7); align-items: start; }
+    .craft-main { grid-template-columns: 1fr 1fr; align-items: center; }
+    .txt { padding: var(--s4) var(--s4) var(--s4) 0; }
+    .craft-main img { aspect-ratio: 1 / 1; }
+  }
+</style>

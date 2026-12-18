@@ -1,0 +1,31 @@
+---
+// CAT-7: sold-out state. A WhatsApp link with a message that names the piece. The number comes
+// from site.mjs; with no number there is no button (never a guess). Nothing is stored on the site.
+import { SITE } from '../../config/site.mjs';
+
+interface Props { name: string; }
+const { name } = Astro.props;
+const number = String(SITE.whatsapp ?? '').replace(/\D/g, '');
+const href = number
+  ? `https://wa.me/${number}?text=${encodeURIComponent(`Hi, please tell me when the ${name} is back.`)}`
+  : '';
+---
+<div class="out" data-testid="sold-out">
+  {href && (
+    <>
+      <a class="btn" href={href} data-testid="notify-me" rel="noopener">Tell me when it is back</a>
+      <p class="note">Opens WhatsApp with a message already written. We keep no list on the site.</p>
+    </>
+  )}
+</div>
+
+<style>
+  .out { display: grid; gap: var(--s4); }
+  .btn {
+    display: flex; align-items: center; justify-content: center; min-height: 48px; width: 100%;
+    padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); text-align: center; text-decoration: none;
+    color: var(--umber); background: var(--ivory); border: 2px solid var(--umber); border-radius: var(--radius);
+  }
+  .btn:active { background: var(--sand); }
+  .note { margin: 0; }
+</style>

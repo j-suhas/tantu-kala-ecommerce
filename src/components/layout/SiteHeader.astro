@@ -7,7 +7,7 @@
 import { SITE } from '../../config/site.mjs';
 
 const LINKS = [
-  { label: 'Shop', href: '/' },
+  { label: 'Shop', href: '/shop/' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -23,7 +23,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
         <span class="t-closed">Menu</span><span class="t-open">Close</span>
       </summary>
       <nav class="menu-panel" aria-label="Main">
-        {LINKS.map((l) => <a href={l.href} aria-current={path === l.href ? 'page' : undefined}>{l.label}</a>)}
+        {LINKS.map((l) => <a href={l.href} aria-current={path === (l.href.replace(/\/$/, '') || '/') ? 'page' : undefined}>{l.label}</a>)}
       </nav>
     </details>
     <a href="/cart" id="cart-link" class="hdr-btn hdr-cart" aria-label="Cart" data-testid="cart-link">

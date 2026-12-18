@@ -5,9 +5,12 @@ interface Props { class?: string; }
 const { class: cls = '' } = Astro.props;
 const d = deliveryEstimate();
 ---
-<p class={`text-sm text-ink/75 ${cls}`}>
-  🚚 Delivery in ~{d.minDays}–{d.maxDays} days across India
-  {d.beforeRakhi && (
-    <span class="text-leaf font-semibold"> · Arrives before Raksha Bandhan 🎉</span>
-  )}
+<p class={cls} data-testid="delivery">
+  Delivery in about {d.minDays} to {d.maxDays} days across India.
+  {d.beforeRakhi && <strong> Arrives before Raksha Bandhan.</strong>}
 </p>
+
+<style>
+  p { margin: 0; }
+  strong { color: var(--text-sage); }
+</style>

@@ -1,0 +1,21 @@
+---
+import StoreLayout from '../../layouts/StoreLayout.astro';
+import ShopList from '../../components/shop/ShopList.astro';
+import { applyFilters } from '../../lib/filters';
+import { catalog, emptyBase } from '../../components/shop/shopData';
+
+const main = applyFilters(catalog, emptyBase);
+---
+
+<StoreLayout
+  title="Shop"
+  description={`Handmade crochet, macramé and pipe cleaner gifts from Tantu Kala. ${main.length} pieces to browse.`}
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Shop' }]}
+>
+  <ShopList
+    heading="Shop"
+    lede="Crochet, macramé and pipe cleaner gifts, made to order. Handmade in Delhi & Pune."
+    base={emptyBase}
+    main={main}
+  />
+</StoreLayout>
