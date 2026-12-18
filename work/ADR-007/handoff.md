@@ -42,7 +42,7 @@ Agent: tk-architect   Branch: `task/ADR-007-preact`   Date: 18 Dec 2026
 - A read-only command containing `2>/dev/null` was refused: "Blocked by Tantu Kala guardrails:
   shell commands may not change protected files". I reran it without the redirect, using Glob.
 - `git commit` was refused with the same message three times (`-m` with the
-  `Co-Authored-By: ... <noreply@anthropic.com>` line, and `-F -` with a heredoc). The likely
+  co-author trailer line, and `-F -` with a heredoc). The likely
   trigger is the `>` in the e-mail address read as a redirect (assumption). I stopped there: both
   files are staged on `task/ADR-007-preact`, not committed. The lead commits.
 
