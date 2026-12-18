@@ -1,9 +1,14 @@
 ---
-import Base from '../layouts/Base.astro';
-import ProductCard from '../components/ProductCard.astro';
-import HowItWorks from '../components/HowItWorks.astro';
-import { products } from '../data/products';
+import StoreLayout from '../layouts/StoreLayout.astro';
+import Hero from '../components/home/Hero.astro';
+import CollectionTiles from '../components/home/CollectionTiles.astro';
+import FeaturedGrid from '../components/home/FeaturedGrid.astro';
+import StoryBand from '../components/home/StoryBand.astro';
 import { SITE } from '../config/site.mjs';
+
+// D-114: defaults until the owner confirms. Each shows as a visible [OWNER] marker; set to false to hide them all.
+const SHOW_OWNER_MARKERS = true;
+const note = (text: string) => (SHOW_OWNER_MARKERS ? text : undefined);
 
 const orgLd = {
   '@context': 'https://schema.org',
@@ -13,44 +18,19 @@ const orgLd = {
   description: SITE.description,
   sameAs: [SITE.instagram, SITE.facebook].filter(Boolean),
 };
+const featured = ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', 'evil-eye-flower-rakhi-blue', 'butterfly-rakhi-sky-blue'];
 ---
-<Base jsonLd={orgLd}>
-  <!-- Hero -->
-  <section class="wrap pt-10 pb-6 sm:pt-16 sm:pb-10 text-center">
-    <h1 class="text-4xl sm:text-5xl leading-tight">Handmade crochet rakhis,<br class="hidden sm:block" /> knotted with love</h1>
-    <p class="mt-4 max-w-xl mx-auto text-ink/70">
-      Each rakhi at {SITE.name} is crocheted by hand — no factory, no two alike.
-      Browse, book, and pay securely by UPI, all on this page.
-    </p>
-    <div class="mt-6 flex justify-center gap-3">
-      <a href="#catalog" class="btn-primary">Shop rakhis</a>
-      <a href="/about" class="btn-outline">Our story</a>
-    </div>
-    <div class="mt-6 flex flex-wrap justify-center gap-x-5 gap-y-2 text-xs sm:text-sm text-ink/75">
-      <span>🧶 Handmade to order</span>
-      <span>🔒 Secure UPI payment</span>
-      <span>🚚 Ships across India</span>
-    </div>
-  </section>
-
-  <!-- Catalog -->
-  <section id="catalog" class="wrap py-8">
-    <h2 class="text-2xl sm:text-3xl mb-6">This season's rakhis</h2>
-    <div class="grid grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6">
-      {products.map((p) => <ProductCard product={p} />)}
-    </div>
-  </section>
-
-  <HowItWorks />
-
-  <!-- Trust footer strip -->
-  <section class="wrap pb-8">
-    <div class="card p-6 text-center bg-sand">
-      <p class="font-display text-xl text-maroon">Handmade to order · Secure UPI · Made in India</p>
-      <p class="mt-2 text-sm text-ink/70">
-        Questions before you order? Message us on
-        <a href={`https://wa.me/${SITE.whatsapp}`} class="text-henna font-semibold underline">WhatsApp</a>.
-      </p>
-    </div>
-  </section>
-</Base>
+<StoreLayout jsonLd={orgLd}>
+  <Hero
+    photoSlug="vitthal-rakhumai-rakhi-set"
+    alt="A pair of hand-crocheted rakhis: a yellow tilak rakhi and a maroon crescent rakhi from the Vitthal Rakhumai set"
+    ownerNote={note('[OWNER: confirm the homepage shape (IN-34): 3 collections, one hero button, products second. Confirm the tagline wording.]')}
+  />
+  <CollectionTiles ownerNote={note('[OWNER: confirm collection names and which lead. Jewellery and home decor show once they have photos.]')} />
+  <FeaturedGrid slugs={featured} ownerNote={note('[OWNER: which four lead the page]')} />
+  <StoryBand
+    photoSlug="pearl-shell-rakhi"
+    alt="A hand-crocheted pearl shell rakhi"
+    ownerNote={note('[OWNER: the story in her own words, two or three lines]')}
+  />
+</StoreLayout>

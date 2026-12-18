@@ -1,7 +1,9 @@
 /** Contact page: copy the email to the clipboard with brief feedback.
-    The address is also `select-all`, so manual copy still works if clipboard is blocked. */
+    The Copy button starts hidden (no script, no dead button); the address stays selectable text. */
 const btn = document.getElementById('copy-email') as HTMLButtonElement | null;
 const done = document.getElementById('copy-email-done');
+
+if (btn && navigator.clipboard) btn.hidden = false;
 
 btn?.addEventListener('click', async () => {
   try {
