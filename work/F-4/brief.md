@@ -3,8 +3,8 @@
 - Requirement IDs: PG-1 (every page), NFR-2 (accessibility), NFR-9 (mobile quality bar)
 - Decisions: D-60 ("Handmade in Delhi & Pune"), D-63 (mobile first), D-90, D-91 (one header on every page), D-105, D-112 (2 testers), D-114 (wordmark logo as an `[OWNER]` marker)
 - Role: frontend (tk-frontend)   Release: R1   Risk: low   Size: M
-- Branch: `task/F-4-header-footer` (created by the lead after F-3 merged; first command `git switch task/F-4-header-footer`)
-- Depends on: F-3 (merged: `tokens.css`, `fonts.css`, `BaseLayout.astro`, Tailwind names pointing at tokens)
+- Branch: `task/F-4-header-footer` (created by the lead on top of the F-3 branch `task/F-3-lead`, which is in testing; first command `git switch task/F-4-header-footer`; F-3 is then merged first, so do not edit F-3 files: `tokens.css`, `fonts.css`, `BaseLayout.astro`, `tailwind.config.mjs`)
+- Depends on: F-3 (on your branch: `tokens.css`, `fonts.css`, `BaseLayout.astro`, Tailwind names pointing at tokens)
 - Files to create: `src/components/layout/SiteHeader.astro`, `SiteFooter.astro`, `Breadcrumbs.astro`, `src/layouts/StoreLayout.astro`, `work/F-4/*`
 - Files to change: the v1 `src/components/Header.astro` and `Footer.astro` (turn them into thin wrappers around the new components so every existing page gets the new header and footer without editing the pages), `src/styles/global.css` only if a rule is needed
 - Files NOT to touch: `src/pages/*` (unless a page imports Header or Footer directly in a way the wrapper cannot cover; then report first), `src/lib/*`, `apps-script/*`, `package.json` and the lockfile, `public/_headers`, `.claude/`, `.github/`

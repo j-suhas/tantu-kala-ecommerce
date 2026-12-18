@@ -1,7 +1,7 @@
 # Plan: F-4, shared header, mobile menu and footer
 
 Brief: `work/F-4/brief.md` (read it first; it is the spec)   Agent: tk-frontend
-Model: default   Branch: `task/F-4-header-footer` (created by the lead; run only `git switch task/F-4-header-footer`)   Do not push, do not open a PR.
+Model: default   Branch: `task/F-4-header-footer` (created by the lead on top of F-3; run only `git switch task/F-4-header-footer`)   Do not push, do not open a PR.
 
 Approved: lead, 18 Dec 2026. Inside the R1 scope; the owner approved the sprint plan and D-110, D-112 and D-114 the same day.
 
