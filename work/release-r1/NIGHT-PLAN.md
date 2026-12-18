@@ -1,79 +1,87 @@
-# Night plan: working while the owner sleeps (18 Dec 2026)
+# Night plan, version 2 (18 Dec 2026, after the first night)
 
-The owner asked for a usage strategy so work continues across the limit resets without hitting the end
-of a limit too early. This file is the strategy. `NIGHT-LOG.md` records each check and what was done.
-`STATE.md` stays the place to resume from after a stop.
+Version 1 is in git history. This version changes the rules because the first night used its limit badly.
+It stays adaptive for two weeks (D-108): after each night or long run the lead adds one row to
+`NIGHT-LOG.md` and, when something new is learned, one line to "What we learned" below. Review on 1 Jan
+with the owner and keep, change or drop each rule.
 
-## What limits us (Pro plan, read with the usage tool, not guessed)
+## What the first night showed (read from `NIGHT-LOG.md`, not guessed)
 
-| Limit | At the start of the night | Why it matters |
+| Fact | Measured |
+| --- | --- |
+| Window 1 (14% to 62% of the 5-hour limit) | weekly rose 39% to 45% |
+| Window 2 (0% to 48%) | weekly rose 46% to 52% |
+| Cost of limit points | about 6 weekly points per 48 window points, so one full 5-hour window is about 12 weekly points |
+| Work done | 10 task branches built, tested and merged between 00:00 and 01:40 |
+| Idle time | from 01:40 to 09:00 the window rose only 41% to 48%, with no agent running |
+
+Why it went idle. The weekly caps were never the limit (weekly ended at 52, my cap was 62). Three things were:
+
+1. **The queue ran dry.** After 01:40 every queued job waited on an owner answer (fonts, tagging, design inputs). The hourly tick said "if blocked, end with one line", so it did exactly that, five times.
+2. **I chose caps the owner never asked for:** no tester passes, two agents at a time, MORNING mode from 06:00 by clock.
+3. **No lane for work that needs no answer.** Planning, audits, backlog hygiene and test preparation were never queued, so there was nothing to start.
+
+## The rule that matters most
+
+**The queue is the constraint, not the cap.** A tick never ends with "blocked" while budget is free. If no
+build job can start, the tick must refill the queue from the lanes below before it ends.
+
+## Three lanes, always stocked
+
+| Lane | What | Needs an owner answer? |
 | --- | --- | --- |
-| 5-hour window | 14% used, resets 19:10 UTC (00:40 local) | Refills for free: spend it if the reset is close. |
-| Weekly | 39% used, resets 19 Dec 13:00 UTC (18:30 local) | Does not refill tonight. Every night token comes out of the owner's day. |
+| A Build | tasks in the approved release scope with an approved brief and plan | only when a brief says so |
+| B Verify | tester passes, reviews, regression runs, release pass, UAT preparation, security reads | no |
+| C Prepare | briefs and plans for the next tasks, read-only audits (PRs, dependencies, docs against decisions), backlog and board upkeep, wording drafts for owner approval | no |
 
-Rough rate seen so far (an estimate to re-measure each window): one full 5-hour window costs about 20
-weekly points. So three full windows would use up the whole week. That is the main danger, more than
-any single window.
+When an owner answer is missing, a task may still be built on its task branch with a **visible placeholder**
+(`[OWNER]`) where the fact goes. Never fill the fact, never merge it into the release before he answers.
+Before any tick ends, at least three jobs across the lanes must be written down as the next queue.
 
-## The reserve
+## Budget rules
 
-The owner's own work (UAT, questions, reviews) also needs the weekly limit, and D-72 says to spend
-tokens where they buy quality. So the night may spend about 30 weekly points, no more:
+Inputs from `get_usage`: F = 5-hour %, T = time to its reset, W = weekly %, H = hours to the weekly reset.
 
-- Night work stops for agents when weekly reaches 62% (an agent can add up to about 5 points).
-- Lead-only light work continues up to 70%.
-- At 70% or more, stop everything and leave a checkpoint.
+- **Weekly pace.** Aim for W about 90 at the weekly reset (the last 10 points are the buffer for the
+  owner's own work). Target spend per hour = (90 - W) / H weekly points, which is about 8 times that in
+  window points. If two ticks in a row spend less than half the target and the queue is empty, the lead
+  has failed to stock the queue: refill it before anything else.
+- **Window rule.** Spend the 5-hour window. When T is under 60 minutes and F is under 50, start the heaviest
+  queued job (its cost mostly falls into the refilled window). Never wait with free budget and queued work.
+- **Agents at once.** Up to 3 build or prepare agents, or 5 when all are testers. The old limit of 2 (D-72)
+  stays lifted only while the owner says so; the lead lowers it at any time if a window fills early.
+- **Hard stops.** No new agent at F 85 or more, or when W is within 3 points of 90. At W 95 or more stop
+  everything and write a checkpoint.
+- **Owner is working elsewhere.** When he says so, stop starting agents at F 70, so my share of the window
+  stays under 70%. He will say when. Silence means the whole window is mine.
+- **No clock mode.** MORNING mode is gone. "Owner awake" starts when he writes, and everything above then
+  applies the same way. The questions to him stay at most three per session, most blocking first, asked
+  as soon as they block, not at the end.
 
-## The governor (read before every agent launch and after every finished chunk)
+## Order of work inside a window
 
-Inputs: F = 5-hour % used, T = time to its reset, W = weekly % used. First matching row wins.
-
-| Mode | When | What may run |
-| --- | --- | --- |
-| STOP | W > 70, or F >= 90 | Nothing. Write the checkpoint. The hourly tick restarts work after the reset. |
-| MORNING | local time 06:00 until the owner writes | Lead-only light work. No agents. Leave the 5-hour window under 50% for him. |
-| LIGHT | W 63 to 70, or F 75 to 89 | Lead only: merges, docs, small edits, scripts, STATE. No agents. |
-| ONE | F 50 to 74, and W <= 62 | One agent at a time. Lead work in between. |
-| TWO | F < 50, and W <= 62 | Up to two agents (three if all are testers). |
-| USE-IT | T <= 60 min and F < 50 | Start the heaviest queued job now: its cost mostly falls into the refilled window. |
-
-Rules that always apply: never wait with budget and queued work; heavy work when much limit remains and
-the reset is close; light work when little limit remains and the reset is far; one task per agent, own
-worktree, its own branch; the hooks decide, never route around them; an agent that is blocked reports
-back instead of retrying.
-
-## The windows (local time, the owner's)
-
-1. Window 1 (until 00:40): use it. Merge FIX-1, write briefs, run the photo clean-up, start the first
-   builder (USE-IT).
-2. Window 2 (about 00:45 to 05:45): the main build window. Up to two builders. Test-Sheet checks.
-3. Window 3 (from about 05:45): light. Finish and document. Nothing that burns the owner's morning.
-
-## The queue (in order; skip what a brief or a limit does not allow)
-
-1. FIX-1: pr-watch (nothing to fix: AI reviewer refused a PR this size), merge into `release/r1`, log.
-2. PH-1: take the four-point sparkle off about 14 product photos (owner approved, 18 Dec). Copies in
-   a task branch, never the product pixels, webp twins regenerated, checks, before-and-after sheet.
-3. Test-Sheet checks of the new `Code.gs` (the owner pasted it into the test script): name in Devanagari,
-   `=1+1` stays text, quantity 1.5 gives MISMATCH, same order twice gives one row.
-4. DZ-2a: shared design-patterns sheet (brief is ready; DZ-1 is folded in). Agent: tk-design.
-5. F-2: content validation (data). Agent: tk-data. Brief and plan by the lead first.
-6. RT-1: URL builders and redirects (data). Agent: tk-data, after F-2 (same lead files).
-7. Everything built tonight stops at "built, unit tests and build pass, committed on its task branch".
-   The five-tester pass for each is not run tonight (about one window each). It runs in the release pass
-   or when the weekly budget allows. No PR is opened without `verify.md` PASS and `review.md` approve.
+1. Read the latest `NIGHT-LOG.md` rows and `STATE.md`; call `get_usage`; compute the pace.
+2. Merge finished work, run the release tree checks (cheap, lead).
+3. Start lane A jobs; fill the remaining slots from B, then C.
+4. Write the log row: F, W, jobs running, jobs queued, idle cause if any.
+5. Checkpoint file only when context is high (compact-checkpoint), not on every tick.
 
 ## Restarting by itself
 
-- A repeating timer (hourly, at :17) puts a "night tick" prompt into this session whenever it is idle.
-  After a limit stop, the first tick after the reset restarts the work. A tick during a limit does
-  nothing harmful.
-- The app is asked to keep the computer awake. That ends after the session has been idle for a while, so
-  the owner can also switch on "Keep awake for this session" in the session's title bar.
-- If Claude is closed or the computer sleeps, nothing runs until it is open again.
+- A repeating timer (hourly) puts a "night tick" prompt into this session when it is idle. The stored
+  prompt is rewritten to follow the rules above (no "end with one line when blocked").
+- The app is asked to keep the computer awake; it ends after a long idle. If Claude is closed or the
+  computer sleeps, nothing runs until it is open again.
+
+## What we learned (add a line per lesson, with the date)
+
+- 18 Dec: an empty queue wastes more budget than any cap. Stock three lanes, not one.
+- 18 Dec: when one job waits on the owner, the next job must not. Build with `[OWNER]` placeholders on
+  a branch instead of idling.
+- 18 Dec: weekly budget measured at about 12 points per full 5-hour window. Re-measure each night.
 
 ## The morning report
 
-`MORNING-REPORT.md` in this folder, and the same in the chat: what is done and where (branches, PRs,
-file paths), what each check found, what the night cost (5-hour and weekly readings per window), what
-the hooks blocked (quoted), and at most three questions for the owner.
+`MORNING-REPORT.md` and the same in chat: done and where, what each check found, what it cost (window and
+weekly readings), hook blocks quoted, at most three questions. When the owner is already awake, the report
+is a short chat message, not a new file.
