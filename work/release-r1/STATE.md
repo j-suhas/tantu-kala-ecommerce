@@ -140,4 +140,4 @@ confirmation. Also `ARCHITECTURE.md` and `METRICS.md` still say `Awaiting quote`
 
 ## Latest checkpoint
 
-Read `work/release-r1/CHECKPOINT-1005.md` first (10:05, Friday 18 Dec): decisions D-104 to D-116, board, what runs, next steps. `CHECKPOINT-0920.md`, `-0140.md` and `-0055.md` hold earlier state and the hook-block list.
+Read `work/release-r1/CHECKPOINT-1140.md` first (11:40, Friday 18 Dec): rules in force (D-121), what runs, next steps. `CHECKPOINT-1005.md` has the day's decisions D-104 to D-116; `-0920.md`, `-0140.md` and `-0055.md` hold earlier state and the hook-block list.

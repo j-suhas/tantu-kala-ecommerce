@@ -1,0 +1,24 @@
+# Checkpoint 11:40, Friday 18 Dec 2026 (supersedes CHECKPOINT-1005 for the running state)
+
+## Rules in force now
+- D-121: the owner works in other chats. Lead's share of the 5-hour window stays under 70%: no new agent at 70%, at most two agents at once (one above 50%), light work first. Weekly target (about 90% at Saturday 19 Dec 18:30 local) only if his use allows.
+- D-110 R1 = preview storefront without checkout; D-112 two testers (device, look) per page or UI task, full team once at the release pass; D-117 two scrum schedules (daily 08:44, Sunday 09:16, read only); D-118 sprints Sunday to Saturday (Sprint 1 closes Sat 26 Dec); D-119 owner answers 8:00 to 21:00; D-120 Rakhi is only the default season until he picks one (other products' data is not uploaded yet).
+- Hooks: task branches are never merged into (rebase or cherry-pick only); testers' branches are brought in by cherry-pick; read-only roles cannot commit; commands with redirects are blocked.
+
+## State of `release/r1` (pushed)
+Merged and verified: FIX-1 (earlier), PREACT-1, C-1b, ADR-007, DOCS-sync, DZ-2b-lite, WIRE-1 (CI and Dependabot drafts in `work/WIRE-1/`), L1-1a (catalog and filter functions), F-3 (tokens, self-hosted fonts, CSP, fix round 1: six Majors fixed). After the F-3 merge: build 32 pages, 355 unit tests, 39 UAT pass, seo-lint 0 errors, no Google font host in dist, check-pii OK.
+
+## Running (11:40)
+- tk-test-device (a939a13d31a784d5a) and tk-test-look (a3d1db849f50ac39d) on F-4, branch `task/F-4-lead` (= release/r1 + F-4 cherry-picked + header token 64 px). Reports go to `work/F-4/tests/device.md` and `look.md` on `task/F-4-t-device` and `task/F-4-t-look`. When they finish: cherry-pick their commits onto `task/F-4-lead` (the lead switches r1-verify to it first, then back), fix the Majors (resume the F-4 builder adcbf4a5834707b85 or fix directly), then merge `task/F-4-lead` into release/r1 with `--no-ff`, run build, vitest, test:uat, check-pii.
+
+## Next, in order (briefs and plans approved, in `work/<id>/`)
+1. DZ-2c redraw of shop listing, about, contact, 404 mockups (tk-design); L1-2 product page (tk-frontend, needs F-4 merged). Two agents at a time.
+2. L1-1b shop pages and filter island (needs L1-1a done, F-4, DZ-2c), L8-1 home, about, contact, 404 pages (needs F-4, DZ-2c), CART-R cart restyle (needs F-4).
+3. UAT-1, VER-1 (full tester team), REL-1 (release PR to `v2`, merge commit, needs verify.md PASS and UAT.md).
+Branch cutting: each task branch from release/r1 when it starts (`git switch -c task/<id>-<slug> release/r1`), the builder gets `git switch task/<id>-<slug>`.
+
+## Open owner items (tickets on the board)
+OWN-CI #57 (add the CI and Dependabot files under `.github/`, steps in the ticket), OWN-NODE #55 (Cloudflare build on Node 26), OWN-ALERTS #56, OWN-PHOTOS #58 (jewellery and decor photos, else those home tiles are hidden), `[OWNER]` markers (D-114). The stale PRODUCT.md "Current goal" is proposed in `work/DOCS-sync/goal-proposal.md`.
+
+## Known limits
+F-3 ruling F3-R9: the rupee sign in Fraunces comes from the system font (U+20B9 removed from latin-ext range). `e2e/fix1-device.spec.mjs` DEV-3 is an expected failure caused by page bodies, fixed by the page tasks. The offline "Order placed" gap is R3 (D-30, D-64). Agent worktrees under `.claude/worktrees/agent-*` are not cleaned (owner OK needed).
