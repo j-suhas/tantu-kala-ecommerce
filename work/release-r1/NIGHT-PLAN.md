@@ -7,6 +7,8 @@ with the owner and keep, change or drop each rule.
 
 ## SLOW mode (owner asked, 18 Dec about 12:45 local, D-122)
 
+Exception D-123 (18 Dec about 16:10, owner by voice): the rest of that window may be used on pending work. Slow mode applies again after the window reset (about 16:30).
+
 The owner said work is using the limit too fast and asked to slow down until he sleeps again. Until he says he is going to sleep or is free:
 - No new agent starts. One agent that is already running may finish. No testers.
 - Lead work stays small: merges, small fixes, ticket upkeep, short messages. No long reads.
