@@ -134,8 +134,10 @@ input:focus-visible, textarea:focus-visible, select:focus-visible,
 .link-btn[disabled] { color: var(--muted); text-decoration-style: dashed; cursor: not-allowed; }
 
 /* ---------- header (D-91): logo, zero-JS menu button, cart ---------- */
-.site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 64px; padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
-.logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 21px/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; overflow-wrap: normal; }
+/* DZ-2c fix: the header WRAPS instead of clipping. The logo is never cut (no overflow hidden, no ellipsis); when text is doubled the buttons drop to a second row. */
+.site-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s2); min-height: 64px; padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { flex: 0 1 auto; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1.1 var(--font-display); color: var(--umber); text-decoration: none; }
+@media (max-width: 339px) { .logo { font-size: 22px; } }
 .hdr-actions { display: flex; align-items: center; gap: var(--s2); }
 .hdr-btn {
   display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
@@ -216,6 +218,13 @@ details.menu[open] .t-closed { display: none; }
 .chip[aria-pressed="true"]:active, .chip[aria-pressed="true"].is-pressed { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
 .chip[disabled] { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
 .chip .n { font-weight: 500; }
+/* DZ-2c: chip as a plain link (shop filters work with no script); dimmed = zero results; select for sort */
+a.chip { text-decoration: none; }
+a.chip[aria-current="true"] { background: var(--umber); border-color: var(--umber); color: var(--ivory); }
+a.chip[aria-current="true"]::before { content: "\2713"; font-weight: 700; }
+a.chip.off { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.sel { width: 100%; max-width: 20rem; min-height: 48px; padding: 0 var(--s3); font: 500 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); }
 
 /* ---------- form field ---------- */
 .field { display: grid; gap: var(--s1); }
@@ -247,7 +256,11 @@ textarea.input { min-height: 96px; resize: vertical; }
 /* ---------- breadcrumb ---------- */
 .crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
 .crumbs li { display: inline-flex; align-items: center; }
-.crumbs li + li::before { content: "/"; color: var(--muted); padding: 0 2px; }
+/* DZ-2c fix: the slash is glued to the END of the item before it, so it can never start a line or stand alone. The current page may wrap inside itself. */
+.crumbs li { flex: 0 0 auto; }
+.crumbs li:last-child { flex: 1 1 auto; min-width: 0; }
+.crumbs li:not(:last-child)::after { content: "/"; color: var(--muted); padding: 0 var(--s1); }
+.crumbs [aria-current] { flex-wrap: wrap; }
 .crumbs a, .crumbs [aria-current] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font-size: 14px; }
 .crumbs a { color: var(--text-terracotta); text-underline-offset: 3px; }
 .crumbs a:active, .crumbs a.is-pressed { background: var(--sand); border-radius: var(--radius); color: var(--umber); }
@@ -425,6 +438,21 @@ textarea.input { min-height: 96px; resize: vertical; }
       <div class="row"><button class="chip is-focus" type="button" aria-pressed="false">Jewelry</button><button class="chip is-pressed" type="button" aria-pressed="false">Decor</button><button class="chip is-pressed" type="button" aria-pressed="true">Festive</button></div></div>
   </div>
   <p class="note">Counts (12, 8) are sample numbers for the drawing only. Error, busy, empty and success do not apply.</p>
+</section>
+
+<!-- ================= FILTER BAR AND EMPTY RESULTS (DZ-2c) ================= -->
+<section class="spec" aria-labelledby="h-fbar">
+  <div class="spec-head"><h2 id="h-fbar">Filter bar, sort and empty results</h2><span class="kind">Static links · island adds live filtering (C-2)</span></div>
+  <p class="note">Added in DZ-2c for the shop listing. Chips are links first. A selected chip is dark with a tick (aria-current). A dimmed dashed chip means zero pieces; it links to a visible reason line, so the reason does not depend on a tap. Sort is a native select, 48 px, 16 px text. A closed "Filter and sort" summary (48 px) keeps ten chips off the first screen on a phone. The live line "Showing N pieces" is a polite status.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Chips: default, selected, dimmed (counts from the real catalog)</span>
+      <ul class="chips"><li><a class="chip" href="#">Rakhis <span class="n">26</span></a></li><li><a class="chip" href="#" aria-current="true">Jewellery <span class="n">6</span></a></li><li><a class="chip off" href="#" aria-disabled="true">Car decor <span class="n">0</span></a></li></ul></div>
+    <div class="state"><span class="cap">Sort</span>
+      <label for="p-sort" style="display:block;margin-bottom:var(--s2);font-weight:600;color:var(--umber)">Sort by</label><select id="p-sort" class="sel"><option>Featured</option><option>Price, low to high</option><option>Price, high to low</option></select></div>
+    <div class="state"><span class="cap">Empty results (CAT-2b)</span>
+      <div class="empty"><h3>Nothing matches Jewellery and Diwali yet</h3><p>Take one filter off to see pieces, or ask us to make something new.</p><div style="display:grid;gap:var(--s2);margin-top:var(--s3)"><a class="btn btn--secondary" href="#">Remove Diwali: 6 pieces</a><a class="btn" href="#">Clear all: 26 pieces</a><a class="link-btn" href="#">Start a custom order</a></div></div></div>
+  </div>
+  <p class="note">Header fix (DZ-2c): the header now wraps, so at doubled text the logo stays whole and the buttons drop to a second row. The breadcrumb slash is attached to the end of the item before it and never starts a line. Error, busy and success do not apply.</p>
 </section>
 
 <!-- ================= BUTTONS ================= -->
