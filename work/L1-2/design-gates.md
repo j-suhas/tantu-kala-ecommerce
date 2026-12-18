@@ -5,7 +5,7 @@ Measured with `work/L1-2/measure.mjs` on the built site (evil-eye-flower-rakhi-b
 ## Floor
 - No sideways scroll: overflow 0 at 320, 360, 412, 768 and 360 with 200% text, both pages.
 - Tap targets: 0 under 43.5 px (links, buttons, inputs) at all widths. Chips 44, stepper 44, thumbnails 48, Add to cart 48.
-- Contrast: every text run against its nearest solid background, 0 failures (4.5 small, 3 large). Small terracotta text uses `--text-terracotta`; muted, sage via the text tokens. Focus ring umber 3 px: 10.5:1 on ivory (script output `focusRingUmberOnIvory`), on sand see the script line.
+- Contrast: every text run against its nearest solid background, 0 failures (4.5 small, 3 large). Small terracotta text uses `--text-terracotta`; muted, sage via the text tokens. Focus ring umber 3 px: 10.68:1 on ivory, 9.11:1 on sand (script output).
 - Type: only rem tokens. Sizes seen at 360: 14 (chips, crumbs, was-price, discount pill: labels), 16 (all body, status, delivery, notes), 18, 24/26 (price, h2), 32 (h1). No size under 14.
 - 200% text emulation: `document.documentElement.style.fontSize = '200%'` at 360 px (everything is rem, so this is what a browser text-size setting does). Overflow 0, no tap target under 44, 0 contrast failures. Not a real device setting.
 - Works with JavaScript off (spec): page, gallery, Add button visible; plus/minus hidden until the script runs.
