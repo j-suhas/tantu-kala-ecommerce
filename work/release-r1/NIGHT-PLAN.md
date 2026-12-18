@@ -5,6 +5,14 @@ It stays adaptive for two weeks (D-108): after each night or long run the lead a
 `NIGHT-LOG.md` and, when something new is learned, one line to "What we learned" below. Review on 1 Jan
 with the owner and keep, change or drop each rule.
 
+## SLOW mode (owner asked, 18 Dec about 12:45 local, D-122)
+
+The owner said work is using the limit too fast and asked to slow down until he sleeps again. Until he says he is going to sleep or is free:
+- No new agent starts. One agent that is already running may finish. No testers.
+- Lead work stays small: merges, small fixes, ticket upkeep, short messages. No long reads.
+- The hourly tick only reads usage, logs a row and reports; it starts nothing.
+- When he says he is going to sleep, the normal night rules below apply again (three lanes, queue always stocked).
+
 ## Mode now (owner working elsewhere, from 18 Dec about 10:45 local, D-121)
 
 The owner said he works in other chats and needs the limit for himself. Until he says otherwise:
