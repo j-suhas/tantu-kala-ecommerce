@@ -1,0 +1,138 @@
+# Tantu Kala CI (draft from WIRE-1; the owner copies it to .github/workflows/ci.yml).
+#
+# What it does: on every pull request into v2 or a release branch, and on every push to those
+# branches, it runs the same checks the agents run locally. Nothing is deployed, no secret is read,
+# and the workflow can only read the repository.
+#
+# Two jobs, and their names are what you tick under "Require status checks":
+#   checks              build, unit tests, content, URL, SEO, personal-data, dependency and scope checks
+#   e2e (android-small) the Playwright browser tests on one small Android phone size only
+#
+# Action versions: the newest release tags, read with `gh api` on 18 Dec 2026 (checkout v7.0.1,
+# setup-node v7.2.0, upload-artifact v7.0.2). They are pinned to the major tag (@v7), not to a
+# commit SHA. Dependabot (github-actions) proposes updates. See handoff.md for the SHAs.
+
+name: CI
+
+on:
+  pull_request:
+    branches: ['v2', 'release/**']
+  push:
+    branches: ['v2', 'release/**']
+
+# Least privilege: the workflow can read the code and nothing else.
+permissions:
+  contents: read
+
+# A new push to the same branch cancels the older run that is still going.
+# The event name is part of the key so a push run never cancels the pull-request run (or the reverse).
+concurrency:
+  group: ci-${{ github.event_name }}-${{ github.head_ref || github.ref_name }}
+  cancel-in-progress: true
+
+jobs:
+  checks:
+    name: checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Check out the code with full history
+        uses: actions/checkout@v7
+        with:
+          # check:deps and check:scope compare this branch with the base branch, so they need the
+          # base branch and the shared history. Depth 0 fetches all of it.
+          fetch-depth: 0
+          # Do not keep a git token on the runner after checkout: nothing here pushes.
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc (Node 26, D-115)
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      # The three guard checks use only Node and git, so they run before the install and fail fast.
+
+      - name: Personal data and secrets in tracked files (check:pii)
+        run: npm run check:pii
+
+      - name: No unapproved new dependency against the base branch (check:deps)
+        # Only on pull requests: a push has no base branch to compare with.
+        if: github.event_name == 'pull_request'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run check:deps -- "origin/$BASE_REF"
+
+      - name: No owner-only file changed (check:scope)
+        # Only on pull requests. Skipped for Dependabot's pull requests: its GitHub Actions updates
+        # change .github/workflows/ci.yml, an owner-only path, and the owner merges those himself.
+        # The test uses the pull request's author, which a branch name cannot fake.
+        if: github.event_name == 'pull_request' && github.event.pull_request.user.login != 'dependabot[bot]'
+        env:
+          BASE_REF: ${{ github.base_ref }}
+        run: npm run check:scope -- "origin/$BASE_REF"
+
+      - name: Install packages exactly as locked
+        run: npm ci
+
+      - name: Product content check (check:content)
+        run: npm run check:content
+
+      - name: Unit tests and the Node UAT tests (test)
+        # Runs `vitest run`, then `node --test tests/uat/*.test.mjs`. The fake backend runs offline.
+        run: npm test
+
+      - name: Build the site
+        run: npm run build
+
+      - name: Every registered URL exists in the build (check:urls)
+        # Needs the build: reads dist/.
+        run: npm run check:urls
+
+      - name: SEO lint over the built pages (check:seo)
+        # Needs the build: reads dist/. No --allow-local, so a localhost canonical fails here.
+        run: npm run check:seo
+
+  e2e:
+    name: e2e (android-small)
+    # Only after the checks pass, so a broken build does not spend browser time.
+    needs: checks
+    runs-on: ubuntu-latest
+    # One project normally takes a fraction of the full suite (over 15 minutes for all four);
+    # 20 minutes is a ceiling, not a measured time.
+    timeout-minutes: 20
+    steps:
+      - name: Check out the code
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node from .nvmrc
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: '.nvmrc'
+          cache: 'npm'
+
+      - name: Install packages exactly as locked
+        run: npm ci
+
+      - name: Install the Chromium browser and its system libraries
+        # The Playwright CLI comes with @playwright/test (already in devDependencies).
+        run: npx playwright install --with-deps chromium
+
+      - name: Browser tests on the 360 px Android project (test:e2e)
+        # Playwright starts the dev site and the local fake Apps Script itself
+        # (scripts/uat/uat.mjs --ci --offline). The other three projects run locally by testers.
+        run: npm run test:e2e -- --project=android-small
+
+      - name: Keep the test report when a test fails
+        if: failure()
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          # The tests run against the local fake Apps Script, so the report should hold only fake
+          # orders (assumption, not checked file by file). Anyone who can read the repo can download it.
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
