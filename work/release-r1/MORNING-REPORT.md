@@ -36,7 +36,7 @@ Vitest on `release/r1`: 318 passed (16 files); node:test for the order script: 3
 
 Window 2 used about 48 points of the 5-hour limit and the weekly limit rose 7 points over the whole night (39% to 52%). From 01:40 on nothing ran but the hourly ticks.
 
-Subagent tokens tonight, roughly: DZ-2a build 120k, F-2 about 135k, RT-1 about 150k, S-14 about 76k plus review 86k, C-1 proposal 50k, reviewers 66k to 85k each. No five-tester pass was run for PH-1, DZ-2a, F-2, RT-1 or S-14 (ruling D-72, budget); the release pass must cover them.
+Subagent tokens tonight, roughly: DZ-2a build 120k, F-2 about 135k, RT-1 about 150k, S-14 about 76k plus review 86k, fix round 91k and re-check 110k, SEO-C build 91k plus review 68k, C-1 proposal 50k, other reviewers 66k to 85k each. No five-tester pass was run for PH-1, DZ-2a, F-2, RT-1, S-14 or SEO-C (ruling D-72, budget); the release pass must cover them.
 
 ## What the hooks blocked (quoted)
 
