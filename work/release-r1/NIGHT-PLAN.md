@@ -11,6 +11,8 @@ Exception D-123 (18 Dec about 16:10, owner by voice): the rest of that window ma
 
 D-124 (18 Dec about 16:25): slow mode stays until the owner says go (when he feels sleepy); the full-power night rules then apply to all open work. No new work is started without a time and token estimate he has seen.
 
+D-125 (18 Dec about 16:30): after the running testers are merged, the lead may pick the next pending item (cart restyle, then the badge fix) at slow pace: one agent at a time, none above 50% of the 5-hour window, testers one at a time. The many-agent start still waits for the owner's go.
+
 The owner said work is using the limit too fast and asked to slow down until he sleeps again. Until he says he is going to sleep or is free:
 - No new agent starts. One agent that is already running may finish. No testers.
 - Lead work stays small: merges, small fixes, ticket upkeep, short messages. No long reads.
