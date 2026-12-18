@@ -9,7 +9,7 @@ fs.mkdirSync(out, { recursive: true });
 const stub = (page) => page.route('https://api.postalpincode.in/**', (r) => r.fulfill({ json: [{ Status: 'Success', PostOffice: [{ District: 'Pune', State: 'Maharashtra' }] }] }));
 const fill = async (page) => {
   await page.fill('input[name="name"]', 'UAT Look');
-  await page.fill('input[name="phone"]', '9000000006');
+  await page.fill('input[name="phone"]', '9000000001');
   await page.fill('[name="address"]', '12 Test Lane, Kothrud');
   await page.fill('input[name="pincode"]', '411038');
   await page.waitForFunction(() => document.querySelector('input[name="city"]')?.value === 'Pune');
