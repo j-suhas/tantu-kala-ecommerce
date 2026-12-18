@@ -2,6 +2,7 @@
 import StoreLayout from '../layouts/StoreLayout.astro';
 import { getProduct, productImage, productImageWebp } from '../data/products';
 import { SITE } from '../config/site.mjs';
+import { typePage } from '../lib/urls';
 
 // Facts come only from the old about page, the footer and the order flow rules. Who makes the pieces,
 // macramé, pipe cleaner and making time are open owner inputs (D-114): left out until she answers.
@@ -30,7 +31,7 @@ const crochet = getProduct('crescent-evil-eye-rakhi-navy');
           </picture>
           <div class="txt">
             <p>Soft cotton yarn, worked by hand. We fuss over colour, finish and the way a rakhi sits on the wrist.</p>
-            <a class="link-btn" href="/shop/">See the crochet rakhis</a>
+            <a class="link-btn" href={typePage('rakhis')}>See the crochet rakhis</a>
           </div>
         </div>
       </section>

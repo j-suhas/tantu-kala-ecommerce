@@ -3,6 +3,7 @@
 // file through ProductCard, used as it is. A slug that no longer exists is skipped, never an error.
 import ProductCard from '../ProductCard.astro';
 import { getProduct } from '../../data/products';
+import { typePage } from '../../lib/urls';
 
 interface Props { slugs: string[]; ownerNote?: string; }
 const { slugs, ownerNote } = Astro.props;
@@ -14,7 +15,7 @@ const items = slugs.map((s) => getProduct(s)).filter((p) => p !== undefined);
     <div class="wrap">
       <div class="head">
         <h2 id="h-prod">Rakhis</h2>
-        <a class="link-btn" href="/shop/">See all rakhis</a>
+        <a class="link-btn" href={typePage('rakhis')}>See all rakhis</a>
       </div>
       <div class="grid" data-testid="featured-grid">
         {items.map((p) => <ProductCard product={p} />)}
