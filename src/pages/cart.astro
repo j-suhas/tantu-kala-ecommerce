@@ -17,7 +17,7 @@ import { SITE } from '../config/site.mjs';
     <!-- EMPTY -->
     <div id="empty" class="hidden ct-card ct-empty">
       <p>Your cart is empty.</p>
-      <a href="/" class="ct-btn">Browse rakhis</a>
+      <a href="/shop/" class="ct-btn">Browse rakhis</a>
     </div>
 
     <!-- CART + CHECKOUT -->
@@ -263,6 +263,8 @@ import { SITE } from '../config/site.mjs';
   .ct-hint.hidden { display: none; }
   .ct-input { width: 100%; min-height: 3rem; padding: 0.625rem var(--s3); font: 400 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); appearance: none; -webkit-appearance: none; }
   textarea.ct-input { min-height: 6rem; resize: vertical; }
+  /* Placeholder text uses the muted token (5.48:1 on ivory, 4.7:1 on sand), not the browser grey (2.3:1). */
+  .ct-input::placeholder { color: var(--muted); opacity: 1; }
   .ct-input:focus { border-color: var(--umber); }
   .ct-input[disabled] { background: var(--sand); border-style: dashed; color: var(--muted); cursor: not-allowed; }
   .ct-input[aria-invalid='true'] { border-color: var(--umber); border-width: 3px; }
@@ -300,9 +302,9 @@ import { SITE } from '../config/site.mjs';
   .ct-strong { font-weight: 700; color: var(--umber); }
   .ct-exact { font-weight: 600; color: var(--umber); }
   .ct-methods { margin-top: var(--s5); display: flex; flex-direction: column; gap: var(--s4); text-align: left; }
-  .ct-box { background: var(--ivory); border: 2px solid var(--umber); border-radius: var(--radius); padding: var(--s4); }
+  .ct-box { padding-top: var(--s4); border-top: 2px solid var(--umber); }
   .ct-box-h { text-align: center; font-weight: 700; color: var(--umber); }
-  .ct-copyrow { margin-top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); background: var(--sand); border-radius: var(--radius); padding: var(--s2) var(--s3); }
+  .ct-copyrow { margin-top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); border-bottom: 1px solid var(--muted); padding: var(--s2) 0; }
   .ct-vpa { flex: 1 1 8rem; min-width: 0; font-weight: 700; color: var(--charcoal); overflow-wrap: anywhere; user-select: all; }
   .ct-amt-l { color: var(--charcoal); font-size: var(--text-small); }
   .ct-amt { font-weight: 700; color: var(--umber); }
@@ -310,10 +312,10 @@ import { SITE } from '../config/site.mjs';
   .ct-copied:not(.hidden) { display: block; }
   .ct-steps { margin: var(--s3) 0 0; padding-left: var(--s5); list-style: decimal; font-size: var(--text-small); color: var(--charcoal); display: grid; gap: var(--s1); }
   .ct-qr { display: block; margin: 0 auto; max-width: 100%; border-radius: var(--radius); background: #fff; padding: var(--s2); }
-  .ct-after { margin-top: var(--s5); background: var(--ivory); border-radius: var(--radius); padding: var(--s4); text-align: left; display: grid; gap: var(--s2); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-after { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--muted); text-align: left; display: grid; gap: var(--s2); font-size: var(--text-small); color: var(--charcoal); }
   .ct-after-h { font-weight: 700; color: var(--umber); }
   .ct-gap { margin-top: var(--s5); }
-  .ct-wa { margin-top: var(--s4); padding: var(--s4); text-align: left; display: grid; gap: var(--s2); background: var(--ivory); border: 1.5px solid var(--text-sage); border-radius: var(--radius); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-wa { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--muted); text-align: left; display: grid; gap: var(--s2); font-size: var(--text-small); color: var(--charcoal); }
   .ct-party { font-size: 3rem; line-height: 1.2; }
   .ct-share { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--muted); display: grid; gap: var(--s3); font-size: var(--text-small); color: var(--charcoal); }
 </style>

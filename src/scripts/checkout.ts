@@ -188,7 +188,7 @@ function renderTotals() {
     : null;
   const nudge = $("coupon-nudge");
   if (tier && !coupon && sub < tier.minSubtotal) {
-    nudge.textContent = `Add ${money(tier.minSubtotal - sub)} more to unlock Extra ${tier.percentOff}% off 🎁`;
+    nudge.textContent = `Add ${money(tier.minSubtotal - sub)} more to get an extra ${tier.percentOff}% off.`;
     nudge.classList.remove("hidden");
   } else {
     nudge.classList.add("hidden");
