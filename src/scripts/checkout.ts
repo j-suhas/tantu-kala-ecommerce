@@ -93,16 +93,16 @@ function cartRow(it: {
   const cap = stockOf[it.slug];
   const li = document.createElement("li");
   // flex-wrap: at large text sizes the quantity box and Remove drop to a second line, not off the card.
-  li.className = "card p-3 flex flex-wrap items-center gap-3";
+  li.className = "ct-card ct-row";
 
   const info = document.createElement("div");
   // min() keeps the minimum below the card's width: a fixed rem minimum grows with the text size.
-  info.className = "flex-1 min-w-[min(6rem,100%)] break-words";
+  info.className = "ct-row-info";
   const nameP = document.createElement("p");
-  nameP.className = "font-medium";
+  nameP.className = "ct-row-name";
   nameP.textContent = it.name;
   const priceP = document.createElement("p");
-  priceP.className = "text-sm text-ink/70";
+  priceP.className = "ct-row-price";
   priceP.textContent = `${money(it.price)} each`;
   info.append(nameP, priceP);
 
@@ -113,13 +113,12 @@ function cartRow(it: {
   qty.value = String(it.qty);
   qty.dataset.slug = it.slug;
   qty.setAttribute("aria-label", `Quantity for ${it.name}`);
-  qty.className =
-    "qty w-16 min-h-[44px] rounded-lg border border-ink/20 px-2 text-center";
+  qty.className = "qty ct-qty";
 
   const remove = document.createElement("button");
   remove.dataset.slug = it.slug;
   // Darker terracotta for small text (D-89, DESIGN.md); 44 px tall tap target.
-  remove.className = "remove min-h-[44px] px-2 text-[#9A4D2C] text-sm";
+  remove.className = "remove ct-remove";
   remove.textContent = "Remove";
   remove.setAttribute("aria-label", `Remove ${it.name}`);
 
@@ -129,7 +128,7 @@ function cartRow(it: {
   thumb.width = 48;
   thumb.height = 48;
   thumb.loading = "lazy";
-  thumb.className = "w-12 h-12 rounded-lg object-cover bg-sand shrink-0";
+  thumb.className = "ct-thumb";
 
   li.append(thumb, info, qty, remove);
   return li;
@@ -147,12 +146,12 @@ function renderShipping(sub: number, ship: number) {
         : "";
     if (strike) {
       const was = document.createElement("span");
-      was.className = "line-through text-ink/75 mr-1";
+      was.className = "line-through text-charcoal mr-1";
       was.textContent = money(strike);
       el.appendChild(was);
     }
     const free = document.createElement("span");
-    free.className = "text-leaf font-semibold";
+    free.className = "text-text-sage font-semibold";
     free.textContent = `FREE${overNote}`;
     el.appendChild(free);
   } else {
@@ -572,7 +571,7 @@ function renderPayScreen(ref: string, total: number, waText: string) {
       const wrap = $("upi-qr-wrap");
       wrap.textContent =
         "Couldn't load the QR — please pay to the UPI ID shown on this page.";
-      wrap.classList.add("text-sm", "text-ink/70");
+      wrap.classList.add("ct-p", "ct-center");
     });
 
   const wa = $("wa-confirm") as HTMLAnchorElement;
@@ -745,7 +744,7 @@ function setLocLocked(locked: boolean) {
   [cityInput, stateInput].forEach((el) => {
     if (!el) return;
     el.disabled = locked;
-    el.classList.toggle("bg-ink/5", locked);
+    el.classList.toggle("bg-charcoal/5", locked);
     el.classList.toggle("cursor-not-allowed", locked);
   });
 }
@@ -754,13 +753,13 @@ setLocLocked(true);
 function setHint(text: string, tone: "info" | "ok" | "warn") {
   if (!pinHint) return;
   pinHint.textContent = text;
-  pinHint.classList.remove("hidden", "text-leaf", "text-ink/75", "text-henna");
+  pinHint.classList.remove("hidden", "text-text-sage", "text-charcoal", "text-text-terracotta");
   pinHint.classList.add(
     tone === "ok"
-      ? "text-leaf"
+      ? "text-text-sage"
       : tone === "warn"
-        ? "text-henna"
-        : "text-ink/75",
+        ? "text-text-terracotta"
+        : "text-charcoal",
   );
 }
 

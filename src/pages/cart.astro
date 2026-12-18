@@ -1,102 +1,104 @@
 ---
-import Base from '../layouts/Base.astro';
+// CART-R: display only. Every id, name, data hook and string the order script (checkout.ts) reads is unchanged.
+import StoreLayout from '../layouts/StoreLayout.astro';
 import DeliveryEstimate from '../components/DeliveryEstimate.astro';
 import { SITE } from '../config/site.mjs';
 ---
-<Base title="Your cart & checkout" description="Review your rakhis, share delivery details, and pay securely via UPI.">
-  <div class="wrap py-8 max-w-2xl">
-    <h1 class="text-3xl">Your order</h1>
-    <div id="cart-note" role="status" class="hidden mt-4 card p-3 text-sm space-y-1"></div>
+<StoreLayout
+  title="Your cart & checkout"
+  description="Review your rakhis, share delivery details, and pay securely via UPI."
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Cart' }]}
+>
+  <div class="wrap ct-page">
+    <div class="ct-col">
+    <h1>Your order</h1>
+    <div id="cart-note" role="status" class="hidden ct-card ct-note"></div>
 
     <!-- EMPTY -->
-    <div id="empty" class="hidden mt-8 card p-8 text-center">
-      <p class="text-ink/70">Your cart is empty.</p>
-      <a href="/" class="btn-primary mt-4">Browse rakhis</a>
+    <div id="empty" class="hidden ct-card ct-empty">
+      <p>Your cart is empty.</p>
+      <a href="/" class="ct-btn">Browse rakhis</a>
     </div>
 
     <!-- CART + CHECKOUT -->
     <div id="cart-section" class="hidden">
-      <ul id="cart-items" class="mt-6 space-y-3"></ul>
+      <ul id="cart-items" class="ct-items"></ul>
 
-      <div class="mt-4 card p-4 space-y-1 text-sm">
-        <div class="flex justify-between"><span>Subtotal</span><span id="subtotal"></span></div>
-        <div id="coupon-row" class="hidden flex justify-between text-leaf font-medium">
+      <div class="ct-card ct-sum">
+        <div class="ct-line"><span>Subtotal</span><span id="subtotal"></span></div>
+        <div id="coupon-row" class="hidden ct-line ct-coupon">
           <span id="coupon-label"></span><span id="coupon-amount"></span>
         </div>
-        <div class="flex justify-between items-center">
-          <span class="flex items-center gap-2">
+        <div class="ct-line">
+          <span class="ct-ship">
             Shipping
-            <span id="free-ship-badge" class="hidden rounded-full bg-leaf/10 text-leaf px-2 py-0.5 text-xs font-semibold">Free shipping 🎉</span>
+            <span id="free-ship-badge" class="hidden ct-badge">Free shipping 🎉</span>
           </span>
           <span id="shipping"></span>
         </div>
-        <div class="flex justify-between font-semibold text-maroon text-base pt-1 border-t border-ink/10 mt-1">
+        <div class="ct-line ct-total">
           <span>To pay via UPI</span><span id="total"></span>
         </div>
-        <p id="coupon-nudge" class="hidden text-saffron font-medium pt-1"></p>
-        <DeliveryEstimate class="pt-2" />
+        <p id="coupon-nudge" class="hidden ct-nudge"></p>
+        <DeliveryEstimate class="ct-deliv" />
       </div>
 
-      <form id="checkout-form" class="mt-6 card p-5 space-y-4" novalidate autocomplete="on">
-        <h2 class="text-xl">Delivery details</h2>
+      <form id="checkout-form" class="ct-card ct-form" novalidate autocomplete="on">
+        <h2>Delivery details</h2>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="block">
-            <span class="text-sm font-medium">Full name *</span>
-            <input name="name" required autocomplete="name"
-                   class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-name" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
+        <div class="ct-grid">
+          <label class="ct-field">
+            <span class="ct-lbl">Full name *</span>
+            <input name="name" required autocomplete="name" class="ct-input" />
+            <p id="err-name" role="alert" class="ct-err hidden"></p>
           </label>
-          <label class="block">
-            <span class="text-sm font-medium">Phone (WhatsApp) *</span>
-            <div class="mt-1 flex rounded-lg border border-ink/20 overflow-hidden focus-within:ring-2 focus-within:ring-saffron">
-              <span class="px-3 py-2 bg-sand text-ink/70 select-none">+91</span>
+          <label class="ct-field">
+            <span class="ct-lbl">Phone (WhatsApp) *</span>
+            <div class="ct-phone">
+              <span class="ct-cc">+91</span>
               <input name="phone" required inputmode="tel" maxlength="20" autocomplete="tel-national"
-                     placeholder="10-digit mobile" class="flex-1 px-3 py-2 outline-none bg-transparent" />
+                     placeholder="10-digit mobile" class="ct-input ct-input-bare" />
             </div>
-            <p id="err-phone" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
+            <p id="err-phone" role="alert" class="ct-err hidden"></p>
           </label>
         </div>
 
-        <label class="block">
-          <span class="text-sm font-medium">Delivery address *</span>
+        <label class="ct-field">
+          <span class="ct-lbl">Delivery address *</span>
           <textarea name="address" required rows="3" autocomplete="street-address"
                     placeholder="Flat/house, street, area, city, state"
-                    class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2"></textarea>
-          <p id="err-address" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
+                    class="ct-input"></textarea>
+          <p id="err-address" role="alert" class="ct-err hidden"></p>
         </label>
 
-        <div class="grid gap-4 sm:grid-cols-2">
-          <label class="block">
-            <span class="text-sm font-medium">Pincode *</span>
-            <input id="pincode" name="pincode" required inputmode="numeric" maxlength="6" autocomplete="postal-code"
-                   class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-pincode" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
-            <p id="pin-hint" class="mt-1 text-xs hidden"></p>
+        <div class="ct-grid">
+          <label class="ct-field">
+            <span class="ct-lbl">Pincode *</span>
+            <input id="pincode" name="pincode" required inputmode="numeric" maxlength="6" autocomplete="postal-code" class="ct-input" />
+            <p id="err-pincode" role="alert" class="ct-err hidden"></p>
+            <p id="pin-hint" class="ct-hint hidden"></p>
           </label>
-          <label class="block">
-            <span class="text-sm font-medium">City / District *</span>
-            <input id="city" name="city" required autocomplete="address-level2"
-                   class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
-            <p id="err-city" role="alert" class="mt-1 text-sm text-[#9A4D2C] hidden"></p>
+          <label class="ct-field">
+            <span class="ct-lbl">City / District *</span>
+            <input id="city" name="city" required autocomplete="address-level2" class="ct-input" />
+            <p id="err-city" role="alert" class="ct-err hidden"></p>
           </label>
         </div>
 
-        <label class="block">
-          <span class="text-sm font-medium">State</span>
+        <label class="ct-field">
+          <span class="ct-lbl">State</span>
           <input id="state" name="state" autocomplete="address-level1"
-                 placeholder="auto-fills from pincode (editable)"
-                 class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2" />
+                 placeholder="auto-fills from pincode (editable)" class="ct-input" />
         </label>
 
-        <label class="block">
-          <span class="text-sm font-medium">Colour or customisation request (optional)</span>
-          <span class="mt-0.5 block text-xs text-ink/75">Prefer a particular colour or want a small tweak? Tell us here — we’ll do our best and confirm on WhatsApp if it affects the price or timeline.</span>
+        <label class="ct-field">
+          <span class="ct-lbl">Colour or customisation request (optional)</span>
+          <span class="ct-hint">Prefer a particular colour or want a small tweak? Tell us here — we’ll do our best and confirm on WhatsApp if it affects the price or timeline.</span>
           <textarea
             name="note"
             rows="2"
             placeholder="e.g. pastel pink instead of red · any small customization request "
-            class="mt-1 w-full rounded-lg border border-ink/20 px-3 py-2"
+            class="ct-input"
           ></textarea>
         </label>
 
@@ -105,112 +107,211 @@ import { SITE } from '../config/site.mjs';
           <label>Company <input name="company" tabindex="-1" autocomplete="off" /></label>
         </div>
 
-        <button id="submit-btn" type="submit" class="btn-primary w-full">Place order & pay via UPI</button>
-        <p class="text-xs text-ink/75 text-center">
+        <button id="submit-btn" type="submit" class="ct-btn ct-full">Place order & pay via UPI</button>
+        <p class="ct-hint ct-center">
           You'll get an order number, then pay securely by UPI. We verify payment and confirm shipping before dispatch.
         </p>
       </form>
 
       <div
         id="sticky-pay"
-        class="sm:hidden fixed bottom-0 inset-x-0 z-30 translate-y-full transition-transform duration-300 motion-reduce:transition-none bg-cream/95 backdrop-blur ring-1 ring-ink/10 px-4 py-3 flex items-center justify-between"
+        class="sm:hidden fixed bottom-0 inset-x-0 z-30 translate-y-full transition-transform duration-300 motion-reduce:transition-none ct-sticky"
       >
-        <span class="text-sm text-ink/70">To pay via UPI</span>
-        <span id="sticky-total" class="font-semibold text-maroon text-base"></span>
+        <span>To pay via UPI</span>
+        <span id="sticky-total" class="ct-sticky-total"></span>
       </div>
     </div>
 
     <!-- PAYMENT -->
-    <div id="pay-section" class="hidden mt-6">
-      <div class="card p-6 text-center">
+    <div id="pay-section" class="hidden ct-pay">
+      <div class="ct-card ct-paycard">
         <div id="pay-active">
-          <p class="text-leaf font-semibold">✓ Order placed</p>
-          <h2 id="pay-heading" tabindex="-1" class="text-2xl mt-1 outline-none">Pay <span id="pay-amount"></span> via UPI</h2>
-          <p class="text-sm text-ink/75 mt-1">Order <span id="pay-ref" class="font-semibold text-ink"></span></p>
-          <p class="text-sm text-ink/70 mt-1">Paying to <span class="font-semibold text-ink">{SITE.upi.payeeName}</span> — please confirm this name shows in your UPI app before paying.</p>
-          <p class="mt-1 text-sm font-medium text-maroon">Please pay exactly <span id="pay-amount-2"></span></p>
+          <p class="ct-ok">✓ Order placed</p>
+          <h2 id="pay-heading" tabindex="-1" class="ct-pay-h">Pay <span id="pay-amount"></span> via UPI</h2>
+          <p class="ct-p">Order <span id="pay-ref" class="ct-strong"></span></p>
+          <p class="ct-p">Paying to <span class="ct-strong">{SITE.upi.payeeName}</span> — please confirm this name shows in your UPI app before paying.</p>
+          <p class="ct-p ct-exact">Please pay exactly <span id="pay-amount-2"></span></p>
 
-          <div class="mt-5 flex flex-col gap-4 text-left">
+          <div class="ct-methods">
             <!-- Primary on mobile / secondary on desktop: pay to the UPI ID.
                  Works on every app and for any amount (bypasses the same-device
                  ₹2,000 cap that GPay/PhonePe/Paytm apply to tap-to-pay). -->
-            <div id="pay-by-id" class="hidden order-1 sm:order-2 rounded-xl border-2 border-maroon/20 bg-white p-4">
-              <p class="font-semibold text-maroon text-center">Pay to our UPI ID</p>
-              <div class="mt-3 flex items-center justify-between gap-2 rounded-lg bg-sand px-3 py-2">
-                <span class="font-semibold text-ink select-all break-all">{SITE.upi.vpa}</span>
-                <button id="copy-vpa" class="btn-outline !px-3 !py-1.5 text-xs shrink-0">Copy ID</button>
+            <div id="pay-by-id" class="hidden order-1 sm:order-2 ct-box">
+              <p class="ct-box-h">Pay to our UPI ID</p>
+              <div class="ct-copyrow">
+                <span class="ct-vpa">{SITE.upi.vpa}</span>
+                <button id="copy-vpa" class="ct-btn-out ct-small-btn">Copy ID</button>
               </div>
-              <div class="mt-2 flex items-center justify-between gap-2 rounded-lg bg-sand px-3 py-2">
-                <span class="text-sm text-ink/70">Amount</span>
-                <span class="font-semibold text-maroon" id="pay-amount-3"></span>
-                <button id="copy-amt" class="btn-outline !px-3 !py-1.5 text-xs shrink-0">Copy</button>
+              <div class="ct-copyrow">
+                <span class="ct-amt-l">Amount</span>
+                <span class="ct-amt" id="pay-amount-3"></span>
+                <button id="copy-amt" class="ct-btn-out ct-small-btn">Copy</button>
               </div>
-              <span id="copied" class="hidden mt-2 block text-leaf text-sm text-center">Copied ✓</span>
-              <ol class="mt-3 text-sm text-ink/80 list-decimal list-inside space-y-1">
+              <span id="copied" class="hidden ct-copied">Copied ✓</span>
+              <ol class="ct-steps">
                 <li>Open any UPI app — GPay, PhonePe, Paytm…</li>
-                <li>Choose <span class="font-semibold">New payment → Pay to UPI ID</span></li>
-                <li>Paste the ID, enter the amount, add note <span class="font-semibold pay-ref-inline"></span></li>
-                <li>Pay — confirm it shows <span class="font-semibold">{SITE.upi.payeeName}</span></li>
+                <li>Choose <span class="ct-strong">New payment → Pay to UPI ID</span></li>
+                <li>Paste the ID, enter the amount, add note <span class="ct-strong pay-ref-inline"></span></li>
+                <li>Pay — confirm it shows <span class="ct-strong">{SITE.upi.payeeName}</span></li>
               </ol>
             </div>
 
             <!-- Secondary on mobile: quick tap-to-pay (hidden on desktop). -->
             <div id="tap-pay" class="hidden order-2 sm:order-3">
-              <a id="upi-btn" class="btn-accent w-full" href="#">Or tap to pay with a UPI app</a>
-              <p class="text-xs text-ink/75 mt-1 text-center">Quick — but GPay/PhonePe/Paytm may cap this at ₹2,000 on the same phone. Use the UPI ID above for any amount.</p>
+              <a id="upi-btn" class="ct-btn ct-alt ct-full" href="#">Or tap to pay with a UPI app</a>
+              <p class="ct-hint ct-center">Quick — but GPay/PhonePe/Paytm may cap this at ₹2,000 on the same phone. Use the UPI ID above for any amount.</p>
             </div>
 
             <!-- QR: primary on desktop; "scan from another phone" on mobile. -->
             <div id="upi-qr-wrap" class="hidden order-3 sm:order-1">
-              <p id="qr-caption" class="text-sm text-ink/70 mb-3 text-center">Scan with GPay / PhonePe / Paytm / any UPI app</p>
-              <canvas id="upi-qr" class="mx-auto rounded-lg bg-white p-2"></canvas>
+              <p id="qr-caption" class="ct-p ct-center">Scan with GPay / PhonePe / Paytm / any UPI app</p>
+              <canvas id="upi-qr" class="ct-qr"></canvas>
             </div>
           </div>
 
-          <DeliveryEstimate class="mt-4 justify-center text-center" />
+          <DeliveryEstimate class="ct-deliv ct-center" />
 
-          <div class="mt-5 rounded-xl bg-sand p-4 text-sm text-ink/80 text-left space-y-2">
-            <p class="font-semibold text-maroon">After you pay:</p>
-            <p>1. Tap <span class="font-semibold">“I’ve completed the payment”</span> below so we know to check for it.</p>
-            <p>2. We verify the amount against order <span class="pay-ref-inline font-semibold"></span>, confirm shipping, and dispatch your handmade order.</p>
+          <div class="ct-after">
+            <p class="ct-after-h">After you pay:</p>
+            <p>1. Tap <span class="ct-strong">“I’ve completed the payment”</span> below so we know to check for it.</p>
+            <p>2. We verify the amount against order <span class="pay-ref-inline ct-strong"></span>, confirm shipping, and dispatch your handmade order.</p>
           </div>
 
-          <button id="ive-paid" class="btn-accent w-full mt-5">I’ve completed the payment</button>
+          <button id="ive-paid" class="ct-btn ct-alt ct-full ct-gap">I’ve completed the payment</button>
 
-          <div class="mt-4 rounded-xl border border-leaf/30 bg-leaf/5 p-4 text-sm text-left">
-            <p class="font-semibold text-ink">Optional — faster confirmation</p>
-            <p class="text-ink/70 mt-1">Send your order on WhatsApp so we confirm and start processing right away. Not required — you can just pay above.</p>
-            <a id="wa-confirm" class="btn-outline w-full mt-3" href="#" target="_blank" rel="noopener">
+          <div class="ct-wa">
+            <p class="ct-strong">Optional — faster confirmation</p>
+            <p>Send your order on WhatsApp so we confirm and start processing right away. Not required — you can just pay above.</p>
+            <a id="wa-confirm" class="ct-btn-out ct-full" href="#" target="_blank" rel="noopener">
               Send order on WhatsApp
             </a>
           </div>
 
-          <button id="new-order" class="block w-full mt-3 text-sm text-henna hover:underline">Start a new order</button>
+          <button id="new-order" class="ct-link">Start a new order</button>
         </div>
 
         <!-- Revealed after the customer taps “I’ve completed the payment”. -->
         <div id="placed" class="hidden">
-          <p class="text-5xl" aria-hidden="true">🎉</p>
-          <h2 class="text-2xl mt-2 text-maroon">Thank you! Your order is in.</h2>
-          <p id="placed-summary" class="text-sm text-ink/75 mt-1"></p>
-          <p class="mt-3 text-ink/80">We’re checking for your payment now. You’ll get an order confirmation from our team on WhatsApp shortly — usually within a few hours.</p>
+          <p class="ct-party" aria-hidden="true">🎉</p>
+          <h2 class="ct-pay-h">Thank you! Your order is in.</h2>
+          <p id="placed-summary" class="ct-p"></p>
+          <p class="ct-p">We’re checking for your payment now. You’ll get an order confirmation from our team on WhatsApp shortly — usually within a few hours.</p>
 
-          <a id="wa-placed" class="btn-accent w-full mt-5" href="#" target="_blank" rel="noopener">
+          <a id="wa-placed" class="ct-btn ct-alt ct-full ct-gap" href="#" target="_blank" rel="noopener">
             Message us on WhatsApp
           </a>
 
-          <div class="mt-6 border-t border-ink/10 pt-5">
-            <p class="text-sm text-ink/70">Loved shopping handmade? Tell a friend 💛</p>
-            <button id="share-tk" class="btn-outline w-full mt-3">Share Tantu Kala</button>
+          <div class="ct-share">
+            <p>Loved shopping handmade? Tell a friend 💛</p>
+            <button id="share-tk" class="ct-btn-out ct-full">Share Tantu Kala</button>
           </div>
 
-          <button id="new-order-2" class="block w-full mt-4 text-sm text-henna hover:underline">Place another order</button>
+          <button id="new-order-2" class="ct-link">Place another order</button>
         </div>
       </div>
+    </div>
     </div>
   </div>
 
   <script>
     import '../scripts/checkout';
   </script>
-</Base>
+</StoreLayout>
+
+<style is:global>
+  /* CART-R: tokens only. Global because checkout.ts builds the cart rows. Display toggles stay on the
+     Tailwind "hidden" class, so every rule that sets display is written :not(.hidden). */
+  .ct-page { padding-top: var(--s2); padding-bottom: calc(var(--s7) + var(--s5)); padding-left: var(--s4); padding-right: var(--s4); }
+  .ct-col { max-width: 40rem; }
+  .ct-col > h1 { margin-top: var(--s2); }
+  .ct-card { background: var(--sand); border-radius: var(--radius); padding: var(--s4); min-width: 0; }
+  .ct-note { margin-top: var(--s4); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-note:not(.hidden) { display: grid; gap: var(--s1); }
+  .ct-empty { margin-top: var(--s5); padding: var(--s6) var(--s4); text-align: center; color: var(--charcoal); }
+  .ct-empty:not(.hidden) { display: grid; gap: var(--s4); justify-items: center; }
+  .ct-items { margin: var(--s5) 0 0; padding: 0; list-style: none; display: grid; gap: var(--s3); }
+  .ct-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s3); padding: var(--s3); }
+  .ct-row-info { flex: 1 1 0; min-width: min(6rem, 100%); overflow-wrap: anywhere; }
+  .ct-row-name { font-weight: 600; color: var(--umber); }
+  .ct-row-price { font-size: var(--text-small); color: var(--charcoal); }
+  .ct-thumb { width: 3rem; height: 3rem; border-radius: var(--radius); object-fit: cover; background: var(--ivory); flex: none; }
+  .ct-qty { width: 4rem; min-height: var(--tap); padding: 0 var(--s2); text-align: center; font: 400 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); }
+  .ct-remove { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-small)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
+
+  .ct-sum { margin-top: var(--s4); display: grid; gap: var(--s1); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-line { display: flex; justify-content: space-between; align-items: center; gap: var(--s3); }
+  .ct-line.hidden { display: none; }
+  .ct-line > span:last-child { text-align: right; flex: none; }
+  .ct-coupon { color: var(--text-sage); font-weight: 600; }
+  .ct-coupon > span:first-child { text-align: left; min-width: 0; overflow-wrap: anywhere; }
+  .ct-ship { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2); }
+  .ct-badge { padding: 0 var(--s2); border-radius: var(--radius-pill); background: var(--ivory); color: var(--text-sage); font-size: var(--text-label); font-weight: 600; line-height: 1.6; }
+  .ct-badge.hidden { display: none; }
+  .ct-total { padding-top: var(--s2); margin-top: var(--s1); border-top: 1px solid var(--muted); font-size: var(--text-body); font-weight: 700; color: var(--umber); }
+  .ct-nudge { padding-top: var(--s1); font-weight: 600; color: var(--text-terracotta); }
+  .ct-nudge.hidden { display: none; }
+  .ct-deliv { padding-top: var(--s2); }
+
+  .ct-form { margin-top: var(--s5); padding: var(--s4); display: grid; gap: var(--s4); }
+  .ct-grid { display: grid; gap: var(--s4); }
+  @media (min-width: 640px) { .ct-grid { grid-template-columns: 1fr 1fr; } }
+  .ct-field { display: grid; gap: var(--s1); align-content: start; min-width: 0; }
+  .ct-lbl { font-weight: 600; color: var(--umber); }
+  .ct-hint { font-size: var(--text-small); color: var(--charcoal); }
+  .ct-hint.hidden { display: none; }
+  .ct-input { width: 100%; min-height: 3rem; padding: 0.625rem var(--s3); font: 400 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); appearance: none; -webkit-appearance: none; }
+  textarea.ct-input { min-height: 6rem; resize: vertical; }
+  .ct-input:focus { border-color: var(--umber); }
+  .ct-input[disabled] { background: var(--sand); border-style: dashed; color: var(--muted); cursor: not-allowed; }
+  .ct-input[aria-invalid='true'] { border-color: var(--umber); border-width: 3px; }
+  .ct-phone { display: flex; min-width: 0; background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); overflow: hidden; }
+  .ct-phone:focus-within { border-color: var(--umber); }
+  .ct-cc { display: flex; align-items: center; padding: 0 var(--s3); background: var(--sand); color: var(--charcoal); user-select: none; }
+  .ct-input-bare { flex: 1 1 0; min-width: 0; border: 0; border-radius: 0; background: transparent; }
+  .ct-phone .ct-input-bare:focus-visible { outline-offset: -3px; }
+  .ct-err { font-size: var(--text-small); font-weight: 700; color: var(--umber); }
+  .ct-err:not(.hidden) { display: flex; gap: var(--s2); align-items: flex-start; }
+  .ct-err:not(.hidden)::before { content: '!'; flex: none; width: 1.25rem; height: 1.25rem; margin-top: 0.1rem; border-radius: 50%; background: var(--umber); color: var(--ivory); font-size: var(--text-label); font-weight: 700; line-height: 1.25rem; text-align: center; }
+  .ct-center { text-align: center; }
+
+  .ct-btn, .ct-btn-out { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 3rem; min-width: var(--tap); padding: 0.5rem var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); text-align: center; text-decoration: none; border-radius: var(--radius); border: 2px solid var(--umber); cursor: pointer; }
+  .ct-btn { background: var(--umber); color: var(--ivory); }
+  .ct-btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .ct-btn.ct-alt { background: var(--text-terracotta); border-color: var(--text-terracotta); color: var(--ivory); }
+  .ct-btn.ct-alt:active { background: var(--umber); border-color: var(--umber); }
+  .ct-btn-out { background: transparent; color: var(--umber); }
+  .ct-btn-out:active { background: var(--ivory); }
+  .ct-btn:disabled { opacity: 0.5; pointer-events: none; }
+  .ct-full { display: flex; width: 100%; }
+  .ct-small-btn { flex: none; padding: 0.25rem var(--s3); font-size: var(--text-small); min-height: var(--tap); }
+  .ct-link { display: block; width: 100%; min-height: var(--tap); margin-top: var(--s3); font: 600 var(--text-small)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
+
+  .ct-sticky { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--ivory); border-top: 1px solid var(--muted); font-size: var(--text-small); color: var(--charcoal); }
+  @media (min-width: 640px) { .ct-sticky { display: none; } }
+  .ct-sticky-total { font-size: var(--text-body); font-weight: 700; color: var(--umber); }
+
+  .ct-pay { margin-top: var(--s5); }
+  .ct-paycard { padding: var(--s5) var(--s4); text-align: center; }
+  .ct-ok { font-weight: 700; color: var(--text-sage); }
+  .ct-pay-h { margin-top: var(--s1); outline: none; }
+  .ct-p { margin-top: var(--s2); color: var(--charcoal); overflow-wrap: anywhere; }
+  .ct-strong { font-weight: 700; color: var(--umber); }
+  .ct-exact { font-weight: 600; color: var(--umber); }
+  .ct-methods { margin-top: var(--s5); display: flex; flex-direction: column; gap: var(--s4); text-align: left; }
+  .ct-box { background: var(--ivory); border: 2px solid var(--umber); border-radius: var(--radius); padding: var(--s4); }
+  .ct-box-h { text-align: center; font-weight: 700; color: var(--umber); }
+  .ct-copyrow { margin-top: var(--s3); display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); background: var(--sand); border-radius: var(--radius); padding: var(--s2) var(--s3); }
+  .ct-vpa { flex: 1 1 8rem; min-width: 0; font-weight: 700; color: var(--charcoal); overflow-wrap: anywhere; user-select: all; }
+  .ct-amt-l { color: var(--charcoal); font-size: var(--text-small); }
+  .ct-amt { font-weight: 700; color: var(--umber); }
+  .ct-copied { margin-top: var(--s2); text-align: center; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); }
+  .ct-copied:not(.hidden) { display: block; }
+  .ct-steps { margin: var(--s3) 0 0; padding-left: var(--s5); list-style: decimal; font-size: var(--text-small); color: var(--charcoal); display: grid; gap: var(--s1); }
+  .ct-qr { display: block; margin: 0 auto; max-width: 100%; border-radius: var(--radius); background: #fff; padding: var(--s2); }
+  .ct-after { margin-top: var(--s5); background: var(--ivory); border-radius: var(--radius); padding: var(--s4); text-align: left; display: grid; gap: var(--s2); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-after-h { font-weight: 700; color: var(--umber); }
+  .ct-gap { margin-top: var(--s5); }
+  .ct-wa { margin-top: var(--s4); padding: var(--s4); text-align: left; display: grid; gap: var(--s2); background: var(--ivory); border: 1.5px solid var(--text-sage); border-radius: var(--radius); font-size: var(--text-small); color: var(--charcoal); }
+  .ct-party { font-size: 3rem; line-height: 1.2; }
+  .ct-share { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--muted); display: grid; gap: var(--s3); font-size: var(--text-small); color: var(--charcoal); }
+</style>
