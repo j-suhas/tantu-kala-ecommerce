@@ -1,212 +1,160 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Page Not Found</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala: page not found (DZ-2c redraw)</title>
+<meta name="color-scheme" content="light">
+<!--
+  404, redrawn in DZ-2c (PG-1). Short and kind, three links: Shop, Custom order, Home. The old line "This page knotted itself away" is dropped for plain words; nothing blames the visitor.
+  Shared shell (header, breadcrumb, footer) from docs/design/mockups/patterns.html as fixed in DZ-2c. PROPOSAL until the owner approves.
+  Plain HTML and CSS, zero JS. Real products and photos only. An OWNER marker (dashed box) marks a fact or photo only the owner can give.
+-->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-    min-height: 100vh;
-    display: flex;
-    flex-direction: column;
-  }
-  a { color: inherit; text-decoration: none; }
-  h1 { font-family: var(--font-display); color: var(--umber); margin: 0; }
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+:root {
+  --umber: #4D3126; --terracotta: #B5603A; --mustard: #C99A44; --ivory: #FAF3E7; --sand: #EDE1CC;
+  --charcoal: #33241E; --sage: #6B7A5E; --muted: #6F6053; --text-terracotta: #9A4D2C; --text-sage: #56634A;
+  --focus-width: 3px; --focus-offset: 2px; --focus-color: var(--umber);
+  --radius: 8px; --radius-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --tap: 44px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-body); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, h2 { font-family: var(--font-display); color: var(--umber); }
+h1 { font-size: 32px; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: var(--umber); }
+p { margin: 0; }
+a { color: var(--text-terracotta); }
+img { display: block; max-width: 100%; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--s4); }
+.owner { display: inline; padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: 14px; font-weight: 600; }
 
-  /* ---------- Top bar (same structure as the other approved mockups) ---------- */
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-  }
-  .topbar-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    flex-wrap: wrap;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 22px;
-    color: var(--umber);
-    letter-spacing: -0.01em;
-  }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .top-nav {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .top-nav a { color: var(--charcoal-umber); }
-  .top-nav a:hover { color: var(--terracotta); }
-  .icon-btn {
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-weight: 600;
-    background: #fff;
-  }
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; min-width: var(--tap); padding: 0 var(--s5); font: 600 16px/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn.full { display: flex; width: 100%; }
+.btn--secondary { background: var(--ivory); color: var(--umber); }
+.btn:active { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.btn--secondary:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.btn[disabled], .btn[aria-disabled="true"] { background: var(--sand); border: 2px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
+.link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 16px/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
 
-  main {
-    flex: 1;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 60px 20px;
-  }
-  .scene { max-width: 480px; text-align: center; }
+/* header (D-91). DZ-2c: it WRAPS, nothing is clipped. At doubled text the buttons drop to a second row. */
+.site-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s2); min-height: var(--s8); padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { flex: 0 1 auto; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1.1 var(--font-display); color: var(--umber); text-decoration: none; }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); }
+.hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); font: 600 16px/1 var(--font-body); color: var(--umber); text-decoration: none; border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); list-style: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow-wrap: normal; }
+.hdr-cart { position: relative; padding: 0; width: var(--tap); }
+.hdr-btn:active { background: var(--sand); }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu .t-open { display: none; }
+details.menu[open] .t-open { display: inline; }
+details.menu[open] .t-closed { display: none; }
+.menu-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; background: var(--ivory); border: 1px solid var(--muted); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: var(--s3); display: grid; gap: var(--s2); }
+.menu-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--s3); color: var(--charcoal); font-size: 16px; font-weight: 500; text-decoration: none; background: var(--sand); border-radius: var(--radius); }
+.menu-panel a[aria-current="page"] { color: var(--text-terracotta); font-weight: 700; }
 
-  /* ---------- Playful CSS "unraveling yarn ball" ---------- */
-  .yarn-wrap { width: 160px; height: 160px; margin: 0 auto 28px; position: relative; }
-  .yarn-ball {
-    width: 110px;
-    height: 110px;
-    border-radius: 50%;
-    margin: 0 auto;
-    position: relative;
-    background: repeating-conic-gradient(from 0deg, var(--terracotta) 0deg 8deg, #C97247 8deg 16deg);
-    box-shadow: inset -8px -8px 20px rgba(51,24,14,0.25), inset 6px 6px 14px rgba(255,255,255,0.15);
-    animation: wobble 3.5s ease-in-out infinite;
-  }
-  @keyframes wobble {
-    0%, 100% { transform: rotate(-4deg); }
-    50% { transform: rotate(4deg); }
-  }
-  .thread-tail { position: absolute; top: 92px; left: 50%; width: 90px; height: 60px; overflow: visible; }
-  .thread-tail svg { width: 100%; height: 100%; overflow: visible; }
-  .thread-tail path {
-    fill: none;
-    stroke: var(--terracotta);
-    stroke-width: 3;
-    stroke-linecap: round;
-    stroke-dasharray: 6 6;
-    animation: unravel 2.2s linear infinite;
-  }
-  @keyframes unravel { to { stroke-dashoffset: -24; } }
+/* breadcrumb. DZ-2c: the slash is glued to the end of the item before it, so it never stands alone. */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.crumbs li { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.crumbs li:last-child { flex: 1 1 auto; min-width: 0; }
+.crumbs li:not(:last-child)::after { content: "/"; color: var(--muted); padding: 0 var(--s1); }
+.crumbs a, .crumbs [aria-current] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font-size: 14px; }
+.crumbs a { color: var(--text-terracotta); text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--charcoal); font-weight: 600; }
 
-  .eyebrow {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
-  h1 { font-weight: 600; font-size: clamp(26px, 5vw, 36px); margin-bottom: 12px; }
-  .scene p.lede { font-size: 15px; color: #6b5d51; max-width: 42ch; margin: 0 auto 26px; }
+/* product card (sheet) */
+.card { display: block; background: var(--sand); border-radius: var(--radius); color: var(--charcoal); text-decoration: none; overflow: hidden; -webkit-tap-highlight-color: transparent; height: 100%; }
+.card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+.card .body { padding: var(--s3); display: grid; gap: var(--s1); }
+.card .name { font: 600 16px/1.35 var(--font-body); color: var(--umber); }
+.card .price { font: 700 18px/1.3 var(--font-display); color: var(--text-terracotta); }
+.card .avail { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 600; color: var(--text-sage); }
+.card .avail::before { content: ""; width: var(--s2); height: var(--s2); border-radius: 50%; background: var(--text-sage); }
+.card.out .avail { color: var(--charcoal); }
+.card.out .avail::before { background: transparent; border: 2px solid var(--charcoal); }
+.card:active { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.ph { position: relative; width: 100%; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); display: grid; place-items: center; align-content: center; text-align: center; padding: var(--s3); color: var(--charcoal); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 
-  .btn-row { display: flex; gap: 12px; justify-content: center; flex-wrap: wrap; }
-  .btn {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: 14px;
-    font-weight: 600;
-    padding: 12px 22px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-  }
-  .btn-primary { background: var(--umber); color: var(--warm-ivory); }
-  .btn-secondary { background: transparent; border-color: var(--umber); color: var(--umber); }
+/* footer (sheet): sand, mustard rule. DZ-2c: "Say hello" is a full-width group in the same grid, not a second grid. */
+.site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+.site-footer .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+.site-footer .wide { grid-column: 1 / -1; }
+.site-footer h3 { font-size: 14px; font-weight: 700; color: var(--umber); margin-bottom: var(--s1); }
+.site-footer a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2); color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; }
+.site-footer .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: 14px; color: var(--charcoal); }
+.site-footer .place strong { display: block; font: 600 18px/1.3 var(--font-display); color: var(--umber); }
 
-  .stitch-hint { margin-top: 30px; font-size: 12px; color: #a08d7c; }
-  .stitch-hint .dropped-stitch {
-    display: inline-block;
-    border-bottom: 1px dashed var(--mustard);
-    cursor: default;
-    position: relative;
-  }
-  .stitch-hint .dropped-stitch:hover::after {
-    content: "we noticed too — thanks for pointing it out";
-    position: absolute;
-    bottom: 130%;
-    left: 50%;
-    transform: translateX(-50%);
-    background: var(--charcoal-umber);
-    color: var(--warm-ivory);
-    font-size: 11px;
-    padding: 6px 10px;
-    border-radius: 8px;
-    white-space: nowrap;
-  }
+/* chip as a link (shop filters work without script) */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4); font: 600 14px/1.2 var(--font-body); color: var(--charcoal); text-decoration: none; background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent; }
+.chip .n { font-weight: 500; }
+.chip:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.chip[aria-current="true"] { background: var(--umber); border-color: var(--umber); color: var(--ivory); }
+.chip[aria-current="true"]::before { content: "\2713"; font-weight: 700; }
+.chip.off { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); }
+.sel { width: 100%; max-width: 20rem; min-height: 48px; padding: 0 var(--s3); font: 500 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); }
 
-  /* ---------- Footer (same as other approved mockups) ---------- */
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 30px 0;
-    text-align: center;
-    font-size: 12px;
-  }
+.mock-note { padding: var(--s3) var(--s4); font-size: 14px; color: var(--muted); border-top: 1px dashed var(--muted); }
+.state-label { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px dashed var(--muted); font-size: 14px; color: var(--muted); }
+
+@media (min-width: 768px) {
+  .wrap { padding: 0 var(--s6); }
+  .site-header { padding: var(--s2) var(--s6); }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+  .site-footer { padding-left: var(--s6); padding-right: var(--s6); }
+}
+@media (max-width: 339px) { .logo { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
+
+.page { padding-top: var(--s6); padding-bottom: var(--s8); max-width: 34rem; }
+.page .code { font-size: 14px; font-weight: 600; color: var(--muted); }
+.page h1 { margin-top: var(--s2); }
+.page .lede { margin-top: var(--s3); }
+.actions { margin-top: var(--s5); display: grid; gap: var(--s3); max-width: 24rem; }
+.actions .link-btn { justify-self: start; }
 </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="topbar-inner wrap" style="padding-left:0; padding-right:0;">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <nav class="top-nav">
-        <a href="#">Collections</a>
-        <a href="#">Jewelry</a>
-        <a href="#">Decor</a>
-        <a href="#">Custom Orders</a>
-      </nav>
-      <a href="#" class="icon-btn">Cart (0)</a>
-    </div>
+<header class="site-header">
+  <a class="logo" href="#">Tantu Kala</a>
+  <div class="hdr-actions">
+    <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+      <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a><a href="#">Custom orders</a></nav></details>
+    <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
   </div>
+</header>
 
-  <main>
-    <div class="scene">
-      <div class="yarn-wrap">
-        <div class="yarn-ball"></div>
-        <div class="thread-tail">
-          <svg viewBox="0 0 90 60">
-            <path d="M45 0 C 20 15, 70 25, 30 40 S 60 55, 45 60" />
-          </svg>
-        </div>
-      </div>
+<main id="main">
+<div class="wrap page">
+  <p class="code">Error 404</p>
+  <h1>We can't find that page</h1>
+  <p class="lede">The link may be old, or the page may have moved. These three will get you back.</p>
+  <div class="actions">
+    <a class="btn full" href="#">Shop the pieces</a>
+    <a class="btn btn--secondary full" href="#">Start a custom order</a>
+    <a class="link-btn" href="#">Go to the home page</a>
+  </div>
+</div>
+</main>
 
-      <p class="eyebrow">404</p>
-      <h1>This thread got away from us.</h1>
-      <p class="lede">The page you're after seems to have unraveled. Nothing broke on your end — let's wind you back to somewhere that still holds together.</p>
-
-      <div class="btn-row">
-        <a href="#" class="btn btn-primary">Back to the shop</a>
-        <a href="#" class="btn btn-secondary">Start a custom order</a>
-      </div>
-
-      <p class="stitch-hint">Even we <span class="dropped-stitch">drop a stitch</span> sometimes.</p>
-    </div>
-  </main>
-
-  <footer>© 2026 Tantu Kala. Handmade in India. · Mockup for design review — not a live page.</footer>
-
+<footer class="site-footer">
+  <div class="groups">
+    <div><h3>Shop</h3><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a></div>
+    <div><h3>Tantu Kala</h3><a href="#">Custom orders</a><a href="#">Our story</a><a href="#">Shipping &amp; returns</a><a href="#">Contact</a></div>
+    <div class="wide"><h3>Say hello</h3><a href="mailto:tantu.kala@gmail.com">tantu.kala@gmail.com</a><a href="https://www.instagram.com/tantu_kala_/">@tantu_kala_ on Instagram</a></div>
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© 2026 Tantu Kala</p>
+</footer>
+<p class="mock-note" data-mockup-only>Mockup for design review. The build drops this line.</p>
 </body>
 </html>
