@@ -2,6 +2,7 @@ import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import tailwind from '@astrojs/tailwind';
 import sitemap from '@astrojs/sitemap';
+import preact from '@astrojs/preact';
 
 // The canonical URL is env-driven (PUBLIC_SITE_URL), but custom env vars are NOT
 // auto-injected at config-load time — so we read it explicitly with loadEnv, using
@@ -14,7 +15,7 @@ export default defineConfig({
   // Used for canonical URLs, sitemap, and absolute OG image URLs.
   site: PUBLIC_SITE_URL || 'https://tantukala.embox.in',
   // applyBaseStyles:false because we ship our own base layer in src/styles/global.css
-  integrations: [tailwind({ applyBaseStyles: false }), sitemap()],
+  integrations: [tailwind({ applyBaseStyles: false }), sitemap(), preact()],
   build: { format: 'directory' },
   // Prefetch linked pages on hover for snappy catalog browsing (tiny runtime).
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
