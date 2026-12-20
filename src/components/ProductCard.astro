@@ -27,7 +27,7 @@ const { product, summary, eager = false } = Astro.props;
 
 // Shop listing look
 const listHref = summary ? productUrl(summary.slug) : '';
-const listName = summary ? summary.name.replace(/\s+[-–—]\s+/g, ', ').trim() : '';
+const listName = summary ? summary.name.trim() : '';
 const listImage = summary ? `/images/products/${summary.image}` : '';
 const listWebp = listImage.replace(/\.(jpe?g|png)$/i, '.webp');
 const avail = summary
@@ -35,7 +35,7 @@ const avail = summary
   : '';
 
 // Sheet card look
-const href = product ? `/products/${product.slug}` : '';
+const href = product ? `/products/${product.slug}/` : '';
 const buyable = product ? isBuyable(product) : false;
 ---
 {summary ? (
@@ -113,11 +113,11 @@ const buyable = product ? isBuyable(product) : false;
   .pcard { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--ivory); border-radius: var(--radius); color: var(--charcoal); }
   .photo { display: block; background: var(--sand); }
   .photo img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
-  .body { display: grid; grid-template-columns: minmax(0, 1fr); flex: 1; align-content: start; gap: var(--s1); padding: var(--s3); }
+  .body { display: flex; flex-direction: column; flex: 1; gap: var(--s1); padding: var(--s3); }
   h3 { margin: 0; overflow-wrap: anywhere; font: 600 var(--text-body)/1.35 var(--font-body); color: var(--umber); }
   h3 a { display: flex; align-items: center; min-height: var(--tap); color: inherit; text-decoration: none; }
   .add {
-    display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: var(--s2);
+    display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: auto;
     padding: 0 var(--s4); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--ivory);
     background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
   }

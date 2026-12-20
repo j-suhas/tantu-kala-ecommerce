@@ -14,8 +14,8 @@
   list-style: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
 }
 .sh-filters > summary::-webkit-details-marker { display: none; }
-.sh-filters > summary::after { content: '+'; font-size: var(--text-h3); }
-.sh-filters[open] > summary::after { content: '\2212'; }
+.sh-filters > summary::after { content: '+'; content: '+' / ''; font-size: var(--text-h3); }
+.sh-filters[open] > summary::after { content: '\2212'; content: '\2212' / ''; }
 .sh-filters > summary:active { background: var(--sand); }
 .sh-panel { display: grid; gap: var(--s5); padding: var(--s4) 0 var(--s2); }
 .sh-group[hidden] { display: none; }

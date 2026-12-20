@@ -8,8 +8,8 @@ import { SITE } from '../../config/site.mjs';
 
 const LINKS = [
   { label: 'Shop', href: '/shop/' },
-  { label: 'About', href: '/about' },
-  { label: 'Contact', href: '/contact' },
+  { label: 'About', href: '/about/' },
+  { label: 'Contact', href: '/contact/' },
 ];
 const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 ---
@@ -26,7 +26,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
         {LINKS.map((l) => <a href={l.href} aria-current={path === (l.href.replace(/\/$/, '') || '/') ? 'page' : undefined}>{l.label}</a>)}
       </nav>
     </details>
-    <a href="/cart" id="cart-link" class="hdr-btn hdr-cart" aria-label="Cart" data-testid="cart-link">
+    <a href="/cart/" id="cart-link" class="hdr-btn hdr-cart" aria-label="Cart" data-testid="cart-link">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
       <span id="cart-count" class="count" aria-hidden="true" hidden>0</span>
     </a>
