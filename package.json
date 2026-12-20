@@ -8,7 +8,7 @@
   },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "astro build && node scripts/csp-hashes.mjs",
     "preview": "astro preview",
     "optimize": "node scripts/optimize-images.mjs",
     "astro": "astro",
@@ -25,7 +25,8 @@
     "check:pii": "node scripts/ci/check-pii.mjs",
     "check:seo": "node scripts/ci/seo-lint.mjs",
     "check:urls": "node scripts/check-url-registry.mjs",
-    "check:content": "node scripts/validate-content.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
+    "check:content":"node scripts/validate-content.mjs",
     "gen:redirects": "node scripts/gen-redirects.mjs"
   },
   "dependencies": {
