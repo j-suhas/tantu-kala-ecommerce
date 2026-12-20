@@ -2,6 +2,14 @@
 
 Read this first after a compaction, a usage-limit stop or a new session.
 
+## NOW (20 Dec, lead updates this block at every step; the older text below is history)
+
+- Plan: `SPRINT-PLAN.md` (approved 20 Dec, D-132). One release at a time; R1 now. Newest checkpoint: `CHECKPOINT-1700.md`.
+- Running: #52 UAT-1 (tk-qa low, worktree `..\uat1`, branch `task/UAT-1-checklist`) and #68 R1-BADGE (tk-data medium, worktree `..\badge`, branch `task/R1-BADGE-badge`). Progress lines in `work/<id>/progress.md`.
+- Next 3: merge both into `release/r1` (`--no-ff`, re-run checks); then #67 R1-POLISH and #66 CONTENT-2; then R2 and R3 brief tickets.
+- Usage at 11:30: 5-hour 10%, weekly 10% (resets Sat 26 Dec 18:30). Stops: weekly 75% before Thu, 85% from Fri; 5-hour 70%.
+- After an offline gap: read this block, `git status` in each worktree, resume a dead agent with SendMessage, then continue.
+
 ## The owner's steps (from the kick-off message)
 
 1. Log decisions and test backend: **done** (D-92…D-100; Script ID in OWNER-INPUTS §3).
