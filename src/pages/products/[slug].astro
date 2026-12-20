@@ -63,7 +63,7 @@ const productLd = {
     priceCurrency: SITE.currency,
     price: payablePrice(product),
     availability,
-    url: new URL(`/products/${product.slug}`, SITE.url).href,
+    url: new URL(`/products/${product.slug}/`, SITE.url).href,
   },
 };
 
@@ -75,7 +75,7 @@ const breadcrumbLd = {
     '@type': 'ListItem',
     position: i + 1,
     name: c.label,
-    item: new URL(c.href ?? `/products/${product.slug}`, SITE.url).href,
+    item: new URL(c.href ?? `/products/${product.slug}/`, SITE.url).href,
   })),
 };
 
