@@ -6,7 +6,8 @@ Read this first after a compaction, a usage-limit stop or a new session.
 
 - Plan: `SPRINT-PLAN.md` (approved 20 Dec, D-132). One release at a time; R1 now. Roadmap: R1, R2, R3 (all of it), launch step, R4 after launch.
 - Done today: #52 UAT.md, #68 badge fix, #67 polish merged into `release/r1` (tip 7c6cf65+). #66 descriptions: drafts in `work/CONTENT-2/drafts.md`, waiting for the owner to approve text. R2 briefs in `work/R2/` and tickets #69 to #73 (Backlog, Sprint 2 milestone).
-- Running: none at the time of writing. Next: VER-1 (#53), brief and plan in `work/VER-1/`. Round A journey + device, round B look + breaker, round C data. Slots 1 to 5.
+- VER-1 testers all done and merged (reports in `work/VER-1/tests/`): journey 0B/0M, device 0B/0M/8m, look 0B/1M(banned words, waits for owner, #66)/4m, breaker 0B/3M(C1 production CSP blocks the shop filter island; S1 status spelling; C1c same cause)/4m, data 0B/0M/1m. Breaker minors B1 to B4 are in Code.gs: deferred to R3 (one owner push).
+- Running: R1-VERFIX Part A (tk-data medium) then Part B (tk-frontend medium) from `work/R1-VERFIX/brief.md`. Then: write `work/VER-1/verify.md` and `work/release-r1/verify.md` (Result PASS only when no Major is open: the banned-words Major needs the owner approval of #66 and the apply step).
 - Then: R1-VERFIX if needed, apply approved #66 text, REL-1 (#54) Draft release PR, owner tests and merges R1 into `v2`.
 - Worker hook rules: plain `npm ci` in the agent worktree; no `cd &&`, no redirects/heredocs, no compound sed; lead copies files the hook reserves (UAT.md, verify.md). Harness agents get their own worktree and the lead must not create one. A blocked agent that has no changes loses its worktree.
 - Chained commands with `worktree remove -f` after `git push` trip the force-push guard: run them as separate commands.
