@@ -73,7 +73,9 @@ export default function FilterBar(props: Props) {
       scope.current.add(el.dataset.slug!);
     });
     const pageIsShopRoot = base.types.length === 0 && base.occasions.length === 0;
-    const start = pageIsShopRoot && window.location.search ? parseShopQuery(window.location.search, index).state : base;
+    // A landing page keeps its own filters; a stray query string there may only change the sort.
+    const fromQuery = window.location.search ? parseShopQuery(window.location.search, index).state : null;
+    const start = !fromQuery ? base : pageIsShopRoot ? fromQuery : { ...base, sort: fromQuery.sort };
     window.history.replaceState({ tkShop: start }, '');
     setState(start);
     setReady(true);
@@ -123,6 +125,13 @@ export default function FilterBar(props: Props) {
           aria-current={selected ? 'true' : undefined}
           aria-disabled={off ? 'true' : undefined}
           data-testid={`chip-${kind}-${o.slug}`}
+          onKeyDown={(e) => {
+            // Space on a link scrolls the page; on a chip it should act like a button.
+            if (e.key === ' ') {
+              e.preventDefault();
+              e.currentTarget.click();
+            }
+          }}
           onClick={(e) => {
             if (!ready || !plainClick(e)) return;
             e.preventDefault();
