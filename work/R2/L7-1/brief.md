@@ -1,0 +1,43 @@
+# Task brief: L7-1, social previews, sitemap, structured data, UTM capture
+
+- Requirement IDs: RCH-3, RCH-4, NFR-7, SEO-4 (BACKLOG row), LLD-01 tracking-parameter rules
+- Decisions: D-110 (moved from R1 to R2), D-132, D-107 (AI-background wording is a policy-page matter, never on an image)
+- Role: frontend   Release: R2   Risk: medium (public search and share surface; money shown as price in markup)   Size: M
+- Branch: `task/L7-1-seo-wiring`
+- Depends on: F-4 (merged). Starting state: `src/components/Seo.astro` and `src/pages/robots.txt.ts` exist; `src/scripts/site.ts` already holds first-touch code (v1 behaviour). Read what they do before changing anything; I did not verify what is already complete.
+
+## Why
+
+A shared product link must show the product's photo, name and price in WhatsApp and Instagram. Search engines need a sitemap and structured data. Every visit must record where it came from, for the video links (VIDEO-1).
+
+## What to produce
+
+1. Open Graph and Twitter tags on every page; product pages carry image (1200x630), title, and price in INR from the pricing data (never typed by hand). Images are made at build time from the existing product photos (no new dependency without an ADR: if that needs one, stop and report).
+2. Sitemap at `/sitemap.xml` listing built, indexable pages only (no hidden products, no filter variants), referenced from `robots.txt`.
+3. JSON-LD: Product/Offer (INR, availability from stock state), BreadcrumbList on type and occasion pages, Organization on home, ItemList on landing pages (SEO-4). Validated by a build test (JSON parses, required fields present, price equals pricing output).
+4. First-touch capture: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, external referrer host and landing path go into `sessionStorage` once, as in v1; tracking parameters (`utm_*`, `igsh`, `fbclid`) never alter canonicals. Capture is stored only; nothing is sent anywhere in R2 (orders that carry it are R3).
+5. A check that no page's canonical contains a query string.
+
+## Files
+
+- Create: `src/pages/sitemap.xml.ts`, `src/lib/seo-jsonld.ts` (+ test), `e2e/l7-1-seo.spec.mjs`, `work/R2/L7-1/{plan.md,handoff.md}`
+- Change: `src/components/Seo.astro`, `src/layouts/BaseLayout.astro`, `src/scripts/site.ts` (capture only), `src/pages/robots.txt.ts`, `scripts/check-seo*` (extend the existing check if it lives there)
+- Not to touch: `products.json`, `types.ts`, `pricing.ts`, `package.json`, `apps-script/*`, `public/_headers`, `.claude/`, `.github/`
+
+## Done means
+
+- [ ] Standard checks pass, including a stronger `check:seo`; the spec passes on `android-small` and `iphone`.
+- [ ] Every built page has exactly one canonical (no query) and OG title, description and image; product OG image is 1200x630 (dimensions measured and pasted).
+- [ ] Sitemap URLs equal the built indexable pages (count compared against the build output, number pasted).
+- [ ] JSON-LD price and availability equal the visible price and stock state for all 26 products.
+- [ ] A visit with UTM parameters stores the values once; a second visit URL does not overwrite them.
+- [ ] The Rich Results Test and each app's preview check need a public URL: record them as "owner or preview step", not claimed as done.
+
+## Needs from the owner
+
+- Seeing a real WhatsApp and Instagram preview needs the preview URL on a phone (Suhas, at release test). No invented shipping or return facts: shipping/return markup uses only wording already approved in `shipping-returns.astro`; anything else stays out until the last-step facts collection (D-132).
+- The public site URL / domain for canonicals if not already in `site.mjs` (assumption: it is).
+
+## Estimate
+
+Tokens (estimate, not measured): about 300k. Effort: medium. Reason: several small pieces in shared layout files with exact-value checks; limited design work.
