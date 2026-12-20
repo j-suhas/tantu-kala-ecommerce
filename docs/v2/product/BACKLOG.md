@@ -81,7 +81,7 @@ Done on `release/r1` by 18 Dec (merge facts in `work/release-r1/merges.md`): FIX
 
 ## Release R2 → `v2.1.0`: seasons (D-110)
 
-Goal: each video has a page to land on, and one data change switches the home page between seasons. Customers are not served before this exists (D-104).
+Goal: each video has a page to land on, and one data change switches the home page between seasons. The V2 shop opens after R3, and the landing link is attached to videos later (D-132).
 
 | ID | Task | Req | Owner | Depends on |
 | --- | --- | --- | --- | --- |

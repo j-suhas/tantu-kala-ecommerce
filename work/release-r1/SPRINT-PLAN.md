@@ -1,32 +1,31 @@
-# Sprint plan (lead, drafted 20 Dec with the scrum adviser; D-131)
+# Sprint plan (lead with the scrum adviser, restructured 20 Dec; D-131, D-132)
 
-Approved: PENDING (the owner approves; the daily tick starts nothing until this line says "Approved: <date> by Suhas")
+Approved: PENDING (the tick starts nothing until this line says "Approved: <date> by Suhas")
 
 ## Rules
-- The lead decides from the scrum adviser's input and the rulebook; the owner approves this plan and each sprint plan. Tickets are created by the lead and run on the board (Backlog, In progress, In review, Done, Blocked). The owner no longer moves tickets to Ready.
-- Limits: no new agent at 5-hour 70% or weekly 80% (D-130). Agents may use about 35 weekly points this week (weekly from 9% to about 45% by Sat 26 Dec 18:30), so the owner keeps the rest.
-- Max 2 agents at once, one while the 5-hour window is above 50%. All agents are Sonnet 5.5; effort per task below.
-- Resume rule: every agent commits after each step, appends a line to `work/<id>/progress.md`, writes one STARTED and one DONE/BLOCKED comment on its ticket. The lead keeps the first block of `STATE.md` and one pinned comment on #64 current (next 3 actions, running agents, usage, reset times). After any offline gap: read #64, `git status` in each worktree, resume the same agent with SendMessage.
+- One release at a time. A release branch merges into `v2`; the next is cut from `v2`. No parallel release branches.
+- The lead decides from the scrum adviser's input and the rulebook; the owner approves this plan and each sprint plan. Tickets are created and run by the lead on the board.
+- Weekly limit, this week: target about 60%, hard stop 75% before Thu 24 Dec, 85% from Fri 25 Dec. 5-hour stop 70%. Max 2 agents at once (one above 50% of the window). Sonnet 5.5 at low, medium or high effort per task.
+- Resume rule: every agent commits after each step, adds a line to `work/<id>/progress.md` and writes a STARTED and a DONE or BLOCKED comment on its ticket. The lead keeps the first block of `STATE.md` and one pinned comment on #64 current.
 
-## Sprint 1 rest (Sun 20 to Sat 26 Dec): R1 release PR ready for the owner
-| Order | Ticket | Agent, effort | Est. tokens | Weekly pts |
-| --- | --- | --- | --- | --- |
-| 1 | #52 UAT checklist | tk-qa, low | 50k | 0.5 |
-| 1 | #68 cart badge fix (tdd) | tk-data, medium | 60k | 0.5 |
-| 2 | #67 polish | tk-frontend, medium | 120k | 1 |
-| 2 | #66 six descriptions, then brand review | tk-content low, tk-brand low | 100k | 1 |
-| 3 | R2 briefs (5 tickets, write only) | tk-architect, low | 200k | 1.5 |
-| 4 | #53 VER-1 full pass (Mon to Tue) | tk-qa medium; five testers medium, two at a time | 750k | 8 to 12 |
-| 5 | R1-VERFIX (create when VER-1 reports) | tk-frontend or tk-data, medium | 300k | 2 to 4 |
-| 6 | #54 REL-1 open Draft release PR | lead | 30k | 0.5 |
-Total about 15 to 22 points. Stretch if budget is left on Thu or Fri: R2 wave-1 builds (L2-1, L7-1, L1-4) at medium.
-Owner answers needed before #54 (by Wed): the four `[OWNER]` home markers, the delivery line, "usually within a few hours", the struck-through delivery price.
+## The path to launch (target: within a month of 20 Dec; see the estimate below)
+1. **R1 preview storefront (v2.0.0), Sprint 1, to Sat 26 Dec.** Tickets: #52 UAT checklist (tk-qa low), #68 cart badge (tk-data medium), #67 polish (tk-frontend medium), #66 six descriptions (tk-content low, tk-brand low), #53 full verification (tk-qa medium; five testers medium, two at a time), R1-VERFIX (medium), #54 Draft release PR. About 15 to 22 weekly points. The owner tests locally and merges R1 into `v2`.
+   The home markers and delivery claims are not blockers for the `v2` merge; they go in the final launch step.
+2. **R2 seasons (v2.1.0), cut from `v2`.** Campaign page and season switch by data, a landing link per video (UTM), social previews, sitemap, structured data, search landing pages, policy page with the AI-background wording, first non-Rakhi line. About 50 to 70 points, two sprints.
+3. **R3 checkout, requests and owner operations (v2.2.0), cut from `v2`.** All of it: pricing engine, Apps Script router, build data pull and publish menu, new cart and checkout, order recording, UPI pay screen, over-limit quote, policy pages, custom-order and bulk forms, off-site order logging and pay links, order-status page, receipts and labels, dashboard. High effort and full gates on money and Apps Script work; the owner pushes the test script once per batch. About 150 to 175 points, three sprints plus full verification.
+4. **Launch step.** The owner supplies legal seller details, costing, address, discounts, offers and product facts; final UAT; PR `v2` into `main`; the owner deploys.
+5. **R4 growth (v2.3.0), after launch.** Combos and personalisation (L1-3), reviews, loyalty, feeds, search guides, capacity.
 
-## Later (re-planned each Sunday)
-- S2 (27 Dec to 2 Jan): owner tests and merges R1; cut release/r2; R2 wave 1 (campaign page, structured data, collections, policy page with the AI-background wording).
-- S3 (3 to 9 Jan): finish R2 (seasons, video page, SEO, content), VER-2, UAT-2, REL-2.
-- S4 onward: R3 (pricing, Apps Script router, checkout; high effort, full gates, owner pushes the test script), then R4. Sized loosely; re-plan at S3 end.
+## Sprint calendar (Sun to Sat; estimates, low confidence)
+| Sprint | Dates | Release work | Planned weekly points |
+| --- | --- | --- | --- |
+| S1 | 20 to 26 Dec | R1 finish and verify; briefs and tickets for R2 and R3 (planning only); R2 builds only if the owner merges R1 by Thu | about 30 to 50 (to about 60%) |
+| S2 | 27 Dec to 2 Jan | R1 merged; cut release/r2; R2 wave 1 | about 55 |
+| S3 | 3 to 9 Jan | finish R2, verify, owner UAT, merge | about 55 |
+| S4 to S6 | 10 to 30 Jan | R3 | about 55 each |
+| S7 | 31 Jan to 6 Feb | R3 verification and fixes, launch step | about 55 |
+Honest estimate: launch about 6 Feb, roughly two weeks past the month target of 20 Jan. Recalibrate after the R1 verification gives a real cost. Levers: a higher weekly ceiling in S2 to S6, quick owner UAT, two testers instead of five on small tasks, and an early R1 merge.
 
-## Ceremonies (once a day at most)
-- Daily digest 08:44 (existing): usage, moved, stale, ticket health. On Sundays it also does the weekly review and proposes the next sprint (the separate Sunday task is retired).
-- Daily tick about 10:17 (session-only): usage row, resume stale work, continue the plan.
+## Ceremonies (at most once a day)
+- Daily digest 08:44: usage, moved, stale, ticket health; on Sundays also the weekly review and the next sprint proposal (the separate Sunday task is retired once the owner approves).
+- Daily tick about 10:17 (session-only): usage row, resume stale work, continue this plan.
