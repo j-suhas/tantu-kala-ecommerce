@@ -1,5 +1,5 @@
 // SD-1 journey, claim (e): a product the catalogue marks unavailable must not be buyable.
-// DEFERRED (lead, 17 Dec 2026): needs a decision on what "hidden" means (ARCHITECTURE vs LLD-03); no live product is affected. Remove .fails when fixed.
+// Fixed in R1-VERFIX (S1).
 // Status spellings come from ARCHITECTURE.md "status: available | made-to-order | sold-out | hidden".
 // products.json is mocked; src/data is not touched.
 import { describe, it, expect, vi, afterEach } from 'vitest';
@@ -28,17 +28,17 @@ describe('sd1-journey: unavailable products stay unavailable', () => {
     expect(m.isBuyable(m.products[0])).toBe(false);
   });
 
-  it.fails('sold-out (documented spelling) is not buyable', async () => {
+  it('sold-out (documented spelling) is not buyable', async () => {
     const m = await load([entry('b', { status: 'sold-out' })]);
     expect(m.isBuyable(m.products[0])).toBe(false);
   });
 
-  it.fails('hidden is not listed, or at least not buyable', async () => {
+  it('hidden is not listed, or at least not buyable', async () => {
     const m = await load([entry('c', { status: 'hidden' })]);
     expect(m.products.filter((p) => m.isBuyable(p))).toEqual([]);
   });
 
-  it.fails('made-to-order is not relabelled as available', async () => {
+  it('made-to-order is not relabelled as available', async () => {
     const m = await load([entry('d', { status: 'made-to-order' })]);
     expect(m.products[0].status).not.toBe('available');
   });

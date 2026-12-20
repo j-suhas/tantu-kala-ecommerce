@@ -42,7 +42,8 @@ function statusOf(raw: unknown): SummaryStatus | 'hidden' {
   if (s === 'hidden') return 'hidden';
   if (s === 'sold-out') return 'sold-out';
   if (s === 'made-to-order') return 'made-to-order';
-  return 'available'; // unknown or missing: same safe default as products.ts
+  if (s === '' || s === 'available') return 'available'; // missing: same default as products.ts
+  return 'sold-out'; // unknown: never buyable (same rule as products.ts); check:content fails the build
 }
 
 function tagValues(tags: string[], prefix: string, known?: string[]): string[] {
