@@ -35,6 +35,17 @@ describe('validateProducts: build fails on', () => {
     expect(run([bare])).toEqual([]);
   });
 
+  test('a price of 0, or a price typed as text, fails (the site would silently sell it out)', () => {
+    expect(run([minimal({ price: 0 })]).map((e) => e.field)).toEqual(['price']);
+    expect(run([minimal({ price: '199' })]).map((e) => e.field)).toEqual(['price']);
+    expect(run([minimal({ price: '₹199' })]).map((e) => e.field)).toEqual(['price']);
+    expect(run([minimal({ price: 0 })])[0].message).toContain('null');
+  });
+
+  test('a price of null (not set yet) still passes', () => {
+    expect(run([minimal({ price: null, status: 'sold_out' })])).toEqual([]);
+  });
+
   test('missing type: tag names slug and field', () => {
     const errs = run([minimal({ tags: ['occasion:diwali'] })]);
     expect(errs).toHaveLength(1);
