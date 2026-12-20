@@ -1,6 +1,6 @@
 # Sprint plan (lead with the scrum adviser, restructured 20 Dec; D-131, D-132)
 
-Approved: PENDING (the tick starts nothing until this line says "Approved: <date> by Suhas")
+Approved: 20 Dec by Suhas ("Approve, start R1"). Tick may continue the next unfinished item.
 
 ## Rules
 - One release at a time. A release branch merges into `v2`; the next is cut from `v2`. No parallel release branches.
