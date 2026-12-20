@@ -2,12 +2,15 @@
 
 Read this first after a compaction, a usage-limit stop or a new session.
 
-## NOW (20 Dec, lead updates this block at every step; the older text below is history)
+## NOW (20 Dec 13:30, lead updates this block at every step; the older text below is history)
 
-- Plan: `SPRINT-PLAN.md` (approved 20 Dec, D-132). One release at a time; R1 now. Newest checkpoint: `CHECKPOINT-1700.md`.
-- Running: #52 UAT-1 (tk-qa low, worktree `..\uat1`, branch `task/UAT-1-checklist`) and #68 R1-BADGE (tk-data medium, worktree `..\badge`, branch `task/R1-BADGE-badge`). Progress lines in `work/<id>/progress.md`.
-- Next 3: merge both into `release/r1` (`--no-ff`, re-run checks); then #67 R1-POLISH and #66 CONTENT-2; then R2 and R3 brief tickets.
-- Usage at 11:30: 5-hour 10%, weekly 10% (resets Sat 26 Dec 18:30). Stops: weekly 75% before Thu, 85% from Fri; 5-hour 70%.
+- Plan: `SPRINT-PLAN.md` (approved 20 Dec, D-132). One release at a time; R1 now. Roadmap: R1, R2, R3 (all of it), launch step, R4 after launch.
+- Done today: #52 UAT.md, #68 badge fix, #67 polish merged into `release/r1` (tip 7c6cf65+). #66 descriptions: drafts in `work/CONTENT-2/drafts.md`, waiting for the owner to approve text. R2 briefs in `work/R2/` and tickets #69 to #73 (Backlog, Sprint 2 milestone).
+- Running: none at the time of writing. Next: VER-1 (#53), brief and plan in `work/VER-1/`. Round A journey + device, round B look + breaker, round C data. Slots 1 to 5.
+- Then: R1-VERFIX if needed, apply approved #66 text, REL-1 (#54) Draft release PR, owner tests and merges R1 into `v2`.
+- Worker hook rules: plain `npm ci` in the agent worktree; no `cd &&`, no redirects/heredocs, no compound sed; lead copies files the hook reserves (UAT.md, verify.md). Harness agents get their own worktree and the lead must not create one. A blocked agent that has no changes loses its worktree.
+- Chained commands with `worktree remove -f` after `git push` trip the force-push guard: run them as separate commands.
+- Usage 13:10: 5-hour 23% (resets 15:50), weekly 12% (resets Sat 26 Dec 18:30). Stops: weekly 75% before Thu, 85% from Fri; 5-hour 70%. Lead context 70%: compact soon, state is here.
 - After an offline gap: read this block, `git status` in each worktree, resume a dead agent with SendMessage, then continue.
 
 ## The owner's steps (from the kick-off message)
