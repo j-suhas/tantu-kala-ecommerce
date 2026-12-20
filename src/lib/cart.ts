@@ -111,8 +111,9 @@ if (typeof window !== "undefined") {
   });
 }
 
+/** The header badge: whole pieces per line, the same rule the cart page applies (a stored 0, -2 or 2.7 counts as 1, 1 or 2). */
 export function itemCount(items: CartItem[] = read()): number {
-  return items.reduce((n, i) => n + i.qty, 0);
+  return items.reduce((n, i) => n + wholePieces(i.qty), 0);
 }
 
 export function subtotal(items: CartItem[] = read()): number {
