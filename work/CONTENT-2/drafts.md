@@ -22,7 +22,7 @@ Facts used: hand-crafted, natural shell elements, pearl details, comfortable ban
 
 Old shortDescription: A lovingly curated matching Rakhi set designed especially for Bhaiya and Bhabhi, featuring artisanal crochet details
 
-New shortDescription: A matching pair of rakhis for Bhaiya and Bhabhi, crocheted by hand with small bead accents.
+New shortDescription: A matching pair of rakhis for Bhaiya and Bhabhi, crocheted by hand with bead accents.
 
 Facts used: matching set, two pieces (pieces: 2), for brother and sister-in-law, crochet, bead accents.
 
@@ -33,3 +33,8 @@ The brief says six descriptions; the never-list finds three. Which other three d
 ## Checks
 
 humanize: done by hand (removed praise adjectives, kept every fact, plain words). prose-lint: could not run (no shell in this run); lead to run `node .claude/scripts/prose-lint.mjs work/CONTENT-2/drafts.md`.
+
+
+## Lead ruling (20 Dec, after the brand review)
+
+The brand review approved all three; draft 3 now says "bead accents" without "small", because the product data gives no size. "vibrant" and "lustrous" are not on VOICE-never.txt, so they stay. Owner choices left: replace "lustrous" in the two moti rakhis (lines 117 and 129 of products.json) with "pearl-like" or "shiny"; add "meticulous" to VOICE-never.txt or change "Meticulously" in warkari-tilak-rakhi-yellow (line 189) to "hand-crocheted". Nothing is applied to `src/data/products.json` until Suhas approves.
