@@ -72,7 +72,8 @@ export function validateProducts(
     seen.add(slug);
 
     if (typeof p.name !== 'string' || !p.name.trim()) fail('name', 'missing');
-    if (p.price !== null && (typeof p.price !== 'number' || !(p.price >= 0))) fail('price', 'must be a number of rupees (0 or more) or null');
+    // 0 is refused: the site would quietly mark the piece sold out. Use null while the price is not set.
+    if (p.price !== null && (typeof p.price !== 'number' || !(p.price > 0))) fail('price', 'must be a number of rupees above 0, or null when the price is not set yet');
     if (!STATUSES.includes(p.status)) fail('status', `"${p.status}" is not a known status`);
     if (p.shippingClass !== undefined && !SHIPPING_CLASSES.includes(p.shippingClass)) {
       fail('shippingClass', `"${p.shippingClass}" is not one of ${SHIPPING_CLASSES.join(', ')}`);
