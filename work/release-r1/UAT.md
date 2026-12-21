@@ -41,6 +41,8 @@ Open this on your computer. Tick Pass or Fail for each line and write what you s
 
 ## Notes
 
+Good to know: for about one second after you tap "I have paid", taps on the footer links (Contact and the rest) are ignored on purpose. Without that, a quick second tap opened a footer link and the payment claim was lost. This is not a bug.
+
 Write anything odd here, with the page and what you did.
 
 -
