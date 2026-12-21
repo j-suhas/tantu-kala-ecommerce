@@ -12,7 +12,7 @@ const { product, size = 'md' } = Astro.props;
 const p = priceInfo(product);
 ---
 <div class={`price ${size}`}>
-  {p.final > 0 ? (
+  {p.final > 0 && (
     <>
       <span class="now">{inr(p.final)}</span>
       {p.hasDiscount && (
@@ -22,13 +22,12 @@ const p = priceInfo(product);
         </>
       )}
     </>
-  ) : (
-    <span class="soon">Price soon</span>
   )}
 </div>
 
 <style>
-  .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); }
+  .price { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--s1) var(--s2); max-width: 100%; }
+  .price > * { min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .now { font: 700 1.125rem/1.3 var(--font-display); color: var(--text-terracotta); }
   .lg .now { font-size: var(--text-h2); line-height: var(--lh-h2); }
   .was { font-size: var(--text-small); color: var(--muted); text-decoration: line-through; }
@@ -36,6 +35,5 @@ const p = priceInfo(product);
     padding: 0 var(--s2); font-size: var(--text-small); font-weight: 600; color: var(--text-sage);
     border: 1.5px solid var(--text-sage); border-radius: var(--radius-pill);
   }
-  .soon { font-weight: 600; color: var(--muted); }
   .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 </style>
