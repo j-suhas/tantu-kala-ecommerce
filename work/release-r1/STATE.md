@@ -159,3 +159,7 @@ confirmation. Also `ARCHITECTURE.md` and `METRICS.md` still say `Awaiting quote`
 ## Latest checkpoint
 
 Read `work/release-r1/CHECKPOINT-1700.md` first (11:40, Friday 18 Dec): rules in force (D-121), what runs, next steps. `CHECKPOINT-1005.md` has the day's decisions D-104 to D-116; `-0920.md`, `-0140.md` and `-0055.md` hold earlier state and the hook-block list.
+
+## Checkpoint 21 Dec, release PR open
+
+Draft release PR #79 (release/r1 into v2) is open. verify.md PASS, R1-VERFIX review approve with notes, UAT.md ready. Descriptions applied after owner approval (D-133 now keeps content work as owner-only tickets #74, #75, #76). Follow-ups for R2: #77 hardening, #78 test isolation. Next: owner tests and merges; then cut R2 from v2 at Sprint 2 planning (27 Dec). Daily tick and scrum tasks continue.
