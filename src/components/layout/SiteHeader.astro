@@ -95,6 +95,13 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     // A label replaces the link's text for screen readers, so it has to carry the count.
     link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
   }
+  // Escape closes the open menu and puts focus back on the Menu button.
+  const menu = document.querySelector<HTMLDetailsElement>('details.menu');
+  menu?.addEventListener('keydown', (e) => {
+    if (e.key !== 'Escape' || !menu.open) return;
+    menu.open = false;
+    menu.querySelector<HTMLElement>('summary')?.focus();
+  });
   render();
   window.addEventListener(CART_EVENT, render);
   window.addEventListener('pageshow', render);
