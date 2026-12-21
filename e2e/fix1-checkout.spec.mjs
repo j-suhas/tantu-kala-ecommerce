@@ -93,7 +93,7 @@ for (const size of ['150%', '200%']) {
     await toCart(page);
     await page.addStyleTag({ content: `html{font-size:${size}}` });
     const shown = await page.evaluate(() => {
-      const card = document.querySelector('#cart-items .card').getBoundingClientRect();
+      const card = document.querySelector('#cart-items li').getBoundingClientRect();
       const share = (sel) => {
         const r = document.querySelector(sel).getBoundingClientRect();
         return Math.max(0, Math.min(r.right, card.right, document.documentElement.clientWidth) - Math.max(r.left, 0)) / r.width;

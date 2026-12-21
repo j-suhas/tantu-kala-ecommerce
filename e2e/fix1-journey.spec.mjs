@@ -41,7 +41,7 @@ async function placeOrder(page, opts) {
 test('J1: Back to a product page keeps the typed quantity and the Add button agrees with it', async ({ page }) => {
   await page.goto(PRODUCT, { waitUntil: 'networkidle' });
   await page.locator('#qty').fill('4');
-  await page.locator('a[href="/cart"]').first().click();
+  await page.locator('a[href="/cart/"]').first().click();
   await page.waitForURL(/\/cart/);
   await page.goBack({ waitUntil: 'networkidle' });
   const shown = await page.locator('#qty').inputValue();

@@ -64,7 +64,7 @@ test('SD1-D3 cart at 150% text: Remove stays on screen', async ({ page }) => {
   const visible = await page.evaluate(() => {
     const el = document.querySelector('.remove');
     const r = el.getBoundingClientRect();
-    const card = el.closest('.card').getBoundingClientRect();
+    const card = el.closest('li').getBoundingClientRect();
     return Math.max(0, Math.min(r.right, card.right, document.documentElement.clientWidth) - r.left) / r.width;
   });
   expect(visible).toBeGreaterThan(0.99);

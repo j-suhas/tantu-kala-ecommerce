@@ -70,7 +70,7 @@ test('LOOK-3 error text and the Remove link reach 4.5:1 contrast on their card (
     const parse = (s) => s.match(/[\d.]+/g).map(Number);
     const body = parse(getComputedStyle(document.body).backgroundColor);
     const over = (fg, bg) => [0, 1, 2].map((i) => Math.round(fg[i] * (fg[3] ?? 1) + bg[i] * (1 - (fg[3] ?? 1))));
-    const bgOf = (el) => over(parse(getComputedStyle(el.closest('.card')).backgroundColor), body);
+    const bgOf = (el) => { for (let n = el; n; n = n.parentElement) { const c = parse(getComputedStyle(n).backgroundColor); if ((c[3] ?? 1) > 0.01) return over(c, body); } return body; };
     const err = document.querySelector('#err-name');
     const rm = document.querySelector('.remove');
     return { err: [parse(getComputedStyle(err).color), bgOf(err)], remove: [parse(getComputedStyle(rm).color), bgOf(rm)] };

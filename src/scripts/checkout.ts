@@ -651,6 +651,14 @@ document.getElementById("new-order-2")?.addEventListener("click", goNewOrder);
 document.getElementById("ive-paid")?.addEventListener("click", () => {
   if (claimed) return;
   claimed = true;
+  // The thank-you view is shorter than the pay screen, so a footer link can land under the thumb.
+  // A quick second tap must not follow it: that would leave the page before the claim reaches the sheet.
+  const swallow = (e: Event) => {
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  document.addEventListener("click", swallow, true);
+  setTimeout(() => document.removeEventListener("click", swallow, true), 700);
   void claimPaid(currentRef);
   markStoredClaimed();
   showPlaced();
