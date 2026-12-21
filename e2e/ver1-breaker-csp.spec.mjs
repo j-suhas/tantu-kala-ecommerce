@@ -12,10 +12,10 @@ const ROOT = process.cwd();
 const DIST = join(ROOT, 'dist');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' };
 
-/** The `/*` block of public/_headers, as a header map. */
+/** The `/*` block of dist/_headers (what Cloudflare serves: public/_headers plus the script hashes the build adds), as a header map. */
 function headersFile() {
   const out = {};
-  for (const line of readFileSync(join(ROOT, 'public', '_headers'), 'utf8').split(/\r?\n/)) {
+  for (const line of readFileSync(join(ROOT, 'dist', '_headers'), 'utf8').split(/\r?\n/)) {
     const m = /^\s+([A-Za-z-]+):\s*(.+)$/.exec(line);
     if (m) out[m[1]] = m[2].trim();
   }
@@ -27,6 +27,7 @@ let base;
 test.beforeAll(async () => {
   // A fresh production build, so the test never runs against a stale dist.
   execFileSync(process.execPath, [join(ROOT, 'node_modules', 'astro', 'astro.js'), 'build'], { stdio: 'ignore' });
+  execFileSync(process.execPath, [join(ROOT, 'scripts', 'csp-hashes.mjs')], { stdio: 'ignore' });
   const hdr = headersFile();
   server = createServer((req, res) => {
     let p = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^([/\\])+/, '');
@@ -50,6 +51,8 @@ test('FINDING C1: the shop filter island starts under the shipped Content-Securi
   page.on('console', (m) => { if (/Content Security Policy|Refused to execute inline script/i.test(m.text())) violations.push(m.text().slice(0, 200)); });
   await page.goto(`${base}/shop/`, { waitUntil: 'networkidle' });
   // The sort box sits in the island and stays hidden until the island is ready (FilterBar.tsx).
+  // On a phone the filter panel starts closed, so open it first (the sort box is inside).
+  await page.getByText('Filter and sort').click();
   await expect(page.locator('#fb-sort'), `island never started; console: ${violations.join(' | ')}`).toBeVisible({ timeout: 5000 });
   expect(violations).toEqual([]);
 });
