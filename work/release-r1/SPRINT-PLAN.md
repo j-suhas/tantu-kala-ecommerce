@@ -29,3 +29,11 @@ Honest estimate: launch about 6 Feb, roughly two weeks past the month target of 
 ## Ceremonies (at most once a day)
 - Daily digest 08:44: usage, moved, stale, ticket health; on Sundays also the weekly review and the next sprint proposal (the separate Sunday task is retired once the owner approves).
 - Daily tick about 10:17 (session-only): usage row, resume stale work, continue this plan.
+
+## Amendment 21 Dec (D-133): owner-only content
+
+The owner set the lead's focus: the store code works very well and the design has no flaws. Product text, descriptions, images, product lists and combo sets are not the team's work, not even second priority. They become tickets labelled `owner:content` and `role:owner`, and nobody works them until the owner says "go" on the ticket.
+
+- R2 "first non-Rakhi line" is split. Team part: the code and layout that let a new line appear from one JSON entry plus images (collections, filters, empty states, tests). Owner part: the products, photos and wording of that line, as an owner ticket.
+- The six-description ticket #66 is closed (five rewrites approved and applied on 21 Dec). The rest of the wording choices are #74, #75 and #76.
+- Scrum daily and weekly tasks were told the same rule.
