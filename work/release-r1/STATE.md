@@ -1,5 +1,11 @@
 # Lead checkpoint — release/r1 (17 Dec 2026)
 
+## Checkpoint 21 Dec 13:10: R1-VERFIX done, VER-1 result FAIL only for banned words
+- R1-VERFIX parts A and B merged and pushed (CSP hashes + check:csp, one status spelling, content check in build, UI minors, heading wrap, I-have-paid second-tap fix, old specs on the restyled cart). Whole browser suite android-small + desktop: 432 passed, 3 failed (2 = VER1-LOOK-1, 1 desktop flake that passes alone).
+- Open: VER1-LOOK-1 (banned words) waits for the owner to approve `work/CONTENT-2/drafts.md` (#66); apply to `src/data/products.json` only after "approve". Then rerun suites, `work/VER-1/verify.md` to PASS, copy to `work/release-r1/verify.md`, review (tk-reviewer, tk-security for the order-flow edit in checkout.ts), then the Draft release PR (#54).
+- Small items left: cart summary text "over 500" comes from `src/config/site.mjs` label (owner-only? no, tk-data scope); Apps Script minors B1 to B4 deferred to R3; iPhone font double fetch and 3G weight to R2.
+
+
 Read this first after a compaction, a usage-limit stop or a new session.
 
 ## NOW (20 Dec 13:30, lead updates this block at every step; the older text below is history)
