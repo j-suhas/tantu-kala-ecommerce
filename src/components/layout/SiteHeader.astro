@@ -40,6 +40,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     gap: var(--s2) var(--s3); min-height: 64px; padding: var(--s2) var(--s3);
     background: var(--ivory); border-bottom: 1px solid var(--sand);
   }
+  @media (min-width: 768px) { .site-header { padding-inline: var(--s6); } }
   .logo {
     display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2);
     font: 600 var(--text-h3)/1 var(--font-display); color: var(--umber); text-decoration: none;

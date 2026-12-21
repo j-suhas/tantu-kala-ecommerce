@@ -9,7 +9,7 @@ const label = cutoff.toLocaleDateString('en-IN', { day: 'numeric', month: 'long'
 const tiers = SITE.coupons?.autoOrderValue ?? [];
 const promoTier = tiers.length ? [...tiers].sort((a, b) => a.minSubtotal - b.minSubtotal)[0] : null;
 const promo = promoTier
-  ? `Extra ${promoTier.percentOff}% OFF orders over ${SITE.currencySymbol}${promoTier.minSubtotal} — auto-applied, no code needed`
+  ? `Extra ${promoTier.percentOff}% OFF on ${SITE.currencySymbol}${promoTier.minSubtotal} or more — auto-applied, no code needed`
   : null;
 ---
 
@@ -18,8 +18,8 @@ const promo = promoTier
 </div>
 
 {promo && (
-  <div class="bg-saffron text-white text-center text-sm py-1.5 px-4 font-medium">
-    🎁 {promo}
+  <div class="bg-saffron text-white text-center text-sm py-1.5 px-4 font-medium" data-testid="promo-bar">
+    {promo}
   </div>
 )}
 
