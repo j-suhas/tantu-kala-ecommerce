@@ -155,7 +155,8 @@ const jsonLd = [productLd, breadcrumbLd];
 
 <style>
   .pdp { display: grid; gap: var(--s5); padding: var(--s2) 0 var(--s6); }
-  .info { min-width: 0; display: grid; gap: var(--s3); align-content: start; }
+  .info { min-width: 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s3); align-content: start; }
+  .info h1 { overflow-wrap: anywhere; }
   h1 { margin: 0; color: var(--umber); }
   .short { margin: 0; max-width: 34em; }
   .price-row, .status-row { margin: 0; }
