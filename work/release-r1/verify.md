@@ -28,6 +28,10 @@ Money: totals 162, 562, 879, 440, 3,060 and 3,924 agree on screen, in the UPI li
 
 Browser suite, final (21 Dec, after the owner-approved text): (a) android-small and desktop together in one command, one worker: 429 passed, 147 skipped, 6 failed. All 6 were desktop order and money tests that read the fake sheet's last row and found another order (879 instead of 162). Rerun alone they pass (8 of 8). (b) Desktop project alone, whole `e2e/`, one worker: 168 passed, 123 skipped, 0 failed. android-small had 0 failed in (a). Reading: the failures come from fake-sheet state left over between projects in one invocation (a test-isolation problem), not from the shop code; this is my reading and I did not find the exact leak. It happened in the first run too (one desktop test). Follow-up: ticket R2-TESTISO. `retries` is 0 on purpose.
 
+## Update 23 Dec: review fixes (R1-PARITY)
+
+The nine points of the 22 Dec review are fixed. Full results: `work/R1-PARITY/verify.md`. Code review: `work/R1-PARITY/review.md` (approve). All four device projects ran in full; the only failures left are the four known iPhone ones listed there. Built against mockup: `work/release-r1/MOCKUP-PARITY.md`.
+
 Result: PASS
 
 Reason: every Major is fixed and has a test; the last one (banned words) was fixed with the owner-approved text and `VER1-LOOK-1` passes. Open Minors are deferred or owner-only, listed above. Reviews: `work/R1-VERFIX/review.md` (approve with minor notes, tk-reviewer and tk-security). Caveat: the cross-project fake-sheet leak above is unexplained.

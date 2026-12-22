@@ -163,3 +163,7 @@ Read `work/release-r1/CHECKPOINT-1700.md` first (11:40, Friday 18 Dec): rules in
 ## Checkpoint 21 Dec, release PR open
 
 Draft release PR #79 (release/r1 into v2) is open. verify.md PASS, R1-VERFIX review approve with notes, UAT.md ready. Descriptions applied after owner approval (D-133 now keeps content work as owner-only tickets #74, #75, #76). Follow-ups for R2: #77 hardening, #78 test isolation. Next: owner tests and merges; then cut R2 from v2 at Sprint 2 planning (27 Dec). Daily tick and scrum tasks continue.
+
+## Checkpoint 23 Dec, review of PR #79 answered
+
+Nine review points fixed, pushed, reviewed (approve) and verified (PASS): `work/R1-PARITY/`. Left as it was until Suhas answers IN-43 to IN-45: promo bar, discount display, struck Rs 79, Gifts & combos tile. R2 plan draft: `work/R2/SPRINT-2-PLAN.md`; nothing in R2 starts before R1 is merged and the plan is approved. Next: owner tests with `UAT.md`.
