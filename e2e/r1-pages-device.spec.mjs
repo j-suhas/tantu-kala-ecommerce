@@ -7,8 +7,8 @@ import { FAKE } from '../playwright.config.mjs';
 
 const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 
-// R1D-1 (Major): at 200% text the "product" look of ProductCard (home grid, "You may also like")
-// pushes its text, list price and Add button past the card edge, where the card cuts them off.
+// R1D-1 (Major): at 200% text ProductCard (home grid, "More rakhis")
+// pushes its text and list price past the card edge, where the card cuts them off.
 // Expected: WCAG 2.1 1.4.4 Resize text (no loss of content at 200%); docs/design/DESIGN-SYSTEM.md
 // and the L8-1 / L1-2 handoffs claim "nothing cut off at 200%".
 for (const [width, path] of [
@@ -23,7 +23,7 @@ for (const [width, path] of [
     await page.waitForTimeout(200);
     const out = await page.evaluate(() => {
       const bad = [];
-      document.querySelectorAll('.pcard').forEach((card, i) => {
+      document.querySelectorAll('.sh-card').forEach((card, i) => {
         const cb = card.getBoundingClientRect();
         card.querySelectorAll('a, button, span, p, h3').forEach((el) => {
           if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) return;
@@ -62,7 +62,7 @@ test('R1D-2 no moving transition of 0.2 s or more is left under prefers-reduced-
   await ctx.close();
 });
 
-// R1D-MONEY: home card Add, shop card to product page, quantity 2, cart quantity change, order;
+// R1D-MONEY: home card to product page and Add, shop card to product page, quantity 2, cart quantity change, order;
 // badge equals the cart contents at each step and the UPI amount equals the sheet row (hard rule 5).
 test.describe('R1D-MONEY', () => {
   test.beforeEach(async ({ page, request }) => {
@@ -76,9 +76,10 @@ test.describe('R1D-MONEY', () => {
     const lines = () => page.evaluate(() => JSON.parse(localStorage.getItem('tk_cart_v1') || '[]'));
     const badge = async () => (await page.locator('#cart-count').isVisible() ? Number(await page.locator('#cart-count').innerText()) : 0);
 
-    // 1. Home: the card's own Add button
+    // 1. Home: a card opens its product page (cards have no Add button, R1-PARITY item 6)
     await page.goto('/');
-    await page.locator('.pcard .add-to-cart').first().click();
+    await page.locator('[data-testid="featured-grid"] a').first().click();
+    await page.locator('#add-btn').click();
     await expect.poll(badge).toBe(1);
     await expect(page.getByTestId('cart-link')).toHaveAttribute('aria-label', 'Cart, 1 item');
 

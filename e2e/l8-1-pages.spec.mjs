@@ -29,8 +29,7 @@ for (const p of PAGES) {
 
     test('tap targets in main are at least 44 px', async ({ page }) => {
       const small = await page.evaluate(() =>
-        // ProductCard's "Add" button (36 px high) belongs to the card restyle in L1-2; it is reported in the handoff, not tested here.
-        [...document.querySelectorAll('main a, main button:not(.add-to-cart)')]
+        [...document.querySelectorAll('main a, main button')]
           .filter((e) => !e.hidden && e.getClientRects().length)
           .map((e) => { const r = e.getBoundingClientRect(); return { t: (e.textContent || '').trim().slice(0, 30), w: Math.round(r.width * 10) / 10, h: Math.round(r.height * 10) / 10 }; })
           .filter((r) => r.w < 43.5 || r.h < 43.5));
@@ -55,8 +54,8 @@ test('home: tiles only show real photos, hero has one button, images have alt', 
   for (const t of ['jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${t}`)).toHaveCount(0);
   await expect(page.getByTestId('tile-rakhis')).toBeVisible();
   await expect(page.getByTestId('hero-shop')).toBeVisible();
-  // Product-card photos are decorative on purpose (the name link beside each one says the same thing, L1-2), so they keep alt="".
-  const noAlt = await page.locator('main img').evaluateAll((imgs) => imgs.filter((i) => !i.closest('.pcard') && !i.getAttribute('alt')).length);
+  // Product-card photos are decorative on purpose (the name in the same link says the same thing, L1-2), so they keep alt="".
+  const noAlt = await page.locator('main img').evaluateAll((imgs) => imgs.filter((i) => !i.closest('.sh-card') && !i.getAttribute('alt')).length);
   expect(noAlt).toBe(0);
 });
 

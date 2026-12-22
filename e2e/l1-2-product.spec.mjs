@@ -86,7 +86,7 @@ for (const width of [360, 412]) {
           return out;
         });
         expect(small, `${p.slug} small targets`).toEqual([]);
-        await expect(page.getByTestId('related').locator('article')).toHaveCount(4);
+        await expect(page.getByTestId('related').getByTestId('product-card')).toHaveCount(4);
       }
     });
   });

@@ -50,13 +50,14 @@ test('J1: Back to a product page keeps the typed quantity and the Add button agr
   expect(qty, `box shows ${shown}, cart got ${qty}`).toBe(Number(shown));
 });
 
-// J2: same item from the listing and from its page: one line, counts add up, header agrees.
-test('J2: the same item added from the listing and the product page is one line with the right count', async ({ page }) => {
+// J2: same item added on two visits to its page (cards lost their Add button in R1-PARITY): one line, counts add up, header agrees.
+test('J2: the same item added on two visits is one line with the right count', async ({ page }) => {
   await page.goto('/', { waitUntil: 'networkidle' });
-  const first = page.locator('.add-to-cart').first();
-  const slug = await first.getAttribute('data-slug');
-  await first.click();
-  await page.goto(`/products/${slug}/`, { waitUntil: 'networkidle' });
+  const href = await page.locator('[data-testid="featured-grid"] a').first().getAttribute('href');
+  await page.goto(href, { waitUntil: 'networkidle' });
+  await page.locator('#add-btn').click();
+  await page.goto('/shop/', { waitUntil: 'networkidle' });
+  await page.goto(href, { waitUntil: 'networkidle' });
   await page.locator('#qty').fill('2');
   await page.locator('#add-btn').click();
   const cart = await cartOf(page);
