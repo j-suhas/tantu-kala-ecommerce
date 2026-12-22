@@ -17,6 +17,6 @@ const { crumbs = [], ...base } = Astro.props;
 ---
 
 <BaseLayout {...base}>
-  <Breadcrumbs items={crumbs} />
+  {crumbs.length > 0 && <div class="wrap"><Breadcrumbs items={crumbs} /></div>}
   <slot />
 </BaseLayout>

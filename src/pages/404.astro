@@ -1,6 +1,5 @@
 ---
 import StoreLayout from '../layouts/StoreLayout.astro';
-import { SITE } from '../config/site.mjs';
 ---
 <StoreLayout title="Page not found" description="This page couldn't be found.">
   <div class="wrap page">
@@ -10,7 +9,7 @@ import { SITE } from '../config/site.mjs';
       <p class="lede">The link may be old, or the page may have moved. These three will get you back.</p>
       <div class="actions">
         <a class="btn" href="/shop/" data-testid="404-shop">Shop the pieces</a>
-        <a class="btn secondary" href={`https://wa.me/${SITE.whatsapp}`}>Ask about a custom piece</a>
+        <a class="btn secondary" href="/contact/#custom">Start a custom order</a>
         <a class="link-btn" href="/">Go to the home page</a>
       </div>
     </div>
@@ -18,8 +17,7 @@ import { SITE } from '../config/site.mjs';
 </StoreLayout>
 
 <style>
-  /* 16 px side padding at every width: the same left edge as the footer text (the F-4 footer does not widen at 768 px) */
-  .page { padding: var(--s6) var(--s4) var(--s7); }
+  .page { padding-top: var(--s6); padding-bottom: var(--s7); }
   .col { max-width: 34rem; }
   .code { font-size: var(--text-small); font-weight: 600; color: var(--muted); }
   h1 { margin-top: var(--s2); }

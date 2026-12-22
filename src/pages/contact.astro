@@ -7,6 +7,8 @@ const digits = String(SITE.whatsapp);
 const phoneShown = digits.length === 12 && digits.startsWith('91')
   ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
   : `+${digits}`;
+// The request form is R3 (CHECKOUT); until then the button opens WhatsApp with the first line written.
+const customHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I would like to start a custom order.')}`;
 const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
 ---
 <StoreLayout
@@ -39,9 +41,10 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
       <p class="note">We deliver from Delhi and Pune. There is no shop to visit.</p>
       <p class="note">Ordering? Add pieces to your cart and check out. You do not need to message us first.</p>
 
-      <div class="custom">
+      <div class="custom" id="custom">
         <h2>Want something made new?</h2>
         <p>Tell us your idea on WhatsApp. It is a conversation, not an order, and there is no price until we have talked it through.</p>
+        <a class="btn secondary" href={customHref} data-testid="contact-custom">Start a custom order</a>
       </div>
     </div>
   </div>
@@ -52,19 +55,20 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
 </StoreLayout>
 
 <style>
-  /* 16 px side padding at every width: the same left edge as the footer text (the F-4 footer does not widen at 768 px) */
-  .page { padding: var(--s2) var(--s4) var(--s7); }
+  .page { padding-top: var(--s2); padding-bottom: var(--s7); }
   .col { max-width: 40rem; }
   h1 { margin-top: var(--s2); }
   .lede { margin-top: var(--s3); max-width: 34em; }
   .primary { margin-top: var(--s5); display: grid; max-width: 24rem; }
   .btn { display: flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
   .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .btn.secondary { background: var(--ivory); color: var(--umber); }
+  .btn.secondary:active { background: var(--sand); border-color: var(--umber); }
   .methods { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--sand); }
   .methods li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); min-height: 3.5rem; padding: var(--s2) 0; border-bottom: 1px solid var(--sand); }
   .k { font-weight: 700; color: var(--umber); }
   .v { color: var(--charcoal); }
-  a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-underline-offset: 3px; }
+  a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: underline; text-underline-offset: 3px; }
   .row-l { display: grid; gap: var(--s1); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .acts { position: relative; display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
   .done { position: absolute; left: 0; top: -0.5rem; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); }
@@ -72,7 +76,7 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
   .copy:active { background: var(--sand); }
   .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
   .note { margin-top: var(--s5); max-width: 34em; }
-  .custom { margin-top: var(--s5); background: var(--sand); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s2); }
-  .custom h2 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+  .custom { margin-top: var(--s5); background: var(--sand); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s3); justify-items: start; scroll-margin-top: calc(var(--header-h) + var(--s4)); }
+  .custom h2 { font-size: 1.375rem; line-height: var(--lh-h3); }
   .custom p { max-width: 30em; }
 </style>

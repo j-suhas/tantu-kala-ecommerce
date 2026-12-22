@@ -22,7 +22,8 @@ const { items } = Astro.props;
 )}
 
 <style>
-  .crumbs { padding: 0 var(--s3); }
+  /* pulled left by the link padding, so the first word lines up with the page heading */
+  .crumbs { margin-inline-start: calc(-1 * var(--s2)); }
   ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
   li { display: inline-flex; align-items: center; min-width: 0; }
   li:not(:last-child)::after { content: '/'; color: var(--muted); padding: 0 2px; flex: none; }
@@ -30,7 +31,7 @@ const { items } = Astro.props;
     display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2);
     font-size: var(--text-small); overflow-wrap: anywhere;
   }
-  a { color: var(--text-terracotta); text-underline-offset: 3px; }
+  a { color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; }
   a:active { background: var(--sand); border-radius: var(--radius); color: var(--umber); }
   span { color: var(--charcoal); font-weight: 600; }
 </style>
