@@ -37,6 +37,10 @@ export const SITE = {
   // freeAbove: subtotal at/above which shipping is free (0 = never auto-free).
   // strikethroughFrom: the "was" shipping price shown crossed out to signal the
   //   free-shipping perk on the cart (e.g. 79 -> "₹79  FREE"). Set 0 to hide it.
+  // showOwnerMarkers: visible [OWNER: ...] notes for facts Suhas has not given yet (D-114).
+  //   Set to false to hide them all, on every page.
+  showOwnerMarkers: true,
+
   shipping: { flat: 0, freeAbove: 0, strikethroughFrom: 79 },
 
   // ---- DELIVERY ESTIMATE (location-independent) ----

@@ -208,6 +208,11 @@ describe('fix round 1', () => {
     expect(run([minimal({ image: 'A-Thing.JPG' })], exact)[0]).toMatchObject({ field: 'image' });
   });
 
+  test('size: optional text; a number or blank is an error, not a silent gap', () => {
+    expect(run([minimal({ size: '4 cm wide' })])).toEqual([]);
+    for (const size of [8, '', '  ', null]) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
+  });
+
   test('gallery images: bad entries error without crashing', () => {
     for (const bad of ['', 5, null, '..', 'B.jpg']) {
       const errs = run([minimal({ images: [bad] })], exact);

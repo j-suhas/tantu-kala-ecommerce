@@ -85,6 +85,7 @@ export function validateProducts(
       else if (!imageExists(f)) fail(field, `file "${f}" not found in public/images/products/ (names are case-sensitive)`);
     };
     checkImage('image', p.image);
+    if (p.size !== undefined && (typeof p.size !== 'string' || !p.size.trim())) fail('size', 'must be text in quotes, such as "4 cm wide"');
     if (p.images !== undefined) {
       if (!Array.isArray(p.images)) fail('images', 'must be a list of file names');
       else for (const f of p.images) checkImage('images', f);

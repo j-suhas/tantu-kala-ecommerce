@@ -6,9 +6,8 @@ import FeaturedGrid from '../components/home/FeaturedGrid.astro';
 import StoryBand from '../components/home/StoryBand.astro';
 import { SITE } from '../config/site.mjs';
 
-// D-114: defaults until the owner confirms. Each shows as a visible [OWNER] marker; set to false to hide them all.
-const SHOW_OWNER_MARKERS = true;
-const note = (text: string) => (SHOW_OWNER_MARKERS ? text : undefined);
+// D-114: defaults until the owner confirms. Each shows as a visible [OWNER] marker; SITE.showOwnerMarkers hides them all.
+const note = (text: string) => (SITE.showOwnerMarkers ? text : undefined);
 
 const orgLd = {
   '@context': 'https://schema.org',

@@ -48,7 +48,7 @@ docs/                         # this documentation
 Required (unchanged from v1): `slug, name, price, image, shortDescription, description, status, tags`.
 Optional (new): `images[]`, `includes[]` (combo contents, slugs), `pieces` (units per item, default 1;
 for combos = sum of included pieces), `personalisation[]` (`{ id, label, type: text|choice, options?, maxLength? }`),
-`discountPercent`, `stock` (informational only).
+`discountPercent`, `stock` (informational only), `size` (text shown on the product page, such as "4 cm wide").
 
 Tags: `type:<slug>` (≥1 required), `occasion:<slug>` (0+), free tags allowed.
 `status`: `available | made-to-order | sold-out | hidden`.
