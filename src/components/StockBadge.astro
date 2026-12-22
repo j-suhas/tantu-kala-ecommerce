@@ -1,10 +1,11 @@
 ---
 import type { Product } from '../data/products';
+import { statusLabel } from '../lib/catalog';
 interface Props { product: Product; }
 const { product } = Astro.props;
 
 // D-114: "Made to order" with no day count; delivery wording comes from config only.
-const text = { available: 'Available', made_to_order: 'Made to order', sold_out: 'Sold out' }[product.status] ?? 'Available';
+const text = statusLabel(product.status);
 const out = product.status === 'sold_out';
 ---
 <span class={`status ${out ? 'out' : ''}`} data-testid="status">{text}</span>

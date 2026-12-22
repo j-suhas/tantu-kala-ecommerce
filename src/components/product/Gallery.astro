@@ -1,7 +1,8 @@
 ---
 // Product gallery (CAT-3). A CSS scroll-snap strip: swipes with no script. With one image it is
 // one picture and nothing else (no thumbnails, no hint). With more, small photo links (plain
-// anchors, no state) sit under it, so there is no "Photo 1 of N" text that could go stale.
+// anchors, no state) sit under it. Each photo carries its own "Photo 1 of N" line inside the strip, so
+// the text moves with the photo and is never wrong, with or without JavaScript.
 interface Props {
   /** Image file names under /images/products/ (first one is the main photo). */
   images: string[];
@@ -28,6 +29,7 @@ const alt = (i: number) => (i === 0 ? name : `${name}, photo ${i + 1}`);
             decoding="async"
           />
         </picture>
+        {many && <p class="count">Photo {i + 1} of {images.length}. Swipe or tap a small photo.</p>}
       </li>
     ))}
   </ul>
@@ -56,6 +58,7 @@ const alt = (i: number) => (i === 0 ? name : `${name}, photo ${i + 1}`);
     display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover;
     background: var(--sand); border-radius: var(--radius);
   }
+  .count { margin: var(--s2) 0 0; font-size: var(--text-small); color: var(--muted); }
   .thumbs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 0; padding: 0; list-style: none; }
   .thumbs a {
     display: block; width: var(--s7); height: var(--s7); overflow: hidden;

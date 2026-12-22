@@ -2,12 +2,12 @@
 // Home featured pieces, second after the collections (D-114). Names and prices come from the catalog
 // file through ProductCard, used as it is. A slug that no longer exists is skipped, never an error.
 import ProductCard from '../ProductCard.astro';
-import { getProduct } from '../../data/products';
+import { catalog } from '../shop/shopData';
 import { typePage } from '../../lib/urls';
 
 interface Props { slugs: string[]; ownerNote?: string; }
 const { slugs, ownerNote } = Astro.props;
-const items = slugs.map((s) => getProduct(s)).filter((p) => p !== undefined);
+const items = slugs.flatMap((s) => catalog.find((c) => c.slug === s) ?? []);
 ---
 
 {items.length > 0 && (
@@ -17,9 +17,9 @@ const items = slugs.map((s) => getProduct(s)).filter((p) => p !== undefined);
         <h2 id="h-prod">Rakhis</h2>
         <a class="link-btn" href={typePage('rakhis')}>See all rakhis</a>
       </div>
-      <div class="grid" data-testid="featured-grid">
-        {items.map((p) => <ProductCard product={p} />)}
-      </div>
+      <ul class="grid" data-testid="featured-grid">
+        {items.map((p) => <ProductCard summary={p} pill />)}
+      </ul>
       {ownerNote && <p class="owner-line"><span class="owner">{ownerNote}</span></p>}
     </div>
   </section>
@@ -31,7 +31,7 @@ const items = slugs.map((s) => getProduct(s)).filter((p) => p !== undefined);
   h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
   .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
   .link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--s3); }
+  .grid { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--s3); }
   .owner-line { margin-top: var(--s3); }
   .owner { padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: var(--text-small); font-weight: 600; }
   @media (min-width: 1024px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } }

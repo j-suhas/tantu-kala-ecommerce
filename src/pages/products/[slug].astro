@@ -12,11 +12,11 @@ import { payablePrice } from '../../lib/pricing';
 import { typePage } from '../../lib/urls';
 import { taxonomy } from '../../config/taxonomy.mjs';
 import PriceTag from '../../components/PriceTag.astro';
-import DeliveryEstimate from '../../components/DeliveryEstimate.astro';
 import RelatedProducts from '../../components/RelatedProducts.astro';
 import Gallery from '../../components/product/Gallery.astro';
 import ProductChips from '../../components/product/ProductChips.astro';
 import TweakOrCustom from '../../components/product/TweakOrCustom.astro';
+import ProductFacts from '../../components/product/ProductFacts.astro';
 import NotifyMe from '../../components/product/NotifyMe.astro';
 import { SITE } from '../../config/site.mjs';
 
@@ -98,7 +98,7 @@ const jsonLd = [productLd, breadcrumbLd];
         <p class="short">{product.shortDescription}</p>
         <div class="price-row"><PriceTag product={product} size="lg" /></div>
         <div class="status-row"><StockBadge product={product} /></div>
-        {buyable && <DeliveryEstimate class="delivery" />}
+        <ProductFacts size={typeof extra.size === 'string' ? extra.size.trim() : ''} buyable={buyable} />
 
         {buyable ? (
           <div class="buy" data-testid="buy">
@@ -160,7 +160,6 @@ const jsonLd = [productLd, breadcrumbLd];
   h1 { margin: 0; color: var(--umber); }
   .short { margin: 0; max-width: 34em; }
   .price-row, .status-row { margin: 0; }
-  .delivery { margin: 0; }
   .buy { display: grid; gap: var(--s4); margin-top: var(--s2); }
   .lbl { display: block; margin-bottom: var(--s2); font-weight: 600; color: var(--umber); }
   .stepper { display: inline-flex; align-items: center; gap: var(--s2); }
@@ -171,6 +170,7 @@ const jsonLd = [productLd, breadcrumbLd];
   }
   .step-btn[hidden] { display: none; }
   .step-btn:active { background: var(--sand); }
+  .step-btn:disabled { background: var(--sand); border-style: dashed; border-color: var(--muted); color: var(--muted); cursor: not-allowed; }
   .step-val {
     width: 4.5rem; min-height: var(--tap); padding: 0 var(--s2); text-align: center; appearance: textfield; -moz-appearance: textfield;
     font: 600 var(--text-body)/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory);
@@ -183,10 +183,10 @@ const jsonLd = [productLd, breadcrumbLd];
     background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
   }
   .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
-  .note { margin: 0; }
+  .note { margin: 0; font-size: var(--text-small); color: var(--muted); }
   .cart-link {
     display: inline-flex; align-items: center; min-height: var(--tap); width: fit-content; padding: 0 var(--s2);
-    font-weight: 600; color: var(--text-terracotta); text-underline-offset: 3px;
+    font-weight: 600; color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px;
   }
   .about { display: grid; gap: var(--s2); margin-top: var(--s2); }
   .about h2 { margin: 0; font-family: var(--font-body); font-size: var(--text-h3); line-height: var(--lh-h3); color: var(--umber); }

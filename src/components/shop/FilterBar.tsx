@@ -164,7 +164,7 @@ export default function FilterBar(props: Props) {
           </div>
           <div id="fb-why" class="sh-why" tabIndex={-1}>
             <p role="status">{why || 'Dimmed choices have no pieces yet for what you picked.'}</p>
-            <a class="sh-link" href={customHref}>Ask for a custom piece</a>
+            <a class="sh-link" href={customHref}>Start a custom order</a>
           </div>
           {/* The sort box needs script, so it stays hidden until the island is ready. */}
           <div class="sh-group" hidden={!ready}>

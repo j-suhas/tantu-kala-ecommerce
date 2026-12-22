@@ -7,6 +7,9 @@ import { payablePrice } from './pricing';
 
 export type SummaryStatus = 'available' | 'made-to-order' | 'sold-out';
 
+/** What the customer reads (D-114): every piece is made to order unless it is sold out. Takes either spelling. */
+export const statusLabel = (status: string): string => (/^sold[-_]out$/.test(status) ? 'Sold out' : 'Made to order');
+
 export interface ProductSummary {
   slug: string;
   name: string;
@@ -15,6 +18,8 @@ export interface ProductSummary {
   price: number;
   /** What the customer pays in rupees (integer, after `discountPercent`); used for price sorting. */
   payable: number;
+  /** Set only when the piece has a discount. */
+  discountPercent?: number;
   /** `type:<slug>` tags, in tag order; the first is the primary type. */
   types: string[];
   /** `occasion:<slug>` tags (not `any`). */
@@ -80,6 +85,7 @@ export function buildCatalog(products: Record<string, any>[], taxonomy: CatalogT
       image: String(raw.image ?? '').trim(),
       price,
       payable,
+      ...(discountPercent ? { discountPercent } : {}),
       types: tagValues(tags, 'type:', knownTypes),
       occasions: tagValues(tags, 'occasion:', knownOccasions),
       anyOccasion: tags.includes('occasion:any'),

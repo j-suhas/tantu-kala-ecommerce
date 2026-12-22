@@ -1,126 +1,60 @@
 ---
-// Shared product card. Two looks from one component:
-//  - `product`: the sheet card of docs/design/mockups/patterns.html (product page "You may also like",
-//    home). Changes in L1-2: tokens instead of Tailwind colours, rem type sizes, status as text under
-//    the price (not an overlay), no short description, no hover lift, Add button at least 44 px,
-//    sold-out cards at full contrast.
-//  - `summary`: the shop listing item (L1-1b, mockup catalog-nav.html): a list item carrying the data
-//    attributes the filter island reads.
-import type { Product } from '../data/products';
-import { productImage, productImageWebp, isBuyable } from '../data/products';
-import { payablePrice } from '../lib/pricing';
-import type { ProductSummary } from '../lib/catalog';
+// The one product card: home, shop listings and "More rakhis" on product pages (R1-PARITY item 6).
+// Look: docs/design/mockups/patterns.html. The whole card is one link and has no Add button, as in the
+// approved mockups; adding happens on the product page. The data attributes feed the shop filter island.
+import '../styles/card.css';
+import { statusLabel, type ProductSummary } from '../lib/catalog';
 import { inr } from '../lib/format';
 import { product as productUrl } from '../lib/urls';
-import PriceTag from './PriceTag.astro';
-import StockBadge from './StockBadge.astro';
 
 interface Props {
-  /** Product page related pieces and home. */
-  product?: Product;
-  /** Shop listing card (L1-1b). */
-  summary?: ProductSummary;
+  summary: ProductSummary;
   /** Load the photo right away (the first row of a listing). */
   eager?: boolean;
+  /** Also show the "10% off" pill. Home and product pages do, shop lists do not: kept as it was until the owner answers Q1 of the PR #79 review. */
+  pill?: boolean;
 }
-const { product, summary, eager = false } = Astro.props;
-
-// Shop listing look
-const listHref = summary ? productUrl(summary.slug) : '';
-const listName = summary ? summary.name.trim() : '';
-const listImage = summary ? `/images/products/${summary.image}` : '';
-const listWebp = listImage.replace(/\.(jpe?g|png)$/i, '.webp');
-const avail = summary
-  ? { available: 'Available', 'made-to-order': 'Made to order', 'sold-out': 'Sold out' }[summary.status]
-  : '';
-
-// Sheet card look
-const href = product ? `/products/${product.slug}/` : '';
-const buyable = product ? isBuyable(product) : false;
+const { summary, eager = false, pill = false } = Astro.props;
+const image = `/images/products/${summary.image}`;
+const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
 ---
-{summary ? (
-  <li
-    class="sh-item"
-    data-slug={summary.slug}
-    data-types={summary.types.join(' ')}
-    data-occasions={summary.occasions.join(' ')}
-    data-any={summary.anyOccasion ? 'true' : 'false'}
-    data-status={summary.status}
-    data-payable={summary.payable}
-    data-added={summary.addedOn ?? ''}
-    data-featured={summary.featured}
-    data-testid="product-card"
-  >
-    <a class={summary.status === 'sold-out' ? 'sh-card out' : 'sh-card'} href={listHref}>
-      <picture>
-        <source srcset={listWebp} type="image/webp" />
-        <img
-          src={listImage}
-          alt=""
-          role="presentation"
-          width="600"
-          height="600"
-          loading={eager ? 'eager' : 'lazy'}
-          decoding="async"
-        />
-      </picture>
-      <span class="sh-body">
-        <span class="sh-name">{listName}</span>
-        {summary.payable > 0 && (
-          <span class="sh-price">
-            {inr(summary.payable)}
-            {summary.payable < summary.price && (
-              <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
-            )}
-          </span>
-        )}
-        <span class="sh-avail">{avail}</span>
-      </span>
-    </a>
-  </li>
-) : product && (
-<article class="pcard">
-  <a href={href} class="photo" tabindex="-1" aria-hidden="true">
+<li
+  class="sh-item"
+  data-slug={summary.slug}
+  data-types={summary.types.join(' ')}
+  data-occasions={summary.occasions.join(' ')}
+  data-any={summary.anyOccasion ? 'true' : 'false'}
+  data-status={summary.status}
+  data-payable={summary.payable}
+  data-added={summary.addedOn ?? ''}
+  data-featured={summary.featured}
+  data-testid="product-card"
+>
+  <a class={summary.status === 'sold-out' ? 'sh-card out' : 'sh-card'} href={productUrl(summary.slug)}>
     <picture>
-      <source srcset={productImageWebp(product)} type="image/webp" />
+      <source srcset={webp} type="image/webp" />
       <img
-        src={productImage(product)}
+        src={image}
         alt=""
         role="presentation"
-        loading="lazy"
+        width="600"
+        height="600"
+        loading={eager ? 'eager' : 'lazy'}
         decoding="async"
-        width="600" height="600"
       />
     </picture>
+    <span class="sh-body">
+      <span class="sh-name">{summary.name}</span>
+      {summary.payable > 0 && (
+        <span class="sh-price">
+          {inr(summary.payable)}
+          {summary.payable < summary.price && (
+            <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
+          )}
+          {pill && summary.discountPercent && <span class="sh-off">{summary.discountPercent}% off</span>}
+        </span>
+      )}
+      <span class="sh-avail">{statusLabel(summary.status)}</span>
+    </span>
   </a>
-  <div class="body">
-    <h3><a href={href}>{product.name}</a></h3>
-    <PriceTag product={product} />
-    <StockBadge product={product} />
-    {buyable && (
-      <button
-        class="add add-to-cart"
-        data-slug={product.slug}
-        data-name={product.name}
-        data-price={payablePrice(product)}
-      >Add<span class="sr"> {product.name} to cart</span></button>
-    )}
-  </div>
-</article>
-)}
-
-<style>
-  .pcard { display: flex; flex-direction: column; height: 100%; overflow: hidden; background: var(--ivory); border-radius: var(--radius); color: var(--charcoal); }
-  .photo { display: block; background: var(--sand); }
-  .photo img { display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
-  .body { display: flex; flex-direction: column; flex: 1; gap: var(--s1); padding: var(--s3); }
-  h3 { margin: 0; overflow-wrap: anywhere; font: 600 var(--text-body)/1.35 var(--font-body); color: var(--umber); }
-  h3 a { display: flex; align-items: center; min-height: var(--tap); color: inherit; text-decoration: none; }
-  .add {
-    display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); margin-top: auto;
-    padding: 0 var(--s4); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--ivory);
-    background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
-  }
-  .add:active { background: var(--charcoal); border-color: var(--charcoal); }
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
-</style>
+</li>

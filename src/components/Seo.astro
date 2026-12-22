@@ -17,7 +17,7 @@ const {
   jsonLd,
 } = Astro.props;
 
-const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name} — ${SITE.tagline}`;
+const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name}: ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 // OG images MUST be absolute URLs for WhatsApp/Facebook to render them.
 const ogAbs = new URL(ogImage, SITE.url).href;

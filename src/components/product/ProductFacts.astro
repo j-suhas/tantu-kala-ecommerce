@@ -1,0 +1,25 @@
+---
+// Size, Delivery and Shipping rows (mockup product-detail.html; D-114: "Made to order", no day count).
+// Size comes from an optional `size` text in products.json. What the owner has not told us yet shows as a
+// visible [OWNER] marker, as D-114 asks; the shipping line follows the rule in site.mjs.
+import { SITE } from '../../config/site.mjs';
+import { inr } from '../../lib/format';
+
+interface Props { size?: string; buyable: boolean; }
+const { size = '', buyable } = Astro.props;
+const { flat, freeAbove } = SITE.shipping;
+const shipping = flat === 0 ? 'Free across India' : `${inr(flat)} standard${freeAbove ? `, free above ${inr(freeAbove)}` : ''}`;
+---
+<dl class="facts" data-testid="facts">
+  <div><dt>Size</dt><dd>{size || <span class="owner">[OWNER: size]</span>}</dd></div>
+  {buyable && <div><dt>Delivery</dt><dd>Made to order. <span class="owner">[OWNER: delivery time]</span></dd></div>}
+  {buyable && <div><dt>Shipping</dt><dd>{shipping}</dd></div>}
+</dl>
+
+<style>
+  .facts { margin: 0; padding-top: var(--s4); border-top: 1px solid var(--sand); display: grid; gap: var(--s2); }
+  .facts div { display: flex; flex-wrap: wrap; gap: var(--s1) var(--s2); }
+  dt { font-weight: 700; color: var(--umber); }
+  dd { margin: 0; min-width: 0; overflow-wrap: anywhere; }
+  .owner { padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); font-size: var(--text-small); font-weight: 600; }
+</style>

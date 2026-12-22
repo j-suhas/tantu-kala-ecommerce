@@ -2,18 +2,22 @@
 import type { Product } from '../data/products';
 import { relatedProducts } from '../data/products';
 import ProductCard from './ProductCard.astro';
+import { catalog, labelOf } from './shop/shopData';
 
 interface Props { product: Product; }
 const { product } = Astro.props;
-const items = relatedProducts(product, 4);
+const items = relatedProducts(product, 4).flatMap((p) => catalog.find((c) => c.slug === p.slug) ?? []);
+// "More rakhis" only when every piece shown really is one
+const type = catalog.find((c) => c.slug === product.slug)?.types[0];
+const heading = type && items.every((i) => i.types.includes(type)) ? `More ${labelOf(type).toLowerCase()}` : 'More pieces';
 ---
 {items.length > 0 && (
-  <section class="related" aria-labelledby="h-rel" data-testid="related">
+  <section class="related on-sand" aria-labelledby="h-rel" data-testid="related">
     <div class="wrap">
-      <h2 id="h-rel">You may also like</h2>
-      <div class="grid">
-        {items.map((p) => <ProductCard product={p} />)}
-      </div>
+      <h2 id="h-rel">{heading}</h2>
+      <ul class="grid">
+        {items.map((p) => <ProductCard summary={p} pill />)}
+      </ul>
     </div>
   </section>
 )}
@@ -21,6 +25,6 @@ const items = relatedProducts(product, 4);
 <style>
   .related { padding: var(--s6) 0 var(--s7); background: var(--sand); }
   h2 { margin: 0 0 var(--s4); color: var(--umber); }
-  .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--s3); }
+  .grid { margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 8.5rem), 1fr)); gap: var(--s3); }
   @media (min-width: 768px) { .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); } }
 </style>
