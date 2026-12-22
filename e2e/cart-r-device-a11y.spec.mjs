@@ -217,7 +217,7 @@ test('dark mode: nothing unreadable on cart and pay screens', async ({ browser, 
   const lowOf = () => page.evaluate(() => {
     const out = [];
     const bgOf = (el) => { for (let a = el; a; a = a.parentElement) { const c = getComputedStyle(a).backgroundColor; if (c && !/rgba\(.*, 0\)$/.test(c) && c !== 'transparent') return c; } return 'rgb(255,255,255)'; };
-    const sel = '#cart-section *, #pay-section *, #sticky-pay, #sticky-pay *, h1';
+    const sel = '#cart-section *, #pay-section *, h1';
     for (const el of document.querySelectorAll(sel)) {
       if (!el.getClientRects().length || getComputedStyle(el).visibility === 'hidden') continue;
       if (![...el.childNodes].some((n) => n.nodeType === 3 && n.textContent.trim())) continue;

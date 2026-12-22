@@ -1,7 +1,7 @@
 // CART-R device tester: layout of the restyled cart and pay screens at the five widths, at 100% and 200% text.
 // Measures: sideways scroll (page and every inner box), tap targets < 44 px, input text < 16 px,
 // TEXT clipped by an ancestor with overflow other than visible (range rects, not just scrollWidth),
-// overlap of the sticky pay bar over the Place order button. Prints "AUDIT {...}" lines as proof.
+// Prints "AUDIT {...}" lines as proof.
 // Run: TK_UAT_SLOT=5 npx playwright test e2e/cart-r-device-layout.spec.mjs --project=android
 import { test, expect } from '@playwright/test';
 import { FAKE } from '../playwright.config.mjs';
@@ -57,9 +57,7 @@ function audit(scopeSel) {
       const fs = parseFloat(getComputedStyle(el).fontSize);
       if (fs < 16) out.smallInput.push(tag(el) + ' ' + fs + 'px');
     }
-    // The fixed pay bar is sized to the layout viewport, which a phone widens when the footer overflows (CART-R-DEV-1):
-    // judged by the sw check, not here.
-    if (!el.closest('#sticky-pay') && (b.right > de.clientWidth + 1 || b.left < -1)) {
+    if ((b.right > de.clientWidth + 1 || b.left < -1)) {
       if (b.width > 0) out.pastScreen.push(tag(el) + ' L' + Math.round(b.left) + ' R' + Math.round(b.right));
     }
     // text clipped by an ancestor that hides overflow
@@ -79,17 +77,6 @@ function audit(scopeSel) {
       }
     }
   }
-  // sticky bar vs the Place order button when the page is scrolled to the end
-  const sticky = document.getElementById('sticky-pay');
-  const btn = document.getElementById('submit-btn');
-  if (sticky && btn && visible(sticky) && visible(btn)) {
-    window.scrollTo(0, document.body.scrollHeight);
-    const s = sticky.getBoundingClientRect();
-    const k = btn.getBoundingClientRect();
-    out.stickyOverlapsButton = !(k.bottom <= s.top + 0.5 || k.top >= s.bottom || k.right <= s.left || k.left >= s.right);
-    out.stickyGapBelowButton = Math.round(s.top - k.bottom);
-    window.scrollTo(0, 0);
-  }
   return out;
 }
 
@@ -105,7 +92,7 @@ for (const w of WIDTHS) {
       await page.fill('input[name="name"]', 'A');
       await page.locator('#submit-btn').click();
       await page.waitForTimeout(300);
-      const cart = await page.evaluate(audit, '#cart-section, #sticky-pay');
+      const cart = await page.evaluate(audit, '#cart-section');
       console.log(`AUDIT cart ${w}px ${scale}% ` + JSON.stringify(cart));
       await page.screenshot({ path: `work/CART-R/tests/shots/cart-${w}-${scale}.png`, fullPage: true });
 
@@ -128,7 +115,6 @@ for (const w of WIDTHS) {
         expect(r.clipped, `${name}: clipped text`).toEqual([]);
         expect(r.pastScreen, `${name}: boxes past the screen edge`).toEqual([]);
       }
-      expect(cart.stickyOverlapsButton ?? false, 'sticky pay bar covers Place order at the end of the page').toBe(false);
     });
   }
 }

@@ -82,10 +82,10 @@ test('PAR-8 "Start a custom order" leads to the contact box, and its button open
   await expect(page.getByTestId('contact-custom')).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
 });
 
-test('PAR-10 no emoji in the page text', async ({ page }) => {
+test('PAR-10 no emoji or tick marks in the page text', async ({ page }) => {
   for (const path of ['/', '/shop/', PDP, '/cart/', '/about/', '/contact/', '/shipping-returns/']) {
     await page.goto(path);
     const t = await page.evaluate(() => document.body.textContent);
-    expect(t.match(/\p{Extended_Pictographic}/gu)?.filter((c) => !'©®™'.includes(c)) ?? [], path).toEqual([]);
+    expect(t.match(/[\p{Extended_Pictographic}\u2713\u2714]/gu)?.filter((c) => !'©®™'.includes(c)) ?? [], path).toEqual([]);
   }
 });

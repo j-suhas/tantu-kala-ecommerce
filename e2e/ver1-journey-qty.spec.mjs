@@ -24,7 +24,7 @@ for (const v of ['0', '-3', '2.5', '31', '1000', '1001', '']) {
     const shownQty = visible ? await page.locator('.ct-qty').first().inputValue() : 'CART GONE';
     const sub = visible ? await page.locator('#subtotal').innerText() : '-';
     const total = visible ? await page.locator('#total').innerText() : '-';
-    console.log(`QTY "${v}" shown=${shownQty} sub=${sub} total=${total} sticky=${visible ? await page.locator('#submit-total').innerText() : '-'}`);
+    console.log(`QTY "${v}" shown=${shownQty} sub=${sub} total=${total} aboveButton=${visible ? await page.locator('#submit-total').innerText() : '-'}`);
     if (!visible) return;
     await page.fill('input[name="name"]', 'UAT-Qty');
     await page.fill('input[name="phone"]', '9000000001');

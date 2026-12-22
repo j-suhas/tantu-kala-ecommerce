@@ -2,16 +2,16 @@
 // R1P-LOOK-1 and R1P-LOOK-2 are Majors. R1P-LOOK-3 is a Minor included so the lead can promote it cheaply.
 import { test, expect } from '@playwright/test';
 
-test('R1P-LOOK-1 (Major) the header menu and the footer "Shop" links open the shop, not the home page', async ({ page }) => {
+test('R1P-LOOK-1 (Major) the header "Shop" and the footer "All pieces" links open the shop, not the home page', async ({ page }) => {
   await page.goto('/about/');
   const links = await page.evaluate(() => {
-    const pick = (root) => [...root.querySelectorAll('a')].filter((a) => a.textContent.trim() === 'Shop').map((a) => a.getAttribute('href'));
-    return { header: pick(document.querySelector('header')), footer: pick(document.querySelector('footer')) };
+    const pick = (root, label) => [...root.querySelectorAll('a')].filter((a) => a.textContent.trim() === label).map((a) => a.getAttribute('href'));
+    return { header: pick(document.querySelector('header'), 'Shop'), footer: pick(document.querySelector('footer'), 'All pieces') };
   });
   expect(links.header, 'header menu has a Shop link').toHaveLength(1);
-  expect(links.footer, 'footer has a Shop link').toHaveLength(1);
+  expect(links.footer, 'footer has an All pieces link').toHaveLength(1);
   expect(links.header[0], 'header Shop link').toBe('/shop/');
-  expect(links.footer[0], 'footer Shop link').toBe('/shop/');
+  expect(links.footer[0], 'footer All pieces link').toBe('/shop/');
 });
 
 test('R1P-LOOK-1b the menu marks Shop as the current page on /shop/ and not on the home page', async ({ page }) => {
