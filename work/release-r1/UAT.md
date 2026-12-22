@@ -28,12 +28,12 @@ Open this on your computer. Tick Pass or Fail for each line and write what you s
 | 2 | Home: tap the shop link or button | You land on the shop. | [ ] | [ ] |
 | 3 | Shop (`/shop/`): scroll the list | Only Rakhi products show. Each has a photo, a name and a price. | [ ] | [ ] |
 | 4 | Shop: tap one product | Its product page opens. | [ ] | [ ] |
-| 5 | Product page: look, then add to cart | Photo, name, price and description show. The cart count at the top goes up by one. | [ ] | [ ] |
-| 6 | Cart (`/cart/`) | Your item is listed. Change the quantity and remove an item. The total updates and is never negative. | [ ] | [ ] |
+| 5 | Product page: look, then add to cart | Photo, name, price, "Made to order" and the Size, Delivery and Shipping lines show. The [OWNER] markers there are gaps only you can fill. The cart count at the top goes up by one. | [ ] | [ ] |
+| 6 | Cart (`/cart/`) | Your item is listed. Change the quantity and remove an item. The total updates and is never negative. The same total shows above the Place order button, and nothing floats over the form. | [ ] | [ ] |
 | 7 | Cart: fill the order form with test details only (name Test, phone 9000000001) and place the order | The total on screen is the amount you are asked to pay. It does not change after you place the order. | [ ] | [ ] |
 | 8 | Local test sheet (the link in the terminal) | The order you placed is there with the same total. | [ ] | [ ] |
 | 9 | About (`/about/`) | Page reads well and fits the screen. | [ ] | [ ] |
-| 10 | Contact (`/contact/`) | Page opens and the contact options are easy to tap. | [ ] | [ ] |
+| 10 | Contact (`/contact/`) | Page opens and the contact options are easy to tap. "Start a custom order" opens WhatsApp with a first line written. | [ ] | [ ] |
 | 11 | Shipping and returns (`/shipping-returns/`) | Page opens and fits the screen. It looks older than the rest, on purpose. | [ ] | [ ] |
 | 12 | Type a wrong address, such as `/nothing-here/` | The page says "We can't find that page" and has a way back home. | [ ] | [ ] |
 | 13 | Make the text bigger in your phone settings, then open home and cart | Nothing runs off the screen. | [ ] | [ ] |
