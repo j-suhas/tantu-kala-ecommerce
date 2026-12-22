@@ -32,7 +32,7 @@ import { SITE } from '../config/site.mjs';
         <div class="ct-line">
           <span class="ct-ship">
             Shipping
-            <span id="free-ship-badge" class="hidden ct-badge">Free shipping 🎉</span>
+            <span id="free-ship-badge" class="hidden ct-badge">Free shipping</span>
           </span>
           <span id="shipping"></span>
         </div>
@@ -93,11 +93,11 @@ import { SITE } from '../config/site.mjs';
 
         <label class="ct-field">
           <span class="ct-lbl">Colour or customisation request (optional)</span>
-          <span class="ct-hint">Prefer a particular colour or want a small tweak? Tell us here — we’ll do our best and confirm on WhatsApp if it affects the price or timeline.</span>
+          <span class="ct-hint">Prefer a particular colour or want a small tweak? Tell us here. We’ll do our best, and confirm on WhatsApp if it affects the price or timeline.</span>
           <textarea
             name="note"
             rows="2"
-            placeholder="e.g. pastel pink instead of red · any small customisation request"
+            placeholder="e.g. pastel pink instead of red, or another small customisation"
             class="ct-input"
           ></textarea>
         </label>
@@ -107,29 +107,23 @@ import { SITE } from '../config/site.mjs';
           <label>Company <input name="company" tabindex="-1" autocomplete="off" /></label>
         </div>
 
-        <button id="submit-btn" type="submit" class="ct-btn ct-full">Place order & pay via UPI</button>
+        <p class="ct-line ct-total"><span>To pay via UPI</span><span id="submit-total"></span></p>
+        <button id="submit-btn" type="submit" class="ct-btn ct-full">Place order &amp; pay via UPI</button>
         <p class="ct-hint ct-center">
           You'll get an order number, then pay securely by UPI. We verify payment and confirm shipping before dispatch.
         </p>
       </form>
 
-      <div
-        id="sticky-pay"
-        class="sm:hidden fixed bottom-0 inset-x-0 z-30 translate-y-full transition-transform duration-300 motion-reduce:transition-none ct-sticky"
-      >
-        <span>To pay via UPI</span>
-        <span id="sticky-total" class="ct-sticky-total"></span>
-      </div>
     </div>
 
     <!-- PAYMENT -->
     <div id="pay-section" class="hidden ct-pay">
       <div class="ct-card ct-paycard">
         <div id="pay-active">
-          <p class="ct-ok">✓ Order placed</p>
+          <p class="ct-ok">Order placed</p>
           <h2 id="pay-heading" tabindex="-1" class="ct-pay-h">Pay <span id="pay-amount"></span> via UPI</h2>
           <p class="ct-p">Order <span id="pay-ref" class="ct-strong"></span></p>
-          <p class="ct-p">Paying to <span class="ct-strong">{SITE.upi.payeeName}</span> — please confirm this name shows in your UPI app before paying.</p>
+          <p class="ct-p">Paying to <span class="ct-strong">{SITE.upi.payeeName}</span>. Please check that this name shows in your UPI app before you pay.</p>
           <p class="ct-p ct-exact">Please pay exactly <span id="pay-amount-2"></span></p>
 
           <div class="ct-methods">
@@ -147,24 +141,24 @@ import { SITE } from '../config/site.mjs';
                 <span class="ct-amt" id="pay-amount-3"></span>
                 <button id="copy-amt" class="ct-btn-out ct-small-btn">Copy</button>
               </div>
-              <span id="copied" class="hidden ct-copied">Copied ✓</span>
+              <span id="copied" class="hidden ct-copied">Copied</span>
               <ol class="ct-steps">
-                <li>Open any UPI app — GPay, PhonePe, Paytm…</li>
+                <li>Open any UPI app, such as GPay, PhonePe or Paytm</li>
                 <li>Choose <span class="ct-strong">New payment → Pay to UPI ID</span></li>
                 <li>Paste the ID, enter the amount, add note <span class="ct-strong pay-ref-inline"></span></li>
-                <li>Pay — confirm it shows <span class="ct-strong">{SITE.upi.payeeName}</span></li>
+                <li>Check that it shows <span class="ct-strong">{SITE.upi.payeeName}</span>, then pay</li>
               </ol>
             </div>
 
             <!-- Secondary on mobile: quick tap-to-pay (hidden on desktop). -->
             <div id="tap-pay" class="hidden order-2 sm:order-3">
               <a id="upi-btn" class="ct-btn ct-alt ct-full" href="#">Or tap to pay with a UPI app</a>
-              <p class="ct-hint ct-center">Quick — but GPay/PhonePe/Paytm may cap this at ₹2,000 on the same phone. Use the UPI ID above for any amount.</p>
+              <p class="ct-hint ct-center">Quick, but GPay, PhonePe and Paytm may cap this at ₹2,000 on the same phone. Use the UPI ID above for any amount.</p>
             </div>
 
             <!-- QR: primary on desktop; "scan from another phone" on mobile. -->
             <div id="upi-qr-wrap" class="hidden order-3 sm:order-1">
-              <p id="qr-caption" class="ct-p ct-center">Scan with GPay / PhonePe / Paytm / any UPI app</p>
+              <p id="qr-caption" class="ct-p ct-center">Scan with GPay, PhonePe, Paytm or any UPI app</p>
               <canvas id="upi-qr" class="ct-qr"></canvas>
             </div>
           </div>
@@ -180,8 +174,8 @@ import { SITE } from '../config/site.mjs';
           <button id="ive-paid" class="ct-btn ct-alt ct-full ct-gap">I’ve completed the payment</button>
 
           <div class="ct-wa">
-            <p class="ct-strong">Optional — faster confirmation</p>
-            <p>Send your order on WhatsApp so we confirm and start processing right away. Not required — you can just pay above.</p>
+            <p class="ct-strong">Optional: faster confirmation</p>
+            <p>Send your order on WhatsApp so we confirm and start processing right away. You can also just pay above.</p>
             <a id="wa-confirm" class="ct-btn-out ct-full" href="#" target="_blank" rel="noopener">
               Send order on WhatsApp
             </a>
@@ -192,17 +186,16 @@ import { SITE } from '../config/site.mjs';
 
         <!-- Revealed after the customer taps “I’ve completed the payment”. -->
         <div id="placed" class="hidden">
-          <p class="ct-party" aria-hidden="true">🎉</p>
-          <h2 class="ct-pay-h">Thank you! Your order is in.</h2>
+          <h2 class="ct-pay-h">Thank you. Your order is in.</h2>
           <p id="placed-summary" class="ct-p"></p>
-          <p class="ct-p">We’re checking for your payment now. You’ll get an order confirmation from our team on WhatsApp shortly — usually within a few hours.</p>
+          <p class="ct-p">We’re checking for your payment now. You’ll get an order confirmation from our team on WhatsApp shortly, usually within a few hours.</p>
 
           <a id="wa-placed" class="ct-btn ct-alt ct-full ct-gap" href="#" target="_blank" rel="noopener">
             Message us on WhatsApp
           </a>
 
           <div class="ct-share">
-            <p>Loved shopping handmade? Tell a friend 💛</p>
+            <p>Know someone who would like handmade gifts?</p>
             <button id="share-tk" class="ct-btn-out ct-full">Share Tantu Kala</button>
           </div>
 
@@ -221,7 +214,7 @@ import { SITE } from '../config/site.mjs';
 <style is:global>
   /* CART-R: tokens only. Global because checkout.ts builds the cart rows. Display toggles stay on the
      Tailwind "hidden" class, so every rule that sets display is written :not(.hidden). */
-  .ct-page { padding-top: var(--s2); padding-bottom: calc(var(--s7) + var(--s5)); padding-left: var(--s4); padding-right: var(--s4); }
+  .ct-page { padding-top: var(--s2); padding-bottom: var(--s7); }
   .ct-col { max-width: 40rem; }
   .ct-col > h1 { margin-top: var(--s2); }
   .ct-card { background: var(--sand); border-radius: var(--radius); padding: var(--s4); min-width: 0; }
@@ -290,10 +283,6 @@ import { SITE } from '../config/site.mjs';
   .ct-small-btn { flex: none; padding: 0.25rem var(--s3); font-size: var(--text-small); min-height: var(--tap); }
   .ct-link { display: block; width: 100%; min-height: var(--tap); margin-top: var(--s3); font: 600 var(--text-small)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; background: none; border: 0; }
 
-  .ct-sticky { display: flex; align-items: center; justify-content: space-between; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--ivory); border-top: 1px solid var(--muted); font-size: var(--text-small); color: var(--charcoal); }
-  @media (min-width: 640px) { .ct-sticky { display: none; } }
-  .ct-sticky-total { font-size: var(--text-body); font-weight: 700; color: var(--umber); }
-
   .ct-pay { margin-top: var(--s5); }
   .ct-paycard { padding: var(--s5) var(--s4); text-align: center; }
   .ct-ok { font-weight: 700; color: var(--text-sage); }
@@ -316,6 +305,5 @@ import { SITE } from '../config/site.mjs';
   .ct-after-h { font-weight: 700; color: var(--umber); }
   .ct-gap { margin-top: var(--s5); }
   .ct-wa { margin-top: var(--s4); padding-top: var(--s4); border-top: 1px solid var(--muted); text-align: left; display: grid; gap: var(--s2); font-size: var(--text-small); color: var(--charcoal); }
-  .ct-party { font-size: 3rem; line-height: 1.2; }
   .ct-share { margin-top: var(--s5); padding-top: var(--s4); border-top: 1px solid var(--muted); display: grid; gap: var(--s3); font-size: var(--text-small); color: var(--charcoal); }
 </style>

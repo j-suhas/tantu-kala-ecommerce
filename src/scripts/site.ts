@@ -49,7 +49,7 @@ document.addEventListener('click', (e) => {
     },
     Number(btn.dataset.qty) || 1
   );
-  showToast(`${btn.dataset.name} added ✓`);
+  showToast(`${btn.dataset.name} added to cart`);
 });
 
 // Fade product images in as they load (subtle skeleton feel). No-JS-safe: if this

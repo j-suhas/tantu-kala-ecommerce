@@ -13,7 +13,7 @@ export const SITE = {
   // .env.development (prevents `new URL(SITE.url)` throwing); prod always overrides.
   url: import.meta.env.PUBLIC_SITE_URL || "http://localhost:4321",
   description:
-    "Tantu Kala makes handmade crochet rakhis and gifts — each piece knotted by hand. Book on our site and pay securely via UPI.",
+    "Tantu Kala makes handmade crochet rakhis and gifts, each piece knotted by hand. Book on our site and pay securely via UPI.",
   currency: "INR",
   currencySymbol: "₹",
 
@@ -52,7 +52,7 @@ export const SITE = {
       {
         minSubtotal: 500,
         percentOff: 20,
-        label: "Festive 20% off (orders over ₹500)",
+        label: "Festive 20% off (orders of ₹500 or more)",
       },
     ],
   },

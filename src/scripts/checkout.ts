@@ -178,8 +178,7 @@ function renderTotals() {
   const totalStr = money(payable);
   $("total").textContent = totalStr;
   $("total").dataset.payable = String(payable); // what is on screen; submit checks it
-  const stickyTotal = document.getElementById("sticky-total");
-  if (stickyTotal) stickyTotal.textContent = totalStr;
+  $("submit-total").textContent = totalStr; // the same total, right above Place order
 
   // "Add ₹X more to unlock the coupon" nudge (only when below the lowest tier).
   const tiers = SITE.coupons?.autoOrderValue ?? [];
@@ -531,7 +530,6 @@ function renderPayScreen(ref: string, total: number, waText: string) {
     paidBtn.disabled = true;
     setTimeout(() => (paidBtn.disabled = false), 900);
   }
-  document.getElementById("sticky-pay")?.classList.add("translate-y-full");
 
   $("pay-amount").textContent = money(total);
   $("pay-amount-2").textContent = money(total);
@@ -570,7 +568,7 @@ function renderPayScreen(ref: string, total: number, waText: string) {
     .catch(() => {
       const wrap = $("upi-qr-wrap");
       wrap.textContent =
-        "Couldn't load the QR — please pay to the UPI ID shown on this page.";
+        "Couldn't load the QR. Please pay to the UPI ID shown on this page.";
       wrap.classList.add("ct-p", "ct-center");
     });
 
@@ -619,16 +617,16 @@ function copyFeedback(text: string) {
     el.classList.remove("hidden");
     setTimeout(() => {
       el.classList.add("hidden");
-      el.textContent = "Copied ✓";
+      el.textContent = "Copied";
     }, ms);
   };
   if (!navigator.clipboard) {
-    flash("Couldn’t copy — select it manually", 2500);
+    flash("Couldn’t copy. Select it by hand", 2500);
     return;
   }
   navigator.clipboard.writeText(text).then(
-    () => flash("Copied ✓", 1500),
-    () => flash("Couldn’t copy — select it manually", 2500),
+    () => flash("Copied", 1500),
+    () => flash("Couldn’t copy. Select it by hand", 2500),
   );
 }
 $("copy-vpa").addEventListener("click", () => copyFeedback(SITE.upi.vpa));
@@ -663,7 +661,6 @@ document.getElementById("ive-paid")?.addEventListener("click", () => {
   markStoredClaimed();
   showPlaced();
   window.scrollTo({ top: 0, behavior: "smooth" });
-  celebrate();
 });
 
 /** The thank-you view: shared by the "I've paid" tap and a reload after it. */
@@ -686,7 +683,7 @@ function showPlaced() {
 document.getElementById("share-tk")?.addEventListener("click", async () => {
   const shareData = {
     title: SITE.name,
-    text: "Handmade crochet rakhis & gifts from Tantu Kala 🧶",
+    text: "Handmade crochet rakhis & gifts from Tantu Kala",
     url: SITE.url,
   };
   try {
@@ -703,35 +700,6 @@ document.getElementById("share-tk")?.addEventListener("click", async () => {
     "noopener",
   );
 });
-
-/** A short, festive confetti burst using the Web Animations API (CSP-safe: no
- *  inline <script>). Skipped entirely when the user prefers reduced motion. */
-function celebrate() {
-  if (!matchMedia("(prefers-reduced-motion: no-preference)").matches) return;
-  const colors = ["#E8873A", "#7A1F2B", "#B84A2E", "#5E7A4F", "#C9A227"];
-  for (let i = 0; i < 70; i++) {
-    const bit = document.createElement("div");
-    const size = 6 + Math.random() * 6;
-    bit.style.cssText =
-      `position:fixed;top:-12px;left:${Math.random() * 100}vw;` +
-      `width:${size}px;height:${size * 0.6}px;background:${colors[i % colors.length]};` +
-      `z-index:60;pointer-events:none;border-radius:2px;`;
-    document.body.appendChild(bit);
-    const dur = 1900 + Math.random() * 1500;
-    bit
-      .animate(
-        [
-          { transform: "translateY(0) rotate(0deg)", opacity: 1 },
-          {
-            transform: `translateY(${window.innerHeight + 40}px) rotate(${540 + Math.random() * 360}deg)`,
-            opacity: 1,
-          },
-        ],
-        { duration: dur, easing: "cubic-bezier(.25,.6,.5,1)" },
-      )
-      .finished.finally(() => bit.remove());
-  }
-}
 
 // ---- Pincode -> city/state (progressive enhancement; never blocks checkout) ----
 const pinInput = document.getElementById("pincode") as HTMLInputElement | null;
@@ -816,7 +784,7 @@ async function runPinLookup() {
       rec && rec.Status === "Success" && rec.PostOffice && rec.PostOffice[0];
     if (!po) {
       setHint(
-        "Couldn't find that pincode — please type your city & state.",
+        "Couldn't find that pincode. Please type your city & state.",
         "warn",
       );
       setLocLocked(false);
@@ -833,34 +801,17 @@ async function runPinLookup() {
       stateInput.value = po.State || "";
       stateAuto = true;
     }
-    setHint(`📍 ${po.District}, ${po.State}`, "ok");
+    setHint(`${po.District}, ${po.State}`, "ok");
     setLocLocked(false);
   } catch {
     clearTimeout(timer);
     if (seq !== pinSeq) return; // superseded/aborted by a newer lookup
     setHint(
-      "Couldn't reach the lookup — please type your city & state.",
+      "Couldn't reach the lookup. Please type your city & state.",
       "warn",
     );
     setLocLocked(false);
   }
-}
-
-// Sticky "To pay" bar — show while filling the form (summary total scrolled out of
-// view), hidden on the pay screen. Mobile only.
-const stickyPay = document.getElementById("sticky-pay");
-const totalObserved = document.getElementById("total");
-if (stickyPay && totalObserved && "IntersectionObserver" in window) {
-  new IntersectionObserver(
-    ([entry]) => {
-      const show =
-        !entry.isIntersecting &&
-        !paid &&
-        !cartSection.classList.contains("hidden");
-      stickyPay.classList.toggle("translate-y-full", !show);
-    },
-    { threshold: 0 },
-  ).observe(totalObserved);
 }
 
 // ---- Init ----
