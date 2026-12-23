@@ -1,5 +1,4 @@
 // L8-2: policy pages with JavaScript off: order of headings, 320 px, 200% text, tap height.
-// Kept in work/L8-2 because tk-frontend may not write to e2e/; the lead moves it there.
 import { test, expect } from '@playwright/test';
 
 test.use({ javaScriptEnabled: false });
@@ -45,7 +44,7 @@ for (const p of PAGES) {
 
     test('screenshot', async ({ page }, info) => {
       await page.goto(p.path);
-      await page.screenshot({ path: `work/L8-2/shots/${p.path.replaceAll('/', '')}-${info.project.name}.png`, fullPage: true });
+      await page.screenshot({ path: `test-results/shots/l8-2-${p.path.replaceAll('/', '')}-${info.project.name}.png`, fullPage: true });
     });
   });
 }

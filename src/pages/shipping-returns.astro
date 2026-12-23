@@ -1,6 +1,7 @@
 ---
 // Shipping and returns (PG-2). Amounts come from settings, facts not yet given from legal.mjs.
-// The delivery times and the damaged-parcel promise were on the v1 page and stay.
+// The damaged-parcel promise was on the v1 page and stays. Its delivery times do not: no day count until
+// the owner gives one (D-114, IN-35).
 import PolicyPage from '../components/policy/PolicyPage.astro';
 import DeliveryTerms from '../components/policy/DeliveryTerms.astro';
 import LegalFact from '../components/policy/LegalFact.astro';
@@ -14,7 +15,9 @@ import { SITE } from '../config/site.mjs';
 >
   <h2>Making and sending</h2>
   <p>Every piece is made to order by hand, after payment.</p>
-  <p>Orders are usually sent within 2 working days, and most arrive in about 5 to 9 days, depending on where you are.</p>
+  {(LEGAL.deliveryTimes || SITE.showOwnerMarkers) && (
+    <p><LegalFact value={LEGAL.deliveryTimes} marker="[OWNER: how soon you send, and how long delivery takes]" /></p>
+  )}
   <p>
     We send parcels across India by India Post Speed Post. If that cannot reach you, we use another courier.
     <LegalFact value={LEGAL.notShippedTo} marker="[OWNER: anywhere you do not ship, for example outside India]" />

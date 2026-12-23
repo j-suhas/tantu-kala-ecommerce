@@ -34,7 +34,7 @@ describe.skipIf(!built)('built policy pages', () => {
 
   it('keeps the promises of the old page and drops the festival date', () => {
     const t = text('shipping-returns');
-    for (const s of ['within 48 hours of delivery with a photo', 'replace it or refund you in full', '5 to 7 working days', 'within 2 working days', '5 to 9 days']) {
+    for (const s of ['within 48 hours of delivery with a photo', 'replace it or refund you in full', '5 to 7 working days']) {
       expect(t).toContain(s);
     }
     expect(t).not.toMatch(/Raksha|please order by/i);

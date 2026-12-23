@@ -19,6 +19,10 @@
       "since": "v1"
     },
     {
+      "path": "/privacy/",
+      "since": "r2"
+    },
+    {
       "path": "/products/bhaiya-bhabhi-rakhi-set/",
       "since": "v1"
     },
@@ -125,6 +129,10 @@
     {
       "path": "/shipping-returns/",
       "since": "v1"
+    },
+    {
+      "path": "/terms/",
+      "since": "r2"
     }
   ]
 }

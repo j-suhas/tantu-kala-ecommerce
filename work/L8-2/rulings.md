@@ -12,3 +12,10 @@ Format: what, why, cost if wrong.
 8. "Fixture shows and marker goes" is tested on the pure functions (`policy.ts`), not by rendering Astro: the Vitest setup has no Astro plugin and its config is outside my scope.
 9. The browser spec lives in `work/L8-2/` with a small config, because `e2e/` is outside the tk-frontend scope.
 10. `tests/sd1-look.test.mjs` L2 changed from `it.fails` to `it`: the fault it recorded (festival date) is fixed.
+
+## Lead, 23 Dec
+
+11. Delivery times: the brief was wrong to keep "2 working days" and "5 to 9 days". D-114 says no day count until the owner gives one (IN-35), and the product page already shows a marker. New field `deliveryTimes` in `legal.mjs`.
+12. The deletion and backup sentences stay: ROB-1 builds both in this release. The release does not ship with the sentences and without the functions.
+13. Quotes of 10 days for custom requests too: DEFAULTS row 29.
+14. The browser spec is in `e2e/`; ruling 9 is settled.

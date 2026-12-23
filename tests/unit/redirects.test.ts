@@ -86,10 +86,10 @@ describe('real config and registry', () => {
   it('the committed redirect list is valid', () => {
     expect(checkRedirects(realRedirects)).toEqual([]);
   });
-  it('the registry has the 31 live paths, no duplicates, all slash-ended or files', () => {
+  it('the registry keeps the 31 paths of the first site, no duplicates, all slash-ended or files', () => {
     const paths = registry.urls.map((u) => u.path);
     expect(registry.version).toBe(1);
-    expect(paths.length).toBe(31);
+    expect(registry.urls.filter((u) => u.since === 'v1')).toHaveLength(31);
     expect(new Set(paths).size).toBe(paths.length);
     for (const p of paths) expect(p.startsWith('/') && (p.endsWith('/') || /\.[a-z0-9]+$/.test(p))).toBe(true);
   });
