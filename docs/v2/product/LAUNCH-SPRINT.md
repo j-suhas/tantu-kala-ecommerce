@@ -24,6 +24,20 @@ but not drop a requirement without a DEFAULTS row saying why.
 
 ## Rules for this plan
 
+- **Build the frameworks, not the content (owner, 23 Dec).** Combos, sets, collections, festivals,
+  seasons, personalisation and any product grouping ship as **data-driven features** that a
+  non-technical person turns on by editing `src/data/products.json` (or the config/Sheet a task
+  names) and adding images, never by changing code (hard rule 3). Agents add **no real products,
+  combos, sets or festival line-ups** (D-133). Each feature must:
+  1. work from data alone: a new combo/collection/festival entry appears on every page it belongs to
+     (listing, filters, landing page, sitemap, feed, structured data) after a build;
+  2. hide cleanly when there is no data: no empty tile, page, filter chip, nav link or sitemap entry
+     until at least the minimum exists (e.g. combo pages need ≥ 3 products, D-54 R-3);
+  3. be proven by **test fixtures** (in `tests/` or `e2e/fixtures/`), not by entries in the real data;
+  4. fail the build with a plain-English error when an entry is wrong (`npm run check:content`:
+     "combo `diwali-set` includes `abc`, which is not a product slug");
+  5. be documented in the owner guide (CONTENT-FW) with a copy-paste example.
+
 - Branch `release/launch` from `v2` after #79 is merged. Every task PR targets it.
 - **O** = run the worker on Opus (`model: "opus"`). Others use their own model.
 - **Testers** (D-112, kept): UI = device + look; money/data/security/Apps Script = all five + tk-qa;
@@ -55,6 +69,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 | R2-TESTISO | Late test orders leak into the next test (#78) | tk-qa | brief exists; first, every later run relies on it |
 | L7-1 | OG previews, sitemap extension, structured data, UTM capture | tk-frontend + tk-data | brief exists; touches layout head |
 | F-5 | Pricing engine + shared fixture: ₹89 shipping (D-06), threshold, tiers, codes, wrap, never stack (D-49) | tk-data **O** | `src/lib/pricing*` only; the fixture is the contract for Apps Script |
+| CONTENT-FW | Owner content guide `docs/v2/guides/ADD-CONTENT.md`: add a product, a combo/set, a personalised product, put items in a collection, a festival/campaign and a season; field-by-field table, one copy-paste example each, image sizes and names, how to check (`npm run check:content`, `npm run dev`). Validator error messages in plain English for every field. Kept current by every task below that adds a data field | tk-docs + tk-data | starts in wave 1, each later task adds its section; DES-REL checks it is complete |
 | DES-R3 | Mockups for screens with none: bulk request, order placed/pay, order status, `/pay` link page, policy pages, review form, sold-out/notify states | tk-design | follow existing mockup style; lead approves each |
 
 ## Wave 2
@@ -62,7 +77,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 | ID | Task | Who | Notes |
 | --- | --- | --- | --- |
 | R2-HARDEN | Guards so R1 fixes stay fixed (#77) | tk-qa + tk-data | after R2-TESTISO |
-| L2-1 | Campaign config, festival page, countdown, cart warning | tk-frontend + tk-data | after L7-1 (layout) |
+| L2-1 | Campaign config, festival page, countdown, cart warning: a festival = one config entry + `occasion:` tags on products | tk-frontend + tk-data | after L7-1 (layout); fixtures only |
 | F-6 | Apps Script router, Sheet schema, idempotency, LockService, Log tab, rate limit + honeypot (NFR-4, T1/T14) | tk-apps-script **O** | uses F-5 fixture; push to TEST after merge |
 | API-1 | API client (LLD-05): POST JSON, readable replies (D-30), timeout + retry, WhatsApp fallback (D-26), save-before-send | tk-frontend **O** | `src/lib/api*`; no page edits |
 
@@ -70,7 +85,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 
 | ID | Task | Who | Notes |
 | --- | --- | --- | --- |
-| SEASON-1 | Season switch by data | tk-frontend + tk-data | brief exists; after L2-1 |
+| SEASON-1 | Season switch by data (one value) | tk-frontend + tk-data | brief exists; after L2-1; fixtures only |
 | VIDEO-1 | Landing link per video | tk-frontend | brief exists |
 | PB-1 | Build data pull (`site.export`), shared settings validator, fixtures, `/build.json` | tk-data **O** + tk-apps-script | build must still work with the Sheet unreachable |
 | L3-1 | Cart + summary + coupons + gift message/wrap + T&C line | tk-frontend **O** | after F-5, API-1; mockup cart-checkout |
@@ -80,7 +95,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 
 | ID | Task | Who | Notes |
 | --- | --- | --- | --- |
-| L1-4 | Collection pages from tags | tk-frontend | after SEASON-1 (home tiles) |
+| L1-4 | Collection pages from tags (saved tag queries in config, CAT-8); hidden when empty | tk-frontend | after SEASON-1 (home tiles); fixtures only |
 | L3-3 | Order placed screen + UPI pay + client error log (CHK-7/8) | tk-frontend **O** | after L3-1, L3-2 |
 | L3-4 | Over-limit cart → quote request | tk-frontend + tk-apps-script | after L4-2 router action exists; else stub + follow-up |
 | L4-1 | Custom-order form + photo compression + Drive upload (type/size checks, T7) | tk-frontend + tk-apps-script **O** | mockup custom-order |
@@ -102,7 +117,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 | ID | Task | Who | Notes |
 | --- | --- | --- | --- |
 | L2-2 | Capacity remaining (CMP-4) | tk-frontend + tk-apps-script | |
-| L1-3 | Combos + personalisation (CAT-4/5): code + test fixtures only | tk-frontend + tk-data | real combo sets are owner content (D-133) |
+| L1-3 | Combos/sets + personalisation framework (CAT-4/5, LLD-01 R-3): `includes: [slug…]`, combo price rule, contents shown and linked, personalisation fields per product, order line carries choices to the Sheet; Gifts & combos tile, type page and combo landing pages appear only when data exists | tk-frontend + tk-data **O** (+ tk-apps-script for order lines) | framework + fixtures only; real sets are owner content (D-133) |
 | L5-2 | Reviews + customer photos, owner approval before publish (T6, T15) | tk-frontend + tk-apps-script **O** | no fake reviews, ever |
 | L7-2 | Meta / Google product feed | tk-data | |
 | SEO-A/B | Search-intent map; Type/Occasion landing pages; filter canonical/noindex | tk-seo + tk-frontend | |

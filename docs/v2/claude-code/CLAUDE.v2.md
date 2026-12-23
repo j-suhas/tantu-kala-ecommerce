@@ -72,6 +72,10 @@ Nothing reaches production through agents.
    Money values come from decisions (D-06 ₹89 shipping, D-09/D-49 discounts, D-10 wrap); if none, pick
    one, mark it, row it. Product content stays owner-only (D-133): no edits to product text, images
    or lists.
+   **Frameworks, not content:** combos, sets, collections, festivals, seasons and personalisation are
+   built so a non-technical person enables them by editing product data and adding images; each
+   hides when it has no data, is tested with fixtures, and is documented in
+   `docs/v2/guides/ADD-CONTENT.md` (LAUNCH-SPRINT, CONTENT-FW).
 3. **Questions to Suhas:** only for the stop list below. Everything else is a DEFAULTS row or a
    ruling in `work/<task-id>/rulings.md`.
 4. **No board, no token tracking, no scrum agent, no checkpoint files** this sprint. Skip
