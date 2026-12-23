@@ -15,3 +15,7 @@
 | 11 | Commits are signed `Claude Sonnet 5.6`, not the `Opus 5.6` in the brief. | The harness names this agent's model as Sonnet 5.6. |
 | 12 | CI's per-test hang guard is 90 s (45 s without CI). No assertion or `expect` timeout changed. | CSP `C1b` passes alone in 29.6 s and timed out at 45 s with four workers on this laptop. |
 | 13 | Per-slot Vite cache (`scripts/uat/astro.slot.config.mjs`) stays for local runs on slot 1 and up. | CI no longer needs it, but two local slots in one folder still share the cache without it. |
+| 14 | The check before serving a build lives in `scripts/uat/built-site.mjs`; `uat.mjs` serves only through it. | So a test fails if the real-script refusal is removed. |
+| 15 | A spec that uses the cart, storage or a form runs on `iphone`, or is listed in `NOT_ON_IPHONE` with a reason. | Name patterns missed four such specs. |
+| 16 | The CSP spec builds to `uat/csp-<port>/` with a dead local order address. | Review row 6: a test must never be able to reach the real order script, and `dist/` must not hold a test address. |
+| 17 | Rebased onto `release/launch` instead of the merge the lead asked for. | A hook refuses merge commits on task branches. |
