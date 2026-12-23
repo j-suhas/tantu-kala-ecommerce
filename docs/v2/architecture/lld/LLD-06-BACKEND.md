@@ -50,8 +50,8 @@ show every reply.
    read.
 8. Slow work without the lock: look up the key, fetch `/pricing.json`, compute the totals, decode a photo.
 9. For writes: take the **script lock** (`LockService`, wait up to ~10 s). Inside it: look up the key
-   **again**, check the daily total (→ `RATE_LIMITED`), make the reference, append the rows, `SpreadsheetApp.flush()`, and
-   only then release it. No fetch, email or Drive work inside the lock. Lock not free → `SERVER`,
+   **again**, check the daily total (→ `RATE_LIMITED`), make the reference, append the rows,
+   `SpreadsheetApp.flush()`, and only then release it. No fetch, email or Drive work inside the lock. Lock not free → `SERVER`,
    `retryable: true`, nothing saved (R-12).
 10. After the lock: email, Drive, cache. Append one Log row (`time, action, result code, ms, buildId`, no
     personal data; §2b).
@@ -82,9 +82,10 @@ The numbers are first settings, kept in one constant so they are easy to change.
   daily total refuses, and the page then offers WhatsApp with the order filled in.
 - **Each action has its own counters** (R-15). The one exception is the pair `order.status` and
   `review.create`: both answer the question "do this reference and phone belong together", so they share.
-- **What counts as a failed try:** every message that passes step 5 and ends in `NOT_FOUND`. That includes a review for an order that is not delivered or already has one: if those did not
-  count, the sixth reply would show that reference and phone match. A bad shape is refused in step 5 and does
-  not count; it tells nobody anything.
+- **What counts as a failed try:** every message that passes step 5 and ends in `NOT_FOUND`. That includes a
+  review for an order that is not delivered or already has one: if those did not count, the sixth reply would
+  show that reference and phone match. A bad shape is refused in step 5 and does not count; it tells nobody
+  anything.
 - **An unknown reference is counted like a known one,** under the text that was typed and before the Sheet is
   read. The sixth try gets the same reply whether the order exists or not, and also when the details are now
   right.

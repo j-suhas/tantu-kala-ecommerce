@@ -22,6 +22,31 @@ The patch changes `tests/sd1-data-types.test.mjs` and `tests/sd1-device-types.te
 Then `src/pages/pricing.json.ts` and `src/data/products.ts` need the fields of LLD-05 §9a. `products.ts` drops
 `shippingClass`, `includes`, `personalisation` and `pieces` today.
 
+## Fix round 1 (security review): what the lead moves
+
+I did not touch `tests/`. The new versions are in `work/CTR-1/next/`:
+
+| File in `work/CTR-1/next/` | Goes to | |
+| --- | --- | --- |
+| `contracts/guards.mjs` | `tests/contracts/guards.mjs` | new |
+| `contracts/load.mjs`, `contract.json`, `envelope.json`, `order.claimPaid.json`, `order.create.json`, `order.payInfo.json`, `order.status.json`, `request.create.json`, `request.uploadPhoto.json`, `review.create.json`, `site.export.json` | `tests/contracts/`, same names | changed |
+| `contracts/campaign.remaining.json`, `event.log.json`, `legacy.json`, `pricing-feed.json` | `tests/contracts/`, same names | layout at most, no new content |
+| `unit/contracts.test.ts` | `tests/unit/contracts.test.ts` | changed |
+| `vitest.config.mjs` | delete | |
+
+```
+cp work/CTR-1/next/contracts/* tests/contracts/
+cp work/CTR-1/next/unit/contracts.test.ts tests/unit/contracts.test.ts
+git rm -rq work/CTR-1/next
+npm test
+```
+
+Until then one test in the old `tests/unit/contracts.test.ts` is red ("limits table"): LLD-05 has two new rows for
+the names of personalisation fields.
+
+Changed in place: `LLD-04` §4a (new), §2, §7; `LLD-05` §2 to §4a, §10; `LLD-06` §2, §2a and §2b (new), §3 to §7,
+§10; one comment in `src/lib/types.ts`.
+
 ## Actions and codes
 
 | Action | Error codes |
@@ -36,11 +61,51 @@ Then `src/pages/pricing.json.ts` and `src/data/products.ts` need the fields of L
 
 ## What to read
 
-- **Both:** LLD-05 §2, §2a, §3, §4, §4a, §10; every file in `tests/contracts/` through `load.mjs`.
-- **F-6:** LLD-06 §2 to §5, LLD-05 §9a, `envelope.json`, `legacy.json`, `pricing-feed.json`, F-5's handoff.
+- **Both:** LLD-05 §2, §2a, §3, §4, §4a, §10; every file in `tests/contracts/` through `load.mjs`; `guards.mjs`.
+- **F-6:** LLD-06 §2 to §5 and §7, LLD-05 §9a, `envelope.json`, `legacy.json`, `pricing-feed.json`, F-5's handoff.
+- **L3-3:** LLD-04 §4a.
 - **API-1:** LLD-05 §5 to §8, `ApiRequest`, `ApiResponse` and `ApiErrorExtras` in `src/lib/types.ts`.
 
-## Verification (23 Dec, this worktree)
+## Verification, fix round 1 (23 Dec, this worktree)
+
+Contract tests in `work/CTR-1/next/` (`npx vitest run --config work/CTR-1/next/vitest.config.mjs`):
+
+```
+      Tests  293 passed | 2 skipped (295)
+```
+
+In a scratch copy with the engine from `task/F-5-pricing-engine` the 2 skipped ones run too: `Tests 295 passed (295)`.
+
+`npx vitest run` (old test files, see above):
+
+```
+ FAIL  tests/unit/contracts.test.ts > LLD-05 says the same > limits table
+AssertionError: expected [ …(78) ] to deeply equal [ …(76) ]
+ Test Files  1 failed | 24 passed (25)
+      Tests  1 failed | 646 passed | 2 skipped (649)
+```
+
+**The guard goes red (row 8).** Scratch copy, deleted after: `recipient` added to one `order.status` example and
+to `contract.json`, and taken off the list of personal names, so that only the fixed list can catch it:
+
+```
++   "order.status recipient: not in the fixed list in guards.mjs",
+      Tests  17 failed | 276 passed | 2 skipped (295)
+```
+
+`npm run build`: `40 page(s) built`. `npx tsc --noEmit -p .`: 2 errors, in `checkout.ts` and
+`csp-hashes.test.ts`; both were there before.
+
+| Check | Output |
+| --- | --- |
+| `test:uat` | 66 tests: 56 pass, 0 fail, 10 todo |
+| `check:pii` (new files staged) | OK: no personal data or secrets in tracked files |
+| `check:content`, `check:urls`, `check:csp` | passed; 31 URLs; 40 pages |
+| `check:seo` | 39 pages, 0 errors, 1 warning (product title, old) |
+| `check:scope`, `check:deps` against `origin/release/launch` | OK, OK |
+| `check:ui` | exit 0, 6.4/10, 33 findings (no page changed here) |
+
+## Verification, first round (23 Dec)
 
 `npx vitest run`:
 
@@ -95,6 +160,10 @@ compiled in memory with the patch it has none. Three errors were there before (`
 
 ## Not verified
 
+- No limit in LLD-06 §2a was measured. How well `CacheService` counts under load is an assumption.
+- How Sheets stores "1/2" as plain text: F-6 shows it on the test Sheet.
+- That `statusAt` changes when the owner edits a status by hand. Ruling 42 needs it; F-6 must make sure of it.
+
 - Nothing ran on Google. Message sizes, the 400 KB photo, HMAC tokens and `\p{L}` patterns in Apps Script are
   design, not measured.
 - The files were not run from `tests/`; the relative paths are the same there.
@@ -118,3 +187,5 @@ compiled in memory with the patch it has none. Three errors were there before (`
 - Mistakes made: I first planned to write into `tests/` although the plan already said the hook would refuse it,
   and I wrote the example generator in the scratch folder, which my role may not use. Reading the role's scope
   before the first file would have saved both.
+- Fix round 1: "nothing changes" in a contract is a warning sign. For a claim on an expired order it was true for
+  the Sheet and wrong for the customer, who had paid. For each such line ask who is told.

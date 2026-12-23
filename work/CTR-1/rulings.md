@@ -80,3 +80,48 @@ decided it. Rows marked **confirm** go further than the brief.
 - 3: the page text must also help someone who tapped "I've paid" too early: "We have this order as paid, or we are checking it. Please do not pay again. If you have not paid yet, message us on WhatsApp." It replaces the sentence in LLD-05 §4 for `ALREADY_PAID`.
 - 9: every product has an empty `stock` today, so nothing is lost. The note "check stock" for L3-2 in STATE.md is dropped. If Suhas starts to fill in stock, the server needs a rule for it: DEFAULTS row 33.
 - 29: L5-2 decides how review photos reach the build and edits this contract first.
+
+## Fix round 1 (security review), 23 Dec
+
+Row numbers are those in `review.md`. "Mine" marks a choice the review left open.
+
+| # | Row | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- | --- |
+| 42 | 1 | A claim on `Expired` or `Cancelled` returns that status and stamps `claimedAt`. Mine: only when it is empty or older than `statusAt`, and the digest lists orders with `claimedAt` later than `statusAt`, for 7 days | An order that was claimed first and cancelled by the owner later would otherwise look like a late payment | One condition |
+| 43 | 1 | The pay screen closes at 72 hours, also in a tab that stayed open, and has no "I've paid" button either; WhatsApp only | The lead's rule. Someone who paid on day 2 and never tapped reaches a person instead of a button | One button |
+| 44 | 1 | A phone clock earlier than the order time counts as more than 3 days | We cannot know the age, and WhatsApp is the safe side | A few customers with a wrong clock pay by WhatsApp |
+| 45 | 1 | Page texts are written out in LLD-04 §4a as drafts. They promise to check, not a refund or that the order is still on | A promise about money is for Suhas | Texts only |
+| 46 | 1 | Mark paid works from `Expired` and `Cancelled`; expiry takes the lock and touches only `Placed` | Otherwise a late payment cannot be recorded, or a claim at 9:00 is lost | One check |
+| 47 | 2 | Items first, Orders row last, flush, release. A repeat makes a full new order; leftover items are ignored and listed by the nightly scan | The key is on the last row, so "key found" means "complete". Finishing a half order needs more code in the lock | A few stray item rows |
+| 48 | 3 | Token compared before the counters and the Sheet. Wrong tokens: 30 in 10 minutes for each action, then `RATE_LIMITED` for wrong ones only | Nobody can lock out a customer with the right link. 128 bits need no limit; the count only cuts noise | One number |
+| 49 | 3 | Right tokens have no limit of their own, except the daily photo total. Mine | Only a real customer has one. A customer who hammers with it can make the script read the Sheet | Add a count for each reference |
+| 50 | 4 | 3 an hour for one phone and 30 (orders) or 20 (requests) an hour for all only mark; 300 orders or 100 requests a day refuse. `check` holds `phone` or `many`. The 30 and 300 are from THREATS, the rest is mine | R-14, R-15 | Numbers |
+| 51 | 5 | 5 failed tries in 10 minutes for one reference or one phone hash, shared by `order.status` and `review.create`. Refused tries do not make the wait longer | LLD-06 §2a gives the sums. Longer blocks hurt the customer who mistypes | Two numbers |
+| 52 | 5 | A review refused because the order is not delivered or already has one also counts | If it did not, the sixth reply would show that reference and phone match | None |
+| 53 | 5 | Accepted: someone who knows a phone can keep its status lookup blocked. Mine | Letting right details through a block would make the block useless against guessing | WhatsApp is on the page |
+| 54 | 6 | Log caps: 200 rows a day for refused messages, 1,000 for other messages that save nothing; then counters, one for `legacy`. Mine: the second cap | Failed lookups add rows too, so one cap would leave the same hole | Two numbers |
+| 55 | 7 | Personalisation names follow the `slug` rule, 1 to 40 characters. `field` names the part, never the name that was sent | A reply may not repeat what was typed (R-27) | L1-3 must use such names |
+| 56 | 8 | Fixed lists `REPLY_FIELDS` and `ERROR_FIELDS` in `tests/contracts/guards.mjs`, next to `replyProblems` | The review asked for the list inside the test; in the shared file F-6 gets the same guard for real replies | Move the list |
+| 57 | 10 | The lead's sentence in LLD-05 and the example; the longest message a reply may have goes from 120 to 200 characters | The sentence has more than 120 | One number |
+| 58 | 11 | `order.create` adds a customer row, only Mark paid changes one | R-29 | None |
+| 59 | 12 | Two size steps, `maxBody.beforeParsing` and the limit of the action; both give the same reply | From outside nothing can be told apart (R-41) | None |
+| 60 | 13 | Removed as well: U+115F, U+1160, U+2800 and U+FFA0. A value needs one letter, digit, punctuation mark or symbol, else it is empty. Mine: the four extra ones | They look empty too and are letters or symbols to a pattern | One pattern |
+| 61 | 14 | Dates and times must exist, checked in the contract test too; plain text in the Sheet is for F-6 to show on the test Sheet | A fake Sheet cannot show what Google does with "1/2" | F-6 |
+| 62 | 15 | Look up the key, fetch and compute without the lock; look up the key again inside it | Two copies of one message can pass the first check | None |
+| 63 | token | A secret shorter than 32 characters is refused. Mine: the number | "Short" needed a number; 32 is easy to make in the setup step | One number |
+
+### For the lead: THREATS.md rows whose words no longer fit
+
+I did not change that file.
+
+- **R-05:** "with a mocked reply naming another payee": the reply has no payee field now; the test still holds.
+- **R-06:** "A claim on Paid, Shipped, Cancelled or Expired changes nothing": for Cancelled and Expired the
+  status stays, `claimedAt` is noted and the owner is told.
+- **R-10:** "returns `INVALID_FIELD`": for a review it is `NOT_FOUND`.
+- **R-13:** "replies as if fine": the reply is `ok: true` with empty `data`, and the page leads to WhatsApp.
+- **R-14, R-15:** "limit per phone" marks and never refuses; wrong tokens and lookups have counts of their own.
+- **R-17:** two size steps, before and after parsing.
+- **R-19:** the daily caps are 2,000 event rows, 200 refused messages and 1,000 others.
+- **R-22:** the count is shared with `review.create`; "the 6th failure" is the 6th try after 5 failures.
+- **R-23:** "No secret set": a secret that is too short too; `order.create` stops as well.
+- **R-59:** "A v1 message writes nothing": no order, item or customer row; one Log row `legacy`, inside the cap.
