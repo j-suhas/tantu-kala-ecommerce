@@ -41,7 +41,7 @@
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "sharp": "^0.33.5",
+    "sharp": "0.35.6",
     "ui-ux-suite": "^0.7.4",
     "vitest": "^2.1.9"
   }
