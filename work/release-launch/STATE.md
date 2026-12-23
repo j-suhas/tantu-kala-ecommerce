@@ -7,18 +7,19 @@ Release branch: release/launch   Wave: 1
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 - DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
 - R2-TESTISO (#86): late test orders cannot land in the next test
+- L7-1 (#87): link previews with the price, search data, first visit source. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
 
 ## In progress
-- **Restart here (23 Dec about 21:45).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) L7-1: PR 87 open, wait for checks and Sourcery, then squash-merge. 3) CTR-1 fix round 1 running in worktree `agent-a77990af598113224`: move `work/CTR-1/next/` into `tests/`, run `check:pii`. 4) CI-E2E running in worktree `agent-a375f3d8bdc611671`
+- **Restart here (23 Dec about 21:55).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) CTR-1 fix round 2 running in worktree `agent-a77990af598113224`: move `work/CTR-1/next/` into `tests/`, re-check, short re-review, PR. 3) CI-E2E: built, code review running, worktree `agent-a375f3d8bdc611671`. 4) R2-HARDEN started
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
-- CTR-1: security review on `task/CTR-1-contracts` found 1 High (paying for an expired order), 7 Medium that belong here and smaller ones; all accepted. Fix round 1 of 3 running (`work/CTR-1/review.md`). Then short re-review, code review, PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead)
-- L7-1: PR 87 open, verified and approved. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
-- CI-E2E (tk-qa): running on `task/CI-E2E-fit`
+- CTR-1: security approved. Code review found 4 Major (quote orders expired too early, a changed price could go unseen, missing limits, a weak guard); all accepted, fix round 2 of 3 running (`work/CTR-1/review.md`). After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead)
+- CI-E2E: 614 of 1204 browser tests in CI (285 of 287 distinct ones), 13.4 minutes here instead of over 20; the full list stays for the release pass. In review. Two iPhone keyboard tests fail on Windows only, so the first CI run must show them passing
+- R2-HARDEN (tk-data): running
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - CONTENT-FW (after F-5)
-- Then wave 2: R2-HARDEN, L2-1, F-6, API-1
+- Then wave 2: L2-1 (after F-5), F-6 and API-1 (after CTR-1 and F-5)
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
@@ -27,7 +28,7 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87)
 
 ## Test Apps Script
 - not pushed yet this sprint

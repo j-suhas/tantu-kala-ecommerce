@@ -8,3 +8,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | DES-R3 part B | #84 | 72eb239 | `work/DES-R3/{verify,review}.md` (kept part B's text, which includes part A's) | `check:pii` OK; design files only, so no build or tests. Sourcery: 13 findings triaged in review.md |
 | DEP-1 | #85 | c4a2a96 | none | build, 388 unit and 48 local-fake tests pass after the merge. Sourcery: 3 licence findings rejected (development tool, same licence as before) |
 | R2-TESTISO | #86 | 44127b5 | none | fake backend 56 pass, 0 fail, 10 todo after the merge; test tools only, so no new build. One-command full browser run still going (ruling 1). Sourcery: 5 points, 2 to CI-E2E, 1 watched, 2 rejected |
+| L7-1 | #87 | 78adcc8 | none | build, 425 unit and 56 order tests, every `check:*` pass after the merge. Browser: 15 of 15 on the branch, not repeated. CI `checks` passed; the CI browser job had not finished. Sourcery: 7 comments, 4 fixed, 2 later, 1 rejected |
