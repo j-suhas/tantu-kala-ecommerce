@@ -6,23 +6,27 @@ Release branch: release/launch   Wave: 1
 - DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 - DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
+- R2-TESTISO (#86): late test orders cannot land in the next test
 
 ## In progress
-- R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
-- F-5 (tk-data, Opus): branch `task/F-5-pricing-engine`. All testers done: 4 Major from the breaker (3 fixed, the Code.gs one belongs to F-6), no Blocker, nothing visible changed. Security approved 1b94448; code review asked for changes. Fix round 2 of 3 running (builder: src and unit tests; journey tester: browser tests that pinned real prices, branch `task/F-5-t-journey`). Then a short re-review, tk-qa verdict, PR
+- R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
+- F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
+- CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
+- L7-1: built and verified on `task/L7-1-b-pages`, code review running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
+- CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CTR-1 (after F-5), CONTENT-FW, L7-1 (ready), CI-E2E (after R2-TESTISO)
+- CONTENT-FW (after F-5)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
-- none
+- F-5: the call that opens its PR was denied (23 Dec, no reason given; other file reads were in the same call). Not retried, not merged another way. Suhas: allow it, or open the PR from `task/F-5-pricing-engine` into `release/launch`
 
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86)
 
 ## Test Apps Script
 - not pushed yet this sprint
@@ -32,8 +36,11 @@ Release branch: release/launch   Wave: 1
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
 - PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
 - LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
+- F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
+- PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first

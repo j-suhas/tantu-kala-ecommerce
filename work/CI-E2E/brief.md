@@ -16,3 +16,11 @@ The `e2e` job in `.github/workflows/ci.yml` stops at 20 minutes and was cancelle
 ## Added 23 Dec: phone testing on Wi-Fi (THREATS R-60)
 
 `npm run uat:phone` opens the development server to the whole network, and that server can read image files by path. With `--phone`, build once and serve `dist/` instead, using the same ports and the same local fake. A test asks for an image path outside the site and is refused. If this does not fit the task, hand it back; do not drop it silently.
+
+## Added 23 Dec, from R2-TESTISO
+
+- `scripts/uat/fake-apps-script.mjs`: also drop a stale request as the first line of `exec`, before it fetches prices, and print one line to stderr when a request is dropped.
+- Two `astro dev` servers in one folder share `node_modules/.vite`, and one run lost 16 tests to module-load errors (likely cause, not proven). Give each slot its own cache folder, or run shards on separate machines.
+- Some specs overwrite tracked screenshots in `work/CART-R` and `work/FIX-1` on every run. Write them somewhere ignored.
+- This task has to show one full run with 0 unexpected failures in CI.
+- Sourcery on PR 86: a stale request that throws, or a failed save during a reset, is not logged. Print both to stderr. If a late order still shows up in the next test, tag each test's requests before they are sent.

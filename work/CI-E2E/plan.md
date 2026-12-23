@@ -10,4 +10,9 @@ Verify: two workers place orders at the same time and each sees only its own (a 
 Files: `playwright.config.mjs`
 Verify: `CI=1 npx playwright test --list`, then a full timed run, twice, 0 failed.
 
+## Step 3 — the points added to the brief on 23 Dec
+Files: `scripts/uat/uat.mjs`, `scripts/uat/fake-apps-script.mjs`, `tests/uat/`, the specs that write screenshots
+Change: phone testing serves the built site; stale requests drop before the price fetch and leave a line on stderr; each slot has its own Vite cache; screenshots go to an ignored folder.
+Verify: `npm run test:uat`; a request for a file outside the site is refused with `--phone`; `git status` is clean after a full run.
+
 Approved: lead, 23 Dec 2026
