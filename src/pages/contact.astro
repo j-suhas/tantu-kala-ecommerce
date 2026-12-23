@@ -1,5 +1,6 @@
 ---
 import StoreLayout from '../layouts/StoreLayout.astro';
+import SellerDetails from '../components/policy/SellerDetails.astro';
 import { SITE } from '../config/site.mjs';
 
 // Shown as "+91 89992 82304": built from the one number in site.mjs, never typed here.
@@ -46,6 +47,8 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
         <p>Tell us your idea on WhatsApp. It is a conversation, not an order, and there is no price until we have talked it through.</p>
         <a class="btn secondary" href={customHref} data-testid="contact-custom">Start a custom order</a>
       </div>
+
+      <SellerDetails place={false} />
     </div>
   </div>
 
