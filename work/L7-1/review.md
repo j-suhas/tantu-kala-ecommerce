@@ -12,3 +12,8 @@
 | 6 | The order email must treat these values as untrusted | Goes to F-6 (STATE.md, carry list) |
 | 7 | The list test read product links from the whole page | Fixed: only the product grids |
 
+## Re-review, 23 Dec, on 0e73ead plus the browser test fix: approve
+
+Findings 1 to 5 and 7 closed, 6 carried to F-6. The changed browser test loses no coverage that matters. The reviewer ran no tests and did not check the cause of the WebKit "Load failed" message; the runs are the lead's, in `verify.md`.
+
+Verdict: approve

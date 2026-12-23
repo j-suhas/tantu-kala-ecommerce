@@ -17,7 +17,7 @@ One browser test, "blocked storage", failed on the iPhone profile in 1 of 1 and 
 
 Reported by the builder, not rerun: the visible part of all 40 pages is unchanged before and after; every preview image is 1200 × 630.
 
-No brutal-test team: nothing visible changes, and the capture is covered by hostile-value tests. The order script must still clean these values itself (F-6, SECURITY T5).
+No brutal-test team (ruling in `rulings.md`): price tags are compared with the engine for every product, stored values are tested with hostile input on three devices, and no page or order changes. The order script must still clean these values itself (F-6, SECURITY T5).
 
 Not verified: a real preview in WhatsApp and Instagram, and Google's Rich Results Test. Both need a public address, so they go in UAT.md.
 
