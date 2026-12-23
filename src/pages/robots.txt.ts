@@ -8,8 +8,8 @@ import { SITE } from '../config/site.mjs';
  * D-57: AI training crawlers are asked to stay away. Search engines, AI search, pages opened for a
  * person and link previews are allowed by "*" and need no line. The names come from each vendor's own
  * page (work/SEO-F/handoff.md, 23 Dec 2026). They change, so check there before adding one.
- * Google-Extended does not touch Google Search, but it also keeps us out of Gemini app answers
- * (DEFAULTS row 35). Cloudflare's AI Crawl Control has to say the same as this file.
+ * Google-Extended does not touch Google Search, but Google also stops using our pages to
+ * back up answers in the Gemini app (DEFAULTS row 35). Cloudflare's AI Crawl Control has to say the same as this file.
  */
 const TRAINING = [
   'GPTBot',

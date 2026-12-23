@@ -21,7 +21,7 @@ Read on 23 Dec 2026 from each vendor's own page, through a tool that summarises 
 | CCBot | a public archive of web pages, widely reused; the vendor does not say "training" | blocked (our judgement) | https://commoncrawl.org/ccbot |
 | Bytespider | could not be confirmed on ByteDance's own page | left out | none |
 
-**The one trade-off:** Google has one switch for training and for quoting a site in the Gemini app. D-57 says block training, so it is blocked. Google Search and its AI Overviews are not affected, says Google. Removing `Google-Extended` from the list reverses it.
+**Trade-offs:** `meta-externalagent`, `Amazonbot` and `CCBot` do more than training (product indexing, product improvement, a public archive), so blocking them may cost a little visibility there. The larger one: Google has one switch for training and for using a site to back up answers in the Gemini app. D-57 says block training, so it is blocked. Google Search and its AI Overviews are not affected, says Google. Removing `Google-Extended` from the list reverses it.
 
 **Limits:** `robots.txt` is a request. Fetchers that open a page for a person may ignore it.
 
