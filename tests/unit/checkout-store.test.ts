@@ -91,6 +91,12 @@ describe('sending', () => {
     expect(JSON.stringify(s.pending())).toBe(JSON.stringify(first.payload));
     expect(JSON.stringify(first.payload)).toBe(JSON.stringify(payload));
   });
+  it('a new payload takes the place of the one before, with the same key and first send time', () => {
+    const { key } = s.startSending(payload, NOW)!;
+    const edited = { ...payload, note: 'Edited' };
+    expect(s.startSending(edited, NOW + HOUR)).toEqual({ key, payload: edited });
+    expect(s.pending()).toEqual(edited);
+  });
   it('a retry without a payload sends nothing', () => expect(s.startSending(undefined, NOW)).toBe(null));
   it('the first send time stays with a second send, and starts again after a clear refusal', () => {
     s.startSending(payload, NOW);

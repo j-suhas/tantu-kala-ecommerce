@@ -338,6 +338,14 @@ describe('add X more for free delivery', () => {
     expect(o.addForFreeDelivery(i)).toBe(null);
   });
 
+  it('looks at few amounts: this runs on a phone at every change of the bag', () => {
+    let priced = 0;
+    const i = input([full('a', 300)]);
+    Object.defineProperty(i.products[0], 'price', { get: () => (priced++, 300) });
+    expect(o.addForFreeDelivery(i)).toBe(448);
+    expect(priced).toBeLessThan(500);
+  });
+
   it('holds for 3000 made-up bags: X gives it, X - 1 does not, and more than X keeps it', () => {
     let seed = 7;
     const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
@@ -360,7 +368,11 @@ describe('add X more for free delivery', () => {
       const x = o.addForFreeDelivery(i);
       const base = computeTotals(i) as Totals;
       if (x === null) {
-        if (!base.freeDelivery.reached) hidden++;
+        if (base.freeDelivery.reached) continue;
+        hidden++;
+        // Nothing is shown only because an amount that gives it is followed by one that loses it.
+        const line = Array.from({ length: 2500 }, (_, k) => reaches(i, k + 1));
+        expect([n, line.lastIndexOf(false) > line.indexOf(true)]).toEqual([n, true]);
         continue;
       }
       shown++;

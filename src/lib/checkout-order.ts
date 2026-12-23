@@ -182,8 +182,8 @@ export function whatsappItems(lines: CartLine[], products: OrderProduct[]): Orde
   });
 }
 
-/** Above this the line is left out, so that odd settings cannot slow a phone down. */
-const MOST = 10_000;
+/** With more amounts than this to look at the line is left out, so that odd settings cannot slow a phone down. */
+const MOST = 2_000;
 
 /**
  * "Add ₹X more for free delivery": the smallest amount of full-price goods, as one more piece, that gives
@@ -194,15 +194,15 @@ export function addForFreeDelivery(input: TotalsInput): number | null {
   const now = computeTotals(input);
   if (!now.ok || now.quoteOnly || now.freeDelivery.reached) return null;
   const { shipping, offers } = input.settings;
-  const code = now.codeResult?.code;
-  const percent = Math.max(
-    0,
-    ...offers.auto.map((t) => t.percentOff),
-    ...offers.codes.filter((c) => c.code === code).map((c) => c.percentOff ?? 0),
-  );
-  // With this much more, even the largest offer leaves enough.
-  const enough = Math.ceil((shipping.freeAbove * 100) / (100 - percent));
-  if (enough > MOST) return null;
+  const code = offers.codes.find((c) => c.code === now.codeResult?.code);
+  const percent = Math.max(code?.percentOff ?? 0, 0, ...offers.auto.map((t) => t.percentOff));
+  const fullPrice = now.lines.reduce((sum, l) => sum + (l.fullPrice ? l.lineTotal : 0), 0);
+  const sale = now.itemsSubtotal - fullPrice;
+  // Only a free-delivery code can give it before the pieces themselves reach the line.
+  const from = code?.freeDelivery ? 1 : Math.max(1, shipping.freeAbove - now.itemsSubtotal);
+  // From here on even the largest offer leaves enough.
+  const enough = Math.ceil(((shipping.freeAbove - sale) * 100) / (100 - percent)) - fullPrice;
+  if (enough - from > MOST) return null;
 
   const products = input.products.filter((p) => input.lines.some((l) => l.slug === p?.slug));
   const free = (price: number): boolean => {
@@ -214,7 +214,7 @@ export function addForFreeDelivery(input: TotalsInput): number | null {
     return totals.ok && totals.freeDelivery.reached;
   };
   let first: number | null = null;
-  for (let more = 1; more <= enough; more++) {
+  for (let more = from; more <= enough; more++) {
     if (free(more)) first ??= more;
     else if (first !== null) return null;
   }
