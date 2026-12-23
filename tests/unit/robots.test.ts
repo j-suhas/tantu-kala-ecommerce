@@ -1,4 +1,5 @@
 import { describe, expect, test } from 'vitest';
+import { SITE } from '../../src/config/site.mjs';
 import { GET } from '../../src/pages/robots.txt.ts';
 
 const text = await ((await (GET as any)({})) as Response).text();
@@ -35,6 +36,7 @@ describe('robots.txt (D-57)', () => {
   ])('lets %s in', (bot) => expect(rulesFor(bot)).toEqual(['allow /']));
 
   test('names the sitemap once, with the full address', () => {
-    expect(text.match(/^Sitemap: https?:\/\/\S+\/sitemap-index\.xml$/gm)).toHaveLength(1);
+    const lines = text.match(/^\s*sitemap:.*$/gim);
+    expect(lines).toEqual([`Sitemap: ${new URL('/sitemap-index.xml', SITE.url).href}`]);
   });
 });
