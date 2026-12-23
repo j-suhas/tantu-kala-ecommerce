@@ -14,6 +14,7 @@ Release branch: release/launch   Wave: 1
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - CTR-1 (after F-5), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
+- Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
 - none

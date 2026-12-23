@@ -11,7 +11,7 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 4 | Checkout | In this release | D-139 | R3 tasks | none |
 | 5 | Home tiles | Follow the mockup; Gifts & combos hidden until combo data exists | D-139, D-141 | `CollectionTiles.astro` | add a combo to the product data |
 | 6 | Apps Script source | Plain `.gs`, no TypeScript build | LAUNCH-SPRINT wave 0 (D-29 step skipped) | `apps-script/` | none |
-| 7 | Collections | Rakhis, plus one per Type with 3 or more products | LAUNCH-SPRINT wave 0 | L1-4 config | edit the collections config |
+| 7 | Collections | None yet. Each type (Rakhis and so on) already has its own page and home tile, and a collection of one type would be a copy of it | D-54, D-141; changes the wave 0 seed | L1-4 config | name a collection and its tags in the collections config |
 | 8 | Shipping fee | ₹89 per order | D-06 | settings `shipping.standard` | one number |
 | 9 | Free delivery from | ₹599, measured after the offer | IN-06 proposal inside the D-06 range; K-5 | settings `shipping.freeAbove` | one number |
 | 10 | Gift wrap | ₹30 once per order | D-10, K-4 | settings `giftWrap.fee` | one number |
@@ -35,3 +35,5 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 28 | Policy facts | Visible [OWNER] markers: where you do not ship, damaged or wrong parcels, cancelling before making starts, complaint times, backups | PG-2, PG-4; never invented | policy pages | **Suhas must supply before launch** |
 | 29 | Quotes for custom orders | Hold for 10 days, the same as bulk quotes | D-07 says it for bulk; LLD-06 uses it for every request | custom order page, terms, Sheet | one number |
 | 30 | Reviews of orders with several products | You choose which product the review is for when you approve it | DES-R3 | Reviews tab | tell the lead |
+| 31 | Tracking word for video links | `utm_medium=video`, next to the ones in METRICS section 4 | METRICS has no word for videos | video links, Sheet source column | tell the lead |
+| 32 | Pieces made for another festival | Still orderable, with a small "Made for Raksha Bandhan" note | D-120; informs, never blocks | cards, product page | tell the lead |
