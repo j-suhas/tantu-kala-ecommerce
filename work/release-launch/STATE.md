@@ -12,10 +12,11 @@ Release branch: release/launch   Wave: 1
 - R2-TESTISO follow-up: one-command full browser run under way (slot 8); result goes here
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
-- L7-1: step 1 done (structured data functions, `task/L7-1-a-data` @ 3018110); pages next on `task/L7-1-b-pages`
+- L7-1 (tk-frontend): step 1 done, pages, previews and capture running on `task/L7-1-b-pages`
+- CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CONTENT-FW (after F-5), CI-E2E (ready)
+- CONTENT-FW (after F-5)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
