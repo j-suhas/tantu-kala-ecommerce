@@ -17,16 +17,17 @@ Release branch: release/launch   Wave: 1
 - SEO-A: `docs/v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 02:40).**
-  1. L8-2: PR #94 open, verified and reviewed. When CI is green: weigh Sourcery's comments, squash-merge locally, re-test, log, push
-  2. `/pricing.json` gets the LLD-05 §9a fields (lead, with F-6 because only F-6 reads them)
-  3. F-6 (Opus), CONTENT-FW errors (tk-data), L2-1: L2-1 part A also edits `validate-content.mjs`, so it starts after CONTENT-FW's data part
+- **Restart here (24 Dec, 02:55).** Four builders at once (night). Nobody shares files.
+  1. L8-2: PR #94, verified, reviewed, comments weighed and answered. When CI is green: squash-merge locally, re-test, log, push
+  2. F-6 (Opus): `agent-a01cd04b6b014626a`, `task/F-6-order-script`. The price file with the new fields is ready on `task/F-6-feed` (2b0639c): merge it into F-6's branch before the review
+  3. CONTENT-FW errors: `agent-ac48d243f7608d3ca`, `task/CONTENT-FW-errors`. Then tk-docs writes the guide
+  4. L2-1 part A: `agent-aa363f6ab1c9a1296`, `task/L2-1-a-data`. After CONTENT-FW the lead connects `campaignProblems()` to `validate-content.mjs`. Then part B
+  5. L3-1 part A (Opus): `task/L3-1-a-logic`, checkout logic without a page. Brief and plan in `work/L3-1/`. Then part B, the pages, behind the switch `SITE.ordering`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
-## Next (briefs and approved plans are in `work/<ID>/`)
-- CONTENT-FW (after F-5)
-- Then wave 2: L2-1 (after F-5), F-6 (after F-5; brief and plan ready)
-- Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
+## Next
+- L3-1 part B, L3-2 (after F-6), then L3-3; L2-1 part B clashes with L3-1 part B in `cart.astro`: L2-1 leaves the cart warning to L3-1
+- SEASON-1 (after L2-1), VIDEO-1 (after L2-1), L1-4 (after SEASON-1), PB-1
 
 ## Blocked
 - nothing
@@ -61,6 +62,7 @@ Release branch: release/launch   Wave: 1
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
+- L3-1: the cart shows `DeliveryEstimate` day counts (`SITE.delivery`) that nobody confirmed; the new cart leaves them out (Sourcery, #94)
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - ROB-1: the erase action also covers the order emails (move them to the bin, or a listed owner step); the privacy page promises it (R-57)
