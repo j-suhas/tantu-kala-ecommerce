@@ -11,7 +11,7 @@ Release branch: release/launch   Wave: 1
 ## In progress
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
-- CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
+- CTR-1: built on `task/CTR-1-contracts`, read by the lead, 647 unit tests pass. Security review running, then code review and PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead), and 2 waiting tests run
 - L7-1: built and verified on `task/L7-1-b-pages`, code review running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
 - CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
@@ -39,7 +39,7 @@ Release branch: release/launch   Wave: 1
 - F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
-- L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L2-2: campaign capacity has to live on the server. L1-3: a piece inside a combo needs its own price and cannot be hidden. L5-2: decide how review photos reach the build (CTR-1 ruling 29)
 - L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
