@@ -21,4 +21,16 @@ Lead: all accepted. Fix round 1 of at most 3.
 
 All six findings closed. No test build or page found that can reach the real order script. No money or order spec that would run on WebKit is left out of the iPhone list. New, Minor, noted only: `ci-projects.test.mjs` spots a build started by its usual command, not one through Astro's `build()`. After d6a5156 only documents and the merge of `release/launch` were added.
 
+## Sourcery on PR #90, 23 Dec: 7 comments
+
+| Comment | Lead |
+| --- | --- |
+| High: workers browse one site and check another fake sheet | Wrong: every Playwright worker loads the settings file itself, with its own index. `e2e/00-slots.spec.mjs` shows it, and it was seen failing with one shared slot |
+| The fake sheet can be reached on the Wi-Fi with `uat:phone` | Known, later: test data only, on the owner's own network |
+| Two test runs can pick the same free slot | Later: needs two runs in the same second; the result is a red test, not a wrong pass |
+| Cleaning up can delete old fake orders of a high slot | Later: test data, and slots that high are only used by this test |
+| A build through Astro's own function is not spotted | Later, same as the review's Minor |
+| Screenshots of several devices share a name | Later: they are kept only as proof while testing |
+| Installing browsers can use up the 20 minutes | Real, but the time limit is in the workflow file, which only Suhas changes |
+
 Verdict: approve
