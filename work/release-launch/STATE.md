@@ -27,10 +27,15 @@ Release branch: release/launch   Wave: 1
 - not pushed yet this sprint
 
 ## Carry into later briefs
-- F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; remove the "changes no price" unit test, which compares with the old rounding. Until F-6 is live, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
+- F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
-- PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input")
-- LAUNCH-CHK: the new order script goes live before or together with the new site, never after (F-5 finding B3)
+- PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
+- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
+- F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
+- L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L3-1: the offer label must say "full-price pieces"
+- L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
+- SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first
 
 ## Known
 - CodeQL has scanned only `main` so far (one run, 0 alerts). It has not looked at `v2` or `release/launch`.

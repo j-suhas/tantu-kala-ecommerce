@@ -124,6 +124,8 @@ runs the real `Code.gs`.
 | R-56 (T4, T10) | High | A real phone number, email, UPI ID, script address or common key format is committed to the public repo | Any tracked text file | Customer data or access exposed for good | `scripts/ci/check-pii.mjs` in CI (`ci.yml:27`). It skips images and PDFs, so screenshots need a person's check. The deploy hook gap is in R-46 | SEC-REL | `tests/ci/checks.test.mjs:40-90` | closed (`scripts/ci/check-pii.mjs:19-48`), text files only |
 | R-57 (T12) | Medium | A customer asks for deletion, and their data stays in a tab, the photo folder, PDFs, a published review or a backup | All tabs, Drive, backups, site | Broken promise on the privacy page; legal risk | Menu item finds one phone everywhere, shows counts, asks to confirm, then blanks personal fields and keeps ref, items and total. It trashes photos and PDFs, unpublishes reviews, and logs date and ref only. The privacy page says backups clear within 8 weeks. The period itself is the owner's decision (DEFAULTS row 16) | ROB-1, L8-2 | A fixture customer in every tab with a photo, PDF and review: after erase, a search for name, phone and address finds nothing, and sales totals are unchanged | open |
 | R-58 (T13) | Medium | The Sheet is damaged and the weekly copy had stopped, was never restorable or had been trimmed to nothing | Weekly backup job | Order history lost | Weekly copy to a private folder, keep 8. Old copies are removed only after the new one is checked. The digest warns when the last good copy is over 8 days old. The launch checklist includes one restore try | ROB-1, LAUNCH-CHK | Ten runs leave the 8 newest. A failed copy removes nothing and shows in the digest | open |
+| R-59 (T1) | High | The new order script replaces the old one at the same address. A customer with the old page open (or a cached page) sends an order without an `action`; the new script refuses it, and the old page shows the pay screen anyway because it cannot read replies | `src/lib/order.ts:99-103`, `src/scripts/checkout.ts:471-472`, `apps-script/README.md:42` | Customer pays, no order row exists | v2 is deployed as a **new** web-app address. The old deployment stays live, unchanged, until the new site has been live for 7 days and no order has reached it for 2 days. The new site points only at the new address. The old README line is corrected | F-6, LAUNCH-CHK, MIG-1 | A v1 message sent to the v2 script writes nothing and never answers ok; the checklist has the new-address step before the site step, and a later step that retires the old one | open |
+| R-60 (T9) | Medium | Someone on the same Wi-Fi reaches the test site started with `npm run uat:phone`. The development server can read image files by path and uses Astro's older sharp (read in the code, not tried) | `scripts/uat/uat.mjs:73` | Files on the owner's computer read by a stranger | UAT.md says: own hotspot or home Wi-Fi only, stop it when done. Better: phone tests serve the built site instead of the development server | CI-E2E, SEC-REL | With `--phone`, a request for an image path outside the site is refused | open |
 
 ## By task
 
@@ -132,11 +134,12 @@ Closed rows are listed too: the task must keep those tests passing.
 | Task | Rows to close |
 | --- | --- |
 | API-1 | R-10, R-15, R-27, R-34, R-43 |
+| CI-E2E | R-60 |
 | CONTENT-FW | R-03 |
 | CTR-1 | R-06, R-10, R-21, R-23, R-27, R-47 |
 | DEP-1 | R-40, R-54 |
 | F-5 | R-01 |
-| F-6 | R-02, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-27, R-31, R-32, R-41, R-42, R-44 |
+| F-6 | R-02, R-10, R-11, R-12, R-13, R-14, R-15, R-16, R-17, R-18, R-19, R-27, R-31, R-32, R-41, R-42, R-44, R-59 |
 | L1-3 | R-04, R-26, R-49 |
 | L2-1 | R-21 |
 | L2-2 | R-11, R-20, R-21 |
@@ -153,14 +156,14 @@ Closed rows are listed too: the task must keep those tests passing.
 | L6-3 | R-32 |
 | L7-1 | R-34, R-50 |
 | L8-2 | R-57 |
-| LAUNCH-CHK | R-05, R-43, R-45, R-58 |
-| MIG-1 | R-32, R-45 |
+| LAUNCH-CHK | R-05, R-43, R-45, R-58, R-59 |
+| MIG-1 | R-32, R-45, R-59 |
 | OPS-MENU | R-07, R-08, R-16, R-28, R-29, R-33, R-41, R-44, R-48 |
 | PB-1 | R-03, R-05, R-21, R-34, R-43, R-47, R-48, R-49 |
 | PB-2 | R-32, R-33, R-41, R-46, R-48, R-49 |
 | PST-3 | R-51 |
 | ROB-1 | R-12, R-18, R-19, R-39, R-57, R-58 |
-| SEC-REL | R-36, R-46, R-52, R-53, R-54, R-55, R-56, and a check of every row above |
+| SEC-REL | R-36, R-46, R-52, R-53, R-54, R-55, R-56, R-60, and a check of every row above |
 | VIDEO-1 | R-50 |
 
 ## Risks we accept at tier 0

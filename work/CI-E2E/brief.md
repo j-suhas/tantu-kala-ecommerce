@@ -12,3 +12,7 @@ The `e2e` job in `.github/workflows/ci.yml` stops at 20 minutes and was cancelle
 - [ ] Without `CI`, nothing changes: all projects, one worker.
 - [ ] Measured time on this computer with `CI=1` and the worker count used in CI, pasted. The first PR shows the real CI time; aim for under 15 minutes.
 - [ ] No test skipped, weakened or deleted. The full project list still runs in the release pass.
+
+## Added 23 Dec: phone testing on Wi-Fi (THREATS R-60)
+
+`npm run uat:phone` opens the development server to the whole network, and that server can read image files by path. With `--phone`, build once and serve `dist/` instead, using the same ports and the same local fake. A test asks for an image path outside the site and is refused. If this does not fit the task, hand it back; do not drop it silently.
