@@ -30,7 +30,7 @@ for (const p of PAGES) {
         await page.setViewportSize({ width, height: 800 });
         await page.goto(p.path);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
-        await page.addStyleTag({ content: 'html{font-size:200%}' });
+        await page.evaluate(() => { document.documentElement.style.fontSize = '200%'; }); // addStyleTag never returns with scripts off
         expect(await page.locator('h1').evaluate((e) => parseFloat(getComputedStyle(e).fontSize)), 'text did grow').toBeGreaterThanOrEqual(60);
         expect(await overflow(page)).toBeLessThanOrEqual(0);
       });
