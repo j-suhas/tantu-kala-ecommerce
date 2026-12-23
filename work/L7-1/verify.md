@@ -5,11 +5,15 @@ Run by the lead on `task/L7-1-b-pages`, with the lead's three edits: the bag pag
 | Check | Result |
 | --- | --- |
 | `npm run build` | exit 0 |
-| `npx vitest run` | 424 passed, including the checks on built pages |
+| `npx vitest run` | 424 passed after a build; 413 passed and 11 skipped without `dist/`, as in the CI unit test step |
+| `npm run check:seo` | exit 0 with the 11 built-page tests; exit 2 without `dist/`, so it cannot pass by skipping |
 | `npm run test:uat` | 56 pass, 0 fail, 10 todo |
 | All 8 `check:*` | exit 0 |
-| Browser: `l7-1-seo`, `core-order` on android-small, iphone, desktop | 18 passed, 0 failed |
+| Browser: `l7-1-seo` on android-small, iphone, desktop | 45 passed (15 tests, three times each), after the test fix below; "blocked storage" also 20 of 20 on iphone |
+| Browser: `core-order` on the same three | passed on the fixed site code (0e73ead) |
 | Sitemap | 38 addresses, no `/cart/`; equals the indexable built pages (tested) |
+
+One browser test, "blocked storage", failed on the iPhone profile in 1 of 1 and then 2 of 15 runs. Cause: Astro prefetches a hovered link with `fetch()` in WebKit and the click cuts it off ("Load failed"). It is not caused by this task and a customer sees nothing. The test now opens the product page by address and still fails on any page error.
 
 Reported by the builder, not rerun: the visible part of all 40 pages is unchanged before and after; every preview image is 1200 × 630.
 
