@@ -1,6 +1,7 @@
 /**
  * The only code that talks to the order script (LLD-05). One function per action; each gives back an
- * `ApiResult` and never throws. Nothing here writes to the page, the console or browser storage.
+ * `ApiResult` and never throws. Nothing here writes to the page or the console. Only the event queue uses
+ * browser storage, and it holds nothing personal.
  *
  * Money rule: only `ok: true` means the order is saved. On anything else show no payment details.
  *
@@ -11,9 +12,12 @@
  *
  * An error `message` is plain text: show it with textContent or as a JSX child, never as HTML (R-34).
  */
+import { flushEvents } from './api-events.ts';
 import { checkReply, noReply, type BrowserAction } from './api-guards.ts';
 import { apiUrl, envelope, post, type SendOptions } from './api-send.ts';
 import type { ApiActions, ApiResult } from './types.ts';
+
+export { logEvent } from './api-events.ts';
 
 type Payload<A extends BrowserAction> = ApiActions[A]['payload'];
 /** `null` when the browser could not make one: nothing is sent and the page offers WhatsApp. */
@@ -71,6 +75,7 @@ async function call<A extends BrowserAction>(
     const got = await post(url, body, ms);
     const result = typeof got === 'string' ? noReply(got) : checkReply(action, got.text);
     const again = !result.ok && ['OFFLINE', 'TIMEOUT', 'BAD_REPLY'].includes(result.error.code);
+    if (!again) flushEvents(url);
     if (!again || tries === waits.length) return result;
     await new Promise((done) => setTimeout(done, waits[tries]));
   }
