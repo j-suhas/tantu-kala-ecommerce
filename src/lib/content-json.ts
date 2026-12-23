@@ -26,6 +26,8 @@ const OUTSIDE =
   'there are products after the ] that ends the list; do not delete them: move them above the closing ], or remove the ] that comes too early';
 const NO_LIST = 'the list of products must start with [ before the first one and end with ] after the last';
 const EXTRA_TEXT = 'there is extra text after the end of the list; remove it';
+/** Fields that hold a list: keeping only one of two would lose what is in the other. */
+const LIST_FIELD = /^(images|includes|tags|personalisation|options)$/;
 /** Fields of a product, to tell a field name in a list from a word of the list. */
 const PRODUCT_FIELD =
   /^"(slug|name|price|image|images|shortDescription|description|status|tags|includes|pieces|personalisation|discountPercent|stock|leadTimeDays|shippingClass|size|addedOn)"$/;
@@ -131,7 +133,9 @@ export function findJsonProblem(text: string): string | null {
           at,
           merged
             ? `"${key}" is written twice in one product; if two products have run together, put }, { between them, if not, keep one`
-            : `"${key}" is written twice; keep one`,
+            : LIST_FIELD.test(key)
+              ? `"${key}" is written twice; join them into one list`
+              : `"${key}" is written twice; keep one`,
         );
         repeatedIn = label();
       }

@@ -7,7 +7,7 @@ Changed: `src/lib/content.ts`, `scripts/validate-content.mjs`, `scripts/optimize
 Exported signatures are unchanged. No shared type changed. No new dependency.
 
 ## Verified (run in this worktree after `npm ci`)
-Final run (after fix round 2): `npm run build` OK; `npx vitest run` 45 files, 1835 passed;
+Final run (after fix round 3): `npm run build` OK; `npx vitest run` 45 files, 1846 passed;
 `npm run test:uat` 88 pass, 0 fail, 12 todo; `check:scope deps pii seo urls csp content ui` OK.
 
 ## The one finding in the current catalogue
@@ -35,7 +35,9 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | Unknown status | stops | `blue-rakhi: status: "soldout" is not a known status; write "available", "made-to-order", "sold-out" or "hidden"` |
 | No status | stops | `blue-rakhi: status: missing; write "available", "made-to-order", "sold-out" or "hidden"` |
 | Unknown size class | stops | `blue-rakhi: shippingClass: "huge" is not one of standard, large` |
-| Picture missing | stops | `blue-rakhi: image: file "red.jpg" not found in public/images/products/ (names are case-sensitive); add the file there, or write the name of one that is there` |
+| Picture missing | stops | `blue-rakhi: image: file "red.jpg" not found in public/images/products/ (names are case-sensitive); put the original photo in image-masters/ under that name and run "npm run optimize"` |
+| Picture missing, name not ending .jpg | stops | `blue-rakhi: image: file "red.png" not found in public/images/products/ (names are case-sensitive); put the original photo in image-masters/ under that name and run "npm run optimize", then write "red.jpg" here` |
+| Picture copied in by hand, no .webp | stops | `blue-rakhi: image: "blue-rakhi.webp" is missing beside "blue-rakhi.jpg", so the site would show a broken picture; put the original photo in image-masters/ under that name and run "npm run optimize"` |
 | Picture name with wrong capitals or spaces | stops | `blue-rakhi: image: file "Blue-Rakhi.JPG" not found in public/images/products/ (names are case-sensitive); write "blue-rakhi.jpg"` |
 | No picture name | stops | `blue-rakhi: image: needs a file name in quotes, such as "blue-rakhi.jpg"` |
 | Picture name with a folder | stops | `blue-rakhi: image: "a/blue-rakhi.jpg" must be a plain file name, without any folder` |
@@ -89,6 +91,7 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | Colon missing | stops | `products.json, line 4, in product "blue-rakhi": a colon (:) is missing after "price"` |
 | Value missing | stops | `products.json, line 4, in product "blue-rakhi": a value is missing` |
 | Field written twice | stops | `products.json, line 4, in product "blue-rakhi": "price" is written twice; keep one` |
+| A list written twice (`images`, `includes`, `tags`, `personalisation`, `options`) | stops | `products.json, line 4, in product "blue-rakhi": "tags" is written twice; join them into one list` |
 | Comma missing between lines | stops | `products.json, line 4, in product "blue-rakhi": a comma is missing at the end of this line` |
 | Two commas | stops | `products.json, line 4, in product "blue-rakhi": there are two commas in a row; remove one` |
 | Number starting with 0 | stops | `products.json, line 4, in product "blue-rakhi": a number cannot start with 0; write it without the 0 in front` |
@@ -118,17 +121,19 @@ An optional field written as `null` counts as left out: `images`, `includes`, `p
 `discountPercent`, `stock`, `leadTimeDays`, `shippingClass`, `size`, `addedOn`, `description`.
 Required fields (and `shortDescription`) still stop on `null`; `price: null` means not set yet.
 
-## Gallery photos (the image step)
-1. Put the original photo in `image-masters/<name>.<ext>` (JPG, PNG, WebP; not HEIC). This folder stays
-   on the owner's computer and is not committed.
-2. In the product, add `"<name>.jpg"` to `images`, for example `"images": ["blue-rakhi-side.jpg"]`.
-   `image` stays the main photo.
-3. Run `npm run optimize`. It writes `public/images/products/<name>.jpg` and `<name>.webp` for `image`
-   and for each file in `images`. Only `image` also makes the share picture `public/og/<slug>.jpg`.
-4. Run `npm run check:content`.
+## Photos, in this order (main photo and gallery)
+1. Master photo: put the original in `image-masters/<name>.<ext>` (JPG, PNG, WebP; not HEIC). This folder
+   stays on the owner's computer and is not committed. Do not copy photos into `public/` by hand.
+2. In the product, write `"<name>.jpg"` as `image` (main photo) or add it to `images` (gallery), for
+   example `"images": ["blue-rakhi-side.jpg"]`.
+3. Optimize: `npm run optimize`. It writes `public/images/products/<name>.jpg` and `<name>.webp`. Only
+   `image` also makes the share picture `public/og/<slug>.jpg`. This run deletes nothing.
+4. Check: `npm run check:content`.
 
-The same command deletes pictures in `public/images/products/` that no product lists, so list a photo
-before running it. A listed file is never deleted.
+Removing old pictures (optional): a normal run lists the pictures no product uses.
+`npm run optimize -- --prune` deletes them, and deletes nothing while the product file has a mistake.
+A picture named by any text in the product file is kept. Read the list before pruning: with a misspelt
+photo name, the real photo shows up as unused.
 
 ## Later
 - The warning for a hidden or sold-out piece in a set says customers still see the set on sale. That is

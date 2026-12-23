@@ -10,15 +10,21 @@
  *   - <name>.webp — what modern browsers actually load (via <picture>)
  * and, from `image` only, public/og/<slug>.jpg (1200×630) for WhatsApp/Facebook link previews.
  *
- * It never ships PNGs and prunes stale files from BOTH public/images/products and
- * public/og so they stay in sync with the catalog. Idempotent: derived from masters.
+ * A normal run deletes nothing: it lists the pictures in public/images/products and public/og that
+ * no product uses. `npm run optimize -- --prune` deletes them, and only while the content check
+ * finds no mistake in the product file (missing photo files aside). A picture whose name matches
+ * any text in the product file, ignoring capitals and outer spaces, is never deleted.
+ * Idempotent: derived from masters.
  */
 import sharp from 'sharp';
 import { readFile, readdir, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { isStaleImage, planImages } from './image-plan.mjs';
+import { taxonomy } from '../src/config/taxonomy.mjs';
+import { findJsonProblem } from '../src/lib/content-json.ts';
+import { validateProducts } from '../src/lib/content.ts';
+import { isUnused, listedFiles, namesIn, planImages } from './image-plan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public', 'images', 'products'); // generated output (committed)
@@ -27,6 +33,44 @@ const OG = path.join(ROOT, 'public', 'og');
 
 const MAX_DISPLAY = 1400;
 const MAX_WEBP = 1200;
+
+/** Lists the pictures no product uses; deletes them only with `--prune` and a clean product file. */
+async function unusedPictures(products, text) {
+  const names = namesIn(products);
+  const filesIn = async (dir) => (await readdir(dir, { withFileTypes: true })).filter((e) => e.isFile()).map((e) => e.name);
+  const photos = await filesIn(SRC);
+  const unused = [
+    ...photos.filter((f) => isUnused(f, names)).map((f) => path.join(SRC, f)),
+    ...(await filesIn(OG)).filter((f) => f !== 'default.jpg' && isUnused(f, names)).map((f) => path.join(OG, f)),
+  ];
+  const shown = (file) => path.relative(ROOT, file).split(path.sep).join('/');
+
+  const missing = [...new Set(listedFiles(products).filter((f) => !photos.includes(f)))];
+  if (missing.length) {
+    console.log(`Some listed photos are not in the folder (${missing.join(', ')}). Check those names before you delete anything.`);
+  }
+  if (!unused.length) return;
+  console.log(`Pictures that no product uses (${unused.length}):\n${unused.map((f) => `  ${shown(f)}`).join('\n')}`);
+  if (!process.argv.includes('--prune')) {
+    console.log('Nothing was deleted. To delete these files, run: npm run optimize -- --prune');
+    return;
+  }
+
+  // Missing photo files are left out of this: every picture "exists".
+  const repeated = findJsonProblem(text);
+  const mistakes = [...(repeated ? [repeated] : []), ...validateProducts(products, taxonomy, () => true).map((e) => e.message)];
+  if (mistakes.length) {
+    console.error(
+      `Nothing was deleted. Fix these mistakes in products.json first, then run this again:\n${mistakes.map((m) => `  ${m}`).join('\n')}`,
+    );
+    process.exitCode = 1;
+    return;
+  }
+  for (const file of unused) {
+    await rm(file);
+    console.log(`deleted: ${shown(file)}`);
+  }
+}
 
 async function main() {
   await mkdir(ORIG, { recursive: true });
@@ -42,10 +86,17 @@ async function main() {
   }
   const findMaster = (base) => masterByBase.get(base.toLowerCase()) ?? null;
 
-  const products = JSON.parse(await readFile(path.join(ROOT, 'src', 'data', 'products.json'), 'utf8'));
-  const plan = planImages(products);
+  const text = await readFile(path.join(ROOT, 'src', 'data', 'products.json'), 'utf8');
+  let products;
+  try {
+    products = JSON.parse(text);
+  } catch (err) {
+    console.error(findJsonProblem(text) ?? err.message);
+    process.exitCode = 1;
+    return;
+  }
 
-  for (const { slug, base, share } of plan.jobs) {
+  for (const { slug, base, share } of planImages(products)) {
     const master = findMaster(base);
     if (!master) {
       console.warn(`! no master in image-masters/ for "${base}" (product ${slug}) — skipped`);
@@ -71,25 +122,7 @@ async function main() {
     }
   }
 
-  // Prune public/images/products: drop PNGs (we serve JPG) and anything not in the catalog.
-  for (const ent of await readdir(SRC, { withFileTypes: true })) {
-    if (ent.isDirectory()) continue;
-    const f = ent.name;
-    if (isStaleImage(f, plan)) {
-      await rm(path.join(SRC, f));
-      console.log(`removed stale image: ${f}`);
-    }
-  }
-
-  // Prune public/og: keep only current products' OG images + the default brand card.
-  for (const ent of await readdir(OG, { withFileTypes: true })) {
-    if (ent.isDirectory()) continue;
-    const f = ent.name;
-    if (f !== 'default.jpg' && !plan.keepOg.has(f)) {
-      await rm(path.join(OG, f));
-      console.log(`removed stale og: ${f}`);
-    }
-  }
+  await unusedPictures(products, text);
 
   // Default OG (brand card): the Tantu Kala logo emblem centred on its own brown
   // ground, laid out 1200×630 for WhatsApp/Facebook/Twitter link previews. Sourced

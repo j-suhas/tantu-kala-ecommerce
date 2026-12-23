@@ -59,6 +59,8 @@ const PERSONAL_FIELDS = ['id', 'label', 'type', 'options', 'maxLength'];
 const PERSONAL_MAX = 5;
 const PERSONAL_ID_MAX = 40;
 const PERSONAL_VALUE_MAX = 60;
+// A jpg copied in by hand is not enough: only this step makes the .webp the pages serve.
+const PHOTO_STEPS = 'put the original photo in image-masters/ under that name and run "npm run optimize"';
 const THIN_FACET_MIN = 3;
 const OVERLAP_MAX = 0.8;
 
@@ -249,8 +251,16 @@ export function validateProducts(
       else if (f === '.' || f === '..' || /[\\/]/.test(f)) fail(field, `"${f}" must be a plain file name, without any folder`);
       else if (!imageExists(f)) {
         const close = [f.trim(), f.trim().toLowerCase()].find((n) => n !== f && imageExists(n));
-        const fix = close ? `write "${close}"` : 'add the file there, or write the name of one that is there';
+        // `npm run optimize` writes <name>.jpg and <name>.webp, so other names need changing too.
+        const written = /\.(jpg|webp)$/.test(f) ? '' : `, then write "${f.replace(/\.[^.]+$/, '')}.jpg" here`;
+        const fix = close ? `write "${close}"` : `${PHOTO_STEPS}${written}`;
         fail(field, `file "${f}" not found in public/images/products/ (names are case-sensitive); ${fix}`);
+      } else {
+        // The pages serve the .webp first, named as Gallery.astro and products.ts name it.
+        const webp = f.replace(/\.(jpe?g|png)$/i, '.webp');
+        if (!imageExists(webp)) {
+          fail(field, `"${webp}" is missing beside "${f}", so the site would show a broken picture; ${PHOTO_STEPS}`);
+        }
       }
     };
     checkImage('image', p.image);

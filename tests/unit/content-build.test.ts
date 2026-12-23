@@ -33,6 +33,7 @@ function checkContent(catalogue: unknown[] | string, campaigns = 'export const C
   writeFileSync(at('package.json'), '{"type":"module"}');
   writeFileSync(at('src/data/products.json'), typeof catalogue === 'string' ? catalogue : JSON.stringify(catalogue));
   writeFileSync(at('public/images/products/fixture.jpg'), '');
+  writeFileSync(at('public/images/products/fixture.webp'), '');
   return spawnSync(process.execPath, [join(root, 'scripts/validate-content.mjs')], { encoding: 'utf8', timeout: 60000 });
 }
 

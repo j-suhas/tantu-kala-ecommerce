@@ -66,9 +66,9 @@ describe('names, slugs and pictures', () => {
     expect(errors([minimal(), minimal({ name: 'Other' })])).toEqual(['a-thing: slug: two products use it ("A thing" and "Other"); give the newer one a different slug, or delete it only if it is the same piece pasted twice']);
   });
   test('a picture that is not there', () => {
-    const exists = (f: string) => f === 'a-thing.jpg';
+    const exists = (f: string) => ['a-thing.jpg', 'a-thing.webp'].includes(f);
     const at = (image: string) => errors([minimal({ image })], exists);
-    expect(at('b.jpg')).toEqual(['a-thing: image: file "b.jpg" not found in public/images/products/ (names are case-sensitive); add the file there, or write the name of one that is there']);
+    expect(at('b.jpg')).toEqual(['a-thing: image: file "b.jpg" not found in public/images/products/ (names are case-sensitive); put the original photo in image-masters/ under that name and run "npm run optimize"']);
     expect(at('A-Thing.JPG')).toEqual(['a-thing: image: file "A-Thing.JPG" not found in public/images/products/ (names are case-sensitive); write "a-thing.jpg"']);
     expect(at(' a-thing.jpg')).toEqual(['a-thing: image: file " a-thing.jpg" not found in public/images/products/ (names are case-sensitive); write "a-thing.jpg"']);
   });
@@ -450,5 +450,29 @@ describe('fix round 2: randomly damaged files', () => {
       } else if (problem) expect(problem, bad).toContain('twice');
     }
     expect(failures).toBeGreaterThan(300);
+  });
+});
+
+describe('fix round 3: photos and fields written twice', () => {
+  const have = (...files: string[]) => (f: string) => files.includes(f);
+  const steps = 'put the original photo in image-masters/ under that name and run "npm run optimize"';
+
+  test('a photo without its .webp does not go live', () => {
+    const message = (field: string, jpg: string, webp: string) =>
+      `a-thing: ${field}: "${webp}" is missing beside "${jpg}", so the site would show a broken picture; ${steps}`;
+    expect(errors([minimal()], have('a-thing.jpg'))).toEqual([message('image', 'a-thing.jpg', 'a-thing.webp')]);
+    expect(errors([minimal({ images: ['side.jpg'] })], have('a-thing.jpg', 'a-thing.webp', 'side.jpg'))).toEqual([message('images', 'side.jpg', 'side.webp')]);
+    expect(errors([minimal({ image: 'a-thing.PNG' })], have('a-thing.PNG'))).toEqual([message('image', 'a-thing.PNG', 'a-thing.webp')]);
+    expect(errors([minimal({ image: 'a-thing.webp' })], have('a-thing.webp'))).toEqual([]);
+  });
+  test('a missing photo not named .jpg is told which name the step will write', () => {
+    expect(errors([minimal({ image: 'b.png' })], have())).toEqual([
+      `a-thing: image: file "b.png" not found in public/images/products/ (names are case-sensitive); ${steps}, then write "b.jpg" here`,
+    ]);
+  });
+  test.each(['images', 'includes', 'tags', 'personalisation', 'options'])('%s written twice: the two lists are to be joined', (key) => {
+    expect(findJsonProblem(`[{"slug":"a","${key}":["x"],\n"${key}":["y"]}]`)).toBe(
+      `products.json, line 2, in product "a": "${key}" is written twice; join them into one list`,
+    );
   });
 });
