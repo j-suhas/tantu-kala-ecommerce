@@ -20,7 +20,7 @@ Implemented by `tk-data` (build scripts, validation), `tk-apps-script` (export +
 | Change                                                                                                   | Path                                                                 | Who                  | Reaches the live site                       |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------- | ------------------------------------------- |
 | Code, products, images, page text                                                                        | Git: task branch → PR → `v2`/`main` → Cloudflare build               | Agents + owner merge | On merge to `main`                          |
-| Settings (thresholds, fees, offers, size limits, courier templates, campaign dates) and approved reviews | Sheet → **Publish** menu → deploy hook → Cloudflare build pulls them | Owner only           | ~2–4 minutes after Publish (to be measured) |
+| Settings (delivery, fees, offers, cart limits) and approved reviews | Sheet → **Publish** menu → deploy hook → Cloudflare build pulls them | Owner only           | ~2–4 minutes after Publish (to be measured) |
 
 Products stay in Git (D-24) so every product change is reviewed, versioned and covered by the
 "add a product = one JSON entry + images" rule.
@@ -39,13 +39,14 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 - **Local development and CI tests** never call Apps Script: they use committed sample data
   (`src/data/fixtures/site-data.sample.json`) so agents never need real data or credentials.
 - `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, productCount }`. The build ID is
-  also stamped on every page and sent with every API call (LLD-05), so the server can detect stale
-  pages (`PRICE_CHANGED`).
+  also stamped on every page and sent with every API call (LLD-05). Another build ID only makes the server
+  read `/pricing.json` again; it never refuses an order by itself. `PRICE_CHANGED` comes from a total that
+  differs.
 
 ## 4. Settings: schema and validation (shared code)
 
 One validator (`src/lib/settings-schema.ts`, pure TS) is used **both** by the build and by Apps
-Script (bundled, D-29), so the owner sees errors in the Sheet before anything is published.
+Script (written again in `.gs`, same test cases; LLD-06 §1), so the owner sees errors in the Sheet before anything is published.
 
 | Key                                       | Rule                                                                                                                             |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
@@ -56,8 +57,8 @@ Script (bundled, D-29), so the owner sees errors in the Sheet before anything is
 | `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, pitch < quote (IN-08)                                                                                                  |
 | `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, sorted, no overlaps                                                                      |
 | `offers.codes[]`                          | `{ code A–Z0–9 4–16, percentOff? \| freeDelivery?, minGoods?, validFrom?, validUntil? }` — exactly one benefit each; dates valid |
-| `couriers[]`                              | `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
-| `campaigns[]`                             | `{ id, occasion (known slug), start ≤ cutoff ≤ end, capacityUnits? }`; `revenueTarget` stays in the Sheet and is never exported (R-21) |
+| `couriers[]`                              | In the Sheet, read by the script itself, **not exported**: `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
+| campaigns                                 | **not in the Sheet and not exported**: `src/config/campaigns.mjs` (L2-1). Revenue targets stay in the Sheet only (R-21); capacity is owned by L2-2, on the server |
 | `upi.vpa`, `upi.payeeName`                | **not in the Sheet** — kept in repo config under CODEOWNERS (T3)                                                                 |
 
 The UPI ID deliberately stays out of the Sheet: changing where money goes must go through a

@@ -40,25 +40,36 @@ limits in §4a, and an example of every reply in `tests/contracts/`.
 { ok: false, error: { code: ErrorCode, message: string, retryable: boolean, field?: string, detail?: { … } } }
 ```
 
+- **Sending:** `fetch` with `Content-Type: text/plain;charset=utf-8`, `redirect: 'follow'`,
+  `credentials: 'omit'` and `cache: 'no-store'`.
 - **Replies are checked** with hand-written type guards (no new dependency). A reply with a missing or
-  wrong field is treated as `SERVER`. The client reads only the fields in §3 and ignores others.
+  wrong field is no reply; §5 says what the client makes of it. The client reads only the fields in §3 and
+  ignores others.
 - **Messages** are fixed text per code, never the caller's own words and never a JavaScript error (R-27).
   The page shows its own wording for a code, and the message only when it has none, as text, never as HTML.
 - **Key:** `order.create`, `request.create` and `review.create` need one; no other action sends one. The
   client makes 16 random bytes with `crypto.getRandomValues` and writes them as base64url (22
-  characters). It keeps the same key until a reply says `ok: true`, also when the customer edits the form.
+  characters). It keeps the same key until a **valid** ok reply: `ok: true` and data that pass the check. An
+  ok reply that fails the check may stand for a saved order, so a new key then could make a second one. It
+  also keeps the key when the customer edits the form.
 - **Same key, same message:** the first result comes back with the same reference and tokens and the
-  current status. This check comes before prices, so a retry never fails because a price changed since.
-  The pay screen shows only for status `Placed`.
+  current status. This check comes before prices and before the switch that closes ordering, so a retry never
+  fails because of something that changed since. The pay screen shows only for status `Placed`. `Payment
+  claimed`, `Paid` and every later status show the "Payment claimed" screen, `Expired` and `Cancelled` their
+  own text (LLD-04 §4a). None of these has a pay button.
 - **Same key, other message:** `INVALID_FIELD` with `field: "key"` and nothing of the first one (R-10);
-  `NOT_FOUND` for a review. The server compares a hash of the payload with its keys sorted. A message that
-  was refused does not use up its key.
+  `NOT_FOUND` for a review. A key that is missing or breaks its rule gets the same reply. The server
+  compares a hash of the payload with its keys sorted, so a retry sends exactly the same payload, `source`
+  too. A message that was refused does not use up its key.
 - **Hidden field filled:** the reply is `{ ok: true, data: {}, serverTime }` for every action and nothing is
   saved. A bot sees a success. The guard refuses the empty `data`, so a person whose browser filled the
   field gets the WhatsApp route and never a pay screen for an order that does not exist. The page offers no
   Retry here: the field would still be filled.
 - **Build ID** never refuses a message by itself. If it differs from the price list the server holds, the
-  server fetches the list again, at most once a minute (R-02), and then compares totals.
+  server fetches the list again, at most once a minute (R-02), and then compares totals. The page takes it from
+  `import.meta.env.PUBLIC_BUILD_ID`, which the build also writes in `/pricing.json`; without one it is `dev`. A
+  build ID that is missing or breaks its rule counts as a different one, and the Log cell stays empty.
+- **`hp`** missing or `""` is fine. Anything else, of any type, is a filled hidden field.
 - **Unknown fields** are ignored and never stored, whatever they are called (`approved: true`, R-30).
 
 ### 2a. Messages in the old format (R-59)
@@ -95,18 +106,20 @@ Examples: `tests/contracts/legacy.json`.
 - **`claimToken`** is kept with the last-order record on the phone. A claim moves `Placed` to
   `Payment claimed` and nothing else; on any other status it returns that status, unchanged (R-06). On
   `Expired` and `Cancelled` the server also notes the time of the claim and tells the owner (LLD-06 §3),
-  because this customer may have paid. The page then shows the text in LLD-04 §4 and the WhatsApp button,
-  never "thank you".
-- **`order.status`** leaves out a tracking number that breaks the `consignment` rule or is a phone number
+  because this customer may have paid. LLD-04 §4a has the screen and the text for each status, and says when
+  the pay screen closes by itself.
+- **`order.status`** gives in `updatedAt` the time of the last status change. It leaves out a tracking number that breaks the `consignment` rule or is a phone number
   typed in the wrong cell, and a link that is not https (R-22).
 - **`order.payInfo`** does not return a payee or UPI ID. The page takes both from `SITE.upi` (R-05).
 - **`request.uploadPhoto`** serves requests and reviews: a token works only with the ID it came with, for
-  one hour. The same photo again returns ok; another photo on a used token is `NOT_FOUND`.
+  one hour after the request or review was saved. The same photo again returns ok; another photo on a used
+  token is `NOT_FOUND`. The page cannot get a new token: after `NOT_FOUND` it offers WhatsApp for the photo.
 - **`review.create`** does not say which products were in the order (R-30).
 - **`campaign.remaining`** gives a number only from 0 to 10 (R-21). On any error the page leaves the line out.
 - **`site.export`** returns the listed fields only: public settings, and reviews that are approved, have
   consent and have a product. It never returns references, phones, order contents, notes or revenue targets
-  (R-21, R-47). Review photos are not part of it yet.
+  (R-21, R-47). Review photos are not part of it yet. Couriers and campaigns are not part of it either: the
+  script reads couriers from the Sheet itself, and campaigns are in the repo (LLD-07 §4).
 
 Approved reviews are **not** fetched at runtime — they're pulled at publish time (D-61, C-6).
 
@@ -115,7 +128,7 @@ Approved reviews are **not** fetched at runtime — they're pulled at publish ti
 | Code             | Meaning                                                                                         | What the shopper sees                                                                             |
 | ---------------- | ----------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- |
 | `INVALID_FIELD`  | A field breaks a limit in §4a or a rule of the product (`field` says which)                     | Message next to that field. For `field: "key"`: "We may already have this" and the WhatsApp route |
-| `PRICE_CHANGED`  | The total differs from the prices now (`detail` has the right totals)                           | "Prices were updated" and the summary with the totals from `detail`; nothing is ordered yet       |
+| `PRICE_CHANGED`  | Any of the five numbers in `clientTotals` differs from the prices now, also when `total` is the same | "Prices were updated" and the summary with the totals from `detail`; nothing is ordered yet       |
 | `UNAVAILABLE`    | A line is sold out, hidden, gone or has no price, or a piece inside a combo is (`detail.slugs`) | Those lines flagged with "Remove"                                                                 |
 | `QUOTE_REQUIRED` | Cart is over the limit or has a large item (`detail.reason`)                                    | Switch to the quote flow                                                                          |
 | `NOT_FOUND`      | The details do not lead to anything we may show                                                 | One sentence per action; never says which detail was wrong                                        |
@@ -127,7 +140,7 @@ Approved reviews are **not** fetched at runtime — they're pulled at publish ti
 `SPAM` is a Log code only; it is never sent. Timeout and offline have no reply: Retry and WhatsApp (§6).
 `retryable` is true for `RATE_LIMITED` (later) and for a `SERVER` fault that can pass, such as a busy lock
 or an unreadable price list. It is false when ordering is switched off, a setting is wrong or the message
-itself is not understood.
+itself is not understood. It is always sent, as a real true or false.
 
 | Action                | Error codes                                                                                 |
 | --------------------- | ------------------------------------------------------------------------------------------- |
@@ -164,13 +177,19 @@ of these that applies: `SERVER`, `INVALID_FIELD`, `UNAVAILABLE`, `QUOTE_REQUIRED
 - The engine does not look inside a combo. The handler checks that every slug in `includes` is in the price
   list and can be sold; if not, `UNAVAILABLE` names the combo, not the piece.
 - An offer code never refuses an order by itself. If it no longer gives what the page showed, the totals
-  differ and `PRICE_CHANGED` says why in `detail.codeStatus`.
+  differ and `PRICE_CHANGED` says why in `detail.codeStatus`. The customer may type it in small letters; the
+  server compares it in capitals.
+- `detail.lines` has every line in cart order, each with its `index` in `items`, because two lines can have
+  the same slug. `detail.slugs` has each slug once; every line with that slug gets the "Remove" flag.
+- After `PRICE_CHANGED` the page shows the new total and waits for the customer to press "Place order" again.
+  It never sends the new total by itself.
 - `stock` is not checked. It is information for the owner and is not in the price list.
 
 ## 4a. Field limits (both sides)
 
 The client checks these before it sends and the server checks them again. The same table is in
-`tests/contracts/contract.json`; a test compares the two.
+`tests/contracts/contract.json`; a test compares the two. What the server does with a bad `key`, `buildId` or
+`hp` is in §2; a bad one never gives another reply than those.
 
 1. **Clean first.** For `line`, `text` and `name`: a tab becomes a space, CR LF and CR become LF, and in `line`
    and `name` a line break becomes a space. Control characters and invisible characters go, except the two
@@ -185,7 +204,8 @@ The client checks these before it sends and the server checks them again. The sa
    `=`, `+`, `-`, `@`, tab, CR or LF as text (`safeCell`). Photo text (`base64`) can start with `+` but never goes to
    the Sheet; no other rule allows those characters first. No code writes to the Sheet without the helper.
 4. **Phone** is sent as ten digits. The client removes +91, a leading 0, spaces and hyphens. The Sheet
-   stores +91 and the digits, through the helper.
+   stores +91 and the digits, through the helper. A reference typed by hand gets the same care in the
+   client: outer spaces go and letters become capitals. The server does neither.
 5. **Personalisation:** the server also checks each value against the product in the price list: every field
    the product defines is filled in, no other field is sent, a choice is one of the options, and text is at
    most the product's `maxLength` (20 when it has none). The name of a field follows the `slug` rule, at most
@@ -204,6 +224,9 @@ A field inside `cart`, `delivery` or `source` marked "yes" is needed only when t
 
 | Action                | Field                        | Needed                  | Rule        | Min | Max     |
 | --------------------- | ---------------------------- | ----------------------- | ----------- | --- | ------- |
+| keyed actions         | `key`                        | yes                     | token       | 22  | 22      |
+| every action          | `buildId`                    | yes                     | buildId     | 1   | 40      |
+| every action          | `hp`                         | yes                     | empty       | 0   | 0       |
 | `order.create`        | `items`                      | yes                     | list        | 1   | 50      |
 | `order.create`        | `items[].slug`               | yes                     | slug        | 1   | 60      |
 | `order.create`        | `items[].qty`                | yes                     | whole       | 1   | 1000    |
@@ -294,7 +317,9 @@ A field inside `cart`, `delivery` or `source` marked "yes" is needed only when t
 | slug        | `^[a-z0-9]+(?:-[a-z0-9]+)*$`                                                                                                                                            |
 | facet       | `^[a-z0-9]+(?:[:-][a-z0-9]+)*$`                                                                                                                                         |
 | offerCode   | `^[A-Za-z0-9]+$`                                                                                                                                                        |
+| savedCode   | `^[A-Z0-9]+$`                                                                                                                                                           |
 | token       | `^[A-Za-z0-9_-]{22}$`                                                                                                                                                   |
+| empty       | `^$`                                                                                                                                                                    |
 | buildToken  | `^[A-Za-z0-9_-]+$`                                                                                                                                                      |
 | buildId     | `^[A-Za-z0-9][A-Za-z0-9._-]*$`                                                                                                                                          |
 | orderRef    | `^TK-(?:[0-9]{6}-[A-HJ-NP-Z2-9]{4}\|[0-9]{4}-[0-9A-F]{4})$`                                                                                                             |
@@ -320,18 +345,35 @@ A field inside `cart`, `delivery` or `source` marked "yes" is needed only when t
 | codeStatus  | `^(?:applied\|unknown\|not-started\|expired\|below-minimum\|no-full-price\|not-better)$`                                                                                |
 | quoteReason | `^(?:large-item\|quantity)$`                                                                                                                                            |
 
-Dates and times: `date` is a day in India, `time` is UTC.
+Dates and times: `date` is a day in India, `time` is UTC. The keyed actions are `order.create`, `request.create`
+and `review.create`.
 
 ## 5. Timeouts and retries
 
-- Every call uses `AbortController` with the timeout above (tuned after the spike).
-- **Reads** (`order.status`, `order.payInfo`, `campaign.remaining`): up to 2 automatic retries after 1 s and 3 s.
-- **Writes** (`order.create`, `request.create`, `review.create`): **one** automatic retry with the
-  **same idempotency key** after 2 s on network error or timeout (A-3), then the failure screen.
-  The key makes duplicates impossible — the server returns the existing record.
-- `order.claimPaid` and `request.uploadPhoto` may be sent again as they are: the token makes them safe.
-- No automatic retry after any reply with `ok: false`. `retryable` only decides whether the page offers
-  Retry.
+- Every call uses `AbortController` with the timeout above (tuned after the spike). Each automatic retry gets
+  the full time again, so "Place order" can take 15 + 2 + 15 seconds: the page shows that it is still working.
+- **No usable reply** is one of four things. The client returns them like an error reply, with these codes; the
+  server never sends them:
+
+| Code        | When                                                                      | Retry by itself | The page offers         |
+| ----------- | ------------------------------------------------------------------------- | --------------- | ----------------------- |
+| `OFFLINE`   | `fetch` fails                                                             | yes             | Retry and WhatsApp      |
+| `TIMEOUT`   | No reply in time                                                          | yes             | Retry and WhatsApp      |
+| `BAD_REPLY` | The reply is not JSON (a Google error page), or its fields fail the check | yes             | Retry and WhatsApp      |
+| `HONEYPOT`  | `ok: true` with an empty `data`                                           | no              | WhatsApp only (§2)      |
+
+- **How often by itself:**
+
+| Actions                                                                   | Automatic retries                                                  |
+| ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| `order.status`, `order.payInfo`, `campaign.remaining`                     | 2, after 1 s and 3 s                                               |
+| `order.create`, `request.create`, `review.create`                         | 1, after 2 s, with the **same key** and the same payload (A-3)     |
+| `order.claimPaid`                                                         | 1, after 2 s; a repeat changes nothing                             |
+| `request.uploadPhoto`                                                     | 1, after 2 s, with the same photo and token; then Retry for that photo |
+| `event.log`                                                               | none                                                               |
+
+- No automatic retry after any error reply the server sent. `retryable` only decides whether the page offers
+  Retry. A press on Retry sends the same message again and may retry by itself once more.
 
 ## 6. WhatsApp fallback (`lib/whatsapp.ts`)
 
@@ -351,8 +393,9 @@ On a failed order or request (A-4), the shopper can send everything on WhatsApp 
   `filter_dead_end`) and client errors (`client_error`) have only the fields of `ApiEvent` (§4a): no
   free text, no error message. They go into a small `localStorage` queue (max 20, oldest dropped).
   **No personal data, ever.**
-- The queue is sent with the next API call, or with `navigator.sendBeacon` when the page is hidden
-  (A-5). Not waiting for a reply is fine here — losing a few events is acceptable.
+- The queue goes out as its own `event.log` message, right after the next API call has its reply, or with
+  `navigator.sendBeacon` (body as text) when the page is hidden (A-5). It is emptied when it is sent, whatever
+  comes back. Losing a few events is acceptable.
 
 ## 8. Photos (A-2)
 
@@ -392,8 +435,9 @@ until the v1 script is retired (§2a), because the live v1 script reads this fil
 | `settings`                   | new   | v2         | `SiteSettings`: shipping, giftWrap, giftMessage, cart, offers (`src/config/settings.mjs`)            |
 | `buildId`                    | new   | v2         | The same value as on every page and in `/build.json` (LLD-07 §3)                                    |
 
-- With no `settings` in the file, or a bad one, the v2 script refuses orders with `SERVER`,
-  `retryable: false`. It never falls back to the old fields: they hold other prices for delivery.
+- A file with no `settings`, or bad ones, counts as a file that could not be read: the script goes on with its
+  last good copy (LLD-06 §3). With no good copy it refuses orders with `SERVER`, `retryable: false`. It never
+  falls back to the old fields: they hold other prices for delivery.
 - A piece inside a combo needs a price of its own and may not be hidden. Otherwise it is `sold_out` in, or
   missing from, this file and the combo cannot be ordered.
 - Everything in the file is public, offer codes too (R-03). No capacity, revenue target or stock.
@@ -401,9 +445,14 @@ until the v1 script is retired (§2a), because the live v1 script reads this fil
 ## 10. Tests
 
 - **Contracts:** request and reply examples for every action are in `tests/contracts/<action>.json`, used by
-  the client tests and the Apps Script tests (D-29). `envelope.json` has messages the router refuses,
-  `legacy.json` the v1 messages, `contract.json` the limits and codes. To change the contract, change the
-  example first, then the type and this document; `tests/unit/contracts.test.ts` is red until all three agree.
+  the client tests and the Apps Script tests. `envelope.json` has messages the router refuses,
+  `legacy.json` the v1 messages, `contract.json` the limits, codes and server numbers. To change the contract,
+  change the example first, then `contract.json`, the type and this document.
+- **What the test compares** (`tests/unit/contracts.test.ts`): the tables of limits, rules, codes per action, code
+  names and engine reasons in this document, and the two tables of numbers in LLD-06 §2a, with
+  `contract.json`; actions, keyed actions and codes in `src/lib/types.ts` with `contract.json`; every example
+  with the types and with `contract.json`. **Nothing compares the sentences** in LLD-04 to LLD-07, the
+  timeouts, or §9a with the code: whoever changes those reads them again.
 - **Checking a reply:** `replyProblems(action, reply)` in `tests/contracts/guards.mjs` returns everything
   that is wrong with it. The client tests run it on the examples; F-6 runs it on every reply its handlers
   give in tests. It holds a fixed list of reply fields per action, written by hand. A new reply field needs

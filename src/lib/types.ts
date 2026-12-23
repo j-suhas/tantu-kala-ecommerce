@@ -59,8 +59,8 @@ export interface Product {
 /* --------------------------- Config shapes ---------------------------- */
 
 /**
- * No revenue target here: this file and the config are public (THREATS R-21). Targets live in the
- * Sheet only.
+ * No revenue target and no capacity here: this file and the config are public (THREATS R-21). Targets
+ * live in the Sheet only; capacity belongs to L2-2, on the server.
  */
 export interface Campaign {
   id: string;
@@ -70,7 +70,6 @@ export interface Campaign {
   endISO: string;
   cutoffISO: string;
   bannerText: string;
-  capacityUnits?: number;
 }
 
 export interface CollectionQuery {
@@ -88,14 +87,14 @@ export interface Collection {
 
 /* ------------------------- Shop settings (LLD-07) --------------------- */
 
-/** An offer that applies by itself. `percentOff` is a whole number from 1 to 99. */
+/** An offer that applies by itself. `percentOff` is a whole number from 1 to 50 (LLD-07 §4). */
 export interface AutoOffer {
   minGoods: number;
   percentOff: number;
   label: string;
 }
 
-/** `code` is in capitals. Exactly one benefit: `percentOff` or `freeDelivery: true`. */
+/** `code` is in capitals. Exactly one benefit: `percentOff` (1 to 99) or `freeDelivery: true`. */
 export interface OfferCode {
   code: string;
   percentOff?: number;
@@ -233,7 +232,8 @@ export type CodeStatus =
 /** Everything the summary needs to show the right total without a page reload. */
 export interface PriceChangedDetail {
   totals: OrderTotals;
-  lines: { slug: string; unitPrice: number; lineTotal: number }[];
+  /** Every line, in cart order. `index` is its place in `items`: two lines can share a slug. */
+  lines: { index: number; slug: string; unitPrice: number; lineTotal: number }[];
   /** Label of the offer in `totals.discount` or free delivery; `null` when there is none. */
   offerLabel: string | null;
   /** `null` when the order carried no code. */
@@ -264,7 +264,8 @@ export interface ApiEvent {
   at: string;
   /** Path only: never a query string or a `#` part. */
   page?: string;
-  action?: ApiAction;
+  /** Never the build's own action: no page sends it. */
+  action?: Exclude<ApiAction, 'site.export'>;
   code?: ErrorCode | 'TIMEOUT' | 'OFFLINE' | 'BAD_REPLY' | 'SCRIPT' | 'HONEYPOT';
   /** Build the event happened on, when it was queued by an older page. */
   buildId?: string;
@@ -419,7 +420,7 @@ export type ApiRequest<A extends ApiAction = ApiAction> = A extends ApiAction
       payload: ApiActions[A]['payload'];
     } & (A extends KeyedAction
       ? {
-          /** Idempotency key: the same for every retry, until a reply says ok. */
+          /** Idempotency key: the same for every retry, until a reply is ok and passes its check. */
           key: string;
         }
       : { key?: undefined })
