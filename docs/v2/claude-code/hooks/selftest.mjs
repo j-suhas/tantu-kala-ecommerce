@@ -212,6 +212,12 @@ const G = mkdtempSync(join(tmpdir(), 'tk-gate-')).replace(/\\/g, '/');
 const git = (...a) => execFileSync('git', ['-C', G, ...a], { stdio: 'ignore' });
 git('init', '-q'); git('checkout', '-q', '-b', 'task/F-9-cart-badge');
 const W = `${G}/work/F-9`; mkdirSync(W, { recursive: true });
+// kit v4.1: the focus file lists the tasks that may be worked; earlier gate cases use F-9.
+mkdirSync(`${G}/docs/truth`, { recursive: true });
+const NOW = `${G}/docs/truth/NOW.md`;
+const focus = (extra = '', approved = true) =>
+  writeFileSync(NOW, `# Now\n${approved ? 'Approved: Suhas 21 Dec (chat)\n' : ''}${extra}\n## Now\n- F-9 cart badge\n- **CART-R** cart restyle\n\n## Not now\n- PH-2 photos\n`);
+focus();
 let gateCount = 0;
 const gate = (label, role, toolName, toolInput, expected) => {
   gateCount++;
@@ -261,6 +267,34 @@ rmSync(RW, { recursive: true, force: true }); // only the committed copy remains
 git('checkout', '-q', '-b', 'v2');
 gate('v4 release PR via --head, committed files', null, 'Bash', { command: 'gh pr create --base v2 --head release/r1 --fill' }, 0);
 gate('v4 --head unknown release', null, 'Bash', { command: 'gh pr create --base v2 --head release/r9 --fill' }, 2);
+
+// ---- kit v4.1: focus gate and content gate ----
+const sh = (label, role, command, exp) => gate(label, role, 'Bash', { command }, exp);
+git('checkout', '-q', '-b', 'task/lead-v41'); // lead branch, free
+sh('v4.1 lead creates a listed task branch', null, 'git switch -c task/F-9-cart-badge-2', 0);
+sh('v4.1 lead creates an unlisted task branch', null, 'git switch -c task/PH-2-photo-marks', 2);
+sh('v4.1 lead branch is free', null, 'git checkout -b task/lead-status', 0);
+sh('v4.1 worktree add -b listed (CART-R)', null, 'git worktree add .claude/worktrees/a -b task/CART-R-lead', 0);
+sh('v4.1 worker renames to an unlisted branch', 'tk-frontend', 'git branch -m task/Q-2-extra', 2);
+sh('v4.1 deleting a branch is not creating', null, 'git branch -D task/PH-2-photo-marks', 0);
+sh('v4.1 test branch of a listed task', 'tk-test-look', 'git switch -c task/F-9-t-look task/F-9-cart-badge', 0);
+focus('', false);
+sh('v4.1 focus file not approved', null, 'git switch -c task/F-9-again', 2);
+rmSync(NOW);
+sh('v4.1 focus file missing', null, 'git switch -c task/F-9-again', 2);
+focus();
+git('checkout', '-q', '-b', 'task/PH-2-photo-marks');
+gate('v4.1 worker code edit on an unlisted branch', 'tk-frontend', 'Edit', ed('src/components/X.astro'), 2);
+git('checkout', '-q', '-b', 'task/CART-R-cart-restyle');
+gate('v4.1 listed non-numeric ID, no plan', 'tk-frontend', 'Edit', ed('src/pages/cart.astro'), 2);
+mkdirSync(`${G}/work/CART-R`, { recursive: true });
+writeFileSync(`${G}/work/CART-R/plan.md`, 'Approved: lead 21 Dec\n');
+gate('v4.1 listed non-numeric ID, plan approved', 'tk-frontend', 'Edit', ed('src/pages/cart.astro'), 0);
+gate('v4.1 lead edits products.json without content go', null, 'Write', ed('src/data/products.json'), 2);
+gate('v4.1 content agent edits a product image', 'tk-content', 'Write', ed('public/images/products/a.jpg'), 2);
+focus('Content work allowed: #74 (Suhas, 21 Dec)\n');
+gate('v4.1 content edit with the owner go', null, 'Write', ed('src/data/products.json'), 0);
+focus();
 rmSync(G, { recursive: true, force: true });
 
 const v4Files = [
@@ -312,6 +346,46 @@ const v4Shell = [
 ];
 for (const [role, cmd, exp] of v4Shell) check('guard-bash.mjs', role, 'Bash', { command: cmd }, exp, cmd);
 
-const total = fileCases.length + shellCases.length + identityCases.length + 1 + v3Files.length + v3Shell.length + v4Files.length + v4Shell.length + gateCount;
+const v41Files = [
+  ['tk-test-look', `${R}/.claude/worktrees/x/work/release-r1/tests/look.md`, 0],
+  ['tk-qa', `${R}/.claude/worktrees/x/scripts/uat/uat.mjs`, 0],
+  ['tk-docs', `${R}/.claude/worktrees/x/docs/truth/NOW.md`, 2],
+  [null, `${R}/docs/truth/NOW.md`, 0],
+  ['tk-scrum', `${R}/.claude/worktrees/x/docs/x.md`, 2],
+  ['tk-frontend', `${R}/.claude/worktrees/x/work/release-r1/tests/x.md`, 2],
+];
+for (const [role, path, exp] of v41Files) check('guard-files.mjs', role, 'Edit', { file_path: path }, exp, path);
+const v41Shell = [
+  ['tk-qa', 'cat package.json 2>&1', 0],
+  ['tk-qa', 'node -e "const f = (x) => x" scripts/ci/a.mjs', 0],
+  ['tk-qa', 'echo x > package.json', 2],
+  [null, 'git worktree remove --force .claude/worktrees/x && git push origin task/F-9-x', 0],
+  [null, 'git push --force origin task/F-9-x', 2],
+  [null, 'ls -a .env.development', 0],
+  [null, 'git check-ignore -v .env.development', 0],
+  [null, 'cat .env.development', 2],
+  ['tk-reviewer', 'node .claude/skills/brutal-test/pick.mjs --seed 41 --tester tk-test-look', 0],
+  ['tk-reviewer', 'git log --oneline 2>&1', 0],
+  ['tk-reviewer', 'git log > out.txt', 2],
+  ['tk-scrum', 'gh pr view 79 --comments', 0],
+  ['tk-scrum', 'gh issue comment 63 --body x', 2],
+];
+for (const [role, cmd, exp] of v41Shell) check('guard-bash.mjs', role, 'Bash', { command: cmd }, exp, cmd);
+
+// kit v5: clasp only via the TEST push script, lead only
+const v5Cases = [
+  ['guard-bash.mjs', null, 'Bash', { command: 'node docs/v2/claude-code/scripts/push-test-apps-script.mjs "R3 F-6 router"' }, 0],
+  ['guard-bash.mjs', null, 'Bash', { command: 'node docs/v2/claude-code/scripts/push-test-apps-script.mjs --dry-run' }, 0],
+  ['guard-bash.mjs', 'tk-apps-script', 'Bash', { command: 'node docs/v2/claude-code/scripts/push-test-apps-script.mjs "x"' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'node docs/v2/claude-code/scripts/push-test-apps-script.mjs "x" && clasp deploy' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'clasp push' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'npx @google/clasp deploy' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'node -e "require(\'child_process\').execSync(\'clasp push\')"' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'cd C:/Users/suhas/global-workspace/tk-apps-script-test && ls' }, 2],
+  ['guard-files.mjs', null, 'Write', { file_path: 'C:/Users/suhas/global-workspace/tk-apps-script-test/.clasp.json' }, 2],
+  ['guard-files.mjs', 'tk-apps-script', 'Edit', { file_path: `${R}/.claude/worktrees/x/apps-script/Code.gs` }, 0],
+];
+for (const [hook, role, tool, inp, exp] of v5Cases) check(hook, role, tool, inp, exp, JSON.stringify(inp));
+const total = fileCases.length + shellCases.length + identityCases.length + 1 + v3Files.length + v3Shell.length + v4Files.length + v4Shell.length + v41Files.length + v41Shell.length + v5Cases.length + gateCount;
 console.log(`${total - failed}/${total} hook cases passed`);
 process.exit(failed ? 1 : 0);

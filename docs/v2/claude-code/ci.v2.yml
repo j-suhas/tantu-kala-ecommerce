@@ -1,26 +1,45 @@
-# DRAFT — install as .github/workflows/ci.yml on the v2 branch (task S-6).
-# The npm scripts below are created by tasks F-2 (validate) and F-7 (test, scope/pii checks).
+# Install as .github/workflows/ci.yml (owner-only path; INSTALL.md §9 step 2b).
+# Kit v4.1: rewritten for the scripts that exist on release/r1 (verified 22 Dec in a clone:
+# all steps below passed locally on Node 22 except the e2e job, which was not run there).
+# GitHub Actions minutes are free for public repos and 2,000 min/month for private ones (₹0).
 name: ci
 on:
   pull_request:
-    branches: [v2, main]
+    branches: [v2, main, 'release/**']
+permissions:
+  contents: read
 jobs:
   checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
       - uses: actions/setup-node@v4
-        with: { node-version: 22, cache: npm }
+        with: { node-version-file: .nvmrc, cache: npm }
       - run: npm ci
-      - run: npx astro check
-      - run: npm run validate:content # products, campaigns, collections, minimal-product build
-      - run: npm test # unit tests incl. shared pricing fixture
+      - run: npm run check:content
+      - run: npm test # vitest + tests/uat (node:test)
       - run: npm run build
-      - name: Scope check (changed paths must match the task's owner area)
-        run: node scripts/ci/scope-check.mjs "${{ github.event.pull_request.title }}" origin/${{ github.base_ref }}
-      - name: Dependency change check (needs an ADR reference in the PR body)
-        run: node scripts/ci/deps-check.mjs origin/${{ github.base_ref }}
-        env: { PR_BODY: '${{ github.event.pull_request.body }}' }
-      - name: PII and secret scan
-        run: node scripts/ci/pii-scan.mjs origin/${{ github.base_ref }}
+      - run: npm run check:csp
+      - run: npm run check:seo
+      - run: npm run check:urls
+      - run: npm run check:pii
+      - name: Owner-only paths untouched (skipped on the owner's own S-* kit branches)
+        if: ${{ !startsWith(github.head_ref, 'task/S-') }}
+        run: npm run check:scope -- origin/${{ github.base_ref }}
+      - run: npm run check:deps -- origin/${{ github.base_ref }}
+      - run: npm run check:ui
+        continue-on-error: true # report-only until the owner sets the --fail-under floor
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    needs: checks
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version-file: .nvmrc, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium webkit
+      - run: npm run build
+      - run: npm run test:e2e

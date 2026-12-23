@@ -6,7 +6,7 @@ import { readFileSync, realpathSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 // D-27/D-28, D-111 (ADR-007): Preact and its Astro integration, Vitest, Playwright. Prettier (IN-15) is NOT approved until the owner answers.
-export const APPROVED = ['preact', '@astrojs/preact', 'vitest', 'playwright', '@playwright/test'];
+export const APPROVED = ['preact', '@astrojs/preact', 'vitest', 'playwright', '@playwright/test', 'ui-ux-suite'];
 
 const names = (pkg) => [
   ...Object.keys(pkg?.dependencies ?? {}),

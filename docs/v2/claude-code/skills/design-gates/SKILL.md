@@ -25,6 +25,10 @@ gate is waived by design decision, not by taste.
 7. A card inside a card; two sticky bars stacked (pay bar over inputs).
 8. Colours or fonts outside the tokens; raw spacing values where a spacing token exists.
 9. Placeholder copy (Lorem, Jane Doe) or generic buzzwords (seamless, elevate, unlock, curated).
+10. A struck-through "was" price or charge that was never really charged (e.g. shipping shown as
+    ~~₹79~~ FREE when shipping is always free). Struck prices need a real earlier price on record.
+11. Drift from the approved mockup with no logged decision (release-merge §3c).
+12. A sticky bar that covers a heading or input while scrolling (seen: cart "To pay" bar).
 
 ## Reflex — the defaults a model falls into (fix, or waive on the record with a reason)
 - Hero + three equal feature cards + CTA + four-column footer: the AI template.
@@ -34,7 +38,11 @@ gate is waived by design decision, not by taste.
 - Gradient text, glow blobs, glassmorphism, drop shadows on everything.
 - Tracked uppercase micro-labels everywhere; an accented word in a heading.
 - Email sign-up as the closing section when the page's job is to sell.
-- Emoji as bullets or icons; a drawn illustration where a real product photo belongs.
+- Emoji as bullets or icons; a drawn illustration where a real product photo belongs. Emoji in UI
+  text (🎉, 🪢) also render as empty boxes where the font lacks them.
+- Shouty promo copy: all-caps words ("OFF"), em dashes, exclamation marks in bars and badges.
+- The same photo used twice on one page (hero and a collection tile).
+- Discount pills, strike prices and status labels on every card: three signals for one fact.
 
 Waiver format, in the design file or PR: `Waive: <gate> — <evidence> — <reason>`.
 Three waivers of the same gate → propose a design-system rule instead.

@@ -274,3 +274,70 @@ last kit PR that goes straight to `v2`), merge it, then:
 
 Try it yourself: `npm run uat`, open the Site link, place one order, watch it appear on the Local
 test sheet link with the owner email. `npm run uat:phone` does the same on your phone.
+
+## 9. Kit v4.1 — focus first (21 Dec 2026)
+
+What changes: a focus file `docs/truth/NOW.md` (one goal, the `## Now` tickets, a `Not now` list,
+approved by Suhas). The gate hook now blocks task branches and task work whose ID is not on the Now
+list, and blocks product/content files for everyone (D-133) unless NOW.md says
+`Content work allowed: <ticket>`. CLAUDE.md gains "Focus first" (idle beats side work, WIP ≤ 2,
+size estimate and 1.5× stop, session start/end ritual, default answer "later"). New read-only
+`tk-scrum`; skills `focus`, `work-queue`, `budget-governor`, `scrum-digest`, `decision-log`.
+Hook fixes: no more false blocks on `2>&1`, `=>`, a `--force` elsewhere in a chain, or `ls .env*`;
+read-only roles may run skill helpers (pick.mjs). Testers may write `work/release-*/tests/`, tk-qa
+`scripts/uat/`. Self-test: **229 cases** (195 earlier unchanged, 4 gate cases now find F-9 in NOW.md).
+
+Added after the PR #79 review (22 Dec): `apply.mjs` also installs `.github/workflows/ci.yml` (the
+repo had no CI, so the pii/seo/csp/scope checks only ran when an agent chose to) and adds
+`ui-ux-suite` to the allow-list in `scripts/ci/check-deps.mjs`. Skills gain a mockup-parity step
+(release-merge §3c), decision-wording and real-script rows (verify), and four new design gates.
+Apply this **after PR #79 merges**, and set the NOW.md goal to R2 before you approve it.
+
+```powershell
+git switch v2; git pull
+git switch -c task/S-15-kit-v4-1
+node C:\Users\suhas\global-workspace\agent-research\builds\tantu-kala-kit-v4.1\apply.mjs
+node docs/v2/claude-code/install-kit.mjs          # expect "229/229 hook cases passed"
+# open docs/truth/NOW.md, check the goal and lists, then fill the line:  Approved: Suhas 21 Dec
+npm install -D ui-ux-suite@0.7.4
+npm pkg set scripts.check:ui="ui-ux-suite . --fail-under 1"
+npm run check:ui                                  # first score; raise --fail-under to just below it
+git add -A docs .claude CLAUDE.md AGENTS.md .github .gitignore package.json package-lock.json scripts/ci/check-deps.mjs
+git commit -m "chore(S-15): kit v4.1 - focus file and gate, content gate, tk-scrum, hook fixes, ui check"
+git push -u origin task/S-15-kit-v4-1
+```
+
+Open the PR into `v2` yourself and merge it. Then tell the lead (new session) to merge `v2` into
+`release/r1` so the release branch has NOW.md and the new rules too. Optional: install unslop for
+the once-per-release audit (`claude plugin marketplace add heydamir/unslop`,
+`claude plugin install unslop@heydamir --scope local`). After every release, set a new NOW.md goal
+with the lead and approve it.
+
+## 10. Kit v5 — launch sprint (23 Dec 2026)
+
+Kit v5 contains everything in §9 (v4.1, never applied separately) plus the launch sprint: one
+release `release/launch` for R2 + R3 + R4, defaults instead of questions (`DEFAULTS.md`), no board
+or token tracking, up to 4 agents at night, Opus for risky work, threat model and security gates,
+and the lead may push the **test** Apps Script through
+`docs/v2/claude-code/scripts/push-test-apps-script.mjs` (hook blocks every other clasp use; the
+script refuses any project whose ID doesn't hash to the test project). Self-test: **239 cases**.
+
+Before: PR #79 merged into `v2`; clasp set up in
+`C:\Users\suhas\global-workspace\tk-apps-script-test` (`.clasp.json`, `deployment-id.txt`).
+
+```powershell
+cd C:\Users\suhas\global-workspace\project-tantu-kala
+git switch v2; git pull
+git switch -c task/S-16-kit-v5
+node C:\Users\suhas\global-workspace\agent-research\builds\tantu-kala-kit-v5\apply.mjs
+node docs/v2/claude-code/install-kit.mjs          # expect "239/239 hook cases passed"
+# open docs/truth/NOW.md and fill the line:  Approved: Suhas 23 Dec
+npm install -D ui-ux-suite@0.7.4
+npm pkg set scripts.check:ui="ui-ux-suite . --fail-under 1"
+git add -A docs .claude CLAUDE.md AGENTS.md .github .gitignore package.json package-lock.json scripts/ci/check-deps.mjs
+git commit -m "chore(S-16): agent kit v5 - launch sprint, test Apps Script push, threat model, CI"
+git push -u origin task/S-16-kit-v5
+```
+
+Open the PR into `v2` and merge it. Then start a **new** Claude Code session (Opus) with the
+kickoff prompt in `docs/learning/HANDOFF-kit-v5.md`.

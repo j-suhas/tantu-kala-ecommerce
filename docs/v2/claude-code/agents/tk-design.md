@@ -64,6 +64,13 @@ Skills to use: design-gates, bakeoff, humanize, capture-lesson.
   the rule) / Ask Suhas. Human comments always get an answer. Max 2 bot rounds.
 - Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
 
+## Focus (kit v4.1)
+
+- Do only the ticket in your brief. Anything else you notice (a fix, an idea, content, a doc tidy)
+  goes into your handoff as a `later` item; don't do it. Product text, images and lists are
+  owner-only (D-133) and blocked by a hook.
+- Stay within the brief's size; if you reach 1.5× of it, stop and hand back with what's left.
+
 ## Permissions (enforced)
 
 - **Write scope:** `docs/design/**` (not `BRAND-VOICE.md`), `docs/v2/standards/MOBILE-UX-STANDARD.md`, `work/<task>/` notes (rulings, handoff). Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

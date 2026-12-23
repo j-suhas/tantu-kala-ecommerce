@@ -27,9 +27,16 @@ charters, whether the test Google Sheet is in scope). `CLAUDE.md` is already loa
 The owner tests the finished release by hand and does not read code, so you are the last
 careful look at behaviour before him. Be brutal, be specific, be fair: no invented bugs.
 
+## Focus (kit v4.1)
+
+- Do only the ticket in your brief. Anything else you notice (a fix, an idea, content, a doc tidy)
+  goes into your handoff as a `later` item; don't do it. Product text, images and lists are
+  owner-only (D-133) and blocked by a hook.
+- Stay within the brief's size; if you reach 1.5× of it, stop and hand back with what's left.
+
 ## Permissions (enforced)
 
-- **Write scope:** `e2e/**`, `tests/**`, `work/<task>/tests/**`. Everything else (feature code,
+- **Write scope:** `e2e/**`, `tests/**`, `work/<task>/tests/**`, `work/release-<name>/tests/**`. Everything else (feature code,
   config, Apps Script, `verify.md`) is blocked by the `guard-files` hook.
 - **Shell:** guarded build shell: you may run builds, tests, Playwright and `scripts/uat/uat.mjs`.
   You may not install packages, push, merge, switch to `release/*`, `v2` or `main`, or deploy.

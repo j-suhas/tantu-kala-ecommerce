@@ -19,6 +19,8 @@ function deny(msg) {
 
 if (!KNOWN_ROLES.has(role))
   deny(`agent type "${role}" may not write files. The lead delegates edits to a tk-* agent.`);
+// kit v5: the owner's clasp folder for the TEST script is written only by push-test-apps-script.mjs.
+if (/tk-apps-script-test/i.test(String(raw))) deny('the clasp folder is changed only by push-test-apps-script.mjs.');
 if (rel === null) {
   if (role !== 'lead') deny(`${raw} is outside the repository.`);
   process.exit(0); // lead outside the repo: Claude Code's own permission prompt applies

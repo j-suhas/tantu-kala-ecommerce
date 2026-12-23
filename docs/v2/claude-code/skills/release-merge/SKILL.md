@@ -49,6 +49,32 @@ release** (3 at a time), including a smoke run on the test Google Sheet; fix rou
 3). tk-qa writes `work/release-<name>/verify.md` with `Result: PASS`. Before it: batch any Apps
 Script changes into one "Suhas: push the test Apps Script" request with exact steps.
 
+## 3b. Design check before the release PR (kit v4.1)
+
+- `npm run check:ui` (ui-ux-suite, no AI) on the release branch; new findings since the last
+  release are fixed or listed as known.
+- If Suhas has installed **unslop**: run `/unslop` in audit-only mode on the built preview pages.
+  Do not let it edit. Put its findings in **one** ticket (`later`, `role:design`) for Suhas to pick
+  from; the approved design system wins over its suggestions.
+
+## 3c. Mockup parity before the release PR (kit v4.1, from the PR #79 review)
+
+The approved mockups in `docs/design/mockups/` are the spec for every page they cover. Before the
+release PR, tk-design (or tk-qa) compares each built page with its mockup at 390 px and 1280 px,
+side by side (screenshots in `work/release-<name>/design-diff/`), and writes one table:
+`page | element | mockup | built | verdict (match / approved change: D-xx / drift)`.
+
+- **Drift** is anything on the page that is not in the mockup and has no logged decision: a new
+  bar or banner, extra buttons or pills on cards, changed footer columns, a removed gallery strip
+  or info row, different wording on a button. Each drift item is fixed, or goes to Suhas as one
+  question in the release PR ("keep or drop?"). It never ships silently.
+- **Decision wording:** grep the built HTML for strings a decision forbids or requires (D-114:
+  "Made to order", no day count on product pages). A hit is a Major.
+- **Layout:** check that breadcrumbs, headings and grids share one content column at 1280 px.
+- **Scope:** list every page or flow in the build that the release scope moved out (e.g. a
+  checkout restyle in a "no checkout" release). Out-of-scope work is a question for Suhas, not a
+  silent extra.
+
 ## 4. UAT checklist and release PR
 
 Write `work/release-<name>/UAT.md` from `docs/v2/templates/UAT.md`: how to start

@@ -45,6 +45,13 @@ Skills to use: tdd, debug, verify, capture-lesson.
 - Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
 - You own `scripts/uat/` (the local fake Apps Script and the UAT runner): keep it faithful to `apps-script/Code.gs`.
 
+## Focus (kit v4.1)
+
+- Do only the ticket in your brief. Anything else you notice (a fix, an idea, content, a doc tidy)
+  goes into your handoff as a `later` item; don't do it. Product text, images and lists are
+  owner-only (D-133) and blocked by a hook.
+- Stay within the brief's size; if you reach 1.5× of it, stop and hand back with what's left.
+
 ## Permissions (enforced)
 
 - **Write scope:** `src/lib/**`, `src/config/**`, `src/data/**`, `scripts/**` (not `scripts/ci/`), `tests/**`, `public/images/products/**`, `package.json`/lock (dependency changes need an approved ADR and the owner's review), `work/<task>/` notes (rulings, handoff). Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

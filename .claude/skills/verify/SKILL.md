@@ -8,20 +8,27 @@ description: Use after building and before review or a PR. Runs the brutal-test 
 Credits: affaan-m/ECC `verification-loop` (MIT); obra/superpowers
 `verification-before-completion` (MIT) — "no completion claims without fresh evidence".
 
+Only run scripts that exist in `package.json` (look first); list the rest under "Not checked" with why.
+A test that is known to fail and is accepted for now must carry `test.fixme` (Playwright) or
+`it.todo`/`it.skip` with a ticket number in its title; never leave a silent red test.
+
 Run what applies, in this order; stop at the first failing group and fix it:
 
 | Group | Command (repo root of the worktree) |
 | --- | --- |
 | Build | `npm run build` |
-| Types | `npm run check` (or `npx astro check`) |
+| Types | `npx astro check` (or a `check` script if `package.json` has one) |
 | Tests | `npm test` (report pass/fail counts) |
-| Format | `npx prettier --check <changed files>` |
-| CI checks | `node scripts/ci/check-scope.mjs`, `check-pii.mjs`, `check-deps.mjs` (F-7) |
+| Format | only if Prettier is approved (IN-15); today 437 files fail `format:check`, so skip and say so |
+| Content and built site | `npm run check:content`, then after `npm run build`: `check:csp`, `check:seo`, `check:urls` |
+| CI checks | `npm run check:scope`, `check:pii`, `check:deps` (CI runs the same list: `.github/workflows/ci.yml`) |
+| Decision wording | grep `dist/` for strings a decision forbids or requires (D-114: "Made to order", no day count on product pages) |
 | User-facing text | `node .claude/scripts/prose-lint.mjs <changed copy/markdown> --extra docs/truth/VOICE-never.txt` |
 | Decisions | `node .claude/scripts/decision-check.mjs --register docs/v2/DECISIONS-LOG.md:D --register docs/v2/product/OWNER-INPUTS.md:IN` (if docs changed) |
 | UI floor | `node .claude/scripts/ui-lint.mjs <page> --fonts "<fonts from DESIGN.md>"` |
 | End to end | `npx playwright test` (all projects; starts site + local fake itself) |
 | Fake fidelity | `node --test tests/uat/` (the local fake still behaves like Code.gs) |
+| UI lint (no AI) | `npm run check:ui` (ui-ux-suite, once installed) |
 | Scope | `git diff --stat origin/release/<name>...` → only planned files |
 
 The gate function, for every claim: name the command that proves it → run it fresh and in full →

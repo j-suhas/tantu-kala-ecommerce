@@ -29,3 +29,6 @@ description: Turn a Tantu Kala v2 backlog item into a Ready task brief and GitHu
    (`Approved: lead <date>`); Suhas is asked only for the CLAUDE.md stop list (money rules, brand,
    scope, new dependency, invented facts). Every brief states: `PR base: release/<name>`, the risk
    level (sets the test team size), and what Suhas will be able to try in the UAT checklist.
+7. **Kit v4.1 focus:** the ticket must be on the `## Now` list of `docs/truth/NOW.md` (or be a
+   proposed change to it that Suhas approves first). Add `Size: <S|M|L> ≈ <agent runs or tokens>` and
+   `Stop at: 1.5× that`. State in one line how the ticket moves the NOW goal.
