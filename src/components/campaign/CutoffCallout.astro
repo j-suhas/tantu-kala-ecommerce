@@ -1,0 +1,19 @@
+---
+// The cutoff inside the festival band (CMP-3). Without script the date line stands on its own; the
+// countdown is filled in by /festival/countdown.js, which also swaps the two states.
+import { cutoffWords } from './view';
+import type { Campaign } from '../../lib/types';
+import type { Phase } from '../../scripts/countdown';
+
+interface Props { campaign: Campaign; phase: Phase; label: string; }
+const { campaign, phase, label } = Astro.props;
+const { day, time } = cutoffWords(campaign.cutoffISO);
+---
+
+{phase !== 'closed' && (
+  <div class="fest-cutoff" data-fest-if="open" data-testid="fest-open">
+    <p class="fest-when" data-fest-count hidden></p>
+    <p>Order by <time datetime={campaign.cutoffISO}>{day}, {time}</time> (India time) for {label}.</p>
+  </div>
+)}
+<p data-fest-if="closed" data-testid="fest-closed" hidden={phase !== 'closed'}>Festival orders have closed. You can still order these pieces, but they may reach you after the festival.</p>
