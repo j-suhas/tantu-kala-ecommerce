@@ -60,8 +60,15 @@ const tiles = collectionTiles((rawProducts as TileEntry[]).filter((p) => visible
     .tiles li:first-child .tile { display: flex; flex-direction: column; }
     .tiles li:first-child picture { flex: 1; min-height: 0; display: block; }
     .tiles li:first-child img { height: 100%; aspect-ratio: auto; }
+    /* two tiles sit side by side, the same size */
+    .tiles:has(> li:first-child:nth-last-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles li:first-child:nth-last-child(2), .tiles li:first-child:nth-last-child(2) ~ li { grid-column: auto; grid-row: auto; }
+    .tiles li:first-child:nth-last-child(2) img { height: auto; aspect-ratio: 4 / 3; }
     /* a single tile takes the whole row */
     .tiles li:only-child { grid-column: 1 / -1; }
     .tiles li:only-child img { height: auto; aspect-ratio: 2 / 1; }
+    /* a fourth tile left on its own takes a full row under the other three */
+    .tiles li.wide:nth-child(n+4) { grid-column: 1 / -1; }
+    .tiles li.wide:nth-child(n+4) img { aspect-ratio: 2 / 1; }
   }
 </style>
