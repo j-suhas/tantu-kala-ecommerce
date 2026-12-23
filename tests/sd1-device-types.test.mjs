@@ -36,8 +36,8 @@ describe('SD1-D8 ApiRequest keeps action and payload together', () => {
     expect(compile(wrongPair("ApiRequest<'order.claimPaid'>")).length).toBeGreaterThan(0);
   });
 
-  // Expected failure: nothing imports the types yet; the API client that does is R2 work.
-  it.fails('rejects a wrong pair when no type argument is given', { timeout: 30_000 }, () => {
+  // Closed by CTR-1: ApiRequest pairs each action with its own payload.
+  it('rejects a wrong pair when no type argument is given', { timeout: 30_000 }, () => {
     expect(compile(wrongPair('ApiRequest')).length).toBeGreaterThan(0);
   });
 });
