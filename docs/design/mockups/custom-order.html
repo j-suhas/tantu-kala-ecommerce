@@ -1,342 +1,188 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Custom Order Request Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: custom order request (DES-R3)</title>
+<!-- DES-R3 part B, REQ-1, REQ-2, D-04, LLD-05 section 8, THREATS R-25, R-38 to R-40. PROPOSAL until approved. All data is sample data. Nothing is sticky. -->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
-  a { color: inherit; text-decoration: none; }
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
 
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    padding: 14px 0;
-  }
-  .topbar .inner { max-width: 760px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
-  .logo { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--umber); }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
 
-  .page-head { padding: 40px 0 8px; text-align: center; }
-  .page-head .eyebrow {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
-  .page-head h1 {
-    font-weight: 600;
-    font-size: clamp(26px, 4vw, 34px);
-    margin-bottom: 10px;
-  }
-  .page-head p {
-    font-size: 15px;
-    color: #6b5d51;
-    max-width: 52ch;
-    margin: 0 auto;
-  }
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 
-  /* No pricing/cart UI anywhere on this page — deliberate */
-  .no-payment-note {
-    display: inline-block;
-    margin-top: 16px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--sage);
-    background: #eef1e9;
-    padding: 8px 16px;
-    border-radius: 999px;
-  }
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
 
-  /* How this works — 3 step strip */
-  .how-it-works {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    padding: 32px 0;
-  }
-  .how-step {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 14px;
-    padding: 18px 16px;
-    text-align: center;
-  }
-  .how-step .num {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px; height: 30px;
-    border-radius: 50%;
-    background: var(--umber);
-    color: var(--warm-ivory);
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 14px;
-    margin-bottom: 10px;
-  }
-  .how-step h3 {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 14px;
-    color: var(--charcoal-umber);
-    margin-bottom: 6px;
-  }
-  .how-step p {
-    font-size: 12.5px;
-    color: #7a6a5f;
-    margin: 0;
-  }
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
 
-  /* Material constraint callout */
-  .material-callout {
-    background: var(--clay-sand);
-    border-radius: 14px;
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin-bottom: 32px;
-  }
-  .material-callout .ico {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    background: var(--mustard);
-    flex: 0 0 auto;
-  }
-  .material-callout p {
-    font-size: 13.5px;
-    color: var(--charcoal-umber);
-    margin: 0;
-  }
-  .material-callout strong { color: var(--umber); }
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
 
-  /* Form */
-  form {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 18px;
-    padding: 28px;
-  }
-  .field { margin-bottom: 20px; }
-  .field label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--charcoal-umber);
-    margin-bottom: 7px;
-  }
-  .field .optional {
-    font-weight: 400;
-    color: #a08d7c;
-    font-size: 11.5px;
-  }
-  .field input, .field textarea {
-    width: 100%;
-    font-family: var(--font-body);
-    font-size: 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--clay-sand);
-    border-radius: 10px;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-  }
-  .field textarea { min-height: 110px; resize: vertical; }
-  .field-row { display: flex; gap: 14px; flex-wrap: wrap; }
-  .field-row .field { flex: 1 1 200px; }
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
 
-  .dropzone {
-    border: 2px dashed var(--clay-sand);
-    border-radius: 12px;
-    padding: 24px;
-    text-align: center;
-    background: var(--warm-ivory);
-    margin-bottom: 10px;
-  }
-  .dropzone p { margin: 0; font-size: 13px; color: #7a6a5f; }
-  .dropzone .icon { font-size: 22px; margin-bottom: 8px; color: var(--terracotta); }
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-  .thumb-grid {
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-    margin-top: 12px;
-  }
-  .thumb-preview {
-    width: 60px; height: 60px;
-    border-radius: 8px;
-    background: linear-gradient(155deg, #F7EFE1 0%, #EDE1CC 100%);
-    border: 1px solid var(--clay-sand);
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 9px;
-    color: #a08d7c;
-    text-align: center;
-  }
-
-  .submit-cta {
-    width: 100%;
-    background: var(--rosewood);
-    color: #fff;
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 15px;
-    padding: 15px;
-    border-radius: 999px;
-    border: none;
-    cursor: pointer;
-    margin-top: 6px;
-  }
-  .submit-note {
-    text-align: center;
-    font-size: 12px;
-    color: #a08d7c;
-    margin-top: 10px;
-  }
-
-  .alt-channel {
-    text-align: center;
-    padding: 30px 0 50px;
-    font-size: 13.5px;
-    color: #6b5d51;
-  }
-  .alt-channel a {
-    color: var(--sage);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-  }
-
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 30px 0;
-    text-align: center;
-    font-size: 12px;
-  }
-
-  @media (max-width: 640px) {
-    .how-it-works { grid-template-columns: 1fr; }
-  }
+.ref{border-top:3px solid var(--mustard);border-bottom:3px solid var(--mustard);padding:var(--s4) 0;text-align:center}
+.ref .muted{display:block}
+.ref .num{display:block;font:700 1.875rem/1.2 var(--font-display);color:var(--umber)}
+.amount{font:700 2rem/1.2 var(--font-display);color:var(--umber)}
+.copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--sand)}
+.copy>span{display:block;min-width:0}
+.copy span span{display:block}
+.copy b{display:block;color:var(--umber);user-select:all}
+.copy .btn{width:auto;flex:none;margin-left:auto}
+.qr{aspect-ratio:1/1;width:100%;max-width:240px;margin:0 auto;border:1.5px dashed var(--muted);background:var(--sand);border-radius:var(--radius);display:grid;place-items:center;text-align:center;padding:var(--s4);font-weight:600}
+details.alt>summary{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);cursor:pointer;list-style:none;padding:var(--s2)}
+details.alt .qr{margin-top:var(--s3)}
+.steps{padding-left:var(--s5)}
+.steps li+li{margin-top:var(--s2)}
+.col{max-width:480px;margin:0 auto}
+.desk{display:grid;gap:var(--s5)}
+@media (min-width:1024px){.states .wide{grid-column:span 2}.desk{grid-template-columns:240px minmax(0,1fr);align-items:start}}
+.lbl{font-weight:600;color:var(--umber)}.ph{overflow-wrap:anywhere;min-width:0;overflow:hidden}.site-footer .groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}.site-footer .groups>div{min-width:0}
+.lede{margin-top:var(--s2)}
+.col .block .steps{padding-left:var(--s5)}
+.file{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:var(--s2) var(--s4);border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);text-align:center}
+.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem}
+.file:focus-within{outline:3px solid var(--umber);outline-offset:2px}
+.photos{list-style:none}
+.photo{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--sand);align-items:start}
+.photo>div:last-child{min-width:0}
+.photo .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--s2)}
+.photo .row b{font-weight:600;color:var(--umber)}
+.photo .btn{margin-top:var(--s2)}
+.bar--busy i{width:40%}
+@media (prefers-reduced-motion:no-preference){.bar--busy i{animation:slide 1.2s linear infinite}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}}@media (min-width:1024px){.req{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,480px);gap:var(--s7);align-items:start}}
 </style>
 </head>
 <body>
-
-  <div class="topbar">
-    <div class="inner">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <div class="page-head">
-      <p class="eyebrow">Custom Orders</p>
-      <h1>Tell us what you have in mind</h1>
-      <p>Send a description or a reference photo of what you'd like made — we'll review it and get back to you with feasibility, price and timeline.</p>
-      <span class="no-payment-note">This sends a request, not an order — nothing to pay right now.</span>
-    </div>
-
-    <div class="how-it-works">
-      <div class="how-step">
-        <div class="num">1</div>
-        <h3>You share</h3>
-        <p>Describe the piece and upload any reference images.</p>
-      </div>
-      <div class="how-step">
-        <div class="num">2</div>
-        <h3>We review</h3>
-        <p>Our team checks feasibility against what we can craft.</p>
-      </div>
-      <div class="how-step">
-        <div class="num">3</div>
-        <h3>We reach out</h3>
-        <p>Over WhatsApp, call or email to discuss price and timeline.</p>
-      </div>
-    </div>
-
-    <div class="material-callout">
-      <div class="ico"></div>
-      <p><strong>Every piece we make is crochet or pipe cleaner</strong> — no other materials. If what you have in mind fits that, we can likely make it.</p>
-    </div>
-
-    <form>
-      <div class="field">
-        <label for="desc">Describe what you'd like made</label>
-        <textarea id="desc" placeholder="E.g. a crochet keychain shaped like a small elephant, in cream and gold thread, for a Diwali gift..."></textarea>
-      </div>
-
-      <div class="field">
-        <label>Reference images <span class="optional">(optional)</span></label>
-        <div class="dropzone">
-          <div class="icon">⬆</div>
-          <p>Drag photos here, or tap to upload</p>
-        </div>
-        <div class="thumb-grid">
-          <div class="thumb-preview">ref-1.jpg</div>
-          <div class="thumb-preview">ref-2.jpg</div>
-        </div>
-      </div>
-
-      <div class="field">
-        <label for="occasion">Occasion / needed by <span class="optional">(optional)</span></label>
-        <input id="occasion" type="text" placeholder="E.g. Diwali, or a specific date">
-      </div>
-
-      <div class="field-row">
-        <div class="field">
-          <label for="name">Your name</label>
-          <input id="name" type="text" placeholder="Full name">
-        </div>
-        <div class="field">
-          <label for="phone">Phone / WhatsApp</label>
-          <input id="phone" type="text" placeholder="+91...">
-        </div>
-      </div>
-      <div class="field">
-        <label for="email">Email <span class="optional">(optional)</span></label>
-        <input id="email" type="email" placeholder="you@example.com">
-      </div>
-
-      <button class="submit-cta" type="button">Send My Custom Request</button>
-      <p class="submit-note">No payment is required now — we'll follow up with you directly.</p>
-    </form>
-
-    <div class="alt-channel">
-      Prefer to just message us? <a href="#">Reach out on WhatsApp instead →</a>
-    </div>
-  </div>
-
-  <footer>Mockup for design review — not a live page.</footer>
-
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: ready, script loaded (sample data)</p>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<main class="wrap">
+<div class="req" style="margin-top:var(--s4)"><div class="stack"><h1>Tell us what you have in mind</h1><p class="lede">A request for a quote, for a piece in crochet, macram&eacute; or pipe cleaner. You pay nothing now.</p><div class="block"><h2>How it works</h2><ol class="steps"><li>You send the request. You pay nothing now.</li><li>We reply on WhatsApp with whether we can make it, and the price.</li><li>If you say yes, you pay in full in advance. The quote holds for 10 days.</li></ol></div></div>
+<div class="block"><form method="post" action="#" novalidate class="stack"><div class="field"><label for="c-d">What would you like made?</label><span class="hint" id="c-d-h">Colours, size, who it is for.</span><textarea class="input" id="c-d" aria-describedby="c-d-h" maxlength="1000" autocapitalize="sentences" rows="4"></textarea></div><div class="field"><span class="lbl">Photos of the idea <span class="opt">(optional)</span></span><label class="file">Add photos<input id="c-f" type="file" accept="image/*" multiple></label><p class="hint">Up to 5 photos. We use them only to quote and make your order, keep them in a private folder and never publish them. Each photo is made smaller on your phone first, which also removes the location saved in it.</p></div><div class="field"><label for="c-q">How many <span class="opt">(optional)</span></label><input class="input" id="c-q" inputmode="numeric" enterkeyhint="next" type="text" value=""></div><div class="field"><label for="c-w">Needed by <span class="opt">(optional)</span></label><input class="input" id="c-w"  type="date" value=""></div><div class="field"><label for="c-b">Budget <span class="opt">(optional)</span></label><input class="input" id="c-b" enterkeyhint="next" type="text" value=""></div><div class="field"><label for="c-n">Name</label><input class="input" id="c-n" autocomplete="name" enterkeyhint="next" type="text" value=""></div><div class="field"><label for="c-p">Phone (WhatsApp)</label><span class="hint" id="c-p-h">10-digit mobile. We use it only to reply about this request.</span><input class="input" id="c-p" aria-describedby="c-p-h" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" type="tel" value=""></div><div class="field"><label for="c-m">Email <span class="opt">(optional)</span></label><input class="input" id="c-m" autocomplete="email" inputmode="email" enterkeyhint="next" type="email" value=""></div><p class="muted">By sending this you agree to the Terms and the Privacy notice. Ask us and we delete your details and photos.</p><p><a class="link-btn" href="#">Read the Terms</a> <a class="link-btn" href="#">Read the Privacy notice</a></p><button class="btn" type="submit">Send request</button><p class="muted">This is not an order. Nothing is charged.</p><a class="link-btn" href="#">Send it on WhatsApp instead</a></form></div></div>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: page still loading, and script off"><p class="cap">State 2: page still loading, and script off</p><div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>Getting the form ready</strong>This takes a moment.</div></div><button class="btn" type="submit" disabled>Send request</button><p class="cap">With script off the form is replaced by</p><p>This form needs JavaScript. Message us on WhatsApp with your idea and photos.</p><a class="btn" href="#">Send my idea on WhatsApp</a></section>
+<section class="state" aria-label="State 3: photos chosen (before sending)"><p class="cap">State 3: photos chosen (before sending)</p><div class="field"><span class="lbl">Photos of the idea <span class="opt">(optional)</span></span><ul class="photos"><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 1</b><button class="link-btn" type="button" aria-label="Remove sample photo 1">Remove</button></div></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 2</b><button class="link-btn" type="button" aria-label="Remove sample photo 2">Remove</button></div></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 3</b><button class="link-btn" type="button" aria-label="Remove sample photo 3">Remove</button></div></div></li></ul><label class="file">Add more photos<input id="s3-f" type="file" accept="image/*" multiple></label><p class="hint">3 of 5 added.</p></div></section>
+<section class="state" aria-label="State 4: photo problems, under the picker"><p class="cap">State 4: photo problems, under the picker</p><div class="field has-error"><label class="file">Add more photos<input id="s4-f" type="file" accept="image/*" multiple></label><span class="err"><span class="ic" aria-hidden="true">!</span><span>You can add up to 5 photos. We kept the first 5.</span></span><span class="err"><span class="ic" aria-hidden="true">!</span><span>We cannot read one of those files. Use a JPG or PNG photo, or send it to us on WhatsApp.</span></span><span class="err"><span class="ic" aria-hidden="true">!</span><span>One photo is too large even after shrinking. Choose another, or send it on WhatsApp.</span></span></div></section>
+<section class="state" aria-label="State 5: form errors (summary takes focus)"><p class="cap">State 5: form errors (summary takes focus)</p><form method="post" action="#" novalidate class="stack"><div class="notice notice--problem" role="alert" tabindex="-1"><span class="ic" aria-hidden="true">!</span><div><strong>Check 2 details</strong><a class="link-btn" href="#s5-d">What you would like made</a><br><a class="link-btn" href="#s5-p">Phone (WhatsApp)</a></div></div><div class="field has-error"><label for="s5-d">What would you like made?</label><textarea class="input" id="s5-d" aria-describedby="s5-d-e" aria-invalid="true"  rows="3"></textarea><span class="err" id="s5-d-e"><span class="ic" aria-hidden="true">!</span><span>Tell us what you would like made.</span></span></div><div class="field has-error"><label for="s5-p">Phone (WhatsApp)</label><span class="hint" id="s5-p-h">10-digit mobile. We use it only to reply about this request.</span><input class="input" id="s5-p" aria-describedby="s5-p-h s5-p-e" aria-invalid="true" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" type="tel" value="Sample phone"><span class="err" id="s5-p-e"><span class="ic" aria-hidden="true">!</span><span>Enter a 10-digit mobile number.</span></span></div><button class="btn" type="submit">Send request</button></form></section>
+<section class="state" aria-label="State 6: sending, photo by photo"><p class="cap">State 6: sending, photo by photo</p><h2>Sending your request</h2><p role="status">Your words are saved. Sending photo 2 of 3. Keep this page open.</p><ul class="photos"><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 1</b></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Sent</span></p></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 2</b></div><p class="muted">Sending</p><div class="bar bar--busy" role="progressbar" aria-label="Sending sample photo 2"><i></i></div></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 3</b></div><p class="muted">Waiting</p></div></li></ul><button class="btn" type="button" aria-busy="true" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Sending</button></section>
+<section class="state" aria-label="State 7: one photo failed (request already saved)"><p class="cap">State 7: one photo failed (request already saved)</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>Your request is saved</strong>1 photo did not go through. You do not need to fill the form again.</div></div><ul class="photos"><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 1</b></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Sent</span></p></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 2</b></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>This photo did not go through.</span></span><button class="btn btn--secondary" type="button">Retry photo 2</button></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample photo 3</b></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Sent</span></p></div></li></ul><button class="btn btn--secondary" type="button">Finish without this photo</button><a class="btn btn--secondary" href="#">Send this photo on WhatsApp</a></section>
+<section class="state" aria-label="State 8: success"><p class="cap">State 8: success</p><h2>Request sent</h2><p>Nothing to pay now. We reply on WhatsApp <span class="owner">[OWNER: how soon we reply]</span>.</p><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>3 photos received.</span></p><div class="ref"><span class="muted">Request number</span><span class="num">Sample request</span><button class="link-btn" type="button">Copy number</button></div><a class="btn" href="#">See all pieces</a><a class="btn btn--secondary" href="#">Message us on WhatsApp</a></section>
+<section class="state" aria-label="State 9: could not send (offline, timeout or server error)"><p class="cap">State 9: could not send (offline, timeout or server error)</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We could not send your request</strong>Check your connection, then retry. What you typed is still here. Retrying does not send it twice.</div></div><button class="btn" type="button">Retry</button><a class="btn btn--secondary" href="#">Send it on WhatsApp</a><p class="muted">Add your photos in the WhatsApp chat.</p></section>
+<section class="state" aria-label="State 10: too many requests, or the photo limit for today"><p class="cap">State 10: too many requests, or the photo limit for today</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We cannot take this on the site just now</strong>What you typed is still here. Send it on WhatsApp, or try again later.</div></div><a class="btn" href="#">Send it on WhatsApp</a><button class="btn btn--secondary" type="button">Try again</button></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>Reuse: Header, Footer, buttons, fields, notices, error summary and spinner. New inside RequestForm: photo picker and photo rows.</li>
+<li>A request is a quote request: no price, no UPI, no payment button anywhere on this page (REQ-1, D-04).</li>
+<li>Buttons: "Add photos", "Add more photos", "Remove", "Send request", "Retry photo {n}", "Finish without this photo", "Copy number", "Send it on WhatsApp instead".</li>
+<li>Submit ships disabled, the form has method="post" and a noscript block (R-25). Include the hidden honeypot field.</li>
+<li>Order of calls: request.create first, then one request.uploadPhoto at a time. Show a status word per photo (Waiting, Sending, Sent, failed) with a moving bar, not a percentage: fetch to Apps Script reports no upload progress (assumption from how the browser API works, not tested). With reduced motion the bar stands still and the word carries the state.</li>
+<li>Re-encode every photo in the browser (longest side 1,600 px, JPEG about 0.8). This drops the location data the privacy line promises to remove. HEIC that cannot be converted gets the "cannot read" line.</li>
+<li>Tokens end after 1 hour. A retry after that shows "Send this photo on WhatsApp" only.</li>
+<li>The 1,000 character limit on the description is a suggestion; the server limit wins. Show a counter near the limit, as on the gift message.</li>
+<li>The request number is the server requestId. "Sample request" stands in for it here.</li>
+<li>The WhatsApp text carries what was typed, never the photos, and at most a short prefix of the idempotency key (R-10).</li></ul></div>
+<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a><a href="#">Order status</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
 </body>
 </html>

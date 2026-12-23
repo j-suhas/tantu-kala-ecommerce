@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: order status (DES-R3)</title>
+<!-- DES-R3 part B, PST-1, OPS-8, LLD-06 section 3, THREATS R-22, R-24, R-25. PROPOSAL until approved. All data is sample data. Nothing is sticky. -->
+<style>
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
+
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
+
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
+
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
+
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
+
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
+
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.ref{border-top:3px solid var(--mustard);border-bottom:3px solid var(--mustard);padding:var(--s4) 0;text-align:center}
+.ref .muted{display:block}
+.ref .num{display:block;font:700 1.875rem/1.2 var(--font-display);color:var(--umber)}
+.amount{font:700 2rem/1.2 var(--font-display);color:var(--umber)}
+.copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--sand)}
+.copy>span{display:block;min-width:0}
+.copy span span{display:block}
+.copy b{display:block;color:var(--umber);user-select:all}
+.copy .btn{width:auto;flex:none;margin-left:auto}
+.qr{aspect-ratio:1/1;width:100%;max-width:240px;margin:0 auto;border:1.5px dashed var(--muted);background:var(--sand);border-radius:var(--radius);display:grid;place-items:center;text-align:center;padding:var(--s4);font-weight:600}
+details.alt>summary{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);cursor:pointer;list-style:none;padding:var(--s2)}
+details.alt .qr{margin-top:var(--s3)}
+.steps{padding-left:var(--s5)}
+.steps li+li{margin-top:var(--s2)}
+.col{max-width:480px;margin:0 auto}
+.desk{display:grid;gap:var(--s5)}
+@media (min-width:1024px){.states .wide{grid-column:span 2}.desk{grid-template-columns:240px minmax(0,1fr);align-items:start}}
+.lbl{font-weight:600;color:var(--umber)}.ph{overflow-wrap:anywhere;min-width:0;overflow:hidden}.site-footer .groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}.site-footer .groups>div{min-width:0}
+.track{list-style:none}.track li{display:grid;grid-template-columns:28px minmax(0,1fr);gap:var(--s3);padding:var(--s2) 0;color:var(--muted)}
+.track .dot{width:28px;height:28px;border-radius:50%;border:2px solid var(--muted);display:grid;place-items:center;font:700 .875rem/1 var(--font-body)}
+.track .done{color:var(--charcoal)}.track .done .dot{border-color:var(--text-sage);background:var(--text-sage);color:var(--ivory)}
+.track .now{color:var(--umber);font-weight:700}.track .now .dot{border:4px solid var(--umber)}
+.track .what{display:block;font-size:.875rem;font-weight:400}
+</style>
+</head>
+<body>
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: the form, script loaded</p>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<main class="wrap">
+<div class="col stack" style="margin-top:var(--s4)"><h1>Order status</h1><p>Enter both to see where your order is.</p><form method="post" action="#" novalidate class="stack"><div class="field"><label for="a-r">Order reference</label><span class="hint" id="a-r-h">Starts with TK. It was on the screen when you ordered.</span><input class="input" id="a-r" aria-describedby="a-r-h" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" type="text" value=""></div><div class="field"><label for="a-p">Phone (WhatsApp)</label><span class="hint" id="a-p-h">The number you ordered with. We use it only to match it with this order.</span><input class="input" id="a-p" aria-describedby="a-p-h" inputmode="tel" autocomplete="tel-national" enterkeyhint="go" type="tel" value=""></div><button class="btn" type="submit">Check status</button></form><a class="link-btn" href="#">Ask us on WhatsApp</a></div>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: checking"><p class="cap">State 2: checking</p><form method="post" action="#" novalidate class="stack"><div class="field"><label for="s2-r">Order reference</label><span class="hint" id="s2-r-h">Starts with TK. It was on the screen when you ordered.</span><input class="input" id="s2-r" aria-describedby="s2-r-h" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" type="text" value="TK-000000-XXXX"></div><div class="field"><label for="s2-p">Phone (WhatsApp)</label><span class="hint" id="s2-p-h">The number you ordered with. We use it only to match it with this order.</span><input class="input" id="s2-p" aria-describedby="s2-p-h" inputmode="tel" autocomplete="tel-national" enterkeyhint="go" type="tel" value="Sample phone"></div><button class="btn" type="submit" disabled>Check status</button></form><p role="status">Checking. This can take a few seconds.</p></section>
+<section class="state" aria-label="State 3: placed, not paid"><p class="cap">State 3: placed, not paid</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Waiting for payment</h2><p>Your order is saved and not paid yet. If you paid just now, it shows here after we check it.</p><ol class="track" aria-label="Progress"><li class="now" aria-current="step"><span class="dot" aria-hidden="true">1</span><span>Order placed<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">2</span><span>Payment received<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">3</span><span>Being made<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><a class="btn btn--secondary" href="#">Ask for payment details on WhatsApp</a><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 4: payment claimed"><p class="cap">State 4: payment claimed</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>We are checking your payment</h2><p>You told us you paid. We match it to your order before making starts.</p><ol class="track" aria-label="Progress"><li class="now" aria-current="step"><span class="dot" aria-hidden="true">1</span><span>Order placed<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">2</span><span>Payment received<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">3</span><span>Being made<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><a class="btn btn--secondary" href="#">Message us on WhatsApp</a><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 5: paid"><p class="cap">State 5: paid</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Payment received</h2><p>Your pieces are made to order. Making has not started yet.</p><ol class="track" aria-label="Progress"><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Order placed<span class="what">Done</span></span></li><li class="now" aria-current="step"><span class="dot" aria-hidden="true">2</span><span>Payment received<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">3</span><span>Being made<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 6: in making"><p class="cap">State 6: in making</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Being made</h2><p>Your pieces are being made by hand.</p><ol class="track" aria-label="Progress"><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Order placed<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Payment received<span class="what">Done</span></span></li><li class="now" aria-current="step"><span class="dot" aria-hidden="true">3</span><span>Being made<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">Not yet</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 7: shipped, courier with a tracking link"><p class="cap">State 7: shipped, courier with a tracking link</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Shipped</h2><p>Your parcel is on the way.</p><ol class="track" aria-label="Progress"><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Order placed<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Payment received<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Being made<span class="what">Done</span></span></li><li class="now" aria-current="step"><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><div class="copy"><span><span class="muted">Courier</span><b>Sample courier</b></span></div><a class="btn" href="#" rel="noopener noreferrer">Track with the courier</a><p class="muted">Opens the courier's site.</p><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 8: shipped, courier without a link"><p class="cap">State 8: shipped, courier without a link</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Shipped</h2><p>Your parcel is on the way. Copy the tracking number and paste it on the courier's page.</p><ol class="track" aria-label="Progress"><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Order placed<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Payment received<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Being made<span class="what">Done</span></span></li><li class="now" aria-current="step"><span class="dot" aria-hidden="true">4</span><span>Shipped<span class="what">You are here</span></span></li><li class=""><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">Not yet</span></span></li></ol><div class="copy"><span><span class="muted">Courier</span><b>Sample courier</b></span></div><div class="copy"><span><span class="muted">Tracking number</span><b>SAMPLE-TRACKING-NUMBER</b></span><button class="btn btn--secondary" type="button">Copy number</button></div><a class="btn" href="#" rel="noopener noreferrer">Open the courier's tracking page</a><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 9: delivered"><p class="cap">State 9: delivered</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Delivered</h2><p>We hope it is liked.</p><ol class="track" aria-label="Progress"><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Order placed<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Payment received<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Being made<span class="what">Done</span></span></li><li class="done"><span class="dot" aria-hidden="true">&#10003;</span><span>Shipped<span class="what">Done</span></span></li><li class="now" aria-current="step"><span class="dot" aria-hidden="true">5</span><span>Delivered<span class="what">You are here</span></span></li></ol><a class="btn" href="#">Write a review</a><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 10: cancelled"><p class="cap">State 10: cancelled</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Cancelled</h2><p>This order was cancelled. If you paid or did not expect this, message us.</p><a class="btn" href="#">Message us on WhatsApp</a><button class="btn btn--secondary" type="button">Check another order</button></section>
+<section class="state" aria-label="State 11: expired (not paid in time)"><p class="cap">State 11: expired (not paid in time)</p><p class="muted">TK-000000-XXXX. Last update: sample date</p><h2>Closed without payment</h2><p>We did not receive payment, so this order closed. If you did pay, message us with your reference.</p><a class="btn" href="#">Message us on WhatsApp</a><a class="btn btn--secondary" href="#">See all pieces</a></section>
+<section class="state" aria-label="State 12: not found (same answer whatever is wrong)"><p class="cap">State 12: not found (same answer whatever is wrong)</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We could not find that order</strong>Check the reference and the phone number, then try again.</div></div><form method="post" action="#" novalidate class="stack"><div class="field"><label for="s12-r">Order reference</label><span class="hint" id="s12-r-h">Starts with TK. It was on the screen when you ordered.</span><input class="input" id="s12-r" aria-describedby="s12-r-h" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" type="text" value="TK-000000-XXXX"></div><div class="field"><label for="s12-p">Phone (WhatsApp)</label><span class="hint" id="s12-p-h">The number you ordered with. We use it only to match it with this order.</span><input class="input" id="s12-p" aria-describedby="s12-p-h" inputmode="tel" autocomplete="tel-national" enterkeyhint="go" type="tel" value="Sample phone"></div><button class="btn" type="submit">Check status</button></form><a class="link-btn" href="#">Ask us on WhatsApp</a></section>
+<section class="state" aria-label="State 13: field errors (before anything is sent)"><p class="cap">State 13: field errors (before anything is sent)</p><form method="post" action="#" novalidate class="stack"><div class="field has-error"><label for="s13-r">Order reference</label><span class="hint" id="s13-r-h">Starts with TK. It was on the screen when you ordered.</span><input class="input" id="s13-r" aria-describedby="s13-r-h s13-r-e" aria-invalid="true" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" type="text" value=""><span class="err" id="s13-r-e"><span class="ic" aria-hidden="true">!</span><span>Enter your order reference.</span></span></div><div class="field has-error"><label for="s13-p">Phone (WhatsApp)</label><span class="hint" id="s13-p-h">The number you ordered with. We use it only to match it with this order.</span><input class="input" id="s13-p" aria-describedby="s13-p-h s13-p-e" aria-invalid="true" inputmode="tel" autocomplete="tel-national" enterkeyhint="go" type="tel" value="Sample phone"><span class="err" id="s13-p-e"><span class="ic" aria-hidden="true">!</span><span>Enter a 10-digit mobile number.</span></span></div><button class="btn" type="submit">Check status</button></form></section>
+<section class="state" aria-label="State 14: too many tries"><p class="cap">State 14: too many tries</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>Too many tries</strong>Wait 10 minutes and try again, or ask us on WhatsApp.</div></div><a class="btn" href="#">Ask us on WhatsApp</a></section>
+<section class="state" aria-label="State 15: could not reach us"><p class="cap">State 15: could not reach us</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We could not check just now</strong>Check your connection, then retry. What you typed is still here.</div></div><button class="btn" type="button">Retry</button><a class="btn btn--secondary" href="#">Ask us on WhatsApp</a></section>
+<section class="state" aria-label="State 16: page still loading, and script off"><p class="cap">State 16: page still loading, and script off</p><form method="post" action="#" novalidate class="stack"><div class="field"><label for="s16-r">Order reference</label><span class="hint" id="s16-r-h">Starts with TK. It was on the screen when you ordered.</span><input class="input" id="s16-r" aria-describedby="s16-r-h" autocapitalize="characters" autocomplete="off" autocorrect="off" spellcheck="false" enterkeyhint="next" type="text" value=""></div><div class="field"><label for="s16-p">Phone (WhatsApp)</label><span class="hint" id="s16-p-h">The number you ordered with. We use it only to match it with this order.</span><input class="input" id="s16-p" aria-describedby="s16-p-h" inputmode="tel" autocomplete="tel-national" enterkeyhint="go" type="tel" value=""></div><button class="btn" type="submit" disabled>Check status</button></form><p class="cap">With script off the form is replaced by</p><p>This check needs JavaScript. Send us your reference on WhatsApp.</p><a class="btn" href="#">Ask us on WhatsApp</a></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>New StatusLookup island; reuse fields, notices, buttons and the copy row from order-placed.html. New: the progress list.</li>
+<li>The reply holds status, courier, tracking link and time only. Never draw a name, address, item or amount here (R-22).</li>
+<li>One "not found" message for a wrong reference, a wrong phone, both, or an unknown order. Do not mark either field as the wrong one.</li>
+<li>Submit ships disabled, method="post". Reference and phone never go in the query string; a review link or status link may carry the reference after # only, removed once read (R-24, R-25).</li>
+<li>noindex, no-referrer and no analytics on this page.</li>
+<li>Status words: Placed "Waiting for payment", Payment claimed "We are checking your payment", Paid "Payment received", In making "Being made", Shipped, Delivered, Cancelled, Expired "Closed without payment". Cancelled and Expired show no progress list.</li>
+<li>Courier with a {number} template: "Track with the courier", https on an approved host only. Otherwise show the number, "Copy number" and "Open the courier's tracking page".</li>
+<li>Contract gap: order.status returns courier and trackingUrl but no consignment number. The no-link state needs that field added.</li>
+<li>Move focus to the result heading when it arrives.</li></ul></div>
+<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a><a href="#">Order status</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+</body>
+</html>
