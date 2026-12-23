@@ -1,0 +1,22 @@
+---
+// Storefront layout (LLD-02 section 3): BaseLayout already carries the skip link, SiteHeader,
+// <main> and SiteFooter (through the Header and Footer wrappers); this adds the breadcrumb trail
+// at the top of <main>. Announcement bar and analytics beacon are out of scope for F-4.
+import BaseLayout from './BaseLayout.astro';
+import Breadcrumbs from '../components/layout/Breadcrumbs.astro';
+
+interface Props {
+  title?: string;
+  description?: string;
+  ogImage?: string;
+  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  robots?: string;
+  crumbs?: Array<{ label: string; href?: string }>;
+}
+const { crumbs = [], ...base } = Astro.props;
+---
+
+<BaseLayout {...base}>
+  {crumbs.length > 0 && <div class="wrap"><Breadcrumbs items={crumbs} /></div>}
+  <slot />
+</BaseLayout>

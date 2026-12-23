@@ -33,13 +33,32 @@ function doPost(e) {
     if (order.company) return json({ ok: true });
     var problem = validateOrder(order);
     if (problem) return json({ ok: false, error: problem });
-    var expected = expectedTotal_(order); // server-verified total (null if unavailable)
-    appendToSheet(order, expected);
-    sendEmail(order, expected);
+    var cfg = fetchPricing_(); // the published price list, or null if unavailable
+    var expected = expectedTotal_(order, cfg); // server-verified total (null if unavailable)
+    var bad = badLines_(order, cfg);
+    // A repeat of an order already recorded (same ref) adds nothing and sends no second email.
+    if (appendToSheet(order, expected, bad)) sendEmail(order, expected, bad);
     return json({ ok: true });
   } catch (err) {
     return json({ ok: false, error: String(err) });
   }
+}
+
+// A name: letters and their vowel marks in any script (Devanagari and Tamil matras are marks,
+// not letters), the zero-width joiners Marathi conjuncts use, space, dot, apostrophes, hyphen.
+// Mirror of NAME_RE in src/scripts/checkout.ts — keep in sync (tests/unit/name-rule.test.mjs).
+var NAME_RE = /^[\p{L}][\p{L}\p{M}\u200C\u200D\s.'\u2019-]{1,49}$/u;
+
+/**
+ * SECURITY T5 (LLD-06 safeCell). Orders are anonymous, and Sheets runs a cell that begins with
+ * "=" as a formula. A leading apostrophe keeps the text as text and is not shown in the cell.
+ * Anything that is not a number or boolean is turned into text first, so an array or object in
+ * the payload cannot slip past the check.
+ */
+function safeCell_(v) {
+  if (v == null || typeof v === "number" || typeof v === "boolean") return v;
+  var s = String(v);
+  return /^[=+\-@\t\r]/.test(s) ? "'" + s : s;
 }
 
 /** Server-side validation so junk/bot POSTs never hit the sheet or inbox. */
@@ -48,10 +67,7 @@ function validateOrder(o) {
   if (!o.items || !o.items.length) return "no items";
   if (!(Number(o.subtotal) > 0)) return "bad subtotal";
   var c = o.customer || {};
-  // Any letter (Unicode) + space/dot/apostrophe/hyphen; blocks digits/@/<> junk.
-  // Mirror of NAME_RE in src/scripts/checkout.ts — keep in sync.
-  if (!/^[\p{L}][\p{L}\s.'-]{1,49}$/u.test(String(c.name || "")))
-    return "bad name";
+  if (!NAME_RE.test(String(c.name || ""))) return "bad name"; // blocks digits/@/<> junk
   var phone = String(c.phone || "").replace(/\D/g, "");
   if (phone.length === 12 && phone.indexOf("91") === 0) phone = phone.slice(2);
   if (!/^[6-9]\d{9}$/.test(phone)) return "bad phone";
@@ -64,10 +80,24 @@ function doGet() {
   return json({ ok: true, service: "tantu-kala-order-recorder" });
 }
 
-function appendToSheet(order, expected) {
+function appendToSheet(order, expected, bad) {
+  // One order at a time, so two taps that arrive together cannot both pass the repeat check.
+  // If the lock is not free within 10 s the order is recorded anyway: a second row beats a lost order.
+  var lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
+  var locked = lock ? lock.tryLock(10000) : false;
+  try {
+    return appendOrderRow_(order, expected, bad);
+  } finally {
+    if (locked) lock.releaseLock();
+  }
+}
+
+function appendOrderRow_(order, expected, bad) {
   var sheet =
     SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
     SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
+
+  if (isRepeat_(sheet, order)) return false;
 
   if (sheet.getLastRow() === 0) {
     sheet.appendRow([
@@ -91,7 +121,7 @@ function appendToSheet(order, expected) {
 
   var itemsStr = (order.items || [])
     .map(function (i) {
-      return i.qty + "x " + i.name + " @" + i.price;
+      return oneLine_(i.qty).slice(0, 12) + "x " + oneLine_(i.name) + " @" + oneLine_(i.price).slice(0, 12);
     })
     .join("\n");
 
@@ -99,14 +129,16 @@ function appendToSheet(order, expected) {
   var coupon = order.coupon
     ? order.coupon.percentOff + "% (-" + order.coupon.discount + ")"
     : "";
-  var match =
-    expected == null
+  // A total can add up and still be wrong (a made-up item, a negative quantity).
+  var match = bad.length
+    ? "MISMATCH"
+    : expected == null
       ? "n/a"
       : Number(expected) === Number(order.payable)
         ? "YES"
         : "MISMATCH";
 
-  sheet.appendRow([
+  var row = [
     istStamp_(order.createdAt),
     order.ref || "",
     itemsStr,
@@ -122,7 +154,47 @@ function appendToSheet(order, expected) {
     c.pincode || "",
     c.note || "",
     "NEW",
-  ]);
+  ];
+  sheet.appendRow(row.map(safeCell_)); // every column: T5
+  return true;
+}
+
+/**
+ * True when this exact order is already on the sheet: same ref, amount, name and phone. A double
+ * tap or a retry sends it twice. A different order that happens to carry the same ref is still
+ * recorded, so a clash never costs the owner an order.
+ */
+function isRepeat_(sheet, order) {
+  var ref = order.ref;
+  if (!ref || sheet.getLastRow() < 2) return false;
+  var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
+  var cRef = header.indexOf("Order Ref") + 1;
+  var cPay = header.indexOf("To Pay (client)") + 1;
+  var cName = header.indexOf("Name") + 1;
+  var cPhone = header.indexOf("Phone") + 1;
+  if (!cRef || !cPay || !cName || !cPhone) return false;
+  var n = sheet.getLastRow() - 1;
+  var refs = sheet.getRange(2, cRef, n, 1).getValues();
+  var pays = sheet.getRange(2, cPay, n, 1).getValues();
+  var names = sheet.getRange(2, cName, n, 1).getValues();
+  var phones = sheet.getRange(2, cPhone, n, 1).getValues();
+  var name = String((order.customer || {}).name || "");
+  var phone = String((order.customer || {}).phone || "");
+  for (var i = 0; i < n; i++) {
+    if (
+      String(refs[i][0]) === String(ref) &&
+      String(pays[i][0]) === String(order.payable) &&
+      String(names[i][0]) === name &&
+      String(phones[i][0]) === phone
+    )
+      return true;
+  }
+  return false;
+}
+
+/** Customer text on one line, so it cannot start a fake line in the owner's email or sheet. */
+function oneLine_(v) {
+  return String(v == null ? "" : v).replace(/\s+/g, " ");
 }
 
 /**
@@ -319,12 +391,12 @@ function refSource_(host) {
   return host;
 }
 
-function sendEmail(order, expected) {
+function sendEmail(order, expected, bad) {
   if (!NOTIFY_EMAIL) return;
   var c = order.customer || {};
   var items = (order.items || [])
     .map(function (i) {
-      return "  " + i.qty + "x " + i.name + "  @Rs." + i.price;
+      return "  " + oneLine_(i.qty).slice(0, 12) + "x " + oneLine_(i.name) + "  @Rs." + oneLine_(i.price).slice(0, 12);
     })
     .join("\n");
 
@@ -336,6 +408,12 @@ function sendEmail(order, expected) {
       " but server-verified total is Rs." +
       expected +
       ". Do NOT ship until you confirm the correct amount. ***\n";
+  }
+  if (bad.length) {
+    warn +=
+      "\n*** CHECK THE ITEMS: " +
+      bad.join("; ") +
+      ". Do NOT ship until you confirm the order with the customer. ***\n";
   }
 
   // ---- Enrichment: postal location check + browser signals + risk flags ----
@@ -357,6 +435,7 @@ function sendEmail(order, expected) {
   var flags = [];
   if (expected != null && Number(expected) !== Number(order.payable))
     flags.push("Amount mismatch");
+  if (bad.length) flags.push("Check items");
   if (pin.state === "invalid") flags.push("Invalid PIN");
   else if (pin.state === "unverified") flags.push("PIN not verified");
   else {
@@ -417,7 +496,7 @@ function sendEmail(order, expected) {
     (flags.length ? "⚠ FLAGS: " + flags.join(" · ") : "✓ No risk flags") +
     "\n\n" +
     "Tantu Kala order  #" +
-    order.ref +
+    oneLine_(order.ref) +
     "\n" +
     "Placed: " +
     istStamp_(order.createdAt) +
@@ -446,10 +525,10 @@ function sendEmail(order, expected) {
     warn +
     "\nCustomer\n" +
     "  Name:    " +
-    c.name +
+    oneLine_(c.name) +
     "\n" +
     "  Phone:   " +
-    c.phone +
+    oneLine_(c.phone) +
     "\n" +
     "  Address: " +
     fullAddress_(c) +
@@ -461,14 +540,14 @@ function sendEmail(order, expected) {
     locBlock +
     devBlock +
     "\nVerify the UPI payment (amount + ref #" +
-    order.ref +
+    oneLine_(order.ref) +
     ") before dispatch.";
 
   var subject =
     "New order #" +
-    order.ref +
+    oneLine_(order.ref) +
     " — " +
-    (c.name || "") +
+    oneLine_(c.name) +
     (flags.length
       ? "  ⚠ (" + flags.length + " flag" + (flags.length > 1 ? "s" : "") + ")"
       : "  ✓");
@@ -500,24 +579,15 @@ function fetchPricing_() {
  * client code, or the verification wouldn't be independent). Keep the ceil-discount +
  * highest-tier-coupon math in sync with src/lib/pricing.ts and src/lib/coupon.ts.
  */
-function expectedTotal_(order) {
-  var cfg = fetchPricing_();
+function expectedTotal_(order, cfg) {
   if (!cfg || !cfg.products) return null;
 
-  var priceMap = {};
-  cfg.products.forEach(function (p) {
-    priceMap[p.slug] = p;
-  });
-
+  var priceMap = priceMap_(cfg);
   var sub = 0;
   (order.items || []).forEach(function (i) {
     var p = priceMap[i.slug];
     if (!p) return;
-    var unit =
-      p.discountPercent > 0
-        ? Math.ceil(p.price * (1 - p.discountPercent / 100))
-        : p.price;
-    sub += unit * (Number(i.qty) || 0);
+    sub += unitPrice_(p) * (Number(i.qty) || 0);
   });
 
   var best = null;
@@ -533,6 +603,55 @@ function expectedTotal_(order) {
   ship = s.freeAbove && sub >= s.freeAbove ? 0 : s.flat || 0;
 
   return goods + ship;
+}
+
+// The most of one item an order may carry before the owner is asked to look at it.
+var MAX_QTY = 1000;
+
+/** What one piece costs today: the listed price less its own discount, rounded up. */
+function unitPrice_(p) {
+  return p.discountPercent > 0
+    ? Math.ceil(p.price * (1 - p.discountPercent / 100))
+    : p.price;
+}
+
+/** slug -> price-list entry. No prototype, so a slug like "constructor" finds nothing. */
+function priceMap_(cfg) {
+  var map = Object.create(null);
+  cfg.products.forEach(function (p) {
+    map[p.slug] = p;
+  });
+  return map;
+}
+
+/**
+ * SECURITY T2: order lines that need the owner's eye. The order is still recorded — this only
+ * flags it. Quantities are checked always; unknown and sold-out products need the price list.
+ */
+function badLines_(order, cfg) {
+  var map = cfg && cfg.products ? priceMap_(cfg) : null;
+  var bad = [];
+  (order.items || []).forEach(function (i) {
+    // One line, so a customer cannot start a fake line in the owner's email.
+    var label = oneLine_(i.name || i.slug || "?").slice(0, 60);
+    var qty = i.qty;
+    // A real number, whole pieces, up to MAX_QTY. Text such as "0x10" or " 3 " reads as a number
+    // to Number(), and Infinity and 1e21 pass a plain "> 0 and whole" test.
+    if (!(typeof qty === "number" && Number.isInteger(qty) && qty > 0 && qty <= MAX_QTY))
+      bad.push('quantity "' + oneLine_(i.qty).slice(0, 12) + '" for ' + label);
+    if (!map) return;
+    var p = map[i.slug];
+    if (!p) bad.push("not in the price list: " + label);
+    else if (p.status === "sold_out") bad.push("sold out: " + label);
+    else {
+      // The sheet shows the line's own name and price, so they must belong to the slug.
+      if (Number(i.price) !== unitPrice_(p))
+        bad.push("price " + oneLine_(i.price).slice(0, 12) + " is not Rs." + unitPrice_(p) + " for " + label);
+      if (p.name && oneLine_(i.name).trim() !== oneLine_(p.name).trim())
+        bad.push("name does not match the price list: " + label);
+    }
+  });
+  return bad;
 }
 
 function json(obj) {

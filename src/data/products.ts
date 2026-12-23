@@ -39,10 +39,16 @@ function normalize(raw: Record<string, any>): Product | null {
 
   const issues: string[] = [];
 
-  let status = String(raw?.status ?? '').trim().toLowerCase();
+  // One status, one meaning: `sold-out` and `sold_out` are the same (ARCHITECTURE 3.1 spells it
+  // with hyphens, the order script and /pricing.json with underscores; we store the underscore form).
+  let status = String(raw?.status ?? '').trim().toLowerCase().replace(/-/g, '_');
+  // A hidden piece is not a product: no page, no cart line, not in /pricing.json.
+  if (status === 'hidden') return null;
   if (!VALID_STATUS.includes(status as ProductStatus)) {
-    issues.push(raw?.status == null ? 'missing status → available' : `status "${raw.status}" → available`);
-    status = 'available';
+    // Missing keeps the old default. A status nobody knows must never become buyable (check:content fails the build on it).
+    const missing = raw?.status == null || status === '';
+    issues.push(missing ? 'missing status → available' : `status "${raw.status}" unknown → sold out`);
+    status = missing ? 'available' : 'sold_out';
   }
 
   // A product must have a positive numeric price; otherwise treat it as sold out

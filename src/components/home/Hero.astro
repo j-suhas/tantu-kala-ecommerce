@@ -1,0 +1,45 @@
+---
+// Home hero (L8-1): one real photo, one line, one button (D-114 / IN-34). The headline is the page h1.
+import { getProduct, productImage, productImageWebp } from '../../data/products';
+
+interface Props { photoSlug: string; alt: string; ownerNote?: string; }
+const { photoSlug, alt, ownerNote } = Astro.props;
+const photo = getProduct(photoSlug);
+---
+
+<section class="hero" aria-labelledby="h-hero">
+  <div class="wrap inner">
+    {photo && (
+      <picture>
+        <source srcset={productImageWebp(photo)} type="image/webp" />
+        <img src={productImage(photo)} alt={alt} width="1200" height="900" fetchpriority="high" decoding="async" />
+      </picture>
+    )}
+    <div class="text">
+      <h1 id="h-hero">Art made from threads</h1>
+      <p>Crochet, macramé and pipe-cleaner gifts, made to order. Handmade in Delhi &amp; Pune.</p>
+      <a class="btn" href="/shop/" data-testid="hero-shop">Shop the collections</a>
+      {ownerNote && <p class="owner-line"><span class="owner">{ownerNote}</span></p>}
+    </div>
+  </div>
+</section>
+
+<style>
+  .hero { padding-bottom: var(--s6); }
+  .inner { display: grid; padding-left: 0; padding-right: 0; }
+  img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+  .text { padding: var(--s5) var(--s4) 0; max-width: 35rem; }
+  h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+  .text p { margin: var(--s3) 0 var(--s5); }
+  .btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
+  .btn:hover { background: var(--umber); }
+  .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .btn:focus-visible { outline-offset: var(--focus-offset); }
+  .text .owner-line { margin: var(--s3) 0 0; }
+  .owner { padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: var(--text-small); font-weight: 600; }
+  @media (min-width: 768px) {
+    .inner { grid-template-columns: 1.1fr 1fr; align-items: center; gap: var(--s6); padding-left: var(--s5); padding-right: var(--s5); }
+    .text { padding: 0; }
+    img { aspect-ratio: 1 / 1; border-radius: var(--radius); }
+  }
+</style>

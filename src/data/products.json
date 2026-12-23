@@ -9,7 +9,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["evil-eye", "crescent", "navy", "protection", "modern"]
+    "tags": ["evil-eye", "crescent", "navy", "protection", "modern", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "vitthal-rakhumai-rakhi-set",
@@ -29,8 +29,12 @@
       "warkari",
       "pair-set",
       "traditional",
-      "mauli"
-    ]
+      "mauli",
+      "type:rakhis",
+      "type:gifts-combos",
+      "occasion:raksha-bandhan"
+    ],
+    "pieces": 2
   },
   {
     "slug": "evil-eye-flower-rakhi-blue",
@@ -42,7 +46,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["evil-eye", "protection", "blue", "floral"]
+    "tags": ["evil-eye", "protection", "blue", "floral", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "evil-eye-star-rakhi-yellow",
@@ -54,19 +58,19 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["evil-eye", "star", "mustard", "festive"]
+    "tags": ["evil-eye", "star", "mustard", "festive", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-crochet-bracelet-rakhi-evil-eye-floral",
     "name": "Moti Crochet Bracelet Rakhi — Evil Eye",
     "price": 179,
     "image": "moti-crochet-bracelet-rakhi-evil-eye-floral.jpg",
-    "shortDescription": "An exquisite hand-crocheted bracelet-style Rakhi featuring a central evil eye medallion flanked by delicate blue-and-white floral accents.",
+    "shortDescription": "A hand-crocheted bracelet-style Rakhi with an evil eye medallion at the centre and a small blue-and-white crochet flower on each side.",
     "description": "Combining protective symbolism with delicate floral craft, this hand-crocheted Rakhi features a central circular evil eye amulet flanked by two tiny crochet flowers in shades of deep blue and white, styled with a sophisticated bracelet band.",
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["moti", "crochet", "bracelet", "evil-eye", "floral", "blue"]
+    "tags": ["moti", "crochet", "bracelet", "evil-eye", "floral", "blue", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-bracelet-rakhi-forest-green",
@@ -78,7 +82,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["minimal", "braided", "green", "textured", "moti"]
+    "tags": ["minimal", "braided", "green", "textured", "moti", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-bracelet-rakhi-terracotta",
@@ -90,7 +94,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["terracotta", "braided", "earthy", "textured", "moti"]
+    "tags": ["terracotta", "braided", "earthy", "textured", "moti", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-bracelet-rakhi-mint-green",
@@ -102,7 +106,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["mint-green", "braided", "fresh", "textured", "moti"]
+    "tags": ["mint-green", "braided", "fresh", "textured", "moti", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-bracelet-rakhi-red-brown",
@@ -114,7 +118,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["moti", "crochet", "bracelet", "pearl", "maroon", "brown"]
+    "tags": ["moti", "crochet", "bracelet", "pearl", "maroon", "brown", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "moti-bracelet-rakhi-pink-white",
@@ -126,7 +130,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["moti", "crochet", "bracelet", "pearl", "pink", "white"]
+    "tags": ["moti", "crochet", "bracelet", "pearl", "pink", "white", "type:rakhis", "type:jewellery", "occasion:raksha-bandhan"]
   },
   {
     "slug": "shankh-blossom-rakhi-purple-peach",
@@ -138,7 +142,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["shankh", "conch", "floral", "purple", "bali"]
+    "tags": ["shankh", "conch", "floral", "purple", "bali", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "shankh-leaf-rakhi-deep-green",
@@ -150,7 +154,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["shankh", "conch", "leaf", "nature", "green"]
+    "tags": ["shankh", "conch", "leaf", "nature", "green", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "flower-rakhi-red-mustard",
@@ -162,7 +166,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "flower", "festive", "traditional"]
+    "tags": ["floral", "flower", "festive", "traditional", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "triple-shankh-blossom-rakhi-pink",
@@ -174,7 +178,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["shankh", "conch", "bali", "floral", "pink"]
+    "tags": ["shankh", "conch", "bali", "floral", "pink", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "warkari-tilak-rakhi-yellow",
@@ -186,7 +190,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["tilak", "warkari", "vitthal", "traditional", "mauli"]
+    "tags": ["tilak", "warkari", "vitthal", "traditional", "mauli", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "pastel-rainbow-rakhi",
@@ -198,7 +202,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "flower", "rainbow", "pastel", "bead"]
+    "tags": ["floral", "flower", "rainbow", "pastel", "bead", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "triple-flower-garland-rakhi",
@@ -210,7 +214,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "garland", "maroon", "festive", "traditional"]
+    "tags": ["floral", "garland", "maroon", "festive", "traditional", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "butterfly-rakhi-sky-blue",
@@ -222,7 +226,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["butterfly", "nature", "blue", "whimsical"]
+    "tags": ["butterfly", "nature", "blue", "whimsical", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "circular-evil-eye-rakhi-blue-beige",
@@ -234,7 +238,7 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["evil-eye", "protection", "blue", "beige", "circular"]
+    "tags": ["evil-eye", "protection", "blue", "beige", "circular", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "pastel-rainbow-rakhi-set",
@@ -246,7 +250,8 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "flower", "rainbow", "pastel", "pair-set"]
+    "tags": ["floral", "flower", "rainbow", "pastel", "pair-set", "type:rakhis", "type:gifts-combos", "occasion:raksha-bandhan"],
+    "pieces": 2
   },
   {
     "slug": "rosebud-duo-rakhi-pink-mauve",
@@ -254,11 +259,11 @@
     "price": 159,
     "image": "rosebud-duo-rakhi-pink-mauve.jpg",
     "shortDescription": "A sweet, hand-crocheted duo of pink and mauve rosebuds accented with a tiny green leaf.",
-    "description": "Delicate and full of handmade charm, this Rakhi features two tiny, hand-stitched rosebuds nestled together with a miniature green leaf. Beautifully framed by tiny white beads on a soft, braided leafy-green band.",
+    "description": "Delicate and full of handmade charm, this Rakhi features two tiny, hand-stitched rosebuds set together with a miniature green leaf. Beautifully framed by tiny white beads on a soft, braided leafy-green band.",
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "rosebud", "pink", "mauve", "nature"]
+    "tags": ["floral", "rosebud", "pink", "mauve", "nature", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "blossom-duo-rakhi-peach-pink",
@@ -266,11 +271,11 @@
     "price": 139,
     "image": "blossom-duo-rakhi-peach-pink.jpg",
     "shortDescription": "A sweet, hand-crocheted duo of peach and pink blossoms accented with a tiny green leaf.",
-    "description": "Delicate and full of handmade charm, this Rakhi features two tiny, five-petal crochet flowers in soft peach and bright pink nestled together with a miniature green leaf. Framed by a white pearl bead on each side of a soft, braided leafy-green band.",
+    "description": "Delicate and full of handmade charm, this Rakhi features two tiny, five-petal crochet flowers in soft peach and bright pink set together with a miniature green leaf. Framed by a white pearl bead on each side of a soft, braided leafy-green band.",
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["floral", "blossom", "peach", "pink", "nature"]
+    "tags": ["floral", "blossom", "peach", "pink", "nature", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "ocean-waves-shankh-rakhi-blue",
@@ -282,31 +287,32 @@
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["ocean", "waves", "shankh", "blue", "coastal"]
+    "tags": ["ocean", "waves", "shankh", "blue", "coastal", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "pearl-shell-rakhi",
     "name": "Pearl Shell Rakhi",
     "price": 159,
     "image": "pearl-shell-rakhi.jpg",
-    "shortDescription": "An exquisite hand-crafted Rakhi combining natural shell accents and lustrous pearls",
+    "shortDescription": "A hand-crafted Rakhi with natural shell and pearl details on a comfortable band.",
     "description": "Featuring a refined blend of coastal charm and festive tradition, this Rakhi incorporates natural shell elements complemented by gleaming pearl details along a comfortable hand-crafted band",
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["shell", "pearl", "rakhi", "handmade", "traditional"]
+    "tags": ["shell", "pearl", "rakhi", "handmade", "traditional", "type:rakhis", "occasion:raksha-bandhan"]
   },
   {
     "slug": "bhaiya-bhabhi-rakhi-set",
     "name": "Bhaiya Bhabhi Rakhi Set",
     "price": 319,
     "image": "bhaiya-bhabhi-rakhi-set.jpg",
-    "shortDescription": "A lovingly curated matching Rakhi set designed especially for Bhaiya and Bhabhi, featuring artisanal crochet details",
+    "shortDescription": "A matching pair of rakhis for Bhaiya and Bhabhi, crocheted by hand with bead accents.",
     "description": "Celebrate the special bond with your brother and sister-in-law with this coordinated Bhaiya Bhabhi Rakhi set. Handcrafted with intricate crochet work and delicate bead accents, this set combines a bold design for the brother with an elegant, bracelet-style Lumba-inspired or matching floral piece for the bhabhi",
     "status": "available",
     "stock": null,
     "discountPercent": 10,
-    "tags": ["bhaiya-bhabhi", "lumba", "pair-set", "crochet", "traditional"]
+    "tags": ["bhaiya-bhabhi", "lumba", "pair-set", "crochet", "traditional", "type:rakhis", "type:gifts-combos", "occasion:raksha-bandhan"],
+    "pieces": 2
   },
   {
     "slug": "pastel-flower-rakhi-blue",
@@ -318,6 +324,6 @@
     "status": "sold_out",
     "stock": null,
     "discountPercent": null,
-    "tags": ["pastel", "floral", "flower", "cotton"]
+    "tags": ["pastel", "floral", "flower", "cotton", "type:rakhis", "occasion:raksha-bandhan"]
   }
 ]

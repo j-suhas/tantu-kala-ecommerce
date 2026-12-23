@@ -9,8 +9,15 @@ import { FAKE } from '../playwright.config.mjs';
 
 const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 
-test.beforeEach(async ({ request }) => {
+test.beforeEach(async ({ page, request }) => {
   await request.post(`${FAKE}/__reset`);
+  // The cart page asks India Post for city/state from the browser. Stub it: the test must not
+  // depend on a public API, and City stays disabled until the lookup settles.
+  await page.route('https://api.postalpincode.in/**', (route) =>
+    route.fulfill({
+      json: [{ Status: 'Success', PostOffice: [{ District: 'Pune', State: 'Maharashtra' }] }],
+    }),
+  );
 });
 
 test('one order end to end: total shown = UPI amount = sheet amount', async ({ page, request }) => {
@@ -30,8 +37,7 @@ test('one order end to end: total shown = UPI amount = sheet amount', async ({ p
   await page.fill('input[name="phone"]', '9000000001');
   await page.fill('[name="address"]', '12 Test Lane, Kothrud');
   await page.fill('input[name="pincode"]', '411038');
-  const city = page.locator('input[name="city"]');
-  if (await city.isEditable()) await city.fill('Pune');
+  await expect(page.locator('input[name="city"]')).toHaveValue('Pune');
   await page.locator('#submit-btn').click();
 
   await expect(page.locator('#pay-section')).toBeVisible();

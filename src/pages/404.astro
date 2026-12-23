@@ -1,16 +1,31 @@
 ---
-import Base from '../layouts/Base.astro';
+import StoreLayout from '../layouts/StoreLayout.astro';
 ---
-<Base title="Page not found" description="This page couldn't be found.">
-  <div class="wrap py-20 sm:py-28 text-center max-w-lg">
-    <p class="text-saffron font-semibold tracking-wide">404</p>
-    <h1 class="mt-2 text-3xl sm:text-4xl">This page knotted itself away</h1>
-    <p class="mt-4 text-ink/70">
-      We couldn't find that page — it may have moved, or the link isn't quite right.
-    </p>
-    <div class="mt-6 flex justify-center gap-3">
-      <a href="/" class="btn-primary">Shop rakhis</a>
-      <a href="/contact" class="btn-outline">Contact us</a>
+<StoreLayout title="Page not found" description="This page couldn't be found.">
+  <div class="wrap page">
+    <div class="col">
+      <p class="code">Error 404</p>
+      <h1>We can't find that page</h1>
+      <p class="lede">The link may be old, or the page may have moved. These three will get you back.</p>
+      <div class="actions">
+        <a class="btn" href="/shop/" data-testid="404-shop">Shop the pieces</a>
+        <a class="btn secondary" href="/contact/#custom">Start a custom order</a>
+        <a class="link-btn" href="/">Go to the home page</a>
+      </div>
     </div>
   </div>
-</Base>
+</StoreLayout>
+
+<style>
+  .page { padding-top: var(--s6); padding-bottom: var(--s7); }
+  .col { max-width: 34rem; }
+  .code { font-size: var(--text-small); font-weight: 600; color: var(--muted); }
+  h1 { margin-top: var(--s2); }
+  .lede { margin-top: var(--s3); }
+  .actions { margin-top: var(--s5); display: grid; gap: var(--s3); max-width: 24rem; }
+  .btn { display: flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
+  .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  .btn.secondary { background: var(--ivory); color: var(--umber); }
+  .btn.secondary:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+  .link-btn { justify-self: start; display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+</style>

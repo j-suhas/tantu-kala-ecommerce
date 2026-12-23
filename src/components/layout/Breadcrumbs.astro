@@ -1,0 +1,37 @@
+---
+// Breadcrumb trail. The last item is the current page (no link). The separator belongs to the
+// crumb before it, so a wrapped line never starts with a lone "/".
+interface Props {
+  items: Array<{ label: string; href?: string }>;
+}
+const { items } = Astro.props;
+---
+
+{items.length > 0 && (
+  <nav class="crumbs" aria-label="Breadcrumb">
+    <ol>
+      {items.map((it, i) => (
+        <li>
+          {i < items.length - 1 && it.href
+            ? <a href={it.href}>{it.label}</a>
+            : <span aria-current="page">{it.label}</span>}
+        </li>
+      ))}
+    </ol>
+  </nav>
+)}
+
+<style>
+  /* pulled left by the link padding, so the first word lines up with the page heading */
+  .crumbs { margin-inline-start: calc(-1 * var(--s2)); }
+  ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+  li { display: inline-flex; align-items: center; min-width: 0; }
+  li:not(:last-child)::after { content: '/'; color: var(--muted); padding: 0 2px; flex: none; }
+  a, span {
+    display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2);
+    font-size: var(--text-small); overflow-wrap: anywhere;
+  }
+  a { color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; }
+  a:active { background: var(--sand); border-radius: var(--radius); color: var(--umber); }
+  span { color: var(--charcoal); font-weight: 600; }
+</style>

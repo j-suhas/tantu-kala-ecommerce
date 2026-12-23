@@ -11,6 +11,7 @@ export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
   timeout: 45_000,
+  workers: 1, // one shared fake sheet, reset per test: parallel runs would wipe each other's orders
   retries: 0, // a flaky test is a finding, not something to retry away
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: { baseURL: site, trace: 'retain-on-failure', screenshot: 'only-on-failure' },

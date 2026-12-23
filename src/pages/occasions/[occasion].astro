@@ -1,0 +1,24 @@
+---
+import StoreLayout from '../../layouts/StoreLayout.astro';
+import ShopList from '../../components/shop/ShopList.astro';
+import { applyFilters, groupForOccasion } from '../../lib/filters';
+import { catalog, emptyBase, occasions } from '../../components/shop/shopData';
+
+// Always built, every occasion (year-round, D-54 R-2).
+export function getStaticPaths() {
+  return occasions.map((o) => ({ params: { occasion: o.slug }, props: { label: o.label } }));
+}
+const { occasion } = Astro.params;
+const { label } = Astro.props;
+const base = { ...emptyBase, occasions: [occasion!] };
+const { main, also } = groupForOccasion(applyFilters(catalog, base), base);
+const total = main.length + also.length;
+---
+
+<StoreLayout
+  title={label}
+  description={total > 0 ? `Handmade pieces from Tantu Kala for ${label}. ${total} ${total === 1 ? 'piece' : 'pieces'} to browse.` : `Handmade pieces from Tantu Kala for ${label}.`}
+  crumbs={[{ label: 'Home', href: '/' }, { label }]}
+>
+  <ShopList heading={label} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />
+</StoreLayout>

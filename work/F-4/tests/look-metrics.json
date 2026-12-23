@@ -1,0 +1,1256 @@
+{
+ "results": {
+  "home@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "openRowsAll": [
+    {
+     "text": "Tantu Kala",
+     "tag": "a.logo",
+     "size": 18,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Close",
+     "tag": "span.t-open",
+     "size": 16,
+     "weight": "600",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 4.68,
+     "fg": "rgb(154, 77, 44)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "2",
+     "tag": "span.count",
+     "size": 12,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(250, 243, 231)",
+     "bg": "rgb(77,49,38)"
+    },
+    {
+     "text": "Explore",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shipping & Returns",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Reach us",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "WhatsApp",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Instagram",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Facebook",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "tantu.kala@gmail.com",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "© 2026 Tantu Kala",
+     "tag": "p.place",
+     "size": 14,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Handmade in Delhi & Pune",
+     "tag": "strong.",
+     "size": 18,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    }
+   ],
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "product@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "cart@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "about@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "contact@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "shipping@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "404@360": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 360,
+    "h": 173,
+    "vh": 800
+   },
+   "overflowOpen": 0
+  },
+  "home@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "openRowsAll": [
+    {
+     "text": "Tantu Kala",
+     "tag": "a.logo",
+     "size": 18,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Close",
+     "tag": "span.t-open",
+     "size": 16,
+     "weight": "600",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 4.68,
+     "fg": "rgb(154, 77, 44)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "2",
+     "tag": "span.count",
+     "size": 12,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(250, 243, 231)",
+     "bg": "rgb(77,49,38)"
+    },
+    {
+     "text": "Explore",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shipping & Returns",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Reach us",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "WhatsApp",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Instagram",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Facebook",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "tantu.kala@gmail.com",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "© 2026 Tantu Kala",
+     "tag": "p.place",
+     "size": 14,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Handmade in Delhi & Pune",
+     "tag": "strong.",
+     "size": 18,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    }
+   ],
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "product@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "cart@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "about@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "contact@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "shipping@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "404@412": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 52
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 18px / 18px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 115,
+    "w": 412,
+    "h": 173,
+    "vh": 915
+   },
+   "overflowOpen": 0
+  },
+  "home@1366": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 32
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 20px / 20px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 4.68,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 4.68,
+   "openRowsAll": [
+    {
+     "text": "Tantu Kala",
+     "tag": "a.logo",
+     "size": 20,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Close",
+     "tag": "span.t-open",
+     "size": 16,
+     "weight": "600",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(250,243,231)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 4.68,
+     "fg": "rgb(154, 77, 44)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "500",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "2",
+     "tag": "span.count",
+     "size": 12,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 10.68,
+     "fg": "rgb(250, 243, 231)",
+     "bg": "rgb(77,49,38)"
+    },
+    {
+     "text": "Explore",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shop",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "About",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Shipping & Returns",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Contact",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Reach us",
+     "tag": "h2.",
+     "size": 14,
+     "weight": "700",
+     "fam": "Karla",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "WhatsApp",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Instagram",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Facebook",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "tantu.kala@gmail.com",
+     "tag": "a.",
+     "size": 16,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "© 2026 Tantu Kala",
+     "tag": "p.place",
+     "size": 14,
+     "weight": "400",
+     "fam": "Karla",
+     "ratio": 11.5,
+     "fg": "rgb(51, 36, 30)",
+     "bg": "rgb(237,225,204)"
+    },
+    {
+     "text": "Handmade in Delhi & Pune",
+     "tag": "strong.",
+     "size": 20,
+     "weight": "600",
+     "fam": "Fraunces",
+     "ratio": 9.11,
+     "fg": "rgb(77, 49, 38)",
+     "bg": "rgb(237,225,204)"
+    }
+   ],
+   "panel": {
+    "x": 0,
+    "y": 95,
+    "w": 1366,
+    "h": 173,
+    "vh": 768
+   },
+   "overflowOpen": 0
+  },
+  "product@1366": {
+   "closed": {
+    "overflow": 0,
+    "hdr": {
+     "h": 64,
+     "top": 32
+    },
+    "nHeaders": 1,
+    "nFooters": 1,
+    "footerText": "Explore Shop About Shipping & Returns Contact Reach us WhatsApp Instagram Facebook tantu.kala@gmail.com Handmade in Delhi & Pune © 2026 Tantu Kala",
+    "footerLinks": [
+     "Shop -> /",
+     "About -> /about",
+     "Shipping & Returns -> /shipping-returns",
+     "Contact -> /contact",
+     "WhatsApp -> https://wa.me/918999282304",
+     "Instagram -> https://www.instagram.com/tantu_kala_/",
+     "Facebook -> https://www.facebook.com/share/1CjoDUUpzU/",
+     "tantu.kala@gmail.com -> mailto:tantu.kala@gmail.com"
+    ],
+    "footerBg": "rgb(237, 225, 204)",
+    "footerBorder": "3px solid rgb(201, 154, 68)",
+    "logoFont": "600 20px / 20px Fraunces, Georgia, \"Times New Roman\", system-ui, \"Segoe UI\", \"Noto Sans\", serif",
+    "fontsLoaded": "Fraunces 300 900; Karla 200 800",
+    "lowRows": [],
+    "minRatio": 9.11,
+    "nRows": 18,
+    "minTarget": 44
+   },
+   "openRows": [],
+   "openMin": 9.11,
+   "panel": {
+    "x": 0,
+    "y": 95,
+    "w": 1366,
+    "h": 173,
+    "vh": 768
+   },
+   "overflowOpen": 0
+  }
+ },
+ "hashes": {
+  "home@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "product@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "cart@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "about@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "contact@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "shipping@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "404@360": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "home@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "product@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "cart@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "about@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "contact@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "shipping@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "404@412": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "home@1366": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  },
+  "product@1366": {
+   "header": "d4480a1a",
+   "footer": "f55fb790"
+  }
+ }
+}

@@ -1,0 +1,113 @@
+/*
+  Design tokens (F-3). Values from docs/design/mockups/patterns.html and docs/truth/DESIGN.md.
+  The -rgb channels exist only so Tailwind opacity classes (text-ink/70) keep working.
+  Terracotta and sage: buttons, bold text of 18.66 px or more, accents. Small text uses
+  --muted, --text-terracotta, --text-sage (D-89). Mustard is decoration only. Rosewood is festival only.
+*/
+:root {
+  --umber: #4d3126;
+  --terracotta: #b5603a;
+  --mustard: #c99a44;
+  --ivory: #faf3e7;
+  --sand: #ede1cc;
+  --charcoal: #33241e;
+  --sage: #6b7a5e;
+  --rosewood: #6e2e33;
+  --muted: #6f6053; /* 5.48:1 on ivory */
+  --text-terracotta: #9a4d2c; /* 5.48:1 on ivory */
+  --text-sage: #56634a; /* 5.81:1 on ivory */
+
+  --umber-rgb: 77 49 38;
+  --terracotta-rgb: 181 96 58;
+  --mustard-rgb: 201 154 68;
+  --ivory-rgb: 250 243 231;
+  --sand-rgb: 237 225 204;
+  --charcoal-rgb: 51 36 30;
+  --sage-rgb: 107 122 94;
+  --rosewood-rgb: 110 46 51;
+  --muted-rgb: 111 96 83;
+  --text-terracotta-rgb: 154 77 44;
+  --text-sage-rgb: 86 99 74;
+
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --tap: 44px;
+
+  --radius: 8px;
+  --radius-pill: 999px;
+
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --focus-color: var(--umber);
+
+  /* U+20B9 (rupee) is outside the shipped font ranges, so it falls through to a system font that draws it */
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', system-ui, 'Segoe UI', 'Noto Sans', serif;
+  --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, 'Noto Sans', sans-serif;
+  --header-h: 64px; /* sticky header height (F-4); used for skip-link scroll offset. Type sizes are in rem so they follow the browser text size (F-4 look tester) */
+  --focus-on-dark: var(--ivory);
+
+  /* type scale: mobile values; desktop values below */
+  --text-display: 2.5rem;
+  --text-h1: 2rem;
+  --text-h2: 1.625rem;
+  --text-h3: 1.125rem;
+  --text-body: 1rem;
+  --text-small: 0.875rem;
+  --text-label: 0.75rem;
+  --lh-display: 1.1;
+  --lh-h1: 1.15;
+  --lh-h2: 1.2;
+  --lh-h3: 1.3;
+  --lh-body: 1.6;
+
+  --fade: 150ms;
+}
+
+@media (min-width: 1024px) {
+  :root {
+    --text-display: 3.5rem;
+    --text-h1: 2.5rem;
+    --text-h2: 1.75rem;
+    --text-h3: 1.25rem;
+  }
+}
+
+.skip-link {
+  position: absolute;
+  left: var(--s2);
+  top: -100px;
+  z-index: 100;
+  padding: var(--s3) var(--s4);
+  min-height: var(--tap);
+  background: var(--umber);
+  color: var(--ivory);
+  border-radius: var(--radius);
+}
+.skip-link:focus {
+  top: var(--s2);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .fade-in {
+    animation: tk-fade var(--fade) ease-out;
+  }
+  @keyframes tk-fade {
+    from {
+      opacity: 0;
+    }
+    to {
+      opacity: 1;
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+}

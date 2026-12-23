@@ -1,3 +1,6 @@
+@import './fonts.css';
+@import './tokens.css';
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -5,12 +8,39 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
   }
   body {
     @apply bg-cream text-ink font-body antialiased;
+    font-size: var(--text-body);
+    line-height: var(--lh-body);
   }
   h1, h2, h3 {
     @apply font-display text-maroon;
+  }
+  h1, h2, h3, h4 { font-weight: 600; }
+  main, [id] { scroll-margin-top: var(--header-h); }
+  /* ring that shows on dark fills (umber on umber is 1:1). The footer is sand since F-4, so it uses the normal umber ring */
+  .on-dark a:focus-visible,
+  .on-dark button:focus-visible,
+  #cutoff-banner a:focus-visible,
+  .bg-maroon a:focus-visible,
+  .bg-saffron a:focus-visible {
+    outline-color: var(--focus-on-dark);
+  }
+  h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+  h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+  h3 { font-size: var(--text-h3); line-height: var(--lh-h3); }
+  a:focus-visible,
+  button:focus-visible,
+  summary:focus-visible,
+  input:focus-visible,
+  select:focus-visible,
+  textarea:focus-visible,
+  [tabindex]:focus-visible {
+    outline: var(--focus-width) solid var(--focus-color);
+    outline-offset: var(--focus-offset);
   }
   a {
     @apply transition-colors;

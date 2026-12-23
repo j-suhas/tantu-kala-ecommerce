@@ -1,337 +1,183 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Contact Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala: contact (DZ-2c redraw)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Contact, redrawn in DZ-2c (PG-1). Methods exactly as src/config/site.mjs: WhatsApp 918999282304 (shown as +91 89992 82304, spacing only), Instagram @tantu_kala_, the Facebook share link, tantu.kala@gmail.com.
+  No response-time line: the config has none, so none is drawn. "Delivery only, no shop" is docs/truth/PRODUCT.md. The Copy button is an island in the build (as on the current page); here it is drawn static.
+  The custom-order sentence is the one already on the product page (D-04).
+  Shared shell (header, breadcrumb, footer) from docs/design/mockups/patterns.html as fixed in DZ-2c. PROPOSAL until the owner approves.
+  Plain HTML and CSS, zero JS. Real products and photos only. An OWNER marker (dashed box) marks a fact or photo only the owner can give.
+-->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
-  * { box-sizing: border-box; }
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
-  a { color: inherit; text-decoration: none; }
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
-  .wrap { max-width: 760px; margin: 0 auto; padding: 0 20px; }
+:root {
+  --umber: #4D3126; --terracotta: #B5603A; --mustard: #C99A44; --ivory: #FAF3E7; --sand: #EDE1CC;
+  --charcoal: #33241E; --sage: #6B7A5E; --muted: #6F6053; --text-terracotta: #9A4D2C; --text-sage: #56634A;
+  --focus-width: 3px; --focus-offset: 2px; --focus-color: var(--umber);
+  --radius: 8px; --radius-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --tap: 44px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-body); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, h2 { font-family: var(--font-display); color: var(--umber); }
+h1 { font-size: 32px; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: var(--umber); }
+p { margin: 0; }
+a { color: var(--text-terracotta); }
+img { display: block; max-width: 100%; }
+a:focus-visible, button:focus-visible, summary:focus-visible, input:focus-visible, select:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--s4); }
+.owner { display: inline; padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: 14px; font-weight: 600; }
 
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    padding: 14px 0;
-  }
-  .topbar .inner { max-width: 760px; margin: 0 auto; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; }
-  .logo { font-family: var(--font-display); font-weight: 600; font-size: 20px; color: var(--umber); }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .topbar .back-link { font-size: 13px; font-weight: 600; color: var(--charcoal-umber); }
-  .topbar .back-link:hover { color: var(--terracotta); }
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; min-width: var(--tap); padding: 0 var(--s5); font: 600 16px/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.btn.full { display: flex; width: 100%; }
+.btn--secondary { background: var(--ivory); color: var(--umber); }
+.btn:active { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.btn--secondary:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.btn[disabled], .btn[aria-disabled="true"] { background: var(--sand); border: 2px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
+.link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 16px/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
 
-  .page-head { padding: 40px 0 8px; text-align: center; }
-  .page-head .eyebrow {
-    font-size: 12px;
-    font-weight: 700;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
-  .page-head h1 {
-    font-weight: 600;
-    font-size: clamp(26px, 4vw, 34px);
-    margin-bottom: 10px;
-  }
-  .page-head p {
-    font-size: 15px;
-    color: #6b5d51;
-    max-width: 52ch;
-    margin: 0 auto;
-  }
-  .response-note {
-    display: inline-block;
-    margin-top: 16px;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: var(--sage);
-    background: #eef1e9;
-    padding: 8px 16px;
-    border-radius: 999px;
-  }
+/* header (D-91). DZ-2c: it WRAPS, nothing is clipped. At doubled text the buttons drop to a second row. */
+.site-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s2); min-height: var(--s8); padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { flex: 0 1 auto; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1.1 var(--font-display); color: var(--umber); text-decoration: none; }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); }
+.hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); font: 600 16px/1 var(--font-body); color: var(--umber); text-decoration: none; border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); list-style: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow-wrap: normal; }
+.hdr-cart { position: relative; padding: 0; width: var(--tap); }
+.hdr-btn:active { background: var(--sand); }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu .t-open { display: none; }
+details.menu[open] .t-open { display: inline; }
+details.menu[open] .t-closed { display: none; }
+.menu-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; background: var(--ivory); border: 1px solid var(--muted); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: var(--s3); display: grid; gap: var(--s2); }
+.menu-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--s3); color: var(--charcoal); font-size: 16px; font-weight: 500; text-decoration: none; background: var(--sand); border-radius: var(--radius); }
+.menu-panel a[aria-current="page"] { color: var(--text-terracotta); font-weight: 700; }
 
-  /* ---------- Primary contact channels ---------- */
-  .contact-channels {
-    display: grid;
-    grid-template-columns: repeat(3, 1fr);
-    gap: 14px;
-    padding: 32px 0 8px;
-  }
-  .channel-card {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 16px;
-    padding: 22px 16px;
-    text-align: center;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 6px;
-  }
-  .channel-icon {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    margin-bottom: 6px;
-  }
-  .channel-icon.whatsapp { background: var(--sage); }
-  .channel-icon.email { background: var(--terracotta); }
-  .channel-icon.instagram { background: var(--rosewood); }
-  .channel-card h3 {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 15px;
-    color: var(--charcoal-umber);
-  }
-  .channel-card .channel-sub {
-    font-size: 12.5px;
-    color: #7a6a5f;
-    margin: 0;
-  }
-  .channel-cta {
-    margin-top: 10px;
-    display: inline-block;
-    font-size: 12.5px;
-    font-weight: 700;
-    color: #fff;
-    padding: 9px 18px;
-    border-radius: 999px;
-  }
-  .channel-cta.whatsapp { background: var(--sage); }
-  .channel-cta.email { background: var(--terracotta); }
-  .channel-cta.instagram { background: var(--rosewood); }
-  .channel-cta:hover { opacity: 0.9; }
+/* breadcrumb. DZ-2c: the slash is glued to the end of the item before it, so it never stands alone. */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.crumbs li { display: inline-flex; align-items: center; flex: 0 0 auto; }
+.crumbs li:last-child { flex: 1 1 auto; min-width: 0; }
+.crumbs li:not(:last-child)::after { content: "/"; color: var(--muted); padding: 0 var(--s1); }
+.crumbs a, .crumbs [aria-current] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font-size: 14px; }
+.crumbs a { color: var(--text-terracotta); text-underline-offset: 3px; }
+.crumbs [aria-current] { color: var(--charcoal); font-weight: 600; }
 
-  /* ---------- Divider ---------- */
-  .divider {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    color: #a08d7c;
-    font-size: 12.5px;
-    font-weight: 700;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    margin: 36px 0 22px;
-  }
-  .divider::before, .divider::after {
-    content: "";
-    flex: 1 1 auto;
-    height: 1px;
-    background: var(--clay-sand);
-  }
+/* product card (sheet) */
+.card { display: block; background: var(--sand); border-radius: var(--radius); color: var(--charcoal); text-decoration: none; overflow: hidden; -webkit-tap-highlight-color: transparent; height: 100%; }
+.card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+.card .body { padding: var(--s3); display: grid; gap: var(--s1); }
+.card .name { font: 600 16px/1.35 var(--font-body); color: var(--umber); }
+.card .price { font: 700 18px/1.3 var(--font-display); color: var(--text-terracotta); }
+.card .avail { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 600; color: var(--text-sage); }
+.card .avail::before { content: ""; width: var(--s2); height: var(--s2); border-radius: 50%; background: var(--text-sage); }
+.card.out .avail { color: var(--charcoal); }
+.card.out .avail::before { background: transparent; border: 2px solid var(--charcoal); }
+.card:active { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.ph { position: relative; width: 100%; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); display: grid; place-items: center; align-content: center; text-align: center; padding: var(--s3); color: var(--charcoal); font-size: 14px; font-weight: 600; line-height: 1.4; }
+.grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 
-  /* ---------- Inquiry form (checkout-style) ---------- */
-  form {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 18px;
-    padding: 28px;
-  }
-  .field { margin-bottom: 20px; }
-  .field label {
-    display: block;
-    font-size: 13px;
-    font-weight: 700;
-    color: var(--charcoal-umber);
-    margin-bottom: 7px;
-  }
-  .field .optional {
-    font-weight: 400;
-    color: #a08d7c;
-    font-size: 11.5px;
-  }
-  .field input, .field textarea {
-    width: 100%;
-    font-family: var(--font-body);
-    font-size: 14px;
-    padding: 12px 14px;
-    border: 1px solid var(--clay-sand);
-    border-radius: 10px;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-  }
-  .field textarea { min-height: 110px; resize: vertical; }
+/* footer (sheet): sand, mustard rule. DZ-2c: "Say hello" is a full-width group in the same grid, not a second grid. */
+.site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+.site-footer .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+.site-footer .wide { grid-column: 1 / -1; }
+.site-footer h3 { font-size: 14px; font-weight: 700; color: var(--umber); margin-bottom: var(--s1); }
+.site-footer a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2); color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; }
+.site-footer .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: 14px; color: var(--charcoal); }
+.site-footer .place strong { display: block; font: 600 18px/1.3 var(--font-display); color: var(--umber); }
 
-  .form-actions {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 6px;
-  }
-  .submit-cta {
-    flex: 1 1 200px;
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 14.5px;
-    padding: 14px;
-    border-radius: 999px;
-    border: none;
-    cursor: pointer;
-    background: var(--rosewood);
-    color: #fff;
-  }
-  .submit-cta.alt {
-    background: transparent;
-    border: 1px solid var(--umber);
-    color: var(--umber);
-  }
-  .submit-note {
-    text-align: center;
-    font-size: 12px;
-    color: #a08d7c;
-    margin-top: 14px;
-  }
+/* chip as a link (shop filters work without script) */
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.chip { display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4); font: 600 14px/1.2 var(--font-body); color: var(--charcoal); text-decoration: none; background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius-pill); -webkit-tap-highlight-color: transparent; }
+.chip .n { font-weight: 500; }
+.chip:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.chip[aria-current="true"] { background: var(--umber); border-color: var(--umber); color: var(--ivory); }
+.chip[aria-current="true"]::before { content: "\2713"; font-weight: 700; }
+.chip.off { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); }
+.sel { width: 100%; max-width: 20rem; min-height: 48px; padding: 0 var(--s3); font: 500 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); }
 
-  /* ---------- FAQ / custom-order redirect note ---------- */
-  .faq-note {
-    background: var(--clay-sand);
-    border-radius: 14px;
-    padding: 16px 20px;
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 32px 0 50px;
-  }
-  .faq-note .ico {
-    width: 34px; height: 34px;
-    border-radius: 50%;
-    background: var(--mustard);
-    flex: 0 0 auto;
-  }
-  .faq-note p {
-    font-size: 13.5px;
-    color: var(--charcoal-umber);
-    margin: 0;
-  }
-  .faq-note strong { color: var(--umber); }
-  .faq-note a {
-    color: var(--rosewood);
-    font-weight: 700;
-    text-decoration: underline;
-    text-underline-offset: 3px;
-    white-space: nowrap;
-  }
+.mock-note { padding: var(--s3) var(--s4); font-size: 14px; color: var(--muted); border-top: 1px dashed var(--muted); }
+.state-label { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px dashed var(--muted); font-size: 14px; color: var(--muted); }
 
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 26px 0;
-    text-align: center;
-    font-size: 12px;
-  }
-  footer .footer-bottom-note { color: #A6968A; margin-top: 4px; }
+@media (min-width: 768px) {
+  .wrap { padding: 0 var(--s6); }
+  .site-header { padding: var(--s2) var(--s6); }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+  .site-footer { padding-left: var(--s6); padding-right: var(--s6); }
+}
+@media (max-width: 339px) { .logo { font-size: 22px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 
-  @media (max-width: 640px) {
-    .contact-channels { grid-template-columns: 1fr; }
-    .form-actions { flex-direction: column; }
-  }
+.page { padding-top: var(--s2); padding-bottom: var(--s7); max-width: 40rem; }
+.page h1 { margin-top: var(--s2); }
+.lede { margin-top: var(--s3); max-width: 34em; }
+.primary { margin-top: var(--s5); display: grid; gap: var(--s2); max-width: 24rem; }
+.methods { margin: var(--s5) 0 0; padding: 0; list-style: none; border-top: 1px solid var(--sand); }
+.methods li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s3); min-height: 56px; padding: var(--s2) 0; border-bottom: 1px solid var(--sand); }
+.methods .k { font-weight: 700; color: var(--umber); }
+.methods .v { color: var(--charcoal); }
+.methods a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-underline-offset: 3px; }
+.methods .row-l { display: grid; gap: var(--s1); min-width: 0; }
+.copy { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s4); font: 600 16px/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); }
+.copy:active { background: var(--sand); }
+.note { margin-top: var(--s5); max-width: 34em; }
+.custom { margin-top: var(--s5); background: var(--sand); border-radius: var(--radius); padding: var(--s4); display: grid; gap: var(--s2); justify-items: start; }
+.custom p { max-width: 30em; }
 </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="inner">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <a href="#" class="back-link">← Back to shop</a>
-    </div>
+<header class="site-header">
+  <a class="logo" href="#">Tantu Kala</a>
+  <div class="hdr-actions">
+    <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+      <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a><a href="#">Custom orders</a></nav></details>
+    <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
   </div>
+</header>
 
-  <div class="wrap">
-    <div class="page-head">
-      <p class="eyebrow">Contact</p>
-      <h1>Say hello</h1>
-      <p>Questions about an order, a piece you've seen, or just want to chat before buying — reach us directly below. A real person reads every message.</p>
-      <span class="response-note">Usually replies within a day</span>
-    </div>
+<main id="main">
+<div class="wrap page">
+  <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#">Home</a></li><li><span aria-current="page">Contact</span></li></ol></nav>
+  <h1>Contact</h1>
+  <p class="lede">We are a small handmade studio. The fastest way to reach us is WhatsApp or an Instagram message.</p>
+  <div class="primary"><a class="btn full" href="https://wa.me/918999282304">Message us on WhatsApp</a></div>
 
-    <!-- ================= PRIMARY CHANNELS ================= -->
-    <div class="contact-channels">
-      <div class="channel-card">
-        <div class="channel-icon whatsapp">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        </div>
-        <h3>WhatsApp</h3>
-        <p class="channel-sub">Fastest way to reach us</p>
-        <a href="#" class="channel-cta whatsapp" target="_blank" rel="noopener">Chat with us →</a>
-      </div>
-      <div class="channel-card">
-        <div class="channel-icon email">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg>
-        </div>
-        <h3>Email</h3>
-        <p class="channel-sub">hello@tantukala.in</p>
-        <a href="mailto:hello@tantukala.in?subject=Hello%20Tantu%20Kala" class="channel-cta email">Send an email →</a>
-      </div>
-      <div class="channel-card">
-        <div class="channel-icon instagram">
-          <svg viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" width="20" height="20"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="#fff" stroke="none"/></svg>
-        </div>
-        <h3>Instagram</h3>
-        <p class="channel-sub">@tantu.kala</p>
-        <a href="#" class="channel-cta instagram" target="_blank" rel="noopener">Follow / DM us →</a>
-      </div>
-    </div>
+  <ul class="methods" aria-label="Other ways to reach us">
+    <li><span class="k">WhatsApp</span><span class="v">+91 89992 82304</span></li>
+    <li><span class="k">Instagram</span><a class="v" href="https://www.instagram.com/tantu_kala_/">@tantu_kala_</a></li>
+    <li><span class="k">Facebook</span><a class="v" href="https://www.facebook.com/share/1CjoDUUpzU/">Our Facebook page</a></li>
+    <li><span class="row-l"><span class="k">Email</span><span class="v">tantu.kala@gmail.com</span></span><span style="display:flex;gap:var(--s2);align-items:center"><button class="copy" type="button">Copy</button><a class="link-btn" href="mailto:tantu.kala@gmail.com">Email us</a></span></li>
+  </ul>
 
-    <!-- ================= LIGHTWEIGHT INQUIRY FORM ================= -->
-    <div class="divider">Or send a note</div>
+  <p class="note">We deliver from Delhi and Pune. There is no shop to visit.</p>
+  <p class="note">Ordering? Add pieces to your cart and check out. You do not need to message us first.</p>
 
-    <form id="inquiry-form" onsubmit="return false;">
-      <div class="field">
-        <label for="c-name">Your name</label>
-        <input id="c-name" type="text" placeholder="Full name">
-      </div>
-      <div class="field">
-        <label for="c-message">Your message</label>
-        <textarea id="c-message" placeholder="What can we help with?"></textarea>
-      </div>
-      <div class="form-actions">
-        <button type="button" class="submit-cta">Open in Email</button>
-        <button type="button" class="submit-cta alt">Open in WhatsApp</button>
-      </div>
-      <p class="submit-note">This just opens your own email app or WhatsApp with your note pre-filled — nothing is stored on our website or sent to a database. We don't have a server behind this form.</p>
-    </form>
-
-    <!-- ================= FAQ REDIRECT ================= -->
-    <div class="faq-note">
-      <div class="ico"></div>
-      <p><strong>Have a custom order in mind?</strong> Skip general contact — head to the <a href="#">Custom Orders page</a> instead, it's the fastest way to get a quote.</p>
-    </div>
+  <div class="custom">
+    <h2 style="font-size:22px">Want something made new?</h2>
+    <p>Tell us your idea. This sends a request, not an order, and there is no price on it yet.</p>
+    <a class="btn btn--secondary" href="#">Start a custom order</a>
   </div>
+</div>
+</main>
 
-  <footer>
-    <div>Mockup for design review — not a live page.</div>
-    <div class="footer-bottom-note">© 2026 Tantu Kala. Handmade in India.</div>
-  </footer>
-
+<footer class="site-footer">
+  <div class="groups">
+    <div><h3>Shop</h3><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a></div>
+    <div><h3>Tantu Kala</h3><a href="#">Custom orders</a><a href="#">Our story</a><a href="#">Shipping &amp; returns</a><a href="#">Contact</a></div>
+    <div class="wide"><h3>Say hello</h3><a href="mailto:tantu.kala@gmail.com">tantu.kala@gmail.com</a><a href="https://www.instagram.com/tantu_kala_/">@tantu_kala_ on Instagram</a></div>
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© 2026 Tantu Kala</p>
+</footer>
+<p class="mock-note" data-mockup-only>Mockup for design review. The build drops this line.</p>
 </body>
 </html>

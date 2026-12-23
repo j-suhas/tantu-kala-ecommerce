@@ -1,825 +1,234 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Homepage Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala: homepage (DZ-2b-lite redraw)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Homepage, redrawn in DZ-2b-lite from docs/design/mockups/patterns.html. PROPOSAL until the owner approves.
+  Plain HTML and CSS, zero JS. Real photos only (public/images/products/, relative paths so it opens from disk).
+  Tokens only: colours, spacing, radius and type sizes come from the patterns sheet. Fonts fall back to
+  Georgia and system-ui here; the build loads Fraunces and Karla (D-105).
+  Defaults from D-114, each shown as a visible [OWNER: ...] marker: homepage shape (IN-34), logo wordmark (IN-40).
+  New composed sections the sheet lacks (listed in work/DZ-2b-lite/design-gates.md): hero, collection tile, making-story band.
+-->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
+:root {
+  --umber: #4D3126; --terracotta: #B5603A; --mustard: #C99A44; --ivory: #FAF3E7; --sand: #EDE1CC;
+  --charcoal: #33241E; --sage: #6B7A5E; --muted: #6F6053; --text-terracotta: #9A4D2C; --text-sage: #56634A;
+  --focus-width: 3px; --focus-offset: 2px; --focus-color: var(--umber);
+  --radius: 8px; --radius-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --s8: 64px;
+  --tap: 44px;
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-body); font-size: 16px; line-height: 1.6; overflow-wrap: anywhere; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); padding-bottom: env(safe-area-inset-bottom); }
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, h2 { font-family: var(--font-display); color: var(--umber); }
+h1 { font-size: 32px; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: var(--umber); }
+p { margin: 0; }
+a { color: var(--text-terracotta); }
+img { display: block; max-width: 100%; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+.wrap { width: 100%; max-width: 1120px; margin: 0 auto; padding: 0 var(--s4); }
+.owner { display: inline; padding: 0 var(--s1); background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: 14px; font-weight: 600; }
+.on-dark .owner { background: var(--ivory); }
 
-  * { box-sizing: border-box; }
+/* buttons, link button (sheet) */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: 48px; min-width: var(--tap); padding: 0 var(--s5); font: 600 16px/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; -webkit-tap-highlight-color: transparent; }
+.btn--secondary { background: var(--ivory); color: var(--umber); }
+.btn:active { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.btn--secondary:active { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 16px/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }
+.link-btn:active { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
 
-  html { scroll-behavior: smooth; }
+/* header (sheet, D-91) */
+.site-header { position: relative; display: flex; align-items: center; justify-content: space-between; gap: var(--s2); min-height: var(--s8); padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { min-width: 0; overflow: hidden; text-overflow: ellipsis; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; overflow-wrap: normal; }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); }
+.hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); font: 600 16px/1 var(--font-body); color: var(--umber); text-decoration: none; border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); list-style: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow-wrap: normal; }
+.hdr-cart { position: relative; padding: 0; width: var(--tap); }
+.hdr-btn:active { background: var(--sand); }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu .t-open { display: none; }
+details.menu[open] .t-open { display: inline; }
+details.menu[open] .t-closed { display: none; }
+.menu-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; background: var(--ivory); border: 1px solid var(--muted); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); padding: var(--s3); display: grid; gap: var(--s2); }
+.menu-panel a { display: flex; align-items: center; min-height: 48px; padding: 0 var(--s3); color: var(--charcoal); font-size: 16px; font-weight: 500; text-decoration: none; background: var(--sand); border-radius: var(--radius); }
+.menu-panel a[aria-current="page"] { color: var(--text-terracotta); font-weight: 700; }
 
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
+/* product card (sheet) with real photo */
+.card { display: block; background: var(--sand); border-radius: var(--radius); color: var(--charcoal); text-decoration: none; overflow: hidden; -webkit-tap-highlight-color: transparent; height: 100%; }
+.card img { width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover; }
+.card .body { padding: var(--s3); display: grid; gap: var(--s1); }
+.card .name { font: 600 16px/1.35 var(--font-body); color: var(--umber); }
+.card .price { font: 700 18px/1.3 var(--font-display); color: var(--text-terracotta); }
+.card .avail { display: inline-flex; align-items: center; gap: var(--s2); font-size: 14px; font-weight: 600; color: var(--text-sage); }
+.card .avail::before { content: ""; width: var(--s2); height: var(--s2); border-radius: 50%; background: var(--text-sage); }
+.card:active { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.ph { position: relative; width: 100%; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); display: grid; place-items: center; align-content: center; text-align: center; padding: var(--s3); color: var(--charcoal); font-size: 14px; font-weight: 600; line-height: 1.4; }
 
-  a { color: inherit; text-decoration: none; }
-  img { max-width: 100%; display: block; }
+/* footer (sheet) */
+.site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+.site-footer .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+.site-footer h3 { font-size: 14px; font-weight: 700; color: var(--umber); margin-bottom: var(--s1); }
+.site-footer a { display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2); color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: 16px; }
+.site-footer .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: 14px; color: var(--charcoal); }
+.site-footer .place strong { display: block; font: 600 18px/1.3 var(--font-display); color: var(--umber); }
 
-  .wrap {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 20px;
-  }
+/* ===== composed sections new in this redraw (not in the sheet yet) ===== */
 
-  .eyebrow {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
+/* hero: one real photo, a short line, one button. Left aligned, no 100vh. */
+.hero { padding-bottom: var(--s6); }
+.hero img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.hero .text { padding: var(--s5) var(--s4) 0; max-width: 560px; }
+.hero p { margin: var(--s3) 0 var(--s5); }
 
-  .eyebrow.on-dark { color: var(--mustard); }
+/* collections: sand band, one large tile and two smaller, unequal */
+.collections { background: var(--sand); padding: var(--s6) 0 var(--s7); }
+.collections h2 { margin-bottom: var(--s4); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.tile { display: block; text-decoration: none; color: var(--charcoal); background: var(--ivory); border-radius: var(--radius); overflow: hidden; -webkit-tap-highlight-color: transparent; }
+.tile--large { grid-column: 1 / -1; }
+.tile img { width: 100%; height: auto; aspect-ratio: 4 / 3; object-fit: cover; }
+.tile .ph { border-radius: 0; border-width: 0 0 1.5px; aspect-ratio: 1 / 1; }
+.tile .label { display: grid; gap: var(--s1); padding: var(--s3) var(--s4) var(--s4); }
+.tile .label strong { font: 600 18px/1.3 var(--font-body); color: var(--umber); }
+.tile--large .label strong { font: 600 26px/1.2 var(--font-display); }
+.tile .label span { font-size: 14px; color: var(--muted); }
+.tile:active { outline: 2px solid var(--umber); outline-offset: -2px; }
+.tile:focus-visible { outline-offset: var(--s1); }
 
-  /* ---------- Placeholder photography blocks ---------- */
-  /* Two registers per the confirmed photography brief:
-     - .photo-lifestyle: editorial/hero register — real-use context, warm & candid
-     - .photo-studio: catalog register — neutral seamless background, consistent framing */
-  .photo-placeholder {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .photo-placeholder::after {
-    content: attr(data-label);
-    white-space: pre-line;
-    text-align: center;
-    font-family: var(--font-body);
-    font-size: 11.5px;
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    padding: 12px 16px;
-    max-width: 80%;
-  }
-  .photo-lifestyle {
-    background: linear-gradient(150deg, #E7C9A8 0%, #D9A876 45%, #B5603A 100%);
-  }
-  .photo-lifestyle::after {
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(51, 24, 14, 0.35);
-    font-weight: 500;
-  }
-  .photo-studio {
-    background: linear-gradient(155deg, #F7EFE1 0%, #EDE1CC 55%, #E3D5B8 100%);
-  }
-  .photo-studio::after {
-    color: #9c8a76;
-  }
+/* products second */
+.products { padding: var(--s7) 0 var(--s6); }
+.products .head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: var(--s2) var(--s4); margin-bottom: var(--s4); }
+.grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
 
-  section { padding: 56px 0; }
+/* making story: umber band, photo and short text, stacked on a phone */
+.story { background: var(--umber); color: var(--ivory); padding: var(--s7) 0; }
+.story h2 { color: var(--ivory); }
+.story .inner { display: grid; gap: var(--s5); align-items: center; }
+.story img { width: 100%; height: auto; aspect-ratio: 4 / 5; object-fit: cover; border-radius: var(--radius); }
+.story p { margin: var(--s3) 0 var(--s4); max-width: 34em; }
+.story .btn:focus-visible, .story .link-btn:focus-visible { outline-color: var(--ivory); }
 
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
+.mock-note { padding: var(--s3) var(--s4); font-size: 14px; color: var(--muted); border-top: 1px dashed var(--muted); }
 
-  /* ---------- Top bar ---------- */
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
-  .topbar-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    flex-wrap: wrap;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 22px;
-    color: var(--umber);
-    letter-spacing: -0.01em;
-  }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .top-nav {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .top-nav a { color: var(--charcoal-umber); }
-  .top-nav a:hover { color: var(--terracotta); }
-  .top-actions {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 13px;
-  }
-  .icon-btn {
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-weight: 600;
-    background: #fff;
-  }
-
-  /* ---------- Hero ---------- */
-  .hero {
-    padding: 0;
-  }
-  .hero-inner {
-    display: flex;
-    flex-wrap: wrap-reverse;
-    align-items: stretch;
-    min-height: 0;
-  }
-  .hero-copy {
-    flex: 1 1 360px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 18px;
-    padding: 56px 24px;
-    background: var(--warm-ivory);
-  }
-  .hero-copy h1 {
-    font-weight: 600;
-    font-size: clamp(32px, 6vw, 54px);
-    line-height: 1.08;
-    letter-spacing: -0.01em;
-  }
-  .hero-copy p.lede {
-    font-size: 17px;
-    color: var(--charcoal-umber);
-    max-width: 46ch;
-    margin: 0;
-  }
-  .hero-cta-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 6px;
-  }
-  .btn {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: 14.5px;
-    font-weight: 600;
-    padding: 13px 24px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    cursor: pointer;
-  }
-  .btn-primary { background: var(--umber); color: var(--warm-ivory); }
-  .btn-secondary { background: transparent; border-color: var(--umber); color: var(--umber); }
-  .btn-rosewood { background: var(--rosewood); color: #fff; }
-
-  .hero-trust {
-    margin-top: 10px;
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 12.5px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--sage);
-  }
-  .hero-photo {
-    flex: 1 1 360px;
-    min-height: 320px;
-  }
-
-  /* ---------- Section headers ---------- */
-  .section-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 28px;
-  }
-  .section-head h2 {
-    font-weight: 600;
-    font-size: clamp(24px, 4vw, 32px);
-  }
-  .section-head .see-all {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--terracotta);
-    white-space: nowrap;
-  }
-  .section-intro {
-    font-size: 15px;
-    color: var(--charcoal-umber);
-    max-width: 60ch;
-    margin: 10px 0 0;
-  }
-
-  /* ---------- Collections (theme-first merchandising) ---------- */
-  .collections-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-    gap: 20px;
-  }
-  .collection-card {
-    background: var(--clay-sand);
-    border-radius: 16px;
-    overflow: hidden;
-    box-shadow: 0 1px 3px rgba(51, 36, 30, 0.10);
-  }
-  .collection-card .photo-placeholder { aspect-ratio: 4 / 5; width: 100%; }
-  .collection-body { padding: 16px 18px 20px; }
-  .collection-card h3 {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 17px;
-    color: var(--charcoal-umber);
-    margin-bottom: 6px;
-  }
-  .collection-card p {
-    font-size: 13.5px;
-    color: #7a6a5f;
-    margin: 0 0 12px;
-  }
-  .collection-card .tag {
-    display: inline-block;
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    background: #F3E4D8;
-    padding: 4px 9px;
-    border-radius: 5px;
-  }
-  .collection-link {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--umber);
-  }
-
-  /* ---------- Shop by type strip ---------- */
-  .type-strip {
-    display: flex;
-    gap: 14px;
-    overflow-x: auto;
-    padding-bottom: 6px;
-    scrollbar-width: thin;
-  }
-  .type-pill {
-    flex: 0 0 auto;
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 10px 18px 10px 12px;
-    font-size: 14px;
-    font-weight: 600;
-    color: var(--charcoal-umber);
-    white-space: nowrap;
-  }
-  .type-pill .dot {
-    width: 28px;
-    height: 28px;
-    border-radius: 50%;
-    background: var(--mustard);
-    flex: 0 0 auto;
-  }
-
-  /* ---------- Custom orders callout ---------- */
-  .custom-orders {
-    background: var(--umber);
-    color: var(--warm-ivory);
-    border-radius: 20px;
-    margin: 0 auto;
-  }
-  .custom-orders-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 32px;
-    padding: 40px 32px;
-  }
-  .custom-orders-text { flex: 1 1 320px; }
-  .custom-orders-text h2 {
-    color: var(--warm-ivory);
-    font-weight: 600;
-    font-size: clamp(24px, 4vw, 30px);
-    margin-bottom: 12px;
-  }
-  .custom-orders-text p {
-    color: #E9DAC8;
-    font-size: 15px;
-    max-width: 52ch;
-    margin: 0 0 18px;
-  }
-  .custom-steps {
-    flex: 1 1 320px;
-    display: flex;
-    flex-direction: column;
-    gap: 12px;
-  }
-  .custom-step {
-    display: flex;
-    gap: 12px;
-    align-items: flex-start;
-    background: rgba(250, 243, 231, 0.08);
-    border: 1px solid rgba(250, 243, 231, 0.18);
-    border-radius: 12px;
-    padding: 12px 14px;
-  }
-  .custom-step .num {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 16px;
-    color: var(--mustard);
-    flex: 0 0 auto;
-  }
-  .custom-step p {
-    margin: 0;
-    font-size: 13.5px;
-    color: #F1E4D3;
-  }
-  .custom-step strong { color: var(--warm-ivory); font-weight: 600; }
-
-  /* ---------- Festive layer strip ---------- */
-  .festive-strip {
-    background: var(--rosewood);
-    border-radius: 16px;
-    color: var(--warm-ivory);
-    padding: 22px 24px;
-    display: flex;
-    align-items: center;
-    gap: 18px;
-    flex-wrap: wrap;
-  }
-  .festive-strip .icon-badge {
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--mustard);
-    flex: 0 0 auto;
-  }
-  .festive-strip-text { flex: 1 1 280px; }
-  .festive-strip-text .eyebrow { color: var(--mustard); margin-bottom: 4px; }
-  .festive-strip-text h3 {
-    color: var(--warm-ivory);
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 19px;
-    margin-bottom: 4px;
-  }
-  .festive-strip-text p {
-    margin: 0;
-    font-size: 13.5px;
-    color: #F1DCDD;
-  }
-
-  /* ---------- Bestsellers / product grid (studio register) ---------- */
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 22px;
-  }
-  .product-card {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-  .product-card .photo-placeholder { aspect-ratio: 1 / 1; width: 100%; }
-  .product-body { padding: 14px 14px 16px; }
-  .product-tag {
-    display: inline-block;
-    font-size: 10.5px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    background: #F3E4D8;
-    padding: 3px 8px;
-    border-radius: 5px;
-    margin-bottom: 8px;
-  }
-  .product-name {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--charcoal-umber);
-    margin: 0 0 4px;
-  }
-  .product-meta {
-    font-size: 12.5px;
-    color: #7a6a5f;
-    margin: 0 0 10px;
-  }
-  .product-price-row {
-    display: flex;
-    align-items: baseline;
-    justify-content: space-between;
-  }
-  .product-price {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 16px;
-    color: var(--terracotta);
-  }
-  .product-cta {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--umber);
-    border: 1px solid var(--umber);
-    border-radius: 999px;
-    padding: 5px 12px;
-    background: transparent;
-  }
-
-  /* ---------- Brand story ---------- */
-  .brand-story {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 32px;
-    align-items: center;
-  }
-  .brand-story-photo {
-    flex: 1 1 320px;
-    aspect-ratio: 5 / 4;
-    border-radius: 18px;
-  }
-  .brand-story-text { flex: 1 1 320px; }
-  .brand-story-text p {
-    font-size: 15.5px;
-    max-width: 52ch;
-    margin: 14px 0 0;
-  }
-  .brand-story-text .eyebrow { margin-bottom: 12px; }
-
-  /* ---------- Footer ---------- */
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 44px 0 28px;
-    margin-top: 40px;
-  }
-  .footer-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 28px;
-    margin-bottom: 28px;
-  }
-  .footer-grid h4 {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--mustard);
-    margin: 0 0 12px;
-  }
-  .footer-grid a, .footer-grid p {
-    display: block;
-    font-size: 13.5px;
-    color: #D9CBBD;
-    margin: 0 0 8px;
-  }
-  .footer-bottom {
-    border-top: 1px solid rgba(217, 203, 189, 0.15);
-    padding-top: 18px;
-    font-size: 12px;
-    color: #A6968A;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  @media (max-width: 640px) {
-    section { padding: 40px 0; }
-    .hero-copy, .hero-photo { min-height: 280px; }
-    .custom-orders-inner { padding: 28px 20px; }
-  }
+@media (min-width: 768px) {
+  .wrap { padding: 0 var(--s6); }
+  .site-header { padding: var(--s2) var(--s6); }
+  h1 { font-size: 32px; }
+  .hero .inner { display: grid; grid-template-columns: 1.1fr 1fr; align-items: center; gap: var(--s6); }
+  .hero .text { padding: 0; }
+  .hero img { aspect-ratio: 1 / 1; border-radius: var(--radius); }
+  .tiles { grid-template-columns: 1.6fr 1fr; grid-template-rows: auto auto; }
+  .tile--large { grid-column: 1; grid-row: 1 / span 2; display: flex; flex-direction: column; }
+  .tile--large img { aspect-ratio: auto; flex: 1; min-height: 0; }
+  .grid { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: var(--s4); }
+  .story .inner { grid-template-columns: 1fr 1.2fr; gap: var(--s7); }
+  .story img { aspect-ratio: 1 / 1; }
+  .site-footer { padding-left: var(--s6); padding-right: var(--s6); }
+}
+@media (max-width: 339px) { .logo { font-size: 18px; } }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; } }
 </style>
 </head>
 <body>
 
-  <div class="topbar">
-    <div class="topbar-inner wrap" style="padding-left:0; padding-right:0;">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <nav class="top-nav">
-        <a href="#collections">Collections</a>
-        <a href="#jewelry">Jewelry</a>
-        <a href="#decor">Decor</a>
-        <a href="#festive">Festive</a>
-        <a href="#custom-orders">Custom Orders</a>
-      </nav>
-      <div class="top-actions">
-        <a href="#" class="icon-btn">Cart (0)</a>
+<header class="site-header">
+  <a class="logo" href="#">Tantu Kala</a>
+  <div class="hdr-actions">
+    <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+      <nav class="menu-panel" aria-label="Main"><a href="#collections">Collections</a><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a><a href="#">Custom orders</a></nav></details>
+    <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
+  </div>
+</header>
+
+<main id="main">
+
+<!-- HERO: one real photo, one line, one button (D-114 / IN-34) -->
+<section class="hero" aria-labelledby="h-hero">
+  <div class="wrap" style="padding:0">
+    <div class="inner">
+      <img src="../../../public/images/products/vitthal-rakhumai-rakhi-set.jpg" width="1200" height="900" alt="A pair of hand-crocheted rakhis: a yellow tilak rakhi and a maroon crescent rakhi from the Vitthal Rakhumai set">
+      <div class="text">
+        <h1 id="h-hero">Art made from threads</h1>
+        <p>Crochet, macramé and pipe-cleaner gifts, made to order. Handmade in Delhi &amp; Pune.</p>
+        <a class="btn" href="#collections">Shop the collections</a>
+        <p style="margin:var(--s3) 0 0"><span class="owner">[OWNER: confirm the homepage shape (IN-34): 3 collections, one hero button, products second]</span> <span class="owner">[OWNER: confirm the tagline wording]</span></p>
       </div>
     </div>
   </div>
+</section>
 
-  <!-- ================= HERO ================= -->
-  <section class="hero">
-    <div class="hero-inner">
-      <div class="hero-copy">
-        <p class="eyebrow">Handmade · Crochet &amp; Pipe Cleaner</p>
-        <h1>Small, deliberate&nbsp;things,<br>made by hand.</h1>
-        <p class="lede">Jewelry, décor and gifting — every single piece worked in crochet thread or pipe cleaner, nothing else. Quiet, considered, made to keep.</p>
-        <div class="hero-cta-row">
-          <a href="#collections" class="btn btn-primary">Shop the collections</a>
-          <a href="#custom-orders" class="btn btn-secondary">Start a custom order</a>
-        </div>
-        <p class="hero-trust">Handmade · Made to order · Ships across India</p>
-      </div>
-      <div class="hero-photo photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;crochet jhumkas worn, natural&#10;daylight, close crop, soft bokeh"></div>
-    </div>
-  </section>
-
+<!-- COLLECTIONS: one large tile, two smaller (IN-34 default). Labels are placeholder wording in taxonomy.mjs. -->
+<section class="collections" id="collections" aria-labelledby="h-coll">
   <div class="wrap">
-
-    <!-- ================= COLLECTIONS (theme-first) ================= -->
-    <section id="collections">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Shop by collection</p>
-          <h2>Curated, not just categorized</h2>
-          <p class="section-intro">Start with a mood or a moment — each collection pulls from across jewelry, décor and gifting.</p>
-        </div>
-        <a href="#" class="see-all">View all collections →</a>
-      </div>
-      <div class="collections-grid">
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;jhumkas &amp; bracelets styled&#10;together on a console"></div>
-          <div class="collection-body">
-            <span class="tag">Everyday</span>
-            <h3>The Quiet Luxe Edit</h3>
-            <p>Earrings, jhumkas &amp; bracelets for wearing daily, not just for festivals.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;desk with coaster set &amp;&#10;car charm, blurred interior"></div>
-          <div class="collection-body">
-            <span class="tag">Décor</span>
-            <h3>Desk &amp; Dashboard</h3>
-            <p>Office and car décor made to travel with you — coasters, charms, keychains.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;gift box mid-unboxing,&#10;tissue &amp; ribbon, hands visible"></div>
-          <div class="collection-body">
-            <span class="tag">Gifting</span>
-            <h3>Gifting, Made Personal</h3>
-            <p>Ready combos and add-a-note gift sets for birthdays, housewarmings and thank-yous.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;garland on a home mandap,&#10;warm ambient light"></div>
-          <div class="collection-body">
-            <span class="tag">Festive</span>
-            <h3>Ganesh Chaturthi: Home &amp; Mandap</h3>
-            <p>Flower garlands and mandap accents, in this year's colours.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;nine-colour bangles &amp; diyas&#10;laid out, golden hour light"></div>
-          <div class="collection-body">
-            <span class="tag">Festive</span>
-            <h3>Navratri Colours</h3>
-            <p>Nine nights, nine palettes — bangles, jhumkas and accents by colour.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-        <div class="collection-card">
-          <div class="photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;diya trio gift box being&#10;handed over, warm domestic set"></div>
-          <div class="collection-body">
-            <span class="tag">Festive</span>
-            <h3>Diwali Gifting Combos</h3>
-            <p>Boxed sets pairing décor and jewelry — ready to give as they arrive.</p>
-            <a href="#" class="collection-link">Explore the edit →</a>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= SHOP BY TYPE (secondary, flat entry) ================= -->
-    <section id="jewelry" aria-label="Shop by type">
-      <div class="section-head" style="margin-bottom:18px;">
-        <div>
-          <p class="eyebrow">Or browse by type</p>
-          <h2 style="font-size:22px;">Everything in the catalog</h2>
-        </div>
-      </div>
-      <div class="type-strip" id="decor">
-        <a href="#" class="type-pill"><span class="dot"></span>Jewelry</a>
-        <a href="#" class="type-pill"><span class="dot"></span>Home Decor</a>
-        <a href="#" class="type-pill"><span class="dot"></span>Car Decor</a>
-        <a href="#" class="type-pill"><span class="dot"></span>Office Decor</a>
-        <a href="#" class="type-pill"><span class="dot"></span>Gifting / Combos</a>
-        <a href="#" class="type-pill"><span class="dot"></span>Rakhis</a>
-      </div>
-    </section>
-
-    <!-- ================= CUSTOM ORDERS ================= -->
-    <section id="custom-orders">
-      <div class="custom-orders">
-        <div class="custom-orders-inner">
-          <div class="custom-orders-text">
-            <p class="eyebrow on-dark">Made to your brief</p>
-            <h2>Have something in mind we haven't made yet?</h2>
-            <p>Send us a description or a reference photo — colours, size, occasion, anything. This isn't a checkout flow: it's a conversation with our team before anything is priced or made.</p>
-            <a href="#" class="btn btn-rosewood">Start a custom request</a>
-          </div>
-          <div class="custom-steps">
-            <div class="custom-step">
-              <span class="num">1</span>
-              <p><strong>Tell us what you want.</strong> Describe it or upload a reference image, plus how to reach you.</p>
-            </div>
-            <div class="custom-step">
-              <span class="num">2</span>
-              <p><strong>We review it.</strong> No price or payment is taken at this step — we just receive your request.</p>
-            </div>
-            <div class="custom-step">
-              <span class="num">3</span>
-              <p><strong>We reach out to you.</strong> Over WhatsApp, call or email — to talk feasibility, price and timeline.</p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= FESTIVE LAYER ================= -->
-    <section id="festive" style="padding-top:0;">
-      <div class="festive-strip">
-        <div class="icon-badge"></div>
-        <div class="festive-strip-text">
-          <p class="eyebrow">This season</p>
-          <h3>Ganesh Chaturthi pieces are up</h3>
-          <p>Garlands and mandap accents, alongside the everyday collections — nothing else about the site changes.</p>
-        </div>
-        <a href="#" class="btn" style="background:var(--warm-ivory); color:var(--rosewood);">Shop the festival edit</a>
-      </div>
-    </section>
-
-    <!-- ================= BESTSELLERS (studio register) ================= -->
-    <section aria-label="Loved this week">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Studio catalog</p>
-          <h2>Loved this week</h2>
-        </div>
-        <a href="#" class="see-all">View full catalog →</a>
-      </div>
-      <div class="product-grid">
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Jewelry</span>
-            <p class="product-name">Terracotta Crochet Jhumkas</p>
-            <p class="product-meta">Handmade · Ships in 3–5 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹379</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Jewelry</span>
-            <p class="product-name">Umber Latkan Drop Earrings</p>
-            <p class="product-meta">Handmade · Ships in 3–5 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹329</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Office Decor</span>
-            <p class="product-name">Sage Knot Desk Coaster Set</p>
-            <p class="product-meta">Handmade · Set of 4</p>
-            <div class="product-price-row">
-              <span class="product-price">₹549</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Car Decor</span>
-            <p class="product-name">Mini Marigold Garland — Rear View Mirror</p>
-            <p class="product-meta">Handmade · Ganesh Chaturthi</p>
-            <div class="product-price-row">
-              <span class="product-price">₹199</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Gifting / Combos</span>
-            <p class="product-name">Diwali Diya Trio Gift Box</p>
-            <p class="product-meta">Handmade · Boxed, ready to give</p>
-            <div class="product-price-row">
-              <span class="product-price">₹699</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo —&#10;neutral seamless, 1:1 crop"></div>
-          <div class="product-body">
-            <span class="product-tag">Home Decor</span>
-            <p class="product-name">Clay Sand Wall Hoop — Small</p>
-            <p class="product-meta">Handmade · Ships in 4–6 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹449</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= BRAND STORY ================= -->
-    <section aria-label="About Tantu Kala">
-      <div class="brand-story">
-        <div class="brand-story-photo photo-placeholder photo-lifestyle" data-label="styled lifestyle photo —&#10;hands mid-crochet, thread &amp;&#10;hook, natural window light"></div>
-        <div class="brand-story-text">
-          <p class="eyebrow">Tantu, meaning thread</p>
-          <h2>Every piece starts as thread or wire — nothing else.</h2>
-          <p>No metal, no resin, no factory line. Everything at Tantu Kala is built by hand from crochet thread or pipe cleaner, one piece at a time — which is also why sizes, colours and small details can be adjusted on most listings, and why a fully custom piece is always on the table.</p>
-        </div>
-      </div>
-    </section>
-
+    <h2 id="h-coll">Shop by collection</h2>
+    <div class="tiles">
+      <a class="tile tile--large" href="#">
+        <img src="../../../public/images/products/moti-bracelet-rakhi-terracotta.jpg" width="1200" height="900" alt="A terracotta and ivory crocheted moti bracelet rakhi">
+        <span class="label"><strong>Rakhis</strong><span>Crochet rakhis, made to order</span></span>
+      </a>
+      <a class="tile" href="#">
+        <div class="ph">Photo needed<br><span class="owner">[OWNER: jewellery photo]</span></div>
+        <span class="label"><strong>Jewellery</strong></span>
+      </a>
+      <a class="tile" href="#">
+        <div class="ph">Photo needed<br><span class="owner">[OWNER: decor photo]</span></div>
+        <span class="label"><strong>Home decor</strong></span>
+      </a>
+    </div>
+    <p style="margin-top:var(--s3)"><span class="owner">[OWNER: confirm collection names and which three lead; no jewellery or decor photos exist yet]</span></p>
   </div>
+</section>
 
-  <footer>
-    <div class="wrap">
-      <div class="footer-grid">
-        <div>
-          <h4>Shop</h4>
-          <a href="#">Jewelry</a>
-          <a href="#">Home Decor</a>
-          <a href="#">Car &amp; Office Decor</a>
-          <a href="#">Gifting / Combos</a>
-        </div>
-        <div>
-          <h4>Festive</h4>
-          <a href="#">Raksha Bandhan</a>
-          <a href="#">Ganesh Chaturthi</a>
-          <a href="#">Navratri</a>
-          <a href="#">Diwali</a>
-        </div>
-        <div>
-          <h4>Tantu Kala</h4>
-          <a href="#">Custom Orders</a>
-          <a href="#">Our Story</a>
-          <a href="#">Contact on WhatsApp</a>
-        </div>
-        <div>
-          <h4>Say hello</h4>
-          <p>hello@tantukala.in</p>
-          <p>@tantu.kala on Instagram</p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Tantu Kala. Handmade in India.</span>
-        <span>Mockup for design review — not a live page.</span>
+<!-- PRODUCTS: second. Names and prices are catalog data (src/data/products.json). Made to order, no day count (D-114). -->
+<section class="products" aria-labelledby="h-prod">
+  <div class="wrap">
+    <div class="head"><h2 id="h-prod">Rakhis</h2><a class="link-btn" href="#">See all rakhis</a></div>
+    <div class="grid">
+      <a class="card" href="#"><img src="../../../public/images/products/pastel-rainbow-rakhi-set.jpg" width="600" height="600" alt="A set of two pastel rainbow crochet rakhis"><span class="body"><span class="name">Pastel Rainbow Rakhi Set (Set of 2)</span><span class="price">₹279</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/ocean-waves-shankh-rakhi-blue.jpg" width="600" height="600" alt="A blue crochet shankh rakhi with an ocean waves pattern"><span class="body"><span class="name">Ocean Waves Shankh Rakhi, Blue</span><span class="price">₹199</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/evil-eye-flower-rakhi-blue.jpg" width="600" height="600" alt="A sky-blue crochet flower rakhi with an evil eye charm in the centre"><span class="body"><span class="name">Flower Evil Eye Rakhi, Sky Blue</span><span class="price">₹169</span><span class="avail">Made to order</span></span></a>
+      <a class="card" href="#"><img src="../../../public/images/products/butterfly-rakhi-sky-blue.jpg" width="600" height="600" alt="A sky-blue crochet butterfly rakhi"><span class="body"><span class="name">Sky Blue Butterfly Rakhi</span><span class="price">₹99</span><span class="avail">Made to order</span></span></a>
+    </div>
+    <p style="margin-top:var(--s3)"><span class="owner">[OWNER: which four lead the page]</span> Names and prices are from the catalog file.</p>
+  </div>
+</section>
+
+<!-- MAKING STORY: short, real photo, one way into custom orders -->
+<section class="story on-dark" aria-labelledby="h-story">
+  <div class="wrap">
+    <div class="inner">
+      <img src="../../../public/images/products/pearl-shell-rakhi.jpg" width="800" height="1000" alt="A hand-crocheted pearl shell rakhi">
+      <div>
+        <h2 id="h-story">Made by hand, one piece at a time</h2>
+        <p>Every piece is made to order: crochet, macramé and pipe cleaner. Handmade in Delhi &amp; Pune. <span class="owner">[OWNER: the story in her own words, two or three lines]</span></p>
+        <div style="display:flex;flex-wrap:wrap;gap:var(--s3)"><a class="btn btn--secondary" href="#">Start a custom order</a></div>
       </div>
     </div>
-  </footer>
+  </div>
+</section>
 
+</main>
+
+<footer class="site-footer">
+  <div class="groups">
+    <div><h3>Shop</h3><a href="#">Rakhis</a><a href="#">Jewellery</a><a href="#">Home decor</a><a href="#">Gifts &amp; combos</a></div>
+    <div><h3>Tantu Kala</h3><a href="#">Custom orders</a><a href="#">Our story</a><a href="#">Contact on WhatsApp</a></div>
+  </div>
+  <div class="groups" style="margin-top:var(--s2)">
+    <div><h3>Say hello</h3><a href="#">tantu.kala@gmail.com</a><a href="#">@tantu_kala_ on Instagram</a></div>
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© 2026 Tantu Kala <span class="owner">[OWNER: confirm the logo wordmark (IN-40)]</span></p>
+</footer>
+<p class="mock-note" data-mockup-only>Mockup for design review. The build drops this line.</p>
 </body>
 </html>

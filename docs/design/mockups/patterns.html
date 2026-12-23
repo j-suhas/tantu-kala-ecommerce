@@ -1,0 +1,586 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala — shared patterns (DZ-2a)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Shared patterns sheet, DZ-2a. PROPOSAL until the owner approves.
+  Plain HTML and CSS, zero JS, no external requests (fonts fall back to Georgia / system-ui here;
+  the build loads Fraunces and Karla).
+  Colours: only the tokens below (DESIGN-SYSTEM.md section 1 + D-89). Nothing else is a hex value.
+  States are drawn with real pseudo-classes AND matching helper classes (.is-focus, .is-pressed)
+  so every state can be seen at once without a pointer.
+-->
+<style>
+:root {
+  /* colour tokens: DESIGN-SYSTEM.md section 1, text shades from D-89 */
+  --umber: #4D3126;
+  --terracotta: #B5603A;      /* accents, bold text of 18.66 px or more, never small text */
+  --mustard: #C99A44;         /* decoration only, never text */
+  --ivory: #FAF3E7;
+  --sand: #EDE1CC;
+  --charcoal: #33241E;
+  --sage: #6B7A5E;            /* accents, bold text of 18.66 px or more */
+  /* Rosewood #6E2E33 is festival-only and is not used on this sheet */
+  --muted: #6F6053;           /* D-89 */
+  --text-terracotta: #9A4D2C; /* D-89 */
+  --text-sage: #56634A;       /* D-89 */
+
+  /* focus ring token (NFR-2, WCAG 2.4.7 and 2.4.11) */
+  --focus-width: 3px;
+  --focus-offset: 2px;
+  --focus-color: var(--umber);
+
+  /* shape and spacing tokens */
+  --radius: 8px;
+  --radius-pill: 999px;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px;
+  --tap: 44px;
+
+  --font-display: "Fraunces", Georgia, "Times New Roman", serif;
+  --font-body: "Karla", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body {
+  margin: 0;
+  background: var(--ivory);
+  color: var(--charcoal);
+  font-family: var(--font-body);
+  font-size: 16px;
+  line-height: 1.6;
+  overflow-wrap: anywhere;
+  padding-left: env(safe-area-inset-left);
+  padding-right: env(safe-area-inset-right);
+  padding-bottom: env(safe-area-inset-bottom);
+}
+h1, h2, h3 { margin: 0; font-weight: 600; }
+h1, h2 { font-family: var(--font-display); color: var(--umber); }
+h1 { font-size: 32px; line-height: 1.15; }
+h2 { font-size: 26px; line-height: 1.2; }
+h3 { font-family: var(--font-body); font-size: 18px; line-height: 1.3; color: var(--umber); }
+p { margin: 0; }
+a { color: var(--text-terracotta); }
+img, svg { max-width: 100%; }
+
+/* ---------- focus ring: one rule for every interactive thing ---------- */
+a:focus-visible, button:focus-visible, summary:focus-visible,
+input:focus-visible, textarea:focus-visible, select:focus-visible,
+.is-focus {
+  outline: var(--focus-width) solid var(--focus-color);
+  outline-offset: var(--focus-offset);
+}
+
+/* ---------- sheet scaffolding (not part of the shared pieces) ---------- */
+.sheet { max-width: 480px; margin: 0 auto; padding: var(--s5) var(--s4) var(--s7); }
+.sheet > header { margin-bottom: var(--s6); }
+.sheet .lede { margin-top: var(--s3); color: var(--charcoal); }
+.spec { margin-top: var(--s7); padding-top: var(--s5); border-top: 1px solid var(--sand); }
+.spec-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s3); }
+.spec .note { margin-top: var(--s2); color: var(--muted); font-size: 14px; }
+.kind {
+  display: inline-block; padding: 2px var(--s3); border-radius: var(--radius-pill);
+  font-size: 12px; font-weight: 600; line-height: 1.5; border: 1.5px solid var(--umber); color: var(--umber);
+}
+.kind.island { background: var(--umber); color: var(--ivory); }
+.states { display: grid; gap: var(--s5); margin-top: var(--s4); }
+.states.two { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s4); }
+.state { min-width: 0; }
+.cap { display: block; margin-bottom: var(--s2); font-size: 12px; font-weight: 600; color: var(--muted); line-height: 1.4; }
+.row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+.swatches { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s2); margin-top: var(--s4); padding: 0; list-style: none; }
+.swatches li { display: flex; align-items: center; gap: var(--s2); font-size: 12px; line-height: 1.4; }
+.swatches i { flex: none; width: 24px; height: 24px; border-radius: 4px; border: 1px solid var(--muted); }
+.frame { position: relative; border: 1px solid var(--muted); border-radius: var(--radius); background: var(--ivory); }
+.frame--open { min-height: 376px; }
+.frame--sand { background: var(--sand); }
+
+/* ---------- buttons ---------- */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: 48px; min-width: var(--tap); padding: 0 var(--s5);
+  font: 600 16px/1.2 var(--font-body);
+  border: 2px solid var(--umber); border-radius: var(--radius);
+  background: var(--umber); color: var(--ivory);
+  text-decoration: none; cursor: pointer; text-align: center;
+  -webkit-tap-highlight-color: transparent;
+}
+.btn.full { display: flex; width: 100%; }
+.btn--secondary { background: var(--ivory); color: var(--umber); }
+.btn:active, .btn.is-pressed { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.btn--secondary:active, .btn--secondary.is-pressed { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.btn[disabled], .btn[aria-disabled="true"].is-disabled {
+  background: var(--sand); border: 2px dashed var(--muted); color: var(--muted); cursor: not-allowed;
+}
+.btn.is-busy { background: var(--umber); border-color: var(--umber); color: var(--ivory); cursor: progress; }
+.spin {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: 2.5px solid var(--ivory); border-top-color: transparent;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .spin { animation: spin 0.9s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+}
+.link-btn {
+  display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2);
+  font: 600 16px/1.2 var(--font-body); color: var(--text-terracotta);
+  text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px;
+  background: none; border: 0; cursor: pointer;
+}
+.link-btn:active, .link-btn.is-pressed { color: var(--umber); background: var(--sand); border-radius: var(--radius); }
+.link-btn[disabled] { color: var(--muted); text-decoration-style: dashed; cursor: not-allowed; }
+
+/* ---------- header (D-91): logo, zero-JS menu button, cart ---------- */
+/* DZ-2c fix: the header WRAPS instead of clipping. The logo is never cut (no overflow hidden, no ellipsis); when text is doubled the buttons drop to a second row. */
+.site-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s1) var(--s2); min-height: 64px; padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { flex: 0 1 auto; display: inline-flex; align-items: center; min-height: var(--tap); padding-right: var(--s2); font: 600 26px/1.1 var(--font-display); color: var(--umber); text-decoration: none; }
+@media (max-width: 339px) { .logo { font-size: 22px; } }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); }
+.hdr-btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: var(--s2);
+  min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3);
+  font: 600 16px/1 var(--font-body); color: var(--umber); text-decoration: none;
+  border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); cursor: pointer;
+  list-style: none; -webkit-tap-highlight-color: transparent; white-space: nowrap; overflow-wrap: normal;
+}
+.hdr-cart { position: relative; padding: 0; width: var(--tap); }
+.hdr-cart .count { position: absolute; top: -8px; right: -8px; border: 2px solid var(--ivory); }
+.hdr-btn:active, .hdr-btn.is-pressed { background: var(--sand); }
+.hdr-btn svg { flex: none; }
+.count { display: inline-flex; align-items: center; justify-content: center; min-width: 24px; height: 24px; padding: 0 6px; border-radius: var(--radius-pill); background: var(--umber); color: var(--ivory); font-size: 12px; font-weight: 700; }
+details.menu { display: block; }
+details.menu > summary::-webkit-details-marker { display: none; }
+details.menu .t-open { display: none; }
+details.menu[open] .t-open { display: inline; }
+details.menu[open] .t-closed { display: none; }
+.menu-panel {
+  position: absolute; left: 0; right: 0; top: 100%; z-index: 2;
+  background: var(--ivory); border: 1px solid var(--muted); border-top: 0;
+  border-radius: 0 0 var(--radius) var(--radius); padding: var(--s3); display: grid; gap: var(--s2);
+}
+.menu-panel a {
+  display: flex; align-items: center; min-height: 48px; padding: 0 var(--s3);
+  color: var(--charcoal); font-size: 16px; font-weight: 500; text-decoration: none; background: var(--sand); border-radius: var(--radius);
+}
+.menu-panel a:active, .menu-panel a.is-pressed { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.menu-panel a[aria-current="page"] { color: var(--text-terracotta); font-weight: 700; }
+
+/* ---------- footer ---------- */
+.site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+.site-footer .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: var(--s4); }
+.site-footer h3 { font-size: 14px; font-weight: 700; color: var(--umber); margin-bottom: var(--s1); }
+.site-footer a {
+  display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2);
+  color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: 16px;
+}
+.site-footer a:active, .site-footer a.is-pressed { color: var(--text-terracotta); background: var(--ivory); border-radius: var(--radius); }
+.site-footer .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: 14px; color: var(--charcoal); }
+.site-footer .place strong { display: block; font: 600 18px/1.3 var(--font-display); color: var(--umber); }
+
+/* ---------- photo placeholders (real photos replace these; never stock or AI) ---------- */
+.ph { position: relative; width: 100%; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); display: grid; place-items: center; align-content: center; gap: 2px; text-align: center; padding: var(--s3); color: var(--charcoal); font-size: 12px; font-weight: 600; line-height: 1.4; }
+.ph--studio { aspect-ratio: 1 / 1; }
+.ph--editorial { aspect-ratio: 4 / 5; }
+.ph small { display: block; font-size: 12px; font-weight: 500; color: var(--charcoal); }
+.ph.card-ph { border-radius: var(--radius) var(--radius) 0 0; border-width: 0 0 1.5px; }
+
+/* ---------- product card ---------- */
+.card {
+  display: block; background: var(--sand); border-radius: var(--radius); color: var(--charcoal);
+  text-decoration: none; overflow: hidden; -webkit-tap-highlight-color: transparent;
+}
+.card .body { padding: var(--s3); display: grid; gap: var(--s1); }
+.card .name { font: 600 16px/1.35 var(--font-body); color: var(--umber); }
+.card .price { font: 700 18px/1.3 var(--font-display); color: var(--text-terracotta); }
+.card .avail { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--text-sage); }
+.card .avail::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--text-sage); }
+.card .avail.out { color: var(--muted); }
+.card .avail.out::before { background: transparent; border: 1.5px solid var(--muted); }
+.card .tag { justify-self: start; padding: 0 var(--s2); border-radius: 4px; background: var(--ivory); color: var(--charcoal); font-size: 12px; font-weight: 600; line-height: 1.6; }
+.card:active, .card.is-pressed { background: var(--ivory); outline: 2px solid var(--umber); outline-offset: -2px; }
+.card.is-focus { outline-offset: 3px; }
+.empty { padding: var(--s5) var(--s4); border: 1.5px dashed var(--muted); border-radius: var(--radius); background: var(--ivory); }
+.empty p { margin-top: var(--s2); }
+
+/* ---------- chip (filter) ---------- */
+.chip {
+  display: inline-flex; align-items: center; gap: var(--s2); min-height: var(--tap); padding: 0 var(--s4);
+  font: 600 14px/1.2 var(--font-body); color: var(--charcoal);
+  background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius-pill); cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.chip[aria-pressed="true"] { background: var(--umber); border-color: var(--umber); color: var(--ivory); }
+.chip[aria-pressed="true"]::before { content: "\2713"; font-weight: 700; }
+.chip:active, .chip.is-pressed { background: var(--sand); border-color: var(--umber); color: var(--umber); }
+.chip[aria-pressed="true"]:active, .chip[aria-pressed="true"].is-pressed { background: var(--charcoal); border-color: var(--charcoal); color: var(--ivory); }
+.chip[disabled] { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); cursor: not-allowed; }
+.chip .n { font-weight: 500; }
+/* DZ-2c: chip as a plain link (shop filters work with no script); dimmed = zero results; select for sort */
+a.chip { text-decoration: none; }
+a.chip[aria-current="true"] { background: var(--umber); border-color: var(--umber); color: var(--ivory); }
+a.chip[aria-current="true"]::before { content: "\2713"; font-weight: 700; }
+a.chip.off { background: var(--sand); border: 1.5px dashed var(--muted); color: var(--muted); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--s2); margin: 0; padding: 0; list-style: none; }
+.sel { width: 100%; max-width: 20rem; min-height: 48px; padding: 0 var(--s3); font: 500 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); }
+
+/* ---------- form field ---------- */
+.field { display: grid; gap: var(--s1); }
+.field label, .field .lbl { font-size: 16px; font-weight: 600; color: var(--umber); }
+.opt { font-weight: 400; color: var(--muted); }
+.hint { font-size: 14px; color: var(--muted); }
+.input {
+  width: 100%; min-height: 48px; padding: 10px var(--s3);
+  font: 400 16px/1.4 var(--font-body); color: var(--charcoal);
+  background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius);
+  appearance: none; -webkit-appearance: none;
+}
+textarea.input { min-height: 96px; resize: vertical; }
+.input.is-focus, .input:focus { border-color: var(--umber); }
+.input[disabled] { background: var(--sand); border-style: dashed; color: var(--muted); cursor: not-allowed; }
+.field.has-error .input, .step-val.is-error { border-color: var(--umber); border-width: 3px; }
+.field.is-valid .input { border-color: var(--text-sage); border-width: 2px; }
+.err { display: flex; gap: var(--s2); align-items: flex-start; font-size: 14px; font-weight: 700; color: var(--umber); }
+.err .ic { flex: none; width: 20px; height: 20px; margin-top: 1px; border-radius: 50%; background: var(--umber); color: var(--ivory); font-size: 12px; font-weight: 700; line-height: 20px; text-align: center; }
+.ok { display: flex; gap: var(--s2); align-items: center; font-size: 14px; font-weight: 600; color: var(--text-sage); }
+
+/* ---------- notice (2 tones) ---------- */
+.notice { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); border-radius: var(--radius); border: 1.5px solid var(--umber); background: var(--sand); color: var(--charcoal); }
+.notice .ic { flex: none; width: 24px; height: 24px; border-radius: 50%; font: 700 14px/24px var(--font-body); text-align: center; background: var(--umber); color: var(--ivory); }
+.notice strong { display: block; color: var(--umber); }
+.notice--problem { background: var(--ivory); border: 3px solid var(--umber); }
+.notice--problem strong { color: var(--umber); font-weight: 700; }
+
+/* ---------- breadcrumb ---------- */
+.crumbs ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0; padding: 0; list-style: none; }
+.crumbs li { display: inline-flex; align-items: center; }
+/* DZ-2c fix: the slash is glued to the END of the item before it, so it can never start a line or stand alone. The current page may wrap inside itself. */
+.crumbs li { flex: 0 0 auto; }
+.crumbs li:last-child { flex: 1 1 auto; min-width: 0; }
+.crumbs li:not(:last-child)::after { content: "/"; color: var(--muted); padding: 0 var(--s1); }
+.crumbs [aria-current] { flex-wrap: wrap; }
+.crumbs a, .crumbs [aria-current] { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font-size: 14px; }
+.crumbs a { color: var(--text-terracotta); text-underline-offset: 3px; }
+.crumbs a:active, .crumbs a.is-pressed { background: var(--sand); border-radius: var(--radius); color: var(--umber); }
+.crumbs [aria-current] { color: var(--charcoal); font-weight: 600; }
+
+/* ---------- quantity stepper ---------- */
+.stepper { display: inline-flex; align-items: center; gap: var(--s2); }
+.step-btn {
+  display: inline-flex; align-items: center; justify-content: center; width: var(--tap); height: var(--tap);
+  font: 600 22px/1 var(--font-body); color: var(--umber); background: var(--ivory);
+  border: 1.5px solid var(--umber); border-radius: var(--radius); cursor: pointer; padding: 0;
+  -webkit-tap-highlight-color: transparent;
+}
+.step-btn:active, .step-btn.is-pressed { background: var(--sand); }
+.step-btn[disabled] { background: var(--sand); border-style: dashed; border-color: var(--muted); color: var(--muted); cursor: not-allowed; }
+.step-val { width: 56px; min-height: var(--tap); text-align: center; font: 600 16px/1.4 var(--font-body); color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius); padding: 0; }
+
+/* ---------- toast ---------- */
+.toast {
+  display: flex; align-items: center; gap: var(--s2); padding: var(--s2) var(--s2) var(--s2) var(--s4);
+  background: var(--umber); color: var(--ivory); border-radius: var(--radius); font-size: 16px; min-height: 56px;
+}
+.toast .msg { flex: 1; min-width: 0; }
+.toast a, .toast button {
+  display: inline-flex; align-items: center; justify-content: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3);
+  color: var(--ivory); font: 600 16px/1 var(--font-body); background: none; border: 0; cursor: pointer; text-decoration: underline; text-underline-offset: 3px;
+}
+.toast a:focus-visible, .toast button:focus-visible, .toast .is-focus { outline-color: var(--ivory); }
+.toast a:active, .toast button:active, .toast .is-pressed { background: var(--charcoal); border-radius: var(--radius); }
+.toast--problem { background: var(--ivory); color: var(--umber); border: 3px solid var(--umber); font-weight: 700; }
+.toast--problem a, .toast--problem button { color: var(--umber); }
+.toast--problem .bang { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--umber); color: var(--ivory); font: 700 14px/24px var(--font-body); text-align: center; }
+.toast--problem button:focus-visible, .toast--problem .is-focus { outline-color: var(--umber); }
+.toast--success .ok-ic { flex: none; width: 24px; height: 24px; border-radius: 50%; background: var(--ivory); color: var(--umber); font: 700 14px/24px var(--font-body); text-align: center; }
+@media (prefers-reduced-motion: no-preference) {
+  .toast.in { animation: toast-in 0.2s ease-out; }
+  @keyframes toast-in { from { opacity: 0; } to { opacity: 1; } }
+}
+
+/* ---------- reduced motion: nothing animates, nothing transitions ---------- */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
+}
+</style>
+</head>
+<body>
+<main class="sheet" id="main">
+
+<header>
+  <h1>Shared patterns</h1>
+  <p class="lede">Every shared piece, drawn once at 360 px with each state. DZ-2b copies these onto the ten pages and the build copies them into components. Proposal until the owner approves.</p>
+  <p class="note" style="margin-top:var(--s3);color:var(--muted);font-size:14px">
+    <span class="kind">Static</span> renders as plain HTML (C-1, C-4). <span class="kind island">Island</span> needs a small script (C-2, C-3). Focus and pressed are shown with real states and with helper classes so you can see them without a pointer.
+  </p>
+  <ul class="swatches" aria-label="Colour tokens">
+    <li><i style="background:var(--umber)"></i>Umber #4D3126</li>
+    <li><i style="background:var(--charcoal)"></i>Charcoal Umber #33241E</li>
+    <li><i style="background:var(--ivory)"></i>Warm Ivory #FAF3E7</li>
+    <li><i style="background:var(--sand)"></i>Clay Sand #EDE1CC</li>
+    <li><i style="background:var(--muted)"></i>Muted text #6F6053</li>
+    <li><i style="background:var(--text-terracotta)"></i>Text terracotta #9A4D2C</li>
+    <li><i style="background:var(--text-sage)"></i>Text sage #56634A</li>
+    <li><i style="background:var(--terracotta)"></i>Terracotta #B5603A (accent)</li>
+    <li><i style="background:var(--sage)"></i>Sage #6B7A5E (accent)</li>
+    <li><i style="background:var(--mustard)"></i>Mustard #C99A44 (decor)</li>
+  </ul>
+</header>
+
+<!-- ================= HEADER ================= -->
+<section class="spec" aria-labelledby="h-header">
+  <div class="spec-head"><h2 id="h-header">Header</h2><span class="kind">Static · C-4 zero-JS menu</span></div>
+  <p class="note">One header on every page (D-91): logo, menu button, cart. The cart is an icon with a count badge and a spoken name (Cart, 2 items), so the row fits at 320 px. The menu is a native details element, so it opens with no script and the browser reports open or closed to screen readers. The cart is a plain link. Limit accepted with C-4: a zero-JS details menu does not close on Escape or on an outside tap. DZ-2b must re-measure the header at 320 px with real Fraunces and Karla; the logo may shrink and clip until then.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Default, menu closed</span>
+      <div class="frame">
+        <div class="site-header">
+          <a class="logo" href="#">Tantu Kala</a>
+          <div class="hdr-actions">
+            <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+              <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#">Jewelry</a><a href="#">Decor</a><a href="#">Festive</a><a href="#">Custom Orders</a></nav></details>
+            <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="state"><span class="cap">Menu open (tap the button to try it), cart has 2 items, one link is the current page</span>
+      <div class="frame frame--open">
+        <div class="site-header">
+          <a class="logo" href="#">Tantu Kala</a>
+          <div class="hdr-actions">
+            <details class="menu" open><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+              <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a><a href="#" aria-current="page">Jewelry</a><a href="#">Decor</a><a href="#">Festive</a><a href="#" class="is-pressed">Custom Orders</a></nav></details>
+            <a class="hdr-btn hdr-cart" href="#" aria-label="Cart, 2 items"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg><span class="count" aria-hidden="true">2</span></a>
+          </div>
+        </div>
+      </div>
+      <p class="note">The last link shows the pressed state.</p>
+    </div>
+    <div class="state"><span class="cap">Focus-visible (menu button) and pressed (cart)</span>
+      <div class="frame">
+        <div class="site-header">
+          <a class="logo" href="#">Tantu Kala</a>
+          <div class="hdr-actions">
+            <details class="menu"><summary class="hdr-btn is-focus"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg><span class="t-closed">Menu</span><span class="t-open">Close</span></summary>
+              <nav class="menu-panel" aria-label="Main"><a href="#">Collections</a></nav></details>
+            <a class="hdr-btn hdr-cart is-pressed" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <p class="note">Not drawn: disabled, error, busy, empty. A header has none of these. The logo is a text wordmark standing in for the real logo file. [OWNER: supply the logo file, or confirm the wordmark.]</p>
+</section>
+
+<!-- ================= FOOTER ================= -->
+<section class="spec" aria-labelledby="h-footer">
+  <div class="spec-head"><h2 id="h-footer">Footer</h2><span class="kind">Static · C-1</span></div>
+  <p class="note">Two short link groups, one place line (D-60). Every link row is 44 px tall.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Default</span>
+      <footer class="site-footer">
+        <div class="groups">
+          <div><h3>Shop</h3><a href="#">Jewelry</a><a href="#">Home Decor</a><a href="#">Car &amp; Office Decor</a><a href="#">Gifting / Combos</a></div>
+          <div><h3>Tantu Kala</h3><a href="#">Custom Orders</a><a href="#">Our Story</a><a href="#">Contact on WhatsApp</a></div>
+        </div>
+        <div class="groups" style="margin-top:var(--s2)">
+          <div><h3>Say hello</h3><a href="#">hello@tantukala.in</a><a href="#">@tantu.kala on Instagram</a></div>
+        </div>
+        <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© 2026 Tantu Kala</p>
+      </footer>
+    </div>
+    <div class="state"><span class="cap">Focus-visible and pressed link</span>
+      <footer class="site-footer">
+        <div class="groups"><div><a href="#" class="is-focus">Our Story</a><a href="#" class="is-pressed">Custom Orders</a></div></div>
+      </footer>
+    </div>
+  </div>
+  <p class="note">Link names, the email and the Instagram handle come from the homepage mockup. [OWNER: confirm hello@tantukala.in and @tantu.kala are live.] No disabled, error, busy or empty state applies.</p>
+</section>
+
+<!-- ================= PRODUCT CARD ================= -->
+<section class="spec" aria-labelledby="h-card">
+  <div class="spec-head"><h2 id="h-card">Product card</h2><span class="kind">Static · C-1</span></div>
+  <p class="note">The whole card is one link, so one big target. All four cards are samples: names, prices and availability are invented for the drawing and are not catalog data. Photo is a placeholder until the real studio shot (1:1) is added.</p>
+  <div class="states two">
+    <div class="state"><span class="cap">Default</span>
+      <a class="card" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product name</span><span class="price">₹499</span><span class="avail">In stock</span></div></a></div>
+    <div class="state"><span class="cap">Focus-visible</span>
+      <a class="card is-focus" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product with a longer name</span><span class="price">₹799</span><span class="avail">In stock</span></div></a></div>
+    <div class="state"><span class="cap">Pressed</span>
+      <a class="card is-pressed" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product name</span><span class="price">₹499</span><span class="avail">In stock</span></div></a></div>
+    <div class="state"><span class="cap">Unavailable (still visible, never hidden)</span>
+      <a class="card" href="#"><div class="ph ph--studio card-ph">Studio photo<small>1:1</small></div>
+        <div class="body"><span class="tag">Sample</span><span class="name">Sample product, unavailable</span><span class="price">₹499</span><span class="avail out">Sold out</span></div></a></div>
+  </div>
+  <div class="states">
+    <div class="state"><span class="cap">Empty (no products match the chosen filters)</span>
+      <div class="empty"><h3>No pieces match these filters</h3><p>Clear a filter to see more, or ask us for a custom piece.</p>
+        <div class="row" style="margin-top:var(--s3)"><button class="btn btn--secondary" type="button">Clear filters</button><a class="link-btn" href="#">Custom orders</a></div></div></div>
+  </div>
+  <p class="note">Discount: all four catalog products carry <code>discountPercent: 10</code> and this card has no discount or struck-price slot. DZ-2b must add one. Disabled does not apply (a sold-out card stays a link). Error and busy do not apply to a card; lists load as static HTML. "Sold out" wording is proposed. [OWNER: confirm the word, and whether sold-out items show.]</p>
+</section>
+
+<!-- ================= CHIP ================= -->
+<section class="spec" aria-labelledby="h-chip">
+  <div class="spec-head"><h2 id="h-chip">Chip</h2><span class="kind island">Island · C-2 filters</span></div>
+  <p class="note">One shape for every filter. 44 px tall, selected state adds a tick so it is not colour alone. Removing a filter means tapping the selected chip; there is no tiny x.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Default, selected, disabled (zero results)</span>
+      <div class="row"><button class="chip" type="button" aria-pressed="false">Jewelry <span class="n">12</span></button><button class="chip" type="button" aria-pressed="true">Decor <span class="n">8</span></button><button class="chip" type="button" disabled>Festive <span class="n">0</span></button></div></div>
+    <div class="state"><span class="cap">Focus-visible and pressed</span>
+      <div class="row"><button class="chip is-focus" type="button" aria-pressed="false">Jewelry</button><button class="chip is-pressed" type="button" aria-pressed="false">Decor</button><button class="chip is-pressed" type="button" aria-pressed="true">Festive</button></div></div>
+  </div>
+  <p class="note">Counts (12, 8) are sample numbers for the drawing only. Error, busy, empty and success do not apply.</p>
+</section>
+
+<!-- ================= FILTER BAR AND EMPTY RESULTS (DZ-2c) ================= -->
+<section class="spec" aria-labelledby="h-fbar">
+  <div class="spec-head"><h2 id="h-fbar">Filter bar, sort and empty results</h2><span class="kind">Static links · island adds live filtering (C-2)</span></div>
+  <p class="note">Added in DZ-2c for the shop listing. Chips are links first. A selected chip is dark with a tick (aria-current). A dimmed dashed chip means zero pieces; it links to a visible reason line, so the reason does not depend on a tap. Sort is a native select, 48 px, 16 px text. A closed "Filter and sort" summary (48 px) keeps ten chips off the first screen on a phone. The live line "Showing N pieces" is a polite status.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Chips: default, selected, dimmed (counts from the real catalog)</span>
+      <ul class="chips"><li><a class="chip" href="#">Rakhis <span class="n">26</span></a></li><li><a class="chip" href="#" aria-current="true">Jewellery <span class="n">6</span></a></li><li><a class="chip off" href="#" aria-disabled="true">Car decor <span class="n">0</span></a></li></ul></div>
+    <div class="state"><span class="cap">Sort</span>
+      <label for="p-sort" style="display:block;margin-bottom:var(--s2);font-weight:600;color:var(--umber)">Sort by</label><select id="p-sort" class="sel"><option>Featured</option><option>Price, low to high</option><option>Price, high to low</option></select></div>
+    <div class="state"><span class="cap">Empty results (CAT-2b)</span>
+      <div class="empty"><h3>Nothing matches Jewellery and Diwali yet</h3><p>Take one filter off to see pieces, or ask us to make something new.</p><div style="display:grid;gap:var(--s2);margin-top:var(--s3)"><a class="btn btn--secondary" href="#">Remove Diwali: 6 pieces</a><a class="btn" href="#">Clear all: 26 pieces</a><a class="link-btn" href="#">Start a custom order</a></div></div></div>
+  </div>
+  <p class="note">Header fix (DZ-2c): the header now wraps, so at doubled text the logo stays whole and the buttons drop to a second row. The breadcrumb slash is attached to the end of the item before it and never starts a line. Error, busy and success do not apply.</p>
+</section>
+
+<!-- ================= BUTTONS ================= -->
+<section class="spec" aria-labelledby="h-btn">
+  <div class="spec-head"><h2 id="h-btn">Buttons</h2><span class="kind island">Island when it submits (C-3) · static when a link</span></div>
+  <p class="note">Primary is Umber with ivory text (10.7:1). Brand terracotta is not used as a button fill with 16 px text: it measures 4.05:1 against ivory, below 4.5. Three kinds only, replacing the eight in the old mockups.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Primary: default, focus-visible, pressed, disabled, busy</span>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <a class="btn full" href="#">Place order</a>
+        <a class="btn full is-focus" href="#">Place order</a>
+        <a class="btn full is-pressed" href="#">Place order</a>
+        <button class="btn full" type="button" disabled>Place order</button>
+        <button class="btn full is-busy" type="button" aria-busy="true" aria-disabled="true"><span class="spin" aria-hidden="true"></span>Placing order…</button>
+      </div></div>
+    <div class="state"><span class="cap">Secondary: default, focus-visible, pressed, disabled</span>
+      <div class="row" style="flex-direction:column;align-items:stretch">
+        <a class="btn btn--secondary full" href="#">Keep browsing</a>
+        <a class="btn btn--secondary full is-focus" href="#">Keep browsing</a>
+        <a class="btn btn--secondary full is-pressed" href="#">Keep browsing</a>
+        <button class="btn btn--secondary full" type="button" disabled>Keep browsing</button>
+      </div></div>
+    <div class="state"><span class="cap">Text link: default, focus-visible, pressed, disabled</span>
+      <div class="row"><a class="link-btn" href="#">View all</a><a class="link-btn is-focus" href="#">View all</a><a class="link-btn is-pressed" href="#">View all</a><button class="link-btn" type="button" disabled>View all</button></div></div>
+  </div>
+  <p class="note">The busy button keeps full contrast and carries aria-busy and aria-disabled; it is not a native disabled button, so the island must ignore clicks while busy (MOBILE-UX §3 Feedback) so a double tap cannot send twice. With reduced motion the spinner sits still and the word "Placing order…" carries the status. Error and empty are shown on the form and notice pieces, not on the button. Button wording is sample copy. [OWNER: final labels.]</p>
+</section>
+
+<!-- ================= FORM FIELD ================= -->
+<section class="spec" aria-labelledby="h-field">
+  <div class="spec-head"><h2 id="h-field">Form field</h2><span class="kind island">Static field · island validates (C-3)</span></div>
+  <p class="note">16 px text, 48 px tall, label always visible above (never a placeholder). Hint sits between label and input. Errors show an icon and words, never colour alone, and sit next to the field.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Default with hint (pincode: type text, inputmode numeric, autocomplete postal-code, enterkeyhint next)</span>
+      <div class="field"><label for="f1">Pincode</label><span class="hint" id="f1h">6 digits, used for delivery.</span>
+        <input class="input" id="f1" type="text" inputmode="numeric" autocomplete="postal-code" enterkeyhint="next" maxlength="6" aria-describedby="f1h"></div></div>
+    <div class="state"><span class="cap">Focus-visible</span>
+      <div class="field"><label for="f2">Phone</label>
+        <input class="input is-focus" id="f2" type="tel" inputmode="tel" autocomplete="tel" enterkeyhint="next"></div></div>
+    <div class="state"><span class="cap">Optional marker</span>
+      <div class="field"><label for="f3">Order note <span class="opt">(optional)</span></label>
+        <textarea class="input" id="f3" rows="3" autocomplete="off" enterkeyhint="done"></textarea></div></div>
+    <div class="state"><span class="cap">Error</span>
+      <div class="field has-error"><label for="f4">Pincode</label>
+        <input class="input" id="f4" type="text" inputmode="numeric" autocomplete="postal-code" aria-invalid="true" aria-describedby="f4e" value="1100"><span class="err" id="f4e"><span class="ic" aria-hidden="true">!</span>Enter a 6-digit pincode.</span></div></div>
+    <div class="state"><span class="cap">Success</span>
+      <div class="field is-valid"><label for="f5">Pincode</label>
+        <input class="input" id="f5" type="text" inputmode="numeric" autocomplete="postal-code" enterkeyhint="next" value="110001"><span class="ok"><span aria-hidden="true">✓</span>Looks good</span></div></div>
+    <div class="state"><span class="cap">Disabled</span>
+      <div class="field"><label for="f6">Amount to pay</label>
+        <input class="input" id="f6" type="text" value="₹1,326" disabled></div></div>
+    <div class="state"><span class="cap">Pressed (the field being touched shows the focus border; there is no separate pressed look)</span>
+      <div class="field"><label for="f7">Email <span class="opt">(optional)</span></label>
+        <input class="input is-focus" id="f7" type="email" inputmode="email" autocomplete="email" enterkeyhint="done"></div></div>
+  </div>
+  <p class="note">Busy and empty do not apply to a field. The sample name, amount and messages are drawing copy. [OWNER: final error wording.] When the keyboard opens, the field and its error must stay in view, and no sticky bar may cover them. This sheet has none.</p>
+</section>
+
+<!-- ================= NOTICE ================= -->
+<section class="spec" aria-labelledby="h-notice">
+  <div class="spec-head"><h2 id="h-notice">Notice</h2><span class="kind">Static · C-1</span></div>
+  <p class="note">Two tones, an icon plus words in each. A form error summary uses the problem tone.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Note</span>
+      <div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>Pay the exact amount</strong>Your total is fixed once the order is placed. Pay that amount by UPI.</div></div></div>
+    <div class="state"><span class="cap">Problem</span>
+      <div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We could not place the order</strong>Check your connection and try again, or message us on WhatsApp.</div></div></div>
+    <div class="state"><span class="cap">Empty</span>
+      <div class="empty"><p style="margin-top:0">Your cart is empty.</p><div class="row" style="margin-top:var(--s3)"><a class="btn btn--secondary" href="#">Browse the catalog</a></div></div></div>
+  </div>
+  <p class="note">Default, focus, pressed and disabled do not apply: a notice is not interactive. Problems use Umber with a thick border, a "!" icon and bold words, so colour is never the only signal. [OWNER: an error colour is not decided; these pieces work without one.] Copy is drawing copy.</p>
+</section>
+
+<!-- ================= BREADCRUMB ================= -->
+<section class="spec" aria-labelledby="h-crumb">
+  <div class="spec-head"><h2 id="h-crumb">Breadcrumb</h2><span class="kind">Static · C-1</span></div>
+  <div class="states">
+    <div class="state"><span class="cap">Default (wraps on a narrow phone)</span>
+      <nav class="crumbs" aria-label="Breadcrumb"><ol><li><a href="#">Home</a></li><li><a href="#">Jewelry</a></li><li><a href="#">Rakhi</a></li><li><span aria-current="page">Vitthal Rakhumai Rakhi Set</span></li></ol></nav></div>
+    <div class="state"><span class="cap">Focus-visible and pressed</span>
+      <nav class="crumbs" aria-label="Breadcrumb example"><ol><li><a href="#" class="is-focus">Home</a></li><li><a href="#" class="is-pressed">Jewelry</a></li><li><span aria-current="page">Rakhi</span></li></ol></nav></div>
+  </div>
+  <p class="note">Each link is 44 px tall; the current page is plain text. Disabled, error, busy, empty and success do not apply.</p>
+</section>
+
+<!-- ================= STEPPER ================= -->
+<section class="spec" aria-labelledby="h-step">
+  <div class="spec-head"><h2 id="h-step">Quantity stepper</h2><span class="kind island">Island · C-3 cart</span></div>
+  <p class="note">44 px buttons, 8 px apart; the number can also be typed. Replaces the 26 px and 36 px steppers.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Default</span>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity value"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
+    <div class="state"><span class="cap">Focus-visible (plus) and pressed (minus)</span>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn is-pressed" type="button" aria-label="Decrease quantity">−</button><input class="step-val" type="text" inputmode="numeric" value="2" aria-label="Quantity value"><button class="step-btn is-focus" type="button" aria-label="Increase quantity">+</button></div></div>
+    <div class="state"><span class="cap">Disabled at the minimum (1)</span>
+      <div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity" disabled>−</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity value"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div></div>
+    <div class="state"><span class="cap">Error (value not allowed)</span>
+      <div class="field has-error"><div role="group" aria-label="Quantity" class="stepper"><button class="step-btn" type="button" aria-label="Decrease quantity">−</button><input type="text" inputmode="numeric" value="0" aria-label="Quantity value" aria-invalid="true" aria-describedby="se" class="step-val is-error"><button class="step-btn" type="button" aria-label="Increase quantity">+</button></div><span class="err" id="se"><span class="ic" aria-hidden="true">!</span>Enter 1 or more.</span></div></div>
+  </div>
+  <p class="note">Busy, empty and success do not apply. A maximum is not drawn: no stock limit exists in the data. [OWNER: say if one is wanted.]</p>
+</section>
+
+<!-- ================= TOAST ================= -->
+<section class="spec" aria-labelledby="h-toast">
+  <div class="spec-head"><h2 id="h-toast">Toast</h2><span class="kind island">Island · C-3</span></div>
+  <p class="note">Short status after an action. It sits in a live region (role status, or alert for a problem), stays until dismissed or for at least 6 seconds, and has a 44 px dismiss button. It must sit above the safe area and never over a field being typed in.</p>
+  <div class="states">
+    <div class="state"><span class="cap">Success</span>
+      <div class="toast toast--success in" role="status"><span class="ok-ic" aria-hidden="true">✓</span><span class="msg">Added to cart.</span><a href="#">View cart</a><button type="button" aria-label="Dismiss">✕</button></div></div>
+    <div class="state"><span class="cap">Problem</span>
+      <div class="toast toast--problem" role="alert"><span class="bang" aria-hidden="true">!</span><span class="msg">That did not save. Try again.</span><button type="button" aria-label="Dismiss">✕</button></div></div>
+    <div class="state"><span class="cap">Focus-visible (view cart) and pressed (dismiss)</span>
+      <div class="toast"><span class="msg">Added to cart.</span><a href="#" class="is-focus">View cart</a><button type="button" class="is-pressed" aria-label="Dismiss">✕</button></div></div>
+  </div>
+  <p class="note">Disabled, busy and empty do not apply. Fade-in only when motion is allowed. Toast wording is drawing copy. The static role="status" and role="alert" on this sheet must not be copied unchanged into pages (one live region per page, set by the island).</p>
+</section>
+
+<!-- ================= PHOTO PLACEHOLDERS ================= -->
+<section class="spec" aria-labelledby="h-ph">
+  <div class="spec-head"><h2 id="h-ph">Photo placeholders</h2><span class="kind">Static · C-1</span></div>
+  <p class="note">Space is reserved with aspect-ratio so nothing jumps when the real photo loads. Studio 1:1 for the catalog, editorial 4:5 for stories. Real photos only; these dashed boxes never ship.</p>
+  <div class="states two">
+    <div class="state"><span class="cap">Studio 1:1</span><div class="ph ph--studio">Studio photo<small>warm ivory paper, one soft light, 1:1</small></div></div>
+    <div class="state"><span class="cap">Editorial 4:5</span><div class="ph ph--editorial">Editorial photo<small>real daylight, real use, 4:5</small></div></div>
+  </div>
+  <p class="note">Not interactive, so focus, pressed and disabled do not apply. Missing-photo and loading states are not drawn. [OWNER: say whether a missing photo should show this box or hide the card.]</p>
+</section>
+
+</main>
+</body>
+</html>

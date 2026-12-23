@@ -1,0 +1,130 @@
+{
+  "version": 1,
+  "seededFrom": "live sitemap 2026-12-18",
+  "urls": [
+    {
+      "path": "/",
+      "since": "v1"
+    },
+    {
+      "path": "/about/",
+      "since": "v1"
+    },
+    {
+      "path": "/cart/",
+      "since": "v1"
+    },
+    {
+      "path": "/contact/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/bhaiya-bhabhi-rakhi-set/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/blossom-duo-rakhi-peach-pink/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/butterfly-rakhi-sky-blue/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/circular-evil-eye-rakhi-blue-beige/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/crescent-evil-eye-rakhi-navy/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/evil-eye-flower-rakhi-blue/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/evil-eye-star-rakhi-yellow/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/flower-rakhi-red-mustard/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-bracelet-rakhi-forest-green/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-bracelet-rakhi-mint-green/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-bracelet-rakhi-pink-white/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-bracelet-rakhi-red-brown/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-bracelet-rakhi-terracotta/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/moti-crochet-bracelet-rakhi-evil-eye-floral/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/ocean-waves-shankh-rakhi-blue/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/pastel-flower-rakhi-blue/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/pastel-rainbow-rakhi-set/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/pastel-rainbow-rakhi/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/pearl-shell-rakhi/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/rosebud-duo-rakhi-pink-mauve/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/shankh-blossom-rakhi-purple-peach/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/shankh-leaf-rakhi-deep-green/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/triple-flower-garland-rakhi/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/triple-shankh-blossom-rakhi-pink/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/vitthal-rakhumai-rakhi-set/",
+      "since": "v1"
+    },
+    {
+      "path": "/products/warkari-tilak-rakhi-yellow/",
+      "since": "v1"
+    },
+    {
+      "path": "/shipping-returns/",
+      "since": "v1"
+    }
+  ]
+}

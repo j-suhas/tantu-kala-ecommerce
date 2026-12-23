@@ -20,7 +20,7 @@ Anchored on the existing logo brown `#4D3126` (unchanged), evolved from the curr
 | Name               | Hex       | Role                                                                                                                                          | Contrast notes                                                                                                                                                         |
 | ------------------ | --------- | --------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **Umber**          | `#4D3126` | Primary — brand anchor (unchanged from current logo). Headlines, primary buttons                                                              | On Warm Ivory: ~10.7:1 — passes AAA for body text                                                                                                                      |
-| **Terracotta**     | `#B5603A` | Secondary — CTAs, price, hover states                                                                                                         | On Warm Ivory: ~4.05:1 — fine for large/bold text and UI; as small body text it's borderline, so use filled (white-on-terracotta) rather than terracotta-on-ivory copy |
+| **Terracotta**     | `#B5603A` | Secondary — CTAs, price, hover states                                                                                                         | On Warm Ivory: ~4.05:1 — fine for large/bold text and UI; as small body text it's borderline, so use filled (white-on-terracotta) rather than terracotta-on-ivory copy. **Update (D-89, DZ-2a):** primary buttons are Umber, prices use text terracotta, and terracotta fill with white text is only for bold text of at least 18.66 px (ivory on terracotta is 4.05:1 at 16 px). |
 | **Mustard**        | `#C99A44` | Accent only — badges/dividers/icons, occasion tags                                                                                            | On Warm Ivory: ~2.3:1 — **not for text**, decorative/border/icon use only                                                                                              |
 | **Warm Ivory**     | `#FAF3E7` | Background — page background                                                                                                                  | Base for the above contrast checks                                                                                                                                     |
 | **Clay Sand**      | `#EDE1CC` | Surface — cards, panels                                                                                                                       | Charcoal Umber text on this: ~11.5:1                                                                                                                                   |
@@ -28,17 +28,37 @@ Anchored on the existing logo brown `#4D3126` (unchanged), evolved from the curr
 | **Sage**           | `#6B7A5E` | Muted accent — availability/"in stock" labels                                                                                                 | On Warm Ivory: ~4.17:1 — fine for large text/labels, not dense small copy                                                                                              |
 | **Rosewood**       | `#6E2E33` | Deep accent — reserved for festival-scoped moments (Raksha Bandhan/Diwali), kept OUT of the default/everyday identity per the brand direction | On Warm Ivory: ~9.1:1                                                                                                                                                  |
 
-Practical rule: Umber and Charcoal Umber are the only colors safe as small body text on
-light backgrounds. Terracotta and Sage are safe for large/bold text and UI labels. Mustard
-is decoration-only, never text. (Contrast figures are rough WCAG-sense checks, not a formal
-audit.)
+### Text shades (D-89, 29 Oct 2026)
+
+Three darker shades for small text. Brand Terracotta `#B5603A` and Sage `#6B7A5E` stay for
+buttons, bold text of 18.66 px or more, and accents. Ratios are on Warm Ivory `#FAF3E7`, as
+recorded in `docs/truth/DESIGN.md`; `work/DZ-2a/measure.md` re-measures them.
+
+| Name              | Hex       | Role                                                    | On Warm Ivory |
+| ----------------- | --------- | ------------------------------------------------------- | ------------- |
+| **Muted text**    | `#6F6053` | Hints, fine print, "(optional)", breadcrumb separators  | 5.48:1        |
+| **Text terracotta** | `#9A4D2C` | Small links, prices, active nav                       | 5.48:1        |
+| **Text sage**     | `#56634A` | Availability, small success text                        | 5.81:1        |
+
+**Retired:** `#A08D7C` (and the near-twin `#9C8A76`) found in the old mockups. They measure
+2.89 to 3.33:1 and are not part of the palette. Do not use them.
+
+Practical rule: Umber, Charcoal Umber and the three text shades are the colors safe as small
+text on light backgrounds. Brand Terracotta and Sage are for buttons, bold text of 18.66 px or
+more, and accents. Mustard is decoration-only, never text. (Contrast figures outside the
+text-shade table are rough WCAG-sense checks, not a formal audit.)
+
+### Small-label rule (D-90)
+
+Small labels (eyebrows, tags, filter chips, price meta) use sentence case, no letter-spacing,
+12 px or larger. Emphasis comes from weight and colour, not from uppercase or tracking.
 
 ## 2. Typography — proposal
 
 **Display/headline: Fraunces** (unchanged, already confirmed) — high-contrast serif, keep
 for logo-type, H1/H2, hero moments.
 
-**Body: Karla (proposed, replacing Mukta)** — humanist sans with warm, slightly irregular
+**Body: Karla (approved by Suhas 18 Dec, D-105; replaces Mukta)** — humanist sans with warm, slightly irregular
 letterforms. Reasoning:
 
 - Pairs with Fraunces' high-contrast strokes without competing; both carry warmth and a
@@ -49,7 +69,7 @@ letterforms. Reasoning:
 - If Devanagari/Hindi copy becomes a real requirement later, Mukta (or Noto Sans Devanagari)
   can be layered back in as a script-specific fallback — this is a body-Latin-typeface swap,
   not a rejection of Mukta's utility.
-- **Alternative if Karla feels too soft in testing: Work Sans** — cleaner, more neutral,
+- **Alternative, not chosen (D-105): Work Sans** — cleaner, more neutral,
   still warmer than Inter.
 
 Type scale:
@@ -61,7 +81,7 @@ Type scale:
 | H2          | Fraunces Regular/SemiBold                  | 26–28px               | Sub-sections, category headers           |
 | H3          | Karla SemiBold                             | 18–20px               | Card titles, product names               |
 | Body        | Karla Regular                              | 16px, 1.6 line-height | Paragraph copy, descriptions             |
-| Small/label | Karla Medium, +1–1.5px tracking, uppercase | 12–13px               | Eyebrows, tags, filter chips, price meta |
+| Small/label | Karla Medium or SemiBold, sentence case, no tracking (D-90) | 12–13px | Eyebrows, tags, filter chips, price meta |
 
 ## 3. Photography brief
 

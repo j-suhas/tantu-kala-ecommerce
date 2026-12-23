@@ -1,0 +1,2 @@
+- Step 1: grep of never-list in products.json found 3 products, not 6: moti-crochet-bracelet-rakhi-evil-eye-floral (exquisite), pearl-shell-rakhi (exquisite), bhaiya-bhabhi-rakhi-set (curated).
+- Step 2: drafts written to drafts.md; humanize by hand; prose-lint and git commit not run (no shell tool in this run).

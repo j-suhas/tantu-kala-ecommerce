@@ -1,0 +1,69 @@
+---
+// Product gallery (CAT-3). A CSS scroll-snap strip: swipes with no script. With one image it is
+// one picture and nothing else (no thumbnails, no hint). With more, small photo links (plain
+// anchors, no state) sit under it. Each photo carries its own "Photo 1 of N" line inside the strip, so
+// the text moves with the photo and is never wrong, with or without JavaScript.
+interface Props {
+  /** Image file names under /images/products/ (first one is the main photo). */
+  images: string[];
+  name: string;
+}
+const { images, name } = Astro.props;
+const many = images.length > 1;
+const src = (f: string) => `/images/products/${f}`;
+const webp = (f: string) => `/images/products/${f.replace(/\.(jpe?g|png)$/i, '.webp')}`;
+const alt = (i: number) => (i === 0 ? name : `${name}, photo ${i + 1}`);
+---
+<section class="gallery" aria-label="Product photos" data-testid="gallery" data-count={images.length}>
+  <ul class="strip" id="gallery" tabindex={many ? 0 : undefined} aria-label={many ? 'Photos, swipe sideways' : undefined}>
+    {images.map((f, i) => (
+      <li id={`p${i + 1}`}>
+        <picture>
+          <source srcset={webp(f)} type="image/webp" />
+          <img
+            src={src(f)}
+            alt={alt(i)}
+            width="900" height="900"
+            loading={i === 0 ? 'eager' : 'lazy'}
+            fetchpriority={i === 0 ? 'high' : undefined}
+            decoding="async"
+          />
+        </picture>
+        {many && <p class="count">Photo {i + 1} of {images.length}. Swipe or tap a small photo.</p>}
+      </li>
+    ))}
+  </ul>
+  {many && (
+    <ul class="thumbs" aria-label="Choose a photo">
+      {images.map((f, i) => (
+        <li>
+          <a href={`#p${i + 1}`} aria-label={`Photo ${i + 1}`}>
+            <img src={src(f)} alt="" width="96" height="96" loading="lazy" decoding="async" />
+          </a>
+        </li>
+      ))}
+    </ul>
+  )}
+</section>
+
+<style>
+  .gallery { min-width: 0; }
+  .strip {
+    display: flex; gap: var(--s3); margin: 0; padding: 0; list-style: none;
+    overflow-x: auto; scroll-snap-type: x mandatory; overscroll-behavior-x: contain;
+    border-radius: var(--radius); -webkit-overflow-scrolling: touch;
+  }
+  .strip li { flex: 0 0 100%; scroll-snap-align: start; }
+  .strip img {
+    display: block; width: 100%; height: auto; aspect-ratio: 1 / 1; object-fit: cover;
+    background: var(--sand); border-radius: var(--radius);
+  }
+  .count { margin: var(--s2) 0 0; font-size: var(--text-small); color: var(--muted); }
+  .thumbs { display: flex; flex-wrap: wrap; gap: var(--s2); margin: var(--s2) 0 0; padding: 0; list-style: none; }
+  .thumbs a {
+    display: block; width: var(--s7); height: var(--s7); overflow: hidden;
+    border: 1.5px solid var(--muted); border-radius: var(--radius); background: var(--sand);
+  }
+  .thumbs a:active { outline: 2px solid var(--umber); outline-offset: -2px; }
+  .thumbs img { display: block; width: 100%; height: 100%; object-fit: cover; }
+</style>

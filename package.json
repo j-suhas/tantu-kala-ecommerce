@@ -3,9 +3,12 @@
   "type": "module",
   "version": "1.0.0",
   "private": true,
+  "engines": {
+    "node": ">=26"
+  },
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build",
+    "build": "node scripts/validate-content.mjs && astro build && node scripts/csp-hashes.mjs",
     "preview": "astro preview",
     "optimize": "node scripts/optimize-images.mjs",
     "astro": "astro",
@@ -13,18 +16,31 @@
     "uat:phone": "node scripts/uat/uat.mjs --phone",
     "uat:sheet": "node scripts/uat/uat.mjs --backend sheet",
     "uat:reset": "node scripts/uat/uat.mjs --reset",
+    "test": "vitest run && npm run test:uat",
     "test:uat": "node --test \"tests/uat/*.test.mjs\"",
-    "test:e2e": "playwright test"
+    "test:e2e": "playwright test",
+    "format:check": "prettier --check .",
+    "check:scope": "node scripts/ci/check-scope.mjs",
+    "check:deps": "node scripts/ci/check-deps.mjs",
+    "check:pii": "node scripts/ci/check-pii.mjs",
+    "check:seo": "node scripts/ci/seo-lint.mjs",
+    "check:urls": "node scripts/check-url-registry.mjs",
+    "check:csp": "node scripts/check-csp.mjs",
+    "check:content":"node scripts/validate-content.mjs",
+    "gen:redirects": "node scripts/gen-redirects.mjs"
   },
   "dependencies": {
+    "@astrojs/preact": "3.5.4",
     "@astrojs/sitemap": "3.2.1",
     "@astrojs/tailwind": "5.1.5",
     "astro": "^4.16.18",
+    "preact": "10.29.8",
     "qrcode": "^1.5.4",
     "tailwindcss": "3.4.19"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "sharp": "^0.33.5"
+    "sharp": "^0.33.5",
+    "vitest": "^2.1.9"
   }
 }

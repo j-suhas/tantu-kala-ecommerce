@@ -1,0 +1,38 @@
+# Dependabot (draft from WIRE-1; the owner replaces .github/dependabot.yml with it).
+# GitHub reads this file from the default branch (main), so it must be committed there.
+# Pull requests it opens go to v2 (target-branch below).
+version: 2
+updates:
+  # npm packages (package.json and package-lock.json)
+  - package-ecosystem: "npm"
+    directory: "/"
+    target-branch: "v2"
+    schedule:
+      interval: "weekly"
+    # At most 3 open pull requests at a time, so they never pile up between releases.
+    open-pull-requests-limit: 3
+    # Minor and patch updates arrive together as one pull request a week.
+    # Major updates of other packages still arrive one by one, so each gets its own look.
+    groups:
+      npm-minor-and-patch:
+        update-types: ["minor", "patch"]
+    # The plan stays on Astro 4 and Tailwind 3 (Astro 5 needs a Tailwind migration).
+    # Their major versions are ignored so Dependabot does not keep offering a known deferral.
+    ignore:
+      - dependency-name: "astro"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "tailwindcss"
+        update-types: ["version-update:semver-major"]
+      - dependency-name: "@astrojs/tailwind"
+        update-types: ["version-update:semver-major"]
+
+  # The actions used by .github/workflows/ci.yml (checkout, setup-node, upload-artifact)
+  - package-ecosystem: "github-actions"
+    directory: "/"
+    target-branch: "v2"
+    schedule:
+      interval: "weekly"
+    open-pull-requests-limit: 3
+    groups:
+      actions-minor-and-patch:
+        update-types: ["minor", "patch"]

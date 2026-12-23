@@ -27,6 +27,9 @@ npm-debug.log*
 docs/learning/
 
 # v2: Claude Code worktrees, personal settings, private learning notes, local test output
-uat/
+/uat/
 test-results/
 playwright-report/
+
+# Generated at build from src/config/redirects.mjs (RT-1); never commit it
+/public/_redirects

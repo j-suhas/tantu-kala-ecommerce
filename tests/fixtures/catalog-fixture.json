@@ -1,0 +1,10 @@
+[
+  { "slug": "diwali-navratri-jewel", "name": "Diwali Navratri Jewel", "price": 500, "image": "a.jpg", "status": "available", "addedOn": "2026-10-01", "tags": ["gold", "type:jewellery", "occasion:diwali", "occasion:navratri", "material:crochet"] },
+  { "slug": "any-decor", "name": "Any Occasion Decor", "price": 300, "image": "b.jpg", "status": "made_to_order", "addedOn": "2026-11-01", "tags": ["type:home-decor", "occasion:any"] },
+  { "slug": "sold-jewel", "name": "Sold Out Jewel", "price": 200, "image": "c.jpg", "status": "sold_out", "addedOn": "2026-12-01", "tags": ["type:jewellery", "occasion:diwali"] },
+  { "slug": "hidden-rakhi", "name": "Hidden Rakhi", "price": 100, "image": "d.jpg", "status": "hidden", "tags": ["type:rakhis", "occasion:diwali"] },
+  { "slug": "plain-decor", "name": "Plain Decor", "price": 100, "image": "e.jpg", "status": "available", "tags": ["type:home-decor"] },
+  { "slug": "navratri-rakhi", "name": "Navratri Rakhi", "price": 150, "image": "f.jpg", "status": "available", "discountPercent": 10, "tags": ["type:rakhis", "occasion:navratri"] },
+  { "slug": "diwali-rakhi", "name": "Diwali Rakhi", "price": 400, "image": "g.jpg", "status": "available", "tags": ["type:rakhis", "occasion:diwali"] },
+  { "slug": "cheap-any-sold", "name": "Cheap Any Sold Out", "price": 50, "image": "h.jpg", "status": "sold_out", "tags": ["type:rakhis", "occasion:any"] }
+]

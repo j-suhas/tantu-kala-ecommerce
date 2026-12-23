@@ -1,0 +1,58 @@
+---
+// One footer on every page, in the mockup's three groups: Shop, Tantu Kala, Say hello. Links are only to
+// pages that exist in the build (a type appears once it has a piece); contact links come from site.mjs.
+import { SITE } from '../../config/site.mjs';
+import { typePage } from '../../lib/urls';
+import { pageTypes } from '../shop/shopData';
+
+const year = new Date().getFullYear();
+const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
+const groups = [
+  { title: 'Shop', links: [{ label: 'All pieces', href: '/shop/' }, ...pageTypes.map((t) => ({ label: t.label, href: typePage(t.slug) }))] },
+  {
+    title: 'Tantu Kala',
+    links: [
+      { label: 'Custom orders', href: '/contact/#custom' },
+      { label: 'Our story', href: '/about/' },
+      { label: 'Shipping & returns', href: '/shipping-returns/' },
+      { label: 'Contact', href: '/contact/' },
+    ],
+  },
+  {
+    title: 'Say hello',
+    links: [
+      { label: 'WhatsApp', href: `https://wa.me/${SITE.whatsapp}` },
+      { label: SITE.email, href: `mailto:${SITE.email}` },
+      { label: `@${handle} on Instagram`, href: SITE.instagram },
+    ],
+  },
+];
+---
+
+<footer class="site-footer">
+  <div class="groups">
+    {groups.map((g) => (
+      <div>
+        <h2>{g.title}</h2>
+        {g.links.map((l) => <a href={l.href}>{l.label}</a>)}
+      </div>
+    ))}
+  </div>
+  <p class="place"><strong>Handmade in Delhi &amp; Pune</strong>© {year} {SITE.name}</p>
+</footer>
+
+<style>
+  .site-footer { background: var(--sand); padding: var(--s5) var(--s4) var(--s4); border-top: 3px solid var(--mustard); }
+  @media (min-width: 768px) { .site-footer { padding-inline: var(--s6); } }
+  .groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 8.75rem), 1fr)); gap: var(--s4); }
+  @media (max-width: 639px) { .groups > div:last-child { grid-column: 1 / -1; } }
+  h2 { font: 700 var(--text-small)/1.3 var(--font-body); color: var(--umber); margin-bottom: var(--s1); }
+  a {
+    display: flex; align-items: center; min-height: var(--tap); padding: 0 var(--s1); margin-bottom: var(--s2);
+    color: var(--charcoal); text-decoration: underline; text-underline-offset: 3px; font-size: var(--text-body);
+    overflow-wrap: anywhere;
+  }
+  a:active { color: var(--text-terracotta); background: var(--ivory); border-radius: var(--radius); }
+  .place { margin-top: var(--s4); padding-top: var(--s3); border-top: 1px solid var(--muted); font-size: var(--text-small); color: var(--charcoal); }
+  .place strong { display: block; font: 600 var(--text-h3)/1.3 var(--font-display); color: var(--umber); }
+</style>
