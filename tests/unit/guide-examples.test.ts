@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { campaignProblems } from '../../src/lib/campaign.ts';
-import { auditProducts, validateProducts } from '../../src/lib/content.ts';
+import { auditProducts, validateCollections, validateProducts } from '../../src/lib/content.ts';
 import { findJsonProblem } from '../../src/lib/content-json.ts';
 import { taxonomy } from '../../src/config/taxonomy.mjs';
 
@@ -22,7 +22,9 @@ describe('the examples in the owner guide', () => {
     const file = `[\n${json.map((b) => b.text.trim()).join(',\n')}\n]`;
     expect(findJsonProblem(file)).toBeNull();
     const products = JSON.parse(file);
-    expect(validateProducts(products, taxonomy, () => true)).toEqual([]);
+    // Photo names follow the slug, as the guide says, so a slip in an example cannot hide.
+    const photo = new RegExp(`^(${products.map((p: { slug: string }) => p.slug).join('|')})(-side)?\\.(jpg|webp)$`);
+    expect(validateProducts(products, taxonomy, (f: string) => photo.test(f))).toEqual([]);
     const slugs = products.map((p: { slug: string }) => p.slug);
     const warned = auditProducts(products, taxonomy).filter((w) => /missing|empty|space|not a field|does not read|includes|pieces/.test(w.message));
     expect(warned.filter((w) => slugs.some((s: string) => w.message.startsWith(s)))).toEqual([]);
@@ -33,6 +35,14 @@ describe('the examples in the owner guide', () => {
     expect(others).toEqual([]);
     const entry = new Function(`return (${festival.text})`)();
     expect(campaignProblems([entry], { occasions: taxonomy.occasions })).toEqual([]);
+  });
+
+  test('the collection example passes the collection check when a piece has its tag', () => {
+    const [example, ...others] = [...guide.matchAll(/^```js\n([\s\S]*?)^```$/gm)];
+    expect(others).toEqual([]);
+    const entry = new Function(`return (${example[1].trim().replace(/,$/, '')})`)();
+    const piece = { slug: 'x', name: 'X', price: 1, image: 'x.jpg', status: 'available', tags: ['type:rakhis', ...entry.query.tags] };
+    expect(validateCollections([entry], [piece] as never)).toEqual([]);
   });
 
   test('the tag lists are the ones of taxonomy.mjs', () => {

@@ -10,11 +10,17 @@ A "pull request" is GitHub's way of saying "here is my change, check it before i
 
 | Step | What you do | Where |
 |---|---|---|
-| 1. Edit | Change the file and save it. | Browser (GitHub, pencil button) or laptop |
-| 2. Add photos | Put the originals in `image-masters/` and run `npm run optimize`. | Laptop only |
-| 3. Check | Run `npm run check:content`. On GitHub, the checks also run by themselves on the pull request. | Laptop, or browser at step 4 |
-| 4. Pull request | Send the change to the `v2` branch and wait for green ticks. | Browser |
+| 1. Edit | On GitHub, choose `v2` in the branch list first. Open the file, press the pencil button and make the change. When you save, choose "Create a new branch for this commit and start a pull request". | Browser |
+| 2. Add photos | Make the web copies on the laptop (see "Photos and gallery"), then add them to the same branch with "Add file", "Upload files". | Laptop, then browser |
+| 3. Check | The checks run by themselves on the pull request. Wait until all of them are green. On the laptop you can run `npm run check:content` before that. | Browser |
+| 4. Merge | Merge the pull request into `v2`. | Browser |
 | 5. Publish | The plan is a second pull request from `v2` to `main`. Merging it publishes the site. See `docs/v2/process/CI-CD.md`. | Browser |
+
+**Never save a change directly to `main`.** GitHub opens on `main`, and a change saved there goes to the live shop without a check. Choose `v2` first, every time.
+
+**Never merge a pull request with a red cross.** Open the failed check and read its last lines. If you cannot fix it, close the pull request: the shop does not change. Send a developer the message.
+
+**To undo a change you merged,** open its pull request, press "Revert" and merge the new pull request that GitHub makes. Then publish again.
 
 A text change with no new photo can be done fully in the browser. A new photo needs the laptop. The laptop needs Node 26 or newer, and `npm install` run once in the project folder.
 
@@ -68,7 +74,7 @@ Occasion tags (optional): `occasion:raksha-bandhan`, `occasion:ganesh-chaturthi`
 }
 ```
 
-**The shop then shows:** a card in the shop list, a page at `/products/example-blue-flower-rakhi/`, and the piece on the pages for its type and occasion. `sold-out` shows a "notify me" choice in place of "Add to cart". `hidden` shows nothing.
+**The shop then shows:** a card in the shop list, a page at `/products/example-blue-flower-rakhi/`, and the piece on the pages for its type and occasion. Customers read "Made to order" for both `available` and `made-to-order`. `sold-out` shows a "notify me" choice in place of "Add to cart". `hidden` shows nothing.
 
 ## Photos and gallery
 
@@ -83,13 +89,15 @@ Do these in order.
 2. Write the name ending `.jpg` in the product, even if the original is a PNG.
 3. Run `npm run optimize`. It makes the two web copies in `public/images/products/`. For the main photo it also makes the picture shown when the link is shared, in `public/og/`. That picture is wide, so its top and bottom may be cut off.
 4. Run `npm run check:content`.
-5. Commit the new files in `public/` together with the product change.
+5. Add the new files to the branch of your change: `<name>.jpg` and `<name>.webp` from `public/images/products/`, and `<slug>.jpg` from `public/og/`. Upload each file into the same folder on GitHub.
+
+`no master in image-masters/` in the list means that you do not have the original of that piece on this laptop. For pieces you did not change, that is normal.
 
 Size: a photo at least 1400 pixels on its longest side fills the largest copy. Smaller photos are not enlarged.
 
 Never copy photos into `public/` by hand. The pages would show a broken picture.
 
-`npm run optimize` deletes nothing. It lists pictures no product uses. `npm run optimize -- --prune` deletes them. Read the list first: a misspelt photo name makes the real photo look unused.
+`npm run optimize` deletes nothing. It lists pictures no product uses. `npm run optimize -- --prune` deletes them. Read the list first: a misspelt photo name makes the real photo look unused. You never need this command to add a piece.
 
 The gallery needs no more than the example under "A product".
 
@@ -206,7 +214,7 @@ Festivals are in `src/config/campaigns.mjs`, between the `[` and `]` of `CAMPAIG
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
-| `id` | needed | Your name for this one run: small letters, numbers, hyphens. Never reuse it. | `'example-diwali-2027'` |
+| `id` | needed | Your name for this one run: small letters, numbers, hyphens, at most 60 characters. Never reuse it. | `'example-diwali-2027'` |
 | `name` | needed | What you call it. | `'Example Diwali 2027'` |
 | `occasionTag` | needed | One of the four occasion tags (not `occasion:any`). | `'occasion:diwali'` |
 | `startISO` | needed | When it starts showing. | `'2027-10-01T00:00+05:30'` |
@@ -248,19 +256,23 @@ Seasons: Arrives with SEASON-1
 
 ## Small settings
 
-Change only the value after the colon. Keep the quotes and commas.
+Change only the value after the colon. Keep the quotes and commas. The content check does not read `site.mjs` and `legal.mjs`, so look twice:
+
+- Type a number as digits only: no quotes, no `₹`, no comma.
+- If your text has an apostrophe, put the whole text in double quotes.
+- Delivery charges and offers change what customers pay. Ask a developer to look at that pull request before you merge it.
 
 | What | File and line | What it changes |
 |---|---|---|
 | Delivery charge today | `src/config/site.mjs`, `shipping` → `flat` | Rupees added to an order. |
 | Free delivery amount today | `src/config/site.mjs`, `shipping` → `freeAbove` | Order value from which delivery is free. `0` means never. |
 | Crossed-out delivery price | `src/config/site.mjs`, `strikethroughFrom` | The "was" delivery price in the cart. `0` hides it. |
-| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. |
+| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page follows the numbers by itself. |
 | Rakhi banner dates | `src/config/site.mjs`, `orderCutoffISO` and `rakhiDateISO` | The order-by banner and the delivery estimate. |
 | Delivery days in the cart | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMin`, `transitDaysMax` | The estimate in the cart. |
 | Delivery wording | `src/config/legal.mjs`, `deliveryTimes` | The sentence on the shipping page. |
 | Seller and care details | `src/config/legal.mjs`, `sellerName`, `sellerAddress`, `careEmail`, `carePhone`, `grievanceContact`, `grievanceTimes` | Contact and policy pages. |
-| Other policy facts | `src/config/legal.mjs`, `updatedOn`, `notShippedTo`, `cancelBeforeMaking`, `analytics` | Policy pages. |
+| Other policy facts | `src/config/legal.mjs`, `updatedOn` (year-month-day, `'2027-01-15'`), `notShippedTo`, `cancelBeforeMaking`, `analytics` | Policy pages. |
 | Contact links | `src/config/site.mjs`, `whatsapp`, `instagram`, `facebook`, `email` | Links on the site. |
 | Stock | `src/data/products.json`, `stock` | See "A product". |
 
@@ -286,7 +298,7 @@ Look at the line number in the message, and at the line above it.
 | `notes and comments are not allowed in this file` | Remove the note. |
 | `a { is missing before "slug"` or `a } (and a comma) is missing before this {` | Compare with a product that works. |
 
-If it is hard to see, undo your change and paste the example again.
+If it is hard to see, undo your change, copy the example from this guide again and change every value in it.
 
 ### A name or value is wrong
 
@@ -311,6 +323,8 @@ If it is hard to see, undo your change and paste the example again.
 | `must be a plain file name, without any folder` | Write only the file name. |
 
 ### Warnings (the change still goes through)
+
+These are worth a look. Other warnings in the report are hints for developers.
 
 | The message says | What to do |
 |---|---|
