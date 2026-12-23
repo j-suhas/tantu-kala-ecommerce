@@ -52,8 +52,15 @@ Skills: brutal-test, verify, tdd, debug, capture-lesson. Subagents can't spawn a
 6. **Release pass:** on `release/<name>`, the same with every tester across the whole release,
    plus a smoke run on the test Google Sheet; write `work/release-<name>/verify.md`.
 
+## Focus (kit v4.1)
+
+- Do only the ticket in your brief. Anything else you notice (a fix, an idea, content, a doc tidy)
+  goes into your handoff as a `later` item; don't do it. Product text, images and lists are
+  owner-only (D-133) and blocked by a hook.
+- Stay within the brief's size; if you reach 1.5× of it, stop and hand back with what's left.
+
 ## Permissions (enforced)
 
-- **Write scope:** `tests/**`, `e2e/**`, `scripts/ci/**`, Playwright/Vitest/Lighthouse config, `package.json`/lock (test tooling only), `work/<task>/` notes (rulings, handoff, verify.md, tests/), `work/release-<name>/verify.md`. Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.
+- **Write scope:** `tests/**`, `e2e/**`, `scripts/ci/**`, `scripts/uat/**` (the UAT harness), Playwright/Vitest/Lighthouse config, `package.json`/lock (test tooling only), `work/<task>/` notes (rulings, handoff, verify.md, tests/), `work/release-<name>/verify.md`. Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.
 - **Shell:** full build shell (guarded). Never push to `main`/`v2`, tag, merge, deploy, change remotes or settings.
 - **No sub-agents:** you cannot spawn agents; hand work back to the lead.

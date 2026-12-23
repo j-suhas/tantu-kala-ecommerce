@@ -55,7 +55,7 @@ for (const [src, dst] of map) {
 }
 
 // kit v4 adds the local test data and Playwright output
-const ignore = ['.claude/worktrees/', '.claude/settings.local.json', 'docs/learning/', 'uat/', 'test-results/', 'playwright-report/'];
+const ignore = ['.claude/worktrees/', '.claude/settings.local.json', 'docs/learning/', '/uat/', 'test-results/', 'playwright-report/'];
 const current = existsSync('.gitignore') ? readFileSync('.gitignore', 'utf8').split(/\r?\n/) : [];
 const missing = ignore.filter((l) => !current.includes(l));
 if (check) {

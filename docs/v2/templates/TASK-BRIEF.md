@@ -2,7 +2,9 @@
 
 - Requirement IDs:
 - Owner role: frontend | data | integration | qa
-- Branch: `task/<ID>-<slug>` from `v2`
+- Branch: `task/<ID>-<slug>` from `release/<name>` (ID must be on the `## Now` list in `docs/truth/NOW.md`)
+- Moves the NOW goal how (one line):
+- Size: S | M | L ≈ <agent runs or tokens> · Stop at: 1.5× that, then ask Suhas
 - Depends on (must be Done):
 - Files to create/edit:
 - Files NOT to touch:

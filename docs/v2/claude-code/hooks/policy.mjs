@@ -35,7 +35,7 @@ export const OWNER_ONLY = [
 
 /** kit v4 test team: each tester attacks the whole change from its own charters (brutal-test). */
 export const TESTERS = ['tk-test-journey', 'tk-test-breaker', 'tk-test-data', 'tk-test-device', 'tk-test-look'];
-const TESTER_SCOPE = [/^e2e\//, /^tests\//, /^work\/[^/]+\/tests\//];
+const TESTER_SCOPE = [/^e2e\//, /^tests\//, /^work\/[^/]+\/tests\//, /^work\/release-[^/]+\/tests\//]; // v4.1: release-pass reports too
 
 /** Shared paths: only these roles may edit them (first match wins, most specific first). */
 export const GROUPS = [
@@ -45,9 +45,12 @@ export const GROUPS = [
   { re: /^work\/[^/]+\/(verify|review)\.md$/, roles: ['lead', 'tk-qa'] },
   // kit v4: release folders (UAT checklist, merge log, PR-watch log) belong to the lead; the
   // release-wide verify.md above stays lead or tk-qa. Tester reports live in work/<task>/tests/.
+  { re: /^work\/release-[^/]+\/tests\//, roles: ['lead', 'tk-qa', ...TESTERS] }, // v4.1: release-pass tester reports
   { re: /^work\/release-[^/]+\//, roles: ['lead'] },
   { re: /^work\/[^/]+\/tests\//, roles: ['lead', 'tk-qa', ...TESTERS] },
   { re: /^marketing\//, roles: ['lead', 'tk-social'] },
+  // kit v4.1: the focus file (what we work on now) is written only by the lead, with the owner's approval line
+  { re: /^docs\/truth\/NOW\.md$/, roles: ['lead'] },
   { re: /^docs\/v2\/DECISIONS-LOG\.md$/, roles: ['lead'] },
   { re: /^docs\/v2\/product\/(BACKLOG|OWNER-INPUTS)\.md$/, roles: ['lead'] },
   { re: /^docs\/v2\/(templates|archive)\//, roles: ['lead'] },
@@ -103,6 +106,7 @@ export const ALLOW_ONLY = {
   'tk-apps-script': [/^apps-script\//, /^tests\//, /^work\//],
   'tk-qa': [
     /^tests\//,
+    /^scripts\/uat\//, // v4.1: tk-qa owns the UAT harness
     /^e2e\//,
     /^scripts\/ci\//,
     /^(playwright|vitest)\.config\.(ts|mts|mjs|js)$/,
@@ -126,10 +130,12 @@ export const ALLOW_ONLY = {
   'tk-analyst': [/^docs\/v2\/analysis\//],
   // kit v4 testers — same default-deny model: tests and their own reports only, never feature code
   ...Object.fromEntries(TESTERS.map((r) => [r, TESTER_SCOPE])),
+  // kit v4.1: read-only scrum master (digests and reviews; the lead posts them)
+  'tk-scrum': [],
 };
 
 /** Roles whose shell is limited to read-only commands (READ_ONLY_COMMANDS). */
-export const READ_ONLY_SHELL = new Set(['tk-reviewer', 'tk-security', 'tk-docs', 'tk-seo', 'tk-analyst']);
+export const READ_ONLY_SHELL = new Set(['tk-reviewer', 'tk-security', 'tk-docs', 'tk-seo', 'tk-analyst', 'tk-scrum']);
 
 /** Every command segment of a read-only role must match one of these. */
 export const READ_ONLY_COMMANDS = [
@@ -147,7 +153,8 @@ export const READ_ONLY_COMMANDS = [
   /^npm\s+(test|run\s+(test|check|lint|typecheck|validate)(:[\w-]+)?)\b/,
   /^npx\s+(tsc\s+--noEmit|prettier\s+--check|astro\s+check)\b/,
   /^node\s+(--version|-v)$/,
-  /^node\s+\.claude\/scripts\/(prose-lint|decision-check)\.mjs\b/, // kit v3 read-only check scripts
+  /^node\s+\.claude\/scripts\/(prose-lint|decision-check)\.mjs\b/,
+  /^node\s+\.claude\/skills\/[\w-]+\/[\w-]+\.mjs\b/, // v4.1: skill helper scripts (pick.mjs) for every role // kit v3 read-only check scripts
 ];
 
 /** Process gates (kit v3), enforced by gate-check.mjs. Task id comes from the branch name;
@@ -161,6 +168,12 @@ export const GATES = {
   // kit v4: task PRs must target a release branch (never v2/main directly); a release PR
   // (release/<name> -> v2) needs work/release-<name>/verify.md PASS and UAT.md.
   taskPrBase: /^release\/[\w.-]+$/,
+  // kit v4.1 focus gate: task branches may only be created and worked for IDs listed under "## Now" in
+  // the focus file, and only when it carries an "Approved:" line (owner's words, date). Lead branches
+  // (task/lead-...) are free. Content paths (D-133) need a "Content work allowed:" line in the file.
+  focusFile: 'docs/truth/NOW.md',
+  focusFreePrefixes: ['lead-'],
+  contentPaths: [/^src\/data\/products\.json$/, /^public\/images\/products\//, /^src\/content\//, /^image-masters\//],
   releasePattern: /^release\/([\w.-]+)$/,
 };
 

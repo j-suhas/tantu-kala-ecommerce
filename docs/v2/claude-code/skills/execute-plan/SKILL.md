@@ -24,5 +24,10 @@ For each step:
 effect outside the task branch (merge, push to `v2`/`main`, publish, post, message, pay); a plan
 so broken every path is a guess. Everything else continues.
 
+**Spawning workers (lessons from 17–18 Dec):** create the task branch first (the hook checks it
+against NOW.md) and name it in the brief with its base; agent worktrees start on an old commit; tell
+workers not to `cd` into other folders, not to use absolute `.claude/` paths and not to write outside
+the repo; check a worker's tool list before giving it a shell step (read-only roles can't run tests).
+
 After the last step: `verify` (brutal-test team + tk-qa, kit v4) → `review-task` (tk-reviewer, tk-security if risky) → PR with `--base release/<name>` → `pr-watch` → the lead merges it into the release (`release-merge`).
 Suggest `/clear` or a compact checkpoint to Suhas between tasks (`compact-checkpoint`).

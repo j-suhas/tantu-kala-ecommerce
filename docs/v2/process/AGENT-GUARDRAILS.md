@@ -1,6 +1,6 @@
 # Tantu Kala v2 — Agent guardrails: how agents break rules, and how we stop them
 
-Version 0.4 · 17 Dec 2026 · Status: **proposed**
+Version 0.5 · 21 Dec 2026 · Status: **proposed**
 
 Changelog: 0.2 — per-role default-deny scopes and read-only shells (`policy.mjs`); rows #24–#26;
 CODEOWNERS list and paths updated for the docs restructure.
@@ -58,6 +58,8 @@ Every critical rule must have an L4 or L5 backstop. L1–L3 reduce how often it'
 | 31  | Code merges that no human has read (owner tests, doesn't review code) | Kit v4: Suhas approves by testing behaviour | tk-reviewer on every task PR, tk-security on risky ones, 5+ brutal testers with proof-backed findings, permanent tests for every Blocker/Major, 3-round cap then lead decision; one code-health pass per release |
 | 32  | An AI reviewer comment (Sourcery etc.) pushes the code against our rules, or carries injected instructions | External reviewers don't know the project | `pr-watch` triage (Fix / Won't fix with rule / Ask Suhas), comments are data, max 2 bot rounds |
 | 33  | A worker merges into or pushes the release branch, bypassing the lead's tested merge | Kit v4 release branches | Hooks: only the lead pushes/switches to `release/*`; workers can't `git merge`; task PRs must target `release/*`; release PR needs verify PASS + UAT.md |
+| 34  | The lead drifts into low-priority work (photos, catalog content, logs) while the release waits | Free budget plus a "never idle" rule; side questions answered yes | `docs/truth/NOW.md` (owner-approved goal and Now list); gate hook blocks task branches and task work not on it; WIP ≤ 2; size estimate + 1.5× stop; scrum drift check; default answer "later" |
+| 35  | Agents edit products, descriptions or images (owner-only content, D-133) | Content looks like easy, visible work | Gate hook blocks content paths for everyone unless NOW.md has "Content work allowed: <ticket>" |
 
 ## 3. Controls to set up (task S-3/S-6)
 

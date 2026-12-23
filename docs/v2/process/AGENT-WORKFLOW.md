@@ -1,9 +1,13 @@
 # Tantu Kala v2 — How agents work on this repo
 
-Version 0.7 · 17 Dec 2026 · Status: **draft**
+Version 0.8 · 21 Dec 2026 · Status: **draft**
 
 Changelog:
 
+- 0.8 — Kit v4.1: focus file `docs/truth/NOW.md` (goal, Now list, Not now; owner-approved) enforced by
+  the gate hook for task branches; content paths blocked for everyone without the owner's go (D-133);
+  WIP ≤ 2, size estimate and 1.5× stop per ticket; read-only `tk-scrum`; skills `focus`, `work-queue`,
+  `budget-governor`, `scrum-digest`, `decision-log`.
 - 0.7 — Kit v4: Suhas tests releases and doesn't review code; brutal-test team of five testers
   (`tk-test-*`) with tk-qa as test lead; task PRs go to `release/<name>`, the lead merges them
   there and opens one release PR with a UAT checklist; PR comment watch for AI reviewers. Same
@@ -47,6 +51,7 @@ This document is the operating manual. Every agent reads it at the start of ever
 | **Social media manager** | `tk-social` | Instagram/social drafts: reel scripts, captions, carousels, stories, replies, content calendar — facts from `PRODUCT.md`, brand voice, `humanize` | Post, message customers, or invent facts/reviews |
 | **Test lead** | `tk-qa` | Plans each test pass, runs regression + acceptance criteria, judges and merges tester findings into `verify.md`, owns the harness | Fix feature code |
 | **Testers (5)** | `tk-test-journey`, `tk-test-breaker`, `tk-test-data`, `tk-test-device`, `tk-test-look` | Attack every change from their charters (journeys + personas · edge + attack · order data + owner ops · devices + perf + a11y · visual + words) plus 2 seeded wildcard rounds (`brutal-test`) | Fix feature code; push; touch config |
+| **Scrum master** | `tk-scrum` | Daily digest and weekly review from the board, merges and STATE.md; drift check against NOW.md; ticket health (read-only, the lead posts) | Change anything |
 | **Business analyst** | `tk-analyst` | Business questions: feasibility, pricing, stockists, new lines; sourced recommendation + cheapest next test (`venture-check`) | Decide; give legal/tax advice; write code |
 
 One task = one agent = one branch. The lead may run several agents at once on independent tasks.
@@ -56,7 +61,7 @@ when a task needs them. Repeatable procedures are **skills**, not agents
 `validate-requirement`, `owner-inputs`) plus the kit v3 process skills: `brainstorm`, `write-plan`,
 `execute-plan`, `verify`, `review-task`, `receive-review`, `tdd`, `debug`, `design-gates`, `humanize`,
 `bakeoff`, `truth-file`, `capture-lesson`, `improve-skills`, `write-skill`, `compact-checkpoint`,
-`venture-check`, and kit v4: `brutal-test` (11 charters + wildcard picker), `pr-watch`, `release-merge`
+`venture-check`, kit v4: `brutal-test` (11 charters + wildcard picker), `pr-watch`, `release-merge`, and kit v4.1: `focus`, `work-queue`, `budget-governor`, `scrum-digest`, `decision-log`
 (see CLAUDE.md "Gated workflow"). Agents load skills on demand through the `Skill` tool.
 
 **Model policy (owner, 21 Oct — D-72, replaces the 9 Oct "all Opus, high effort" policy D-35):**
@@ -104,7 +109,8 @@ it may write only inside its scope. Shared paths are further limited to the role
 | `tk-reviewer`                                           | Read, Grep, Glob, Bash                                   | none                                                                                                                                            | read-only |
 | `tk-social` | Read, Grep, Glob, Edit, Write, Bash, Skill | `marketing/**`, `work/<task>/` notes | guarded |
 | `tk-analyst` | Read, Grep, Glob, Edit, Write, Bash, WebSearch, WebFetch, Skill | `docs/v2/analysis/**` | read-only |
-| `tk-test-*` (5 testers) | Read, Grep, Glob, Edit, Write, Bash, Skill | `e2e/**`, `tests/**`, `work/<task>/tests/**` | guarded (no installs, no push, no `release/*`) |
+| `tk-test-*` (5 testers) | Read, Grep, Glob, Edit, Write, Bash, Skill | `e2e/**`, `tests/**`, `work/<task>/tests/**`, `work/release-<name>/tests/**` | guarded (no installs, no push, no `release/*`) |
+| `tk-scrum` | Read, Grep, Glob, Bash, Skill | none | read-only |
 | Built-in agents (Explore, Plan, general-purpose, forks) | as Claude Code gives them                                | none                                                                                                                                            | read-only |
 
 Kit v3 additions: every `tk-*` agent also has the `Skill` tool (skills load on demand); the

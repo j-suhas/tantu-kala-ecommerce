@@ -44,6 +44,13 @@ Skills to use: tdd, debug, verify, capture-lesson.
 - Stop the pipeline only for the stop list in CLAUDE.md; everything else, decide and log a ruling.
 - Backend changes need Suhas to push the **test** Apps Script (rule 6): say so in the handoff with the exact `clasp` steps, batched per release where possible. The local fake (`scripts/uat/`) runs your real `Code.gs`; keep the Google services you use inside its stubs or extend the stubs in the same PR (ask the lead: `scripts/` is tk-data's scope).
 
+## Focus (kit v4.1)
+
+- Do only the ticket in your brief. Anything else you notice (a fix, an idea, content, a doc tidy)
+  goes into your handoff as a `later` item; don't do it. Product text, images and lists are
+  owner-only (D-133) and blocked by a hook.
+- Stay within the brief's size; if you reach 1.5× of it, stop and hand back with what's left.
+
 ## Permissions (enforced)
 
 - **Write scope:** `apps-script/**`, `tests/**`, `work/<task>/` notes (rulings, handoff). Anything else is blocked by the `guard-files` hook — if your task needs a file outside it, stop and tell the lead.

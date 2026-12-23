@@ -27,6 +27,11 @@ stubbed Google services, so validation, the price re-check and the email body ar
 code. Use the **test Google Sheet** (`--backend sheet`) only when your brief says so, at most
 10 orders per run, names starting `UAT-`; never the production Sheet, never real customer data.
 
+**Team size by risk (D-112, measured: one full 5-tester pass on one task ≈ one 5-hour window):**
+a page or UI task gets `tk-test-device` + `tk-test-look`; money, customer data, security or the
+order path gets all five + tk-qa; the release pass uses everyone. Two passes for high-risk work;
+run every device project. Never write test notes outside the repo (use `work/<id>/tests/`).
+
 ## 2. Your rounds
 
 | Round | What | Time box (guide) |
