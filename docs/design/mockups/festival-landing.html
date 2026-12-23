@@ -1,670 +1,165 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Ganesh Chaturthi Festival Page Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
-
-<!--
-  DESIGN NOTE (for reviewers, not implementation code):
-  This page demonstrates the v2 "campaign" concept for the extensible multi-festival
-  calendar — each active occasion (Raksha Bandhan, Ganesh Chaturthi, Navratri, Diwali,
-  more addable later) gets one instance of this page pattern, conceptually configured as:
-
-    { name: "Ganesh Chaturthi", active: true, cutoffDate: "2026-09-08",
-      bannerText: "Garlands, mandap accents & gifting — made to order",
-      promoTiers: [] }  // no discount tiers in this design — restraint by default
-
-  IMPORTANT — scoping rule this page is built to respect:
-  The Rosewood accent below is a FESTIVAL-SCOPED layer, not a site reskin. Topbar,
-  footer, type/occasion tag structure and product-card anatomy are all pulled unchanged
-  from docs/design/mockups/homepage.html / docs/design/mockups/catalog-nav.html. Only the hero band
-  and the occasion tag chips use Rosewood — everything else on this page stays on the
-  default Umber/Terracotta/Clay-Sand palette, same as every non-festival page.
--->
-
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: festival landing (DES-R3)</title>
+<!-- DES-R3 part A. PROPOSAL until approved. Festival name, dates, pieces and prices are samples. Rosewood only inside the campaign band (CMP-2). -->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
 
-  * { box-sizing: border-box; }
-  html { scroll-behavior: smooth; }
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
 
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 
-  a { color: inherit; text-decoration: none; }
-  img { max-width: 100%; display: block; }
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
 
-  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
 
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
 
-  .eyebrow {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
-  .eyebrow.on-rosewood { color: var(--mustard); }
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
 
-  /* ---------- Placeholder photography blocks (same pattern as other mockups) ---------- */
-  .photo-placeholder {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .photo-placeholder::after {
-    content: attr(data-label);
-    white-space: pre-line;
-    text-align: center;
-    font-family: var(--font-body);
-    font-size: 11.5px;
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    padding: 12px 16px;
-    max-width: 80%;
-  }
-  .photo-lifestyle {
-    background: linear-gradient(150deg, #E7C9A8 0%, #D9A876 45%, #B5603A 100%);
-  }
-  .photo-lifestyle::after {
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(51, 24, 14, 0.35);
-    font-weight: 500;
-  }
-  .photo-studio {
-    background: linear-gradient(155deg, #F7EFE1 0%, #EDE1CC 55%, #E3D5B8 100%);
-  }
-  .photo-studio::after { color: #9c8a76; }
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-  /* Festival-scoped hero photo register — a rosewood/mustard blend used ONLY
-     inside .festival-hero on this page; the shared .photo-lifestyle/.photo-studio
-     registers above are untouched. */
-  .photo-festive {
-    background: linear-gradient(155deg, #8C4A50 0%, #6E2E33 55%, #4D3126 100%);
-  }
-  .photo-festive::after {
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(24, 10, 8, 0.4);
-    font-weight: 500;
-  }
-
-  section { padding: 56px 0; }
-
-  /* ---------- Top bar (unchanged from homepage/catalog mockups) ---------- */
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    position: sticky;
-    top: 0;
-    z-index: 30;
-  }
-  .topbar-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 0;
-    flex-wrap: wrap;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 22px;
-    color: var(--umber);
-    letter-spacing: -0.01em;
-  }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .top-nav {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .top-nav a { color: var(--charcoal-umber); }
-  .top-nav a:hover { color: var(--terracotta); }
-  .top-nav a.current { color: var(--rosewood); }
-  .top-actions {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 13px;
-  }
-  .icon-btn {
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-weight: 600;
-    background: #fff;
-  }
-
-  /* ---------- Breadcrumb ---------- */
-  .breadcrumb {
-    font-size: 12.5px;
-    color: #7a6a5f;
-    padding: 14px 0 0;
-  }
-  .breadcrumb a { color: var(--terracotta); font-weight: 600; }
-  .breadcrumb .sep { margin: 0 6px; color: #c9b9a8; }
-
-  /* ---------- Festival hero (the ONLY rosewood-background section on this page) ---------- */
-  .festival-hero {
-    background: var(--rosewood);
-    color: var(--warm-ivory);
-    margin-top: 20px;
-    border-radius: 20px;
-    overflow: hidden;
-  }
-  .festival-hero-inner {
-    display: flex;
-    flex-wrap: wrap;
-    align-items: stretch;
-  }
-  .festival-hero-copy {
-    flex: 1 1 380px;
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 14px;
-    padding: 48px 40px;
-  }
-  .festival-hero-copy h1 {
-    color: var(--warm-ivory);
-    font-weight: 600;
-    font-size: clamp(28px, 5vw, 44px);
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-  }
-  .festival-hero-copy p.lede {
-    font-size: 15.5px;
-    color: #F1DCDD;
-    max-width: 48ch;
-    margin: 0;
-  }
-  .festival-hero-photo {
-    flex: 1 1 320px;
-    min-height: 280px;
-  }
-  .festival-cta-row {
-    display: flex;
-    gap: 12px;
-    flex-wrap: wrap;
-    margin-top: 4px;
-  }
-  .btn {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: 14.5px;
-    font-weight: 600;
-    padding: 13px 24px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    cursor: pointer;
-  }
-  .btn-on-rosewood-fill { background: var(--warm-ivory); color: var(--rosewood); }
-  .btn-on-rosewood-outline { background: transparent; border-color: rgba(250,243,231,0.55); color: var(--warm-ivory); }
-
-  /* ---------- Cutoff callout ---------- */
-  .cutoff-callout {
-    display: flex;
-    gap: 14px;
-    align-items: flex-start;
-    background: rgba(250, 243, 231, 0.10);
-    border: 1px solid rgba(250, 243, 231, 0.28);
-    border-radius: 14px;
-    padding: 16px 18px;
-    margin-top: 8px;
-  }
-  .cutoff-callout .icon-badge {
-    width: 36px;
-    height: 36px;
-    border-radius: 50%;
-    background: var(--mustard);
-    flex: 0 0 auto;
-    margin-top: 2px;
-  }
-  .cutoff-callout strong { color: var(--warm-ivory); font-weight: 700; }
-  .cutoff-callout p { margin: 0; font-size: 14px; color: #F6E9EA; }
-  .cutoff-callout .cutoff-fineprint {
-    display: block;
-    margin-top: 5px;
-    font-size: 11.5px;
-    color: #E3B9BD;
-  }
-
-  /* ---------- Section headers (same as homepage) ---------- */
-  .section-head {
-    display: flex;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 16px;
-    flex-wrap: wrap;
-    margin-bottom: 10px;
-  }
-  .section-head h2 {
-    font-weight: 600;
-    font-size: clamp(24px, 4vw, 30px);
-  }
-  .section-head .see-all {
-    font-size: 13.5px;
-    font-weight: 600;
-    color: var(--terracotta);
-    white-space: nowrap;
-  }
-  .section-intro {
-    font-size: 15px;
-    color: var(--charcoal-umber);
-    max-width: 64ch;
-    margin: 10px 0 28px;
-  }
-
-  /* ---------- Product grid (identical anatomy to catalog-nav mockup) ---------- */
-  .product-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
-    gap: 22px;
-  }
-  .product-card {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 14px;
-    overflow: hidden;
-  }
-  .product-card .photo-placeholder { aspect-ratio: 1 / 1; width: 100%; }
-  .product-body { padding: 14px; }
-  .product-tags { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 8px; }
-  .product-tag {
-    font-size: 10.5px;
-    font-weight: 700;
-    letter-spacing: 0.05em;
-    text-transform: uppercase;
-    padding: 3px 8px;
-    border-radius: 5px;
-  }
-  .product-tag.type { color: var(--umber); background: var(--clay-sand); }
-  .product-tag.occasion { color: #fff; background: var(--rosewood); }
-  .product-name {
-    font-weight: 600;
-    font-size: 15px;
-    color: var(--charcoal-umber);
-    margin: 0 0 4px;
-  }
-  .product-meta {
-    font-size: 12px;
-    color: #7a6a5f;
-    margin: 0;
-  }
-  .product-price-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    margin-top: 10px;
-  }
-  .product-price { font-weight: 700; font-size: 16px; color: var(--terracotta); }
-  .product-cta {
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--umber);
-    border: 1px solid var(--umber);
-    border-radius: 999px;
-    padding: 5px 12px;
-    background: transparent;
-  }
-
-  /* ---------- Closing / "one of many festivals" panel ---------- */
-  .festival-closing {
-    background: var(--clay-sand);
-    border-radius: 18px;
-    padding: 32px 28px;
-    display: flex;
-    flex-wrap: wrap;
-    gap: 24px;
-    align-items: center;
-    justify-content: space-between;
-  }
-  .festival-closing-text { flex: 1 1 320px; }
-  .festival-closing-text h3 {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 20px;
-    margin-bottom: 8px;
-  }
-  .festival-closing-text p {
-    font-size: 14px;
-    color: #6b5b4f;
-    max-width: 52ch;
-    margin: 0;
-  }
-  .festival-pill-row {
-    flex: 1 1 320px;
-    display: flex;
-    gap: 10px;
-    flex-wrap: wrap;
-  }
-  .festival-pill {
-    background: #fff;
-    border: 1px solid #DDCCB4;
-    border-radius: 999px;
-    padding: 9px 16px;
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--charcoal-umber);
-  }
-  .festival-pill.current {
-    background: var(--rosewood);
-    color: #fff;
-    border-color: var(--rosewood);
-  }
-  .festival-pill.upcoming {
-    color: #a08d7c;
-    border-style: dashed;
-  }
-  .festival-pill.current {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-  }
-  .festival-pill.current .pulse-dot {
-    width: 7px; height: 7px;
-    border-radius: 50%;
-    background: var(--mustard);
-    animation: pillPulse 1.6s ease-in-out infinite;
-  }
-  @keyframes pillPulse {
-    0%, 100% { transform: scale(1); opacity: 1; }
-    50% { transform: scale(1.6); opacity: 0.55; }
-  }
-  .festival-closing .catalog-link {
-    display: block;
-    margin-top: 14px;
-    font-size: 13.5px;
-    font-weight: 700;
-    color: var(--umber);
-  }
-
-  /* ---------- Footer (unchanged from homepage) ---------- */
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 44px 0 28px;
-    margin-top: 20px;
-  }
-  .footer-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 28px;
-    margin-bottom: 28px;
-  }
-  .footer-grid h4 {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--mustard);
-    margin: 0 0 12px;
-  }
-  .footer-grid a, .footer-grid p {
-    display: block;
-    font-size: 13.5px;
-    color: #D9CBBD;
-    margin: 0 0 8px;
-  }
-  .footer-bottom {
-    border-top: 1px solid rgba(217, 203, 189, 0.15);
-    padding-top: 18px;
-    font-size: 12px;
-    color: #A6968A;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  @media (max-width: 640px) {
-    section { padding: 36px 0; }
-    .festival-hero-copy, .festival-hero-photo { min-height: 240px; padding: 36px 24px; }
-  }
+.fest-band{background:var(--rosewood);color:var(--ivory);padding:var(--s5) 0}
+.fest-band h1,.fest-band h3{color:var(--ivory);font-family:var(--font-display)}
+.fest-band p{margin-top:var(--s2)}
+.fest-band--state{padding:var(--s4)}
+.fest-band .cutoff{border-top:2px solid var(--mustard);margin-top:var(--s4);padding-top:var(--s3)}
+.fest-band .cutoff p{margin:0}
+.fest-band .when{font:700 1.5rem/1.3 var(--font-display)}
+.sec-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin:var(--s5) 0 var(--s3)}
+.pgrid{list-style:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--s3)}
+.pgrid li{min-width:0}
+.pcard{display:block;height:100%;background:var(--sand);border-radius:var(--radius);overflow:hidden;color:var(--charcoal);text-decoration:none}
+.pcard .ph{border-width:0 0 1.5px;border-radius:0}
+.pcard .body{display:grid;gap:var(--s1);padding:var(--s3)}
+.pname{font-weight:600;color:var(--umber);line-height:1.35}
+.made{font-size:.75rem;font-weight:600;color:var(--text-sage)}
+@media (min-width:1024px){.fest-band:not(.fest-band--state){padding:var(--s7) 0}.pgrid{grid-template-columns:repeat(4,minmax(0,1fr))}.state .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
-
-  <div class="topbar">
-    <div class="wrap topbar-inner">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <nav class="top-nav">
-        <a href="#">Collections</a>
-        <a href="#">Jewelry</a>
-        <a href="#">Decor</a>
-        <a href="#" class="current">Festive</a>
-        <a href="#">Custom Orders</a>
-      </nav>
-      <div class="top-actions">
-        <a href="#" class="icon-btn">Cart (0)</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="wrap">
-    <p class="breadcrumb"><a href="#">Home</a><span class="sep">/</span><a href="#">Festivals</a><span class="sep">/</span>Ganesh Chaturthi</p>
-
-    <!-- ================= FESTIVAL HERO (scoped rosewood layer) ================= -->
-    <section aria-label="Ganesh Chaturthi festival hero" style="padding-bottom: 0;">
-      <div class="festival-hero">
-        <div class="festival-hero-inner">
-          <div class="festival-hero-copy">
-            <p class="eyebrow on-rosewood">This Season · Festival Edit</p>
-            <h1>Ganesh Chaturthi,<br>made by hand.</h1>
-            <p class="lede">Garlands, mandap accents and gifting for the days around Ganesh Chaturthi — worked in the same crochet thread and pipe cleaner as everything else we make, just dressed for the occasion.</p>
-
-            <div class="cutoff-callout">
-              <span class="icon-badge"></span>
-              <p>
-                <strong>Order by 8 September 2026</strong> to receive your pieces before Ganesh Chaturthi (14 September 2026) — everything is handmade to order.
-                <span class="cutoff-fineprint">Illustrative placeholder date for this mockup; the real cutoff is confirmed closer to the season.</span>
-              </p>
-            </div>
-
-            <div class="festival-cta-row">
-              <a href="#ganesh-grid" class="btn btn-on-rosewood-fill">Shop the Ganesh Chaturthi edit</a>
-              <a href="#more-festivals" class="btn btn-on-rosewood-outline">See all festivals</a>
-            </div>
-          </div>
-          <div class="festival-hero-photo photo-placeholder photo-festive" data-label="styled lifestyle photo —&#10;garland on a home mandap,&#10;warm ambient light"></div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= PRODUCT GRID — curated by Occasion ================= -->
-    <section id="ganesh-grid" aria-label="Ganesh Chaturthi product edit">
-      <div class="section-head">
-        <div>
-          <p class="eyebrow">Curated by Occasion</p>
-          <h2>This Year's Ganesh Chaturthi Edit</h2>
-        </div>
-        <a href="#" class="see-all">View all in catalog →</a>
-      </div>
-      <p class="section-intro">Six pieces pulled from across the catalog — jewelry, home décor, car décor and gifting — each one carrying its everyday Type tag alongside the Ganesh Chaturthi occasion tag. Browsing by occasion just filters the same catalog; nothing here is a separate product line.</p>
-
-      <div class="product-grid">
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Jewelry</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Terracotta Modak Charm Earrings</p>
-            <p class="product-meta">Handmade · Ships in 3–5 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹399</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Home Decor</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Marigold Mandap Garland — Wall Hoop</p>
-            <p class="product-meta">Handmade · Ships in 4–6 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹549</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Car Decor</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Mini Marigold Garland — Rear View Mirror</p>
-            <p class="product-meta">Handmade · Ships in 3–5 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹199</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Office Decor</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Modak Motif Desk Coaster Set</p>
-            <p class="product-meta">Handmade · Set of 4</p>
-            <div class="product-price-row">
-              <span class="product-price">₹479</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Gifting / Combos</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Ganpati Gifting Box — Garland &amp; Coaster Duo</p>
-            <p class="product-meta">Handmade · Boxed, ready to give</p>
-            <div class="product-price-row">
-              <span class="product-price">₹649</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-
-        <div class="product-card">
-          <div class="photo-placeholder photo-studio" data-label="studio product photo — 1:1"></div>
-          <div class="product-body">
-            <div class="product-tags">
-              <span class="product-tag type">Jewelry</span>
-              <span class="product-tag occasion">Ganesh Chaturthi</span>
-            </div>
-            <p class="product-name">Mustard Marigold Jhumkas</p>
-            <p class="product-meta">Handmade · Ships in 3–5 days</p>
-            <div class="product-price-row">
-              <span class="product-price">₹359</span>
-              <span class="product-cta">Add</span>
-            </div>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <!-- ================= CLOSING — one instance of a repeatable pattern ================= -->
-    <section id="more-festivals" aria-label="Other festivals" style="padding-top: 0;">
-      <div class="festival-closing">
-        <div class="festival-closing-text">
-          <h3>One festival, out of several.</h3>
-          <p>This page is one instance of a repeatable pattern — every active occasion in the calendar gets its own edit, same layout, same restraint. The rest of the site keeps its everyday look outside of these windows.</p>
-          <a href="#" class="catalog-link">Browse the full catalog →</a>
-        </div>
-        <div class="festival-pill-row">
-          <a href="#" class="festival-pill">Raksha Bandhan</a>
-          <span class="festival-pill current"><span class="pulse-dot"></span>Ganesh Chaturthi — now</span>
-          <a href="#" class="festival-pill upcoming">Navratri — coming next</a>
-          <a href="#" class="festival-pill upcoming">Diwali — coming next</a>
-        </div>
-      </div>
-    </section>
-  </div>
-
-  <footer>
-    <div class="wrap">
-      <div class="footer-grid">
-        <div>
-          <h4>Shop</h4>
-          <a href="#">Jewelry</a>
-          <a href="#">Home Decor</a>
-          <a href="#">Car &amp; Office Decor</a>
-          <a href="#">Gifting / Combos</a>
-        </div>
-        <div>
-          <h4>Festive</h4>
-          <a href="#">Raksha Bandhan</a>
-          <a href="#">Ganesh Chaturthi</a>
-          <a href="#">Navratri</a>
-          <a href="#">Diwali</a>
-        </div>
-        <div>
-          <h4>Tantu Kala</h4>
-          <a href="#">Custom Orders</a>
-          <a href="#">Our Story</a>
-          <a href="#">Contact on WhatsApp</a>
-        </div>
-        <div>
-          <h4>Say hello</h4>
-          <p>hello@tantukala.in</p>
-          <p>@tantu.kala on Instagram</p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Tantu Kala. Handmade in India.</span>
-        <span>Mockup for design review — not a live page.</span>
-      </div>
-    </div>
-  </footer>
-
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: campaign running, before the order cutoff (sample data)</p>
+<div class="announce">Sample festival: order by <span class="owner">[OWNER: cutoff date]</span></div>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<main>
+<div class="fest-band"><div class="wrap"><h1>Sample festival, made by hand</h1><p>Crochet, macram&eacute; and pipe cleaner pieces for the festival, each made to order.</p><div class="cutoff"><p class="when">3 days 6 hours left to order</p><p>Order by <span class="owner">[OWNER: cutoff date and time]</span> for this festival.</p></div></div></div>
+<div class="wrap"><div class="sec-head"><h2>Pieces for Sample festival</h2><a class="link-btn" href="#">See all pieces</a></div><ul class="pgrid"><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece A</span><span class="price">&#8377;500</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece B</span><span class="price">&#8377;200</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece C</span><span class="price">&#8377;650</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece D</span><span class="price">&#8377;350</span><span class="made">Made to order</span></span></a></li></ul></div>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: last day (under 24 hours)"><p class="cap">State 2: last day (under 24 hours)</p><div class="fest-band fest-band--state"><h3>Sample festival, made by hand</h3><p>Each piece is made to order.</p><div class="cutoff"><p class="when">Last day: 6 hours left to order</p><p>Order by <span class="owner">[OWNER: cutoff date and time]</span> for this festival.</p></div></div></section>
+<section class="state" aria-label="State 3: after the cutoff (countdown gone, pieces stay)"><p class="cap">State 3: after the cutoff (countdown gone, pieces stay)</p><div class="fest-band fest-band--state"><h3>Sample festival, made by hand</h3><p>Festival orders have closed. You can still order these pieces, but they may reach you after the festival.</p></div><div class="sec-head"><h2>Pieces for Sample festival</h2></div><ul class="pgrid"><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece A</span><span class="price">&#8377;500</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece B</span><span class="price">&#8377;200</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece C</span><span class="price">&#8377;650</span><span class="made">Made to order</span></span></a></li><li><a class="pcard" href="#"><div class="ph">Studio photo, 1:1</div><span class="body"><span class="pname">Sample piece D</span><span class="price">&#8377;350</span><span class="made">Made to order</span></span></a></li></ul></section>
+<section class="state" aria-label="State 4: off season (no active campaign)"><p class="cap">State 4: off season (no active campaign)</p><div class="stack"><h2>Sample festival is not on right now</h2><p>You can still order our pieces at any time of year. Have something in mind? Tell us.</p><a class="btn" href="#">See all pieces</a><a class="btn btn--secondary" href="#">Message us on WhatsApp</a></div></section>
+<section class="state" aria-label="State 5: script off or not loaded (no countdown, date stays)"><p class="cap">State 5: script off or not loaded (no countdown, date stays)</p><div class="fest-band fest-band--state"><h3>Sample festival, made by hand</h3><p>Each piece is made to order.</p><div class="cutoff"><p class="when">Order by <span class="owner">[OWNER: cutoff date]</span></p><p>For Sample festival.</p></div></div></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>Reuse: Header, Footer, ProductCard, ProductGrid and the promo bar component. Only the band and its cutoff line are new (CampaignBand).</li>
+<li>Name, occasion tag, dates, cutoff and banner text come from the campaign config (CMP-1). No active campaign: no announcement line and no band (state 4 is what the landing URL shows).</li>
+<li>Countdown (CMP-3): a small island using the visitor's clock. Server HTML holds only the date line, so state 5 is the no-script page. Under 24 hours use "Last day: N hours left to order"; under 1 hour "Last hour to order". No seconds, no ticking animation, not a live region. Remove it at the cutoff.</li>
+<li>Exact wording: "N days N hours left to order", "Order by {date} for this festival.", "Festival orders have closed. You can still order these pieces, but they may reach you after the festival.", "{Festival} is not on right now", "See all pieces", "Message us on WhatsApp".</li>
+<li>No pieces carry the occasion tag: hide the grid heading and grid, keep "See all pieces". No hero photo is drawn, so the first pieces stay near the top on a phone.</li>
+<li>Rosewood is used in the band only. Cards keep the everyday look and show one discount signal at most (D-139).</li></ul></div>
+<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
 </body>
 </html>
