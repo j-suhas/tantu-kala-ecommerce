@@ -10,9 +10,9 @@ Release branch: release/launch   Wave: 1
 
 ## In progress
 - R2-TESTISO follow-up: one-command full browser run under way (slot 8); result goes here
-- F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done. Security and code review approve. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
+- F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
-- L7-1 step 1 (tk-data): structured data functions, branch `task/L7-1-a-data`. Steps 2 to 4 (tk-frontend) follow
+- L7-1: step 1 done (structured data functions, `task/L7-1-a-data` @ 3018110); pages next on `task/L7-1-b-pages`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - CONTENT-FW (after F-5), CI-E2E (ready)
@@ -20,7 +20,7 @@ Release branch: release/launch   Wave: 1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
-- none
+- F-5: the call that opens its PR was denied (23 Dec, no reason given; other file reads were in the same call). Not retried, not merged another way. Suhas: allow it, or open the PR from `task/F-5-pricing-engine` into `release/launch`
 
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
@@ -39,6 +39,7 @@ Release branch: release/launch   Wave: 1
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first
