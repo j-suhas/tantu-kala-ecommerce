@@ -1,0 +1,23 @@
+# Defaults used in the launch sprint
+
+Suhas's review list before launch (D-135). Each row is a choice made without asking. Rows are
+grouped into must-answer, fine as is and cosmetic at the release PR.
+
+| # | Area | Default chosen | Why (source) | Where used (file/setting) | To change |
+| --- | --- | --- | --- | --- | --- |
+| 1 | Promo bar | Kept | D-139 | site layout, `src/config/site.mjs` | edit the config value |
+| 2 | Card discount | One discount signal per card | D-139 | `ProductCard.astro` | tell the lead |
+| 3 | Struck ₹79 shipping | Dropped | D-139 (it was never charged) | `site.mjs` `shipping.strikethroughFrom` | not recommended |
+| 4 | Checkout | In this release | D-139 | R3 tasks | none |
+| 5 | Home tiles | Follow the mockup; Gifts & combos hidden until combo data exists | D-139, D-141 | `CollectionTiles.astro` | add a combo to the product data |
+| 6 | Apps Script source | Plain `.gs`, no TypeScript build | LAUNCH-SPRINT wave 0 (D-29 step skipped) | `apps-script/` | none |
+| 7 | Collections | Rakhis, plus one per Type with 3 or more products | LAUNCH-SPRINT wave 0 | L1-4 config | edit the collections config |
+| 8 | Shipping fee | ₹89 per order | D-06 | settings `shipping.standard` | one number |
+| 9 | Free delivery from | ₹599, measured after the offer | IN-06 proposal inside the D-06 range; K-5 | settings `shipping.freeAbove` | one number |
+| 10 | Gift wrap | ₹30 once per order | D-10, K-4 | settings `giftWrap.fee` | one number |
+| 11 | Automatic offer | 20% off from ₹500, as on the site today; full-price pieces only, never added to a sale price or a code | IN-09 proposal, D-49, K-2, K-3 | settings `offers.auto` | edit or empty the list |
+| 12 | Codes | None at launch | IN-09 proposal | settings `offers.codes` | add a code |
+| 13 | Bulk limits | Suggest bulk rates at 10 pieces; quote request above 25 or for any large item | IN-08 proposal | settings `cart.*` | two numbers |
+| 14 | UPI ID and payee | The ID already on the live site stays; marked [OWNER] until Suhas gives the embox merchant ID | IN-11, CX-10; never invented | `site.mjs` `upi` | **Suhas must confirm before launch** |
+| 15 | Legal seller, address, grievance contact | Visible [OWNER] markers | IN-05, D-135 | contact and policy pages | **Suhas must supply before launch** |
+| 16 | Data retention | Nothing is deleted automatically; the owner can erase one customer's data on request | IN-17, LLD-06 B-7 | Sheet menu, privacy page | **needs a professional's answer** |
