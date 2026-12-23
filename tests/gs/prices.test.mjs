@@ -192,6 +192,21 @@ describe('an old list and a page from another build: never refused, asked to try
     serve(s, '<html>');
     expect(s.post(order(270, 'sample-build-2'))).toEqual(AGAIN);
   });
+  test('the new list is lost from the cache before it is in the tab: the older one in the tab is old', () => {
+    const s = readyScript();
+    s.post(order());
+    serve(s, withPrice(300, 'sample-build-2'));
+    s.g.now += 2 * MINUTE;
+    s.g.refuseLock = 1; // the tab keeps the first list
+    s.post(order(1, 'sample-build-2'));
+    expect(s.rows('PriceList')[0].buildId).toBe('sample-build-1');
+    const text = [...s.g.cache].filter(([, v]) => v.value.startsWith('{"products"'));
+    expect(text).toHaveLength(1);
+    s.g.cache.delete(text[0][0]);
+    expect(s.post(order(270, 'sample-build-2'))).toEqual(AGAIN);
+    s.g.now += MINUTE;
+    expect(code(s.post(order(270, 'sample-build-2')))).toBe('OK');
+  });
   test('an old tab with a current list is refused as usual', () => {
     const s = readyScript();
     s.post(order());

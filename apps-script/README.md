@@ -1,6 +1,90 @@
-# Order recorder: Google Apps Script (free)
+# Order script: Google Apps Script (free)
 
-Each website order becomes a row in a Google Sheet and an email to you. It costs ₹0.
+Each website order becomes a row in a Google Sheet. It costs ₹0.
+
+There are two parts. **v1** is `Code.gs`: the live shop uses it today, and the sections after "v2" are
+about it. **v2** is the new order script: all other files here. Until task L3-3 both run side by side in
+the test copy. A message without `v` goes to v1, a message with `v` goes to v2.
+
+## v2: the new order script
+
+The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in LLD-05 and
+`tests/contracts/`.
+
+| File | What is in it |
+| --- | --- |
+| `Router.gs` | the entrance: size, form, hidden field, fixed replies |
+| `Contract.gs` | limits and numbers, a copy of `tests/contracts/contract.json` |
+| `Checks.gs` | cleaning and checking each field |
+| `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
+| `Orders.gs` | saving an order |
+| `Actions.gs` | visit events, campaign places, settings and reviews for the build |
+| `Sheet.gs` | the tabs, and the only place that writes cells |
+| `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
+| `Menu.gs` | the "Tantu Kala" menu in the Sheet |
+
+### Setup list
+
+In the Apps Script editor open **Project Settings → Script Properties**. The two copies never share a
+secret. Never put a value in this repository, a chat or a document.
+
+| Property | What to enter | When it is missing or wrong |
+| --- | --- | --- |
+| `ENV` | `test` or `production` | the two "Test Sheet" menu items refuse |
+| `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
+| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end | no orders |
+| `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
+| `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
+| `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
+| `OWNER_EMAIL` | who gets emails (from task L3-2) | no email |
+| `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
+
+`NOTIFY_EMAIL` below is for v1 only. With `ENV` set to `test` and no `NOTIFY_EMAIL`, v1 sends no email.
+
+### Make the tabs on the test Sheet
+
+1. Set `ENV` to `test` and fill in `TEST_SHEET_ID`.
+2. Reload the Sheet. The menu **Tantu Kala** appears after a few seconds.
+3. Choose **Test Sheet: make missing tabs**. Google asks for permission the first time.
+4. There are now nine tabs; `PriceList` is hidden. An old **Orders** tab is now called
+   "Orders archive" with the date and time, and new v1 orders go to **Orders v1**.
+
+Running it again changes nothing. **Test Sheet: empty all tabs** gives empty tabs and keeps the old rows
+in archive tabs. Both refuse on any other Sheet.
+
+### Check it
+
+1. Choose **Take orders on the site**.
+2. Place an order from a site that uses v2. **Orders** has one row with status `Placed`, **OrderItems** one
+   row for each line, and **Log** a row with `OK`.
+3. Choose **Stop orders on the site** and order again. No new row, and Log says `SERVER` and `CLOSED`.
+
+The last column of **Log** says why an order was refused:
+
+| Word | Meaning |
+| --- | --- |
+| `SETUP` | a tab is missing or its columns were moved: make the tabs again |
+| `SITE_URL`, `SECRET` | that property is missing or wrong |
+| `CLOSED` | orders are switched off |
+| `NO_PRICE_LIST` | the site is down, or its price list has bad settings |
+| `OLD_PRICE_LIST` | the site is down and the customer's page is newer than the last list |
+| `LOCK` | too many orders at the same moment; the customer can try again |
+| `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
+| `BAD_ROW` | somebody typed another status or total in the order's row |
+| `UNEXPECTED` | a fault at Google or in the script |
+
+Do not move, rename or insert columns in these tabs. Own columns go on the right.
+
+### Tests
+
+`npx vitest run tests/gs` runs every file here in Node, with stand-ins for Google's services.
+
+## v1: the script the live shop uses today
+
+**Leave the live v1 copy as it is.** v2 gets a new Sheet, a new script and a **new** web-app address
+(launch checklist). The old address stays live for people who still have the old page open, until the new
+site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59). The steps
+below are for the test copy.
 
 ## Two copies: live and test
 
@@ -10,7 +94,7 @@ Each website order becomes a row in a Google Sheet and an email to you. It costs
 | Script | the script bound to the live sheet | the script bound to the test sheet |
 | Site uses it when | built for release (`npm run build`) | running on your computer (`npm run dev`) |
 
-Both run the same `Code.gs`. Only their settings differ. Never test against the live sheet.
+Both run the same files. Only their settings differ. Never test against the live sheet.
 
 ## Settings
 
@@ -18,7 +102,7 @@ In the Apps Script editor open **Project Settings → Script Properties**.
 
 | Property | What it does | Live | Test |
 | --- | --- | --- | --- |
-| `NOTIFY_EMAIL` | who gets order emails (comma-separated) | unset, so the addresses written in `Code.gs` are used | your own inbox |
+| `NOTIFY_EMAIL` | who gets v1 order emails (comma-separated) | unset, so the addresses written in `Code.gs` are used | your own inbox |
 | `SITE_URL` | where the script reads `/pricing.json` to check each order | unset, so the live site is used | empty for no price check, or unset to check against the live list |
 
 With `SITE_URL` empty there is no price check and `Match?` reads `n/a` for a normal order. With it
@@ -29,7 +113,8 @@ computer is flagged as not in the price list.
 
 1. Create a blank Google Sheet.
 2. In that sheet: **Extensions → Apps Script**.
-3. Delete the sample code and paste in **`Code.gs`** from this folder.
+3. Delete the sample code and add every `.gs` file and `appsscript.json` from this folder (the lead's push
+   to the test copy does this step).
 4. Set the Script Properties above (test copy: at least `NOTIFY_EMAIL`).
 5. **Deploy → New deployment**, type **Web app**, execute as **Me**, access **Anyone**.
    Authorise when asked.
@@ -41,13 +126,13 @@ computer is flagged as not in the price list.
 
 Keep the same URL:
 
-1. Paste the new `Code.gs` into the editor and save.
+1. Put the new files into the editor and save.
 2. **Deploy → Manage deployments**, choose the deployment the site uses, click the pencil.
 3. **Version → New version**, then **Deploy**.
 
 **Deploy → New deployment** creates a second URL, and the site keeps calling the old one.
 
-Update the test copy first. Copy to the live one only after the test order looks right.
+Never do this in the live v1 copy: this folder already holds v2, which that Sheet has no tabs for.
 
 ## Test
 
