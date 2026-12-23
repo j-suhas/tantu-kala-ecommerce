@@ -24,8 +24,16 @@
 
 Rulings made while fixing:
 
-19. Ruling: when a price would be refused, `priceInfo` gives `final: 0` with no discount. Why: the cards already leave a price of 0 blank, so nothing wrong is shown and no template changes. Cost if wrong: the product page still has an Add to cart button at ₹0 for such a piece, but the content check fails the build before it can go live.
+19. Ruling, corrected in round 2: when a price would be refused, `priceInfo` gives `final: 0` with no discount. My first version said nothing wrong is shown. That was untrue: the journey tester (J1) could add such a piece, the bag said "₹0 each" and the pay screen opened at ₹0. The content check stops the build first, but the page must not depend on that. See ruling 24.
 20. Ruling: a bad time has its own reason, `bad-time`, and text must carry a time zone. Why: text without one means a different moment on each computer. Cost if wrong: callers must send ISO text, milliseconds or a Date.
 21. Ruling: missing lines count as `empty-cart`; an empty line or a missing product list gives `unknown`. Why: these reasons already say it. Cost if wrong: wording only.
 22. Ruling: `bad-settings` also covers code dates that are not real YYYY-MM-DD days and codes not stored in capitals. Why: a badly written end date keeps an expired code working, and a code in small letters can never match; ruling 13 says nothing bad is skipped silently. Cost if wrong: such a typo stops orders until it is corrected.
 23. Ruling: the two content checks are in `validateProducts` in `src/lib/content.ts`, which `scripts/validate-content.mjs` runs. Why: the price check already lives there and has unit tests; the script itself needed no change. Cost if wrong: move about eight lines.
+
+## Fix round 2 (lead rulings, 23 Dec)
+
+24. Lead: a visible product whose price or discount the engine refuses is sold out, as a price of 0 already was. `src/data/products.ts` asks `payablePrice`, so the rule is written once.
+25. Lead: a product status is compared as `src/data/products.ts` does it, and a line that is not an object gives `slug: ''`.
+26. Lead: the "changes no price" test stays until the new production script is confirmed live.
+27. Ruling: `src/lib/catalog.ts` follows ruling 24 too. Why: it dropped a bad discount and showed the full price on a card while the product page would say sold out. Cost if wrong: four lines to put back.
+28. Ruling: a refused product gets price 0 in `/pricing.json`, as one without a price does. Why: nothing downstream can then use the refused price. Cost if wrong: the feed hides the typed price; the content check shows it.
