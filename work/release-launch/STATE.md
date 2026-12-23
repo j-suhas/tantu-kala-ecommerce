@@ -12,7 +12,7 @@ Release branch: release/launch   Wave: 1
 - R2-HARDEN (#89): the build stops on a changed script count or a long security line; a test holds the whole security policy
 
 ## In progress
-- **Restart here (23 Dec, night).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) CI-E2E (`agent-a375f3d8bdc611671`): approved; PR #90 open; merge only when its CI run ends in time and shows F3-DEV-2/3 passing. 3) API-1 running (tk-data on Opus). 4) L8-2 policy pages running (tk-frontend), moved forward from wave 4 because it does not wait for F-5
+- **Restart here (23 Dec, night).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) CI-E2E (`agent-a375f3d8bdc611671`): approved; PR #90 open; merge only when its CI run ends in time and shows F3-DEV-2/3 passing. 3) API-1 running (tk-data on Opus). 4) L8-2 policy pages running (tk-frontend), moved forward from wave 4 because it does not wait for F-5. 5) SEO-A search map running (tk-seo, one document; the lead commits it)
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - After F-5 merges, the lead adds the fields of LLD-05 §9a to `/pricing.json` and `products.ts`
