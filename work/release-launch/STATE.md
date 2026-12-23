@@ -9,14 +9,14 @@ Release branch: release/launch   Wave: 1
 - R2-TESTISO (#86): late test orders cannot land in the next test
 - L7-1 (#87): link previews with the price, search data, first visit source. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
 - CTR-1 (#88): the shared contract for site and order script: types, documents, examples, 308 tests
+- R2-HARDEN (#89): the build stops on a changed script count or a long security line; a test holds the whole security policy
 
 ## In progress
-- **Restart here (23 Dec, night).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) R2-HARDEN: PR #89 open, triage comments, merge. 3) CI-E2E (`agent-a375f3d8bdc611671`): approved; run the CI list on d6a5156, write verify.md, PR. 4) API-1 running (tk-data on Opus)
+- **Restart here (23 Dec, night).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) CI-E2E (`agent-a375f3d8bdc611671`): approved; PR #90 open; merge only when its CI run ends in time and shows F3-DEV-2/3 passing. 3) API-1 running (tk-data on Opus). 4) L8-2 policy pages running (tk-frontend), moved forward from wave 4 because it does not wait for F-5
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - After F-5 merges, the lead adds the fields of LLD-05 §9a to `/pricing.json` and `products.ts`
 - CI-E2E: approved. Two iPhone keyboard tests fail on Windows only, so the first CI run must show them passing
-- R2-HARDEN: reviewed, PR #89
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - CONTENT-FW (after F-5)
@@ -29,7 +29,7 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88, 89)
 
 ## Test Apps Script
 - not pushed yet this sprint
@@ -42,6 +42,7 @@ Release branch: release/launch   Wave: 1
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59). After the switch: look at the old Sheet every day, run the migration again before retiring the old script, keep it longer if in doubt
 - L3-3: no UPI button on a restored order older than 3 days, WhatsApp only (CTR-1 review 1). Count the age on the phone's clock from the first time it sent the order with that key; test a phone 10 minutes slow and 10 minutes fast
+- L3-3: "I've paid" can be lost when the connection is slow and the customer leaves after 0.7 s: send it with `keepalive` or hold the page, and test with a claim slower than 0.7 s (Sourcery, PR #89)
 - API-1: a filled hidden field leads to WhatsApp only, never Retry. ROB-1: erase also blanks `key` and `payloadHash`. L4-1: an upload retry after an hour offers WhatsApp
 - CONTENT-FW: the guide says a new product needs `npm run optimize`. VIDEO-1 or L3-2: `utm_content` is stored on the phone but not sent with an order yet
 - F-6: treat the "Came from" line in the owner email as untrusted, so it cannot become a link
@@ -49,6 +50,7 @@ Release branch: release/launch   Wave: 1
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L2-2: campaign capacity has to live on the server. L1-3: a piece inside a combo needs its own price and cannot be hidden. L5-2: decide how review photos reach the build (CTR-1 ruling 29)
 - L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
+- L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first
