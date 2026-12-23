@@ -30,6 +30,7 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | Price is text or 0 | stops | `blue-rakhi: price: "149" must be a whole number of rupees above 0, such as 149, or null when the price is not set yet` |
 | Discount with % or quotes | stops | `blue-rakhi: discountPercent: "20%" must be a whole number from 1 to 99, such as 10, without quotes or a % sign; for no discount write 0 or leave it out` |
 | Unknown status | stops | `blue-rakhi: status: "soldout" is not a known status; write "available", "made-to-order", "sold-out" or "hidden"` |
+| No status | stops | `blue-rakhi: status: missing; write "available", "made-to-order", "sold-out" or "hidden"` |
 | Unknown size class | stops | `blue-rakhi: shippingClass: "huge" is not one of standard, large` |
 | Picture missing | stops | `blue-rakhi: image: file "red.jpg" not found in public/images/products/ (names are case-sensitive); add the file there, or write the name of one that is there` |
 | Picture name with wrong capitals or spaces | stops | `blue-rakhi: image: file "Blue-Rakhi.JPG" not found in public/images/products/ (names are case-sensitive); write "blue-rakhi.jpg"` |
@@ -43,8 +44,10 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | Tag not text | stops | `blue-rakhi: tags: 5 is not text; write each tag in quotes, such as "type:rakhis"` |
 | Tag written `Type:` | stops | `blue-rakhi: tags: "Type:rakhis" is not a valid tag; did you mean "type:rakhis"?` |
 | No type tag | stops | `blue-rakhi: tags: needs at least one type: tag (for example type:rakhis)` |
-| Unknown type | stops | `blue-rakhi: tags: unknown type "type:rakhi" (not in taxonomy.mjs); did you mean "type:rakhis"?` |
-| Unknown occasion | stops | `blue-rakhi: tags: unknown occasion "occasion:diwalli" (not in taxonomy.mjs); did you mean "occasion:diwali"?` |
+| Misspelt type | stops | `blue-rakhi: tags: unknown type "type:rakhi"; did you mean "type:rakhis"?` |
+| Unknown type | stops | `blue-rakhi: tags: unknown type "type:toys"; use one of "type:rakhis", "type:jewellery", "type:home-decor", "type:car-decor", "type:office-decor", "type:gifts-combos"` |
+| Misspelt occasion | stops | `blue-rakhi: tags: unknown occasion "occasion:diwalli"; did you mean "occasion:diwali"?` |
+| Unknown occasion | stops | `blue-rakhi: tags: unknown occasion "occasion:eid"; use one of "occasion:raksha-bandhan", "occasion:ganesh-chaturthi", "occasion:navratri", "occasion:diwali", "occasion:any"` |
 | `stock` wrong | stops | `blue-rakhi: stock: "5" must be a whole number without quotes, such as 5, or null when you do not count it` |
 | `leadTimeDays` wrong | stops | `blue-rakhi: leadTimeDays: "1 week" must be a whole number of days from 1 to 365, such as 7, without quotes; or leave it out` |
 | `pieces` wrong | stops | `blue-rakhi: pieces: "2" must be a whole number of 1 or more without quotes, such as 2; for a single piece leave it out` |
@@ -52,11 +55,12 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | `includes` not a list | stops | `diwali-set: includes: must be a list of slugs, such as ["first-piece", "second-piece"]` |
 | Unknown piece in a set | stops | `diwali-set: includes: "abc" is not a product; check the spelling against the "slug" of the piece` |
 | Misspelt piece in a set | stops | `diwali-set: includes: "blue-rakh" is not a product; did you mean "blue-rakhi"?` |
+| A whole product inside includes | stops | `diwali-set: includes: {"slug":"blue-rakhi"} is not a slug; write only the slug in quotes, such as "blue-rakhi"` |
 | Piece listed twice | stops | `diwali-set: includes: "blue-rakhi" is listed twice; list it once` |
 | Set includes itself | stops | `diwali-set: includes: a product cannot include itself; remove "diwali-set" from the list` |
 | Sets include each other | stops | `diwali-set: includes: cycle diwali-set -> b -> diwali-set; a set cannot contain itself, so take one of these out of "includes"` |
 | Hidden or sold-out piece in a set | warns | `diwali-set: includes: "blue-rakhi" is hidden, but customers still see "diwali-set" on sale; mark the set "sold-out" or take the piece out of "includes"` |
-| Set piece count wrong | warns | `diwali-set: pieces: the set includes 2 pieces but says 1; write "pieces": 2` |
+| Set piece count wrong | warns | `diwali-set: pieces: the set includes at least 2 pieces but says 1; write "pieces": 2, or more if it has two of one piece` |
 | `personalisation` not a list | stops | `blue-rakhi: personalisation: must be a list of fields between [ and ]` |
 | Field not in braces | stops | `blue-rakhi: personalisation: field 1 must be written between { and }` |
 | More than 5 fields | stops | `blue-rakhi: personalisation: has 6 fields; keep at most 5` |
@@ -84,16 +88,30 @@ The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged
 | Field written twice | stops | `products.json, line 4, in product "blue-rakhi": "price" is written twice; keep one` |
 | Comma missing between lines | stops | `products.json, line 4, in product "blue-rakhi": a comma is missing at the end of this line` |
 | Two commas | stops | `products.json, line 4, in product "blue-rakhi": there are two commas in a row; remove one` |
+| Number starting with 0 | stops | `products.json, line 4, in product "blue-rakhi": a number cannot start with 0; write it without the 0 in front` |
+| Invisible space | stops | `products.json, line 4, in product "blue-rakhi": there is an invisible space here; delete it, and type a normal space if one is needed` |
 | Backslash in text | stops | `products.json, line 4, in product "blue-rakhi": a \ inside the text must be written \\` |
 | Tab in text | stops | `products.json, line 4, in product "blue-rakhi": there is a tab inside the text; use a space` |
+| Missing ] | stops | `products.json, line 1, in product "a": a ] is missing before this }` |
+| Missing } | stops | `products.json, line 1, in product "a": a } is missing before this ]` |
+| Product pasted without its { | stops | `products.json, line 3, in product "b": a { is missing before "slug"` |
+| The }, between two products deleted | stops | `products.json, line 4, in product "a": a } (and a comma) is missing before this {` |
+| Extra } between products | stops | `products.json, line 1, in product "a": there is a } too many here; remove it` |
+| Comma before the first product | stops | `products.json, line 1: there is a comma with nothing before it; remove it` |
+| Empty file | stops | `products.json, line 1: the file is empty` |
 | File ends early | stops | `products.json, line 2: the file ends too early; a } or ] is missing at the end` |
 | Text after the list | stops | `products.json, line 1: there is extra text after the end of the list; remove it` |
 | Saved with a byte-order mark | stops | `products.json, line 1: the file starts with an invisible mark; save it as "UTF-8", not "UTF-8 with BOM"` |
+
+An optional field written as `null` counts as left out: `images`, `includes`, `pieces`, `personalisation`,
+`discountPercent`, `stock`, `leadTimeDays`, `shippingClass`, `size`, `addedOn`, `description`.
+Required fields (and `shortDescription`) still stop on `null`; `price: null` means not set yet.
 
 ## Later
 - The warning for a hidden or sold-out piece in a set says customers still see the set on sale. That is
   true of the pages today. F-6 will make the order script refuse such an order; recheck the wording then.
 - `/pricing.json` does not send `includes`, `pieces` or `personalisation` yet (LLD-05 §9a). Not this task.
+- F-6: `/pricing.json` must treat a `null` optional field as left out (default `standard`, `[]`, 1).
 - Campaign checks are not connected: the lead does that in `scripts/validate-content.mjs`.
 
 ## Lesson for the lead

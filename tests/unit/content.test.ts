@@ -234,7 +234,7 @@ describe('fix round 1', () => {
 
   test('size: optional text; a number or blank is an error, not a silent gap', () => {
     expect(run([minimal({ size: '4 cm wide' })])).toEqual([]);
-    for (const size of [8, '', '  ', null]) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
+    for (const size of [8, '', '  ']) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
   });
 
   test('gallery images: bad entries error without crashing', () => {

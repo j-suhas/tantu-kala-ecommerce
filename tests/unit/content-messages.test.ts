@@ -85,8 +85,8 @@ describe('status, tags, stock, lead time, pieces, date', () => {
     expect(one({ status: 'soldout' })).toEqual(['a-thing: status: "soldout" is not a known status; write "available", "made-to-order", "sold-out" or "hidden"']);
   });
   test('tags', () => {
-    expect(one({ tags: ['type:rakhi'] })).toEqual(['a-thing: tags: unknown type "type:rakhi" (not in taxonomy.mjs); did you mean "type:rakhis"?']);
-    expect(one({ tags: ['type:rakhis', 'occasion:diwalli'] })).toEqual(['a-thing: tags: unknown occasion "occasion:diwalli" (not in taxonomy.mjs); did you mean "occasion:diwali"?']);
+    expect(one({ tags: ['type:rakhi'] })).toEqual(['a-thing: tags: unknown type "type:rakhi"; did you mean "type:rakhis"?']);
+    expect(one({ tags: ['type:rakhis', 'occasion:diwalli'] })).toEqual(['a-thing: tags: unknown occasion "occasion:diwalli"; did you mean "occasion:diwali"?']);
     expect(one({ tags: ['type:rakhis', 5] })).toEqual(['a-thing: tags: 5 is not text; write each tag in quotes, such as "type:rakhis"']);
   });
   test('stock', () => {
@@ -102,7 +102,7 @@ describe('status, tags, stock, lead time, pieces, date', () => {
   });
   test('pieces', () => {
     expect(one({ pieces: 2 })).toEqual([]);
-    for (const pieces of ['2', 0, 1.5, null]) expect(one({ pieces }), String(pieces)).toHaveLength(1);
+    for (const pieces of ['2', 0, 1.5]) expect(one({ pieces }), String(pieces)).toHaveLength(1);
     expect(one({ pieces: '2' })).toEqual(['a-thing: pieces: "2" must be a whole number of 1 or more without quotes, such as 2; for a single piece leave it out']);
   });
   test('addedOn', () => {
@@ -139,7 +139,7 @@ describe('includes and combos', () => {
     const two = minimal({ pieces: 2 });
     const other = minimal({ slug: 'b-thing' });
     const set = combo({ includes: ['a-thing', 'b-thing'] });
-    expect(warnings([two, other, set], 'combo-pieces')).toEqual(['diwali-set: pieces: the set includes 3 pieces but says 1; write "pieces": 3']);
+    expect(warnings([two, other, set], 'combo-pieces')).toEqual(['diwali-set: pieces: the set includes at least 3 pieces but says 1; write "pieces": 3, or more if it has two of one piece']);
     expect(warnings([two, other, { ...set, pieces: 3 }], 'combo-pieces')).toEqual([]);
   });
 });
@@ -252,5 +252,112 @@ describe('the current catalogue', () => {
   test('passes unchanged', () => {
     const real = JSON.parse(readFileSync('src/data/products.json', 'utf8'));
     expect(errors(real)).toEqual([]);
+  });
+});
+
+describe('fix round 1: optional fields written as null', () => {
+  test.each(['images', 'includes', 'pieces', 'personalisation', 'leadTimeDays', 'shippingClass', 'size', 'addedOn', 'description', 'stock', 'discountPercent'])(
+    '%s: null is the same as left out',
+    (field) => {
+      expect(one({ [field]: null })).toEqual([]);
+    },
+  );
+  test('required fields still stop', () => {
+    for (const field of ['slug', 'name', 'image', 'status', 'tags', 'shortDescription']) {
+      expect(one({ [field]: null }).length, field).toBeGreaterThan(0);
+    }
+    expect(warnings([minimal({ description: null })], 'missing-text')).toHaveLength(1);
+  });
+});
+
+describe('fix round 1: clearer wording', () => {
+  test('an unknown tag with no near name lists the allowed ones', () => {
+    expect(one({ tags: ['type:rakhis', 'type:toys'] })).toEqual([
+      'a-thing: tags: unknown type "type:toys"; use one of "type:rakhis", "type:jewellery", "type:home-decor", "type:car-decor", "type:office-decor", "type:gifts-combos"',
+    ]);
+    expect(one({ tags: ['type:rakhis', 'occasion:eid'] })).toEqual([
+      'a-thing: tags: unknown occasion "occasion:eid"; use one of "occasion:raksha-bandhan", "occasion:ganesh-chaturthi", "occasion:navratri", "occasion:diwali", "occasion:any"',
+    ]);
+  });
+  test('a missing status', () => {
+    const need = 'a-thing: status: missing; write "available", "made-to-order", "sold-out" or "hidden"';
+    expect(one({ status: undefined })).toEqual([need]);
+    expect(one({ status: null })).toEqual([need]);
+  });
+  test('objects are never printed as [object Object]', () => {
+    const found = [
+      ...errors([minimal(), minimal({ slug: 'set', includes: [{ slug: 'a-thing' }, { slug: 'a-thing' }] })]),
+      ...one({ status: {} }),
+      ...one({ shippingClass: {} }),
+    ];
+    expect(found.join('\n')).not.toContain('[object');
+    expect(found[0]).toBe('set: includes: {"slug":"a-thing"} is not a slug; write only the slug in quotes, such as "blue-rakhi"');
+  });
+  test('a set of two identical pieces is not told to say 1', () => {
+    const set = minimal({ slug: 'pair', includes: ['a-thing'], pieces: 2 });
+    expect(warnings([minimal(), set], 'combo-pieces')).toEqual([]);
+    expect(warnings([minimal(), { ...set, pieces: undefined }], 'combo-pieces')).toEqual([]);
+  });
+  test('every known field is accepted', () => {
+    const full = minimal({
+      images: ['a-thing.jpg'], includes: [], pieces: 1, personalisation: [], discountPercent: 10, stock: 1,
+      leadTimeDays: 3, shippingClass: 'standard', size: '4 cm wide', addedOn: '2026-12-01',
+    });
+    expect(errors([full])).toEqual([]);
+    expect(warnings([full], 'unknown-field')).toEqual([]);
+  });
+});
+
+describe('fix round 1: broken brackets and invisible slips', () => {
+  const found = (lines: string[], end = '\n') => findJsonProblem(lines.join(end));
+  const at = (line: number, who: string, cause: string) => `products.json, line ${line}${who}: ${cause}`;
+  const inA = ', in product "a"';
+
+  test('a missing ] is named', () => {
+    expect(found(['[{"slug":"a","tags":["type:rakhis"}]'])).toBe(at(1, inA, 'a ] is missing before this }'));
+    expect(found(['[', '{"slug":"a",', '"tags":["type:rakhis",', '"name":"A"}', ']'])).toBe(at(4, inA, 'a ] is missing before "name"'));
+    expect(found(['[', '{"slug":"a","tags":["x",', '}]'])).toBe(at(3, inA, 'a ] is missing before this }'));
+  });
+  test('a missing } is named', () => {
+    expect(found(['[{"slug":"a","x":{"y":1]}]'])).toBe(at(1, inA, 'a } is missing before this ]'));
+  });
+  test('a product pasted without its {', () => {
+    expect(found(['[', '{"slug":"a"},', '"slug":"b",', '"name":"B"}', ']'])).toBe(at(3, ', in product "b"', 'a { is missing before "slug"'));
+    expect(found(['[', '"slug":"a"}', ']'])).toBe(at(2, inA, 'a { is missing before "slug"'));
+    expect(found(['[{"slug":"a","personalisation":[', '"id":"x"}]}]'])).toBe(at(2, inA, 'a { is missing before "id"'));
+  });
+  test('the }, between two products deleted, before and after adding the comma', () => {
+    const cause = 'a } (and a comma) is missing before this {';
+    expect(found(['[', '{', '"slug":"a"', '{', '"slug":"b"', '}', ']'])).toBe(at(4, inA, cause));
+    expect(found(['[', '{', '"slug":"a",', '{', '"slug":"b"', '}', ']'])).toBe(at(4, inA, cause));
+  });
+  test('commas', () => {
+    expect(found(['[{"slug":"a"},,{"slug":"b"}]'])).toBe(at(1, inA, 'there are two commas in a row; remove one'));
+    expect(found(['[,{"slug":"a"}]'])).toBe(at(1, '', 'there is a comma with nothing before it; remove it'));
+    expect(found(['[', '{"slug":"a","price":1,,"stock":1}', ']'])).toBe(at(2, inA, 'there are two commas in a row; remove one'));
+  });
+  test('a number that starts with 0', () => {
+    expect(found(['[{"slug":"a","price":0149}]'])).toBe(at(1, inA, 'a number cannot start with 0; write it without the 0 in front'));
+  });
+  test('an empty file', () => {
+    for (const text of ['', ' \n ']) expect(findJsonProblem(text)).toBe('products.json, line 1: the file is empty');
+  });
+  test.each(['"price":\u00a0149', '"price":149\u00a0', '"price":\u202f149', '\u00a0"price":149', '"price"\u200b:149'])(
+    'an invisible space: %j',
+    (line) => {
+      expect(found(['[{"slug":"a",', line, '}]'])).toBe(at(2, inA, 'there is an invisible space here; delete it, and type a normal space if one is needed'));
+    },
+  );
+  test('byte order mark, tab, backslash', () => {
+    expect(found(['\ufeff[]'])).toBe(at(1, '', 'the file starts with an invisible mark; save it as "UTF-8", not "UTF-8 with BOM"'));
+    expect(found(['[{"slug":"a",', '"size":"4\tcm"}]'])).toBe(at(2, inA, 'there is a tab inside the text; use a space'));
+    expect(found(['[{"slug":"a",', '"size":"a\\qb"}]'])).toBe(at(2, inA, 'a \\ inside the text must be written \\\\'));
+  });
+  test('Windows line ends give the same line number', () => {
+    expect(found(['[', '{', '"slug":"a",', '"price":20%', '}', ']'], '\r\n')).toBe(at(4, inA, 'write only the number, without quotes, % or ₹'));
+    expect(found(['[', '{', '"slug":"a",', '"price":1', '"stock":1', '}', ']'], '\r\n')).toBe(at(4, inA, 'a comma is missing at the end of this line'));
+  });
+  test('a product with no slug and no name is named by its place in the list', () => {
+    expect(found(['[', '{"price":1},', '{"price":2%}', ']'])).toBe(at(3, ', in entry 2', 'write only the number, without quotes, % or ₹'));
   });
 });

@@ -7,3 +7,5 @@
 - Ruling: a combo whose `pieces` differs from the sum of its parts warns. Why: ARCHITECTURE §3.1 says it is the sum; it only feeds the order sheet. Cost if wrong: wrong piece counts in OrderItems.
 - Ruling: `leadTimeDays` is 1 to 365, `stock` is null or 0 and up, `addedOn` is a real YYYY-MM-DD date. Cost if wrong: a build stopped for a value the owner meant.
 - Ruling: the broken-file reader is its own module, `src/lib/content-json.ts`. Why: it reads text, `content.ts` reads products. A key written twice stops the build, because JSON silently keeps the last.
+- Ruling (fix round 1): `null` on an optional product field is left out. Checked readers (`products.ts`, `catalog.ts`, `[slug].astro`, `pricing.ts`): each tests the type or uses `??`. `shortDescription` is required, so `null` there still stops. `options` and `maxLength` inside personalisation keep their checks, as the order service that reads them is not built.
+- Ruling (fix round 1): a set's `pieces` warns only when below the number of slugs' pieces, since two identical pieces list one slug.

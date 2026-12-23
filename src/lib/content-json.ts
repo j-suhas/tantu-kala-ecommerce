@@ -9,6 +9,12 @@ const NUMBER_HINT = 'write only the number, without quotes, % or ₹';
 const SINGLE_HINT = 'use double quotes ("), not single quotes';
 const COMMENT_HINT = 'notes and comments are not allowed in this file; remove it';
 const NO_COMMA_HINT = 'a comma is missing at the end of this line';
+// Spaces that look like nothing or like a space, pasted from chats and web pages.
+const INVISIBLE = /[\u00a0\u1680\u2000-\u200b\u2028\u2029\u202f\u205f\u3000\ufeff]/;
+const INVISIBLE_HINT = 'there is an invisible space here; delete it, and type a normal space if one is needed';
+const TWO_COMMAS = 'there are two commas in a row; remove one';
+const BEFORE_BRACE = 'a } (and a comma) is missing before this {';
+const EXTRA_BRACE = 'there is a } too many here; remove it';
 const EOF_HINT = 'the file ends too early; a } or ] is missing at the end';
 
 class Problem {
@@ -33,6 +39,7 @@ export function findJsonProblem(text: string): string | null {
   };
   const space = () => {
     while (pos < text.length && ' \t\r\n'.includes(text[pos])) pos++;
+    if (INVISIBLE.test(text[pos] ?? '')) fail(INVISIBLE_HINT);
   };
   const eof = () => fail(EOF_HINT, text.trimEnd().length);
 
@@ -75,7 +82,9 @@ export function findJsonProblem(text: string): string | null {
       if (c !== '"') {
         if (c === '}') fail('remove the comma after the last entry, before }', comma);
         commonSlip(c);
-        if (c === ',') fail('there are two commas in a row; remove one');
+        if (c === ',') fail(TWO_COMMAS);
+        if (c === '{') fail(BEFORE_BRACE);
+        if (c === ']') fail('a } is missing before this ]');
         if (/\d/.test(c!)) fail('a number is written without commas: 1000, not 1,000');
         const word = /^[A-Za-z_]\w*/.exec(text.slice(pos))?.[0];
         fail(word ? `put straight double quotes around the field name: "${word}"` : 'a field name in double quotes is expected here');
@@ -91,26 +100,41 @@ export function findJsonProblem(text: string): string | null {
       space();
       if (text[pos] !== ':') fail(`a colon (:) is missing after "${key}"`, keyEnd);
       pos++;
-      const kind = value();
+      const kind = value(key);
       comma = next('}', kind);
       if (comma < 0) return;
     }
   };
 
-  const array = () => {
+  /** `key` is the field the list belongs to; '' for the list of products and lists inside lists. */
+  const array = (key: string) => {
     pos++;
     space();
     if (text[pos] === ']') return void pos++;
     const top = depth === 1;
     let comma = -1;
+    let previous = '';
     for (;;) {
       space();
       if (text[pos] === ']') fail('remove the comma after the last entry, before ]', comma);
+      if (text[pos] === ',') fail(comma < 0 ? 'there is a comma with nothing before it; remove it' : TWO_COMMAS);
+      if (text[pos] === '}') fail(top ? EXTRA_BRACE : 'a ] is missing before this }');
       if (top) {
         product++;
         productStart = pos;
       }
+      const start = pos;
       const kind = value();
+      if (kind === 'string') {
+        const word = text.slice(start, pos);
+        space();
+        // A field name in a list: the { of an object is gone, or the ] of a list of words.
+        if (text[pos] === ':') {
+          const objects = top || previous === 'object' || key === 'personalisation';
+          fail(`a ${objects ? '{' : ']'} is missing before ${word}`, start);
+        }
+      }
+      previous = kind;
       comma = next(']', kind);
       if (comma < 0) return;
     }
@@ -127,6 +151,9 @@ export function findJsonProblem(text: string): string | null {
       return -1;
     }
     if (c === undefined) eof();
+    if (closer === '}' && c === '{') fail(BEFORE_BRACE);
+    if (closer === '}' && c === ']') fail('a } is missing before this ]');
+    if (closer === ']' && c === '}') fail(depth === 1 ? EXTRA_BRACE : 'a ] is missing before this }');
     if (c === '/') fail(COMMENT_HINT);
     if (c === '%' || c === '₹' || (kind === 'number' && /[A-Za-z]/.test(c!))) fail(NUMBER_HINT);
     if (CURLY.test(c!)) fail(CURLY_HINT);
@@ -138,15 +165,15 @@ export function findJsonProblem(text: string): string | null {
     );
   };
 
-  const value = (): 'string' | 'number' | 'other' => {
+  const value = (key = ''): 'string' | 'number' | 'object' | 'other' => {
     space();
     const c = text[pos];
     if (c === '{' || c === '[') {
       depth++;
       if (c === '{') object();
-      else array();
+      else array(key);
       depth--;
-      return 'other';
+      return c === '{' ? 'object' : 'other';
     }
     if (c === '"') {
       string();
@@ -154,10 +181,11 @@ export function findJsonProblem(text: string): string | null {
     }
     commonSlip(c);
     if (/[\d-]/.test(c!)) {
+      if (/^-?0\d/.test(text.slice(pos, pos + 3))) fail('a number cannot start with 0; write it without the 0 in front');
       const number = /^-?(0|[1-9]\d*)(\.\d+)?([eE][+-]?\d+)?/.exec(text.slice(pos));
       if (!number) fail(NUMBER_HINT);
       pos += number![0].length;
-      if (pos < text.length && !' \t\r\n,}]/'.includes(text[pos])) fail(NUMBER_HINT);
+      if (pos < text.length && !' \t\r\n,}]/'.includes(text[pos]) && !INVISIBLE.test(text[pos])) fail(NUMBER_HINT);
       return 'number';
     }
     const literal = /^(true|false|null)(?![\w])/.exec(text.slice(pos));
@@ -184,6 +212,7 @@ export function findJsonProblem(text: string): string | null {
 
   try {
     if (text.charCodeAt(0) === 0xfeff) fail('the file starts with an invisible mark; save it as "UTF-8", not "UTF-8 with BOM"');
+    if (!text.trim()) fail('the file is empty');
     value();
     space();
     if (pos < text.length) {

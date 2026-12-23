@@ -49,6 +49,11 @@ const FIELDS = [
   'slug', 'name', 'price', 'image', 'images', 'shortDescription', 'description', 'status', 'tags', 'includes', 'pieces',
   'personalisation', 'discountPercent', 'stock', 'leadTimeDays', 'shippingClass', 'size', 'addedOn',
 ];
+/** Optional fields: `null` means the same as left out, as in `"stock": null`. The site copes with it. */
+const OPTIONAL = [
+  'images', 'includes', 'pieces', 'personalisation', 'discountPercent', 'stock', 'leadTimeDays', 'shippingClass', 'size',
+  'addedOn', 'description',
+];
 const PERSONAL_FIELDS = ['id', 'label', 'type', 'options', 'maxLength'];
 // Limits of an order line (LLD-05 §4 and §4a): 5 fields, a name of 40, a value of 60, 20 when unsaid.
 const PERSONAL_MAX = 5;
@@ -69,6 +74,8 @@ const isText = (v: unknown): v is string => typeof v === 'string' && v.trim() !=
 const isWhole = (v: unknown, min: number, max = Number.MAX_SAFE_INTEGER) =>
   Number.isSafeInteger(v) && (v as number) >= min && (v as number) <= max;
 const show = (v: unknown) => JSON.stringify(v) ?? 'undefined';
+const withoutNulls = (p: RawProduct): RawProduct =>
+  Object.fromEntries(Object.entries(p).filter(([key, v]) => v !== null || !OPTIONAL.includes(key)));
 
 /** How many letters must change to turn `a` into `b`. */
 function distance(a: string, b: string): number {
@@ -157,7 +164,7 @@ export function validateProducts(
   products.forEach((p, i) => {
     if (!isObject(p)) fileError(`entry ${i + 1}`, `entry ${i + 1}: each product must be written between { and }, found ${show(p)}`);
   });
-  const entries = products.map((p, i) => ({ p, number: i + 1 })).filter((e) => isObject(e.p));
+  const entries = products.flatMap((p, i) => (isObject(p) ? [{ p: withoutNulls(p), number: i + 1 }] : []));
   const typeSlugs = new Set(taxonomy.types.map((t) => t.slug));
   const occasionSlugs = new Set([...taxonomy.occasions.map((t) => t.slug), 'any']);
   const allSlugs = new Set(entries.map((e) => e.p.slug));
@@ -207,7 +214,8 @@ export function validateProducts(
       fail('discountPercent', `${JSON.stringify(off)} must be a whole number from 1 to 99, such as 10, without quotes or a % sign; for no discount write 0 or leave it out`);
     }
     if (!STATUSES.includes(p.status)) {
-      fail('status', `"${p.status}" is not a known status; write "available", "made-to-order", "sold-out" or "hidden"`);
+      const found = p.status === undefined || p.status === null ? 'missing' : `${show(p.status)} is not a known status`;
+      fail('status', `${found}; write "available", "made-to-order", "sold-out" or "hidden"`);
     }
     const { stock, leadTimeDays, pieces, addedOn } = p;
     if (stock !== undefined && stock !== null && !isWhole(stock, 0)) {
@@ -226,7 +234,7 @@ export function validateProducts(
       for (const what of personalisationProblems(p.personalisation)) fail('personalisation', what);
     }
     if (p.shippingClass !== undefined && !SHIPPING_CLASSES.includes(p.shippingClass)) {
-      fail('shippingClass', `"${p.shippingClass}" is not one of ${SHIPPING_CLASSES.join(', ')}`);
+      fail('shippingClass', `${show(p.shippingClass)} is not one of ${SHIPPING_CLASSES.join(', ')}`);
     }
 
     const checkImage = (field: string, f: unknown) => {
@@ -257,13 +265,13 @@ export function validateProducts(
 
     const suggest = (prefix: string, word: string, known: Set<string>) => {
       const meant = nearest(word, [...known]);
-      return meant ? `; did you mean "${prefix}${meant}"?` : '';
+      return meant ? `; did you mean "${prefix}${meant}"?` : `; use one of ${[...known].map((k) => `"${prefix}${k}"`).join(', ')}`;
     };
     const types = slugsWithPrefix(p, 'type:');
     if (types.length === 0) fail('tags', 'needs at least one type: tag (for example type:rakhis)', legacy);
-    for (const t of types) if (!typeSlugs.has(t)) fail('tags', `unknown type "type:${t}" (not in taxonomy.mjs)${suggest('type:', t, typeSlugs)}`);
+    for (const t of types) if (!typeSlugs.has(t)) fail('tags', `unknown type "type:${t}"${suggest('type:', t, typeSlugs)}`);
     for (const o of slugsWithPrefix(p, 'occasion:')) {
-      if (!occasionSlugs.has(o)) fail('tags', `unknown occasion "occasion:${o}" (not in taxonomy.mjs)${suggest('occasion:', o, occasionSlugs)}`);
+      if (!occasionSlugs.has(o)) fail('tags', `unknown occasion "occasion:${o}"${suggest('occasion:', o, occasionSlugs)}`);
     }
 
     if (p.includes !== undefined) {
@@ -271,11 +279,15 @@ export function validateProducts(
       else {
         const once = new Set<unknown>();
         for (const inc of p.includes) {
+          if (typeof inc !== 'string') {
+            fail('includes', `${show(inc)} is not a slug; write only the slug in quotes, such as "blue-rakhi"`);
+            continue;
+          }
           if (once.has(inc)) fail('includes', `"${inc}" is listed twice; list it once`);
           once.add(inc);
           if (inc === p.slug) fail('includes', `a product cannot include itself; remove "${inc}" from the list`);
           else if (!allSlugs.has(inc)) {
-            const meant = typeof inc === 'string' ? nearest(inc, [...allSlugs].filter((s) => typeof s === 'string' && s !== p.slug)) : undefined;
+            const meant = nearest(inc, [...allSlugs].filter((s) => typeof s === 'string' && s !== p.slug));
             const fix = meant ? `did you mean "${meant}"?` : 'check the spelling against the "slug" of the piece';
             fail('includes', `"${inc}" is not a product; ${fix}`);
           }
@@ -326,7 +338,7 @@ export function validateCollections(collections: Collection[], products: RawProd
 
 export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig): AuditWarning[] {
   const warnings: AuditWarning[] = [];
-  const entries = Array.isArray(products) ? products.filter(isObject) : [];
+  const entries = Array.isArray(products) ? products.filter(isObject).map(withoutNulls) : [];
   const visible = entries.filter((p) => !isHidden(p));
   const bySlug = new Map(entries.map((p) => [p.slug, p]));
   // Why a piece cannot be bought, or undefined. Status is read as pricing.ts reads it.
@@ -365,7 +377,11 @@ export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig):
       }
       if (parts.every(Boolean)) {
         const sum = parts.reduce((n: number, part: RawProduct) => n + (isWhole(part.pieces, 1) ? part.pieces : 1), 0);
-        if ((p.pieces ?? 1) !== sum) warn('combo-pieces', 'pieces', `the set includes ${sum} pieces but says ${p.pieces ?? 1}; write "pieces": ${sum}`);
+        // Only below: a set of two identical pieces lists one slug and rightly says more.
+        const said = p.pieces ?? 1;
+        if (isWhole(said, 1) && said < sum) {
+          warn('combo-pieces', 'pieces', `the set includes at least ${sum} pieces but says ${said}; write "pieces": ${sum}, or more if it has two of one piece`);
+        }
       }
     }
     if (isHidden(p)) warnings.push({ rule: 'hidden', slug: p.slug, message: `${p.slug} is hidden` });

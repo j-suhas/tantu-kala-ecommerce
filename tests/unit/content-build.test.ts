@@ -64,7 +64,7 @@ describe('the content step of the build', () => {
   test('stops on a product with no status', () => {
     const r = checkContent([entry({ status: undefined })]);
     expect(r.status).toBe(1);
-    expect(r.stdout).toContain('fixture-thing: status: "undefined" is not a known status');
+    expect(r.stdout).toContain('fixture-thing: status: missing; write');
   });
 });
 
