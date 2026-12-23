@@ -45,6 +45,7 @@ const PAGES = [
   .pnav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
   .pnav a { display: flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); border: 1.5px solid var(--umber); border-radius: var(--radius-pill); color: var(--umber); font-weight: 600; text-decoration: none; }
   .pnav a[aria-current] { background: var(--umber); color: var(--ivory); }
+  @media (forced-colors: active) { .pnav a[aria-current] { border-width: 3px; text-decoration: underline; } }
   .pnav a:active { background: var(--sand); color: var(--umber); }
   .ask { display: flex; align-items: center; justify-content: center; min-height: 3rem; margin-top: var(--s5); padding: var(--s2) var(--s4); font-weight: 600; text-align: center; text-decoration: none; color: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); }
   .ask:active { background: var(--sand); }

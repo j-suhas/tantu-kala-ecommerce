@@ -1,10 +1,8 @@
 // L8-2 look (tk-test-look): an "[OWNER: …]" note that wraps keeps its dashed box whole on every line.
-// Minor finding L1 in work/L8-2/tests/look.md. Marked as an expected failure until it is fixed:
-// then remove the test.fail line.
+// Minor finding L1 in work/L8-2/tests/look.md. Fixed by the lead.
 import { test, expect } from '@playwright/test';
 
 test('L1: an owner note broken over two lines is boxed on each line, not cut open', async ({ page }) => {
-  test.fail(true, 'L1: .owner has box-decoration-break: slice, so the wrapped box is open at the line ends');
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('/terms/');
   const wrapped = await page.locator('main .owner').evaluateAll((els) =>
