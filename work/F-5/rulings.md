@@ -11,3 +11,21 @@
 9. Ruling: a product is refused as `unpriced` when its price is not a whole number above 0, or its discount leaves nothing to pay. An unknown status counts as sold out, a missing one as available, as `src/data/products.ts` does. Why: refuse rather than guess a price. Cost if wrong: a mistyped product can't be ordered until it is corrected.
 10. Ruling: codes ignore case and outer spaces, and only a real `true` adds gift wrap. Why: never charge ₹30 for the text "false". Cost if wrong: none seen.
 11. Ruling: `priceInfo` now uses the whole-number form, as the plan says when the two forms differ. Why: the old form charged ₹1 too much for 2,143 of 450,000 price and percent pairs. No current product price changes. Cost if wrong: see the Apps Script note in the handoff.
+
+## Fix round 1 (lead rulings, 23 Dec)
+
+12. Lead: no product discount means undefined, null or 0. Anything else must be a whole number from 1 to 99, or the line is refused as `unpriced`. This replaces ruling 9 where it read a negative discount as none.
+13. Lead: every setting the total uses is checked first. One bad value refuses the order with `bad-settings`. Delivery, wrap and minimums are whole numbers of 0 or more, quantity limits 1 or more, percentages 1 to 99, and a code has exactly one benefit.
+14. Lead: an invalid time, missing lines, an empty line, missing products or missing offers give a problem and never throw. A bad time is refused even with no code.
+15. Lead: there is one fixture, and it must fail for every wrong version the testers wrote.
+16. Lead: the content check covers price and `discountPercent`, and its messages say what to write.
+17. Lead: the settings test checks shape and allowed values, not the values themselves.
+18. Lead: the Code.gs rounding (F5-B3) belongs to F-6. Its tests are marked as expected to fail; the check over today's catalogue stays live.
+
+Rulings made while fixing:
+
+19. Ruling: when a price would be refused, `priceInfo` gives `final: 0` with no discount. Why: the cards already leave a price of 0 blank, so nothing wrong is shown and no template changes. Cost if wrong: the product page still has an Add to cart button at ₹0 for such a piece, but the content check fails the build before it can go live.
+20. Ruling: a bad time has its own reason, `bad-time`, and text must carry a time zone. Why: text without one means a different moment on each computer. Cost if wrong: callers must send ISO text, milliseconds or a Date.
+21. Ruling: missing lines count as `empty-cart`; an empty line or a missing product list gives `unknown`. Why: these reasons already say it. Cost if wrong: wording only.
+22. Ruling: `bad-settings` also covers code dates that are not real YYYY-MM-DD days and codes not stored in capitals. Why: a badly written end date keeps an expired code working, and a code in small letters can never match; ruling 13 says nothing bad is skipped silently. Cost if wrong: such a typo stops orders until it is corrected.
+23. Ruling: the two content checks are in `validateProducts` in `src/lib/content.ts`, which `scripts/validate-content.mjs` runs. Why: the price check already lives there and has unit tests; the script itself needed no change. Cost if wrong: move about eight lines.
