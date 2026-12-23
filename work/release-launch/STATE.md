@@ -6,15 +6,16 @@ Release branch: release/launch   Wave: 1
 - DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 - DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
+- R2-TESTISO (#86): late test orders cannot land in the next test
 
 ## In progress
-- R2-TESTISO: fix proven by the lead, reviewed, PR open. One-command full browser run under way on its branch (slot 8); result goes here
+- R2-TESTISO follow-up: one-command full browser run under way (slot 8); result goes here
 - F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done. Security and code review approve. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
 - CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
 - L7-1 step 1 (tk-data): structured data functions, branch `task/L7-1-a-data`. Steps 2 to 4 (tk-frontend) follow
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CONTENT-FW (after F-5), CI-E2E (after R2-TESTISO)
+- CONTENT-FW (after F-5), CI-E2E (ready)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
