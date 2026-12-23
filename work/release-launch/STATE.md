@@ -8,11 +8,12 @@ Release branch: release/launch   Wave: 1
 - DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
 
 ## In progress
-- R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
-- F-5 (tk-data, Opus): branch `task/F-5-pricing-engine`. All testers done: 4 Major from the breaker (3 fixed, the Code.gs one belongs to F-6), no Blocker, nothing visible changed. Security approved 1b94448; code review asked for changes. Fix round 2 of 3 running (builder: src and unit tests; journey tester: browser tests that pinned real prices, branch `task/F-5-t-journey`). Then a short re-review, tk-qa verdict, PR
+- R2-TESTISO: fix proven by the lead, reviewed, PR open. One-command full browser run under way on its branch (slot 8); result goes here
+- F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done and read by the lead; short re-review running. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
+- L7-1 step 1 (tk-data): structured data functions, branch `task/L7-1-a-data`. Steps 2 to 4 (tk-frontend) follow
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CTR-1 (after F-5), CONTENT-FW, L7-1 (ready), CI-E2E (after R2-TESTISO)
+- CTR-1 (after F-5), CONTENT-FW, CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
@@ -22,7 +23,7 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86)
 
 ## Test Apps Script
 - not pushed yet this sprint
