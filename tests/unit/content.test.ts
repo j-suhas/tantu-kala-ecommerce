@@ -42,6 +42,24 @@ describe('validateProducts: build fails on', () => {
     expect(run([minimal({ price: 0 })])[0].message).toContain('null');
   });
 
+  test('a price with paise fails and says what to write', () => {
+    const found = run([minimal({ price: 99.5 })]);
+    expect(found.map((e) => e.field)).toEqual(['price']);
+    expect(found[0].message).toMatch(/99\.5.*whole number.*such as 149/);
+  });
+
+  test('a product discount must be a whole number from 1 to 99, or none', () => {
+    for (const discountPercent of [undefined, null, 0, 1, 10, 99]) {
+      expect(run([minimal({ discountPercent })]), String(discountPercent)).toEqual([]);
+    }
+    for (const discountPercent of ['20', '20%', '', [20], true, false, {}, -5, 13.6, 100, 150, NaN]) {
+      const found = run([minimal({ discountPercent })]);
+      expect(found.map((e) => e.field), String(discountPercent)).toEqual(['discountPercent']);
+      expect(found[0].legacy).toBe(false);
+      expect(found[0].message).toMatch(/whole number from 1 to 99.*such as 10.*no discount/);
+    }
+  });
+
   test('a price of null (not set yet) still passes', () => {
     expect(run([minimal({ price: null, status: 'sold_out' })])).toEqual([]);
   });
