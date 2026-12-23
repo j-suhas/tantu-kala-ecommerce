@@ -1,0 +1,380 @@
+// L3-1 step 5: building, sending and answering an order; the free-delivery line (LLD-04 §5, R-12, R-15, R-16).
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { PHONE, contract, load } from '../contracts/load.mjs';
+import { requestProblems } from '../contracts/guards.mjs';
+import { next } from '../../src/lib/checkout-machine';
+import { computeTotals, type Totals } from '../../src/lib/pricing';
+import { orderMessage } from '../../src/lib/whatsapp';
+
+type Json = any;
+const { products, settings } = load('pricing-feed').feed;
+const cases: Json[] = load('order.create').cases;
+const NOW = Date.parse('2026-01-01T06:30:00.000Z');
+const FORM = { name: ' Sample Customer', phone: `+91 ${PHONE}`, address: '1 Sample Street, Sample Area', pincode: '110 001' };
+const KEYCHAIN = { slug: 'sample-keychain', qty: 1, personalisation: { initials: 'AB', colour: 'Sample colour 1' } };
+const RAKHI = { slug: 'sample-rakhi-red', qty: 1 };
+
+let o: typeof import('../../src/lib/checkout-order');
+let store: typeof import('../../src/lib/checkout-store');
+let bag: typeof import('../../src/lib/bag');
+let bodies: Json[];
+let raw: string[];
+
+const area = () => {
+  const map = new Map<string, string>();
+  return {
+    getItem: (k: string) => map.get(k) ?? null,
+    setItem: (k: string, v: string) => void map.set(k, v),
+    removeItem: (k: string) => void map.delete(k),
+  };
+};
+/** The server gives this reply, or the network fails. */
+const answer = (reply: Json) =>
+  vi.stubGlobal('fetch', async (_u: string, { body }: Json) => {
+    raw.push(body);
+    bodies.push(JSON.parse(body));
+    if (reply instanceof Error) throw reply;
+    return new Response(JSON.stringify(reply));
+  });
+async function send(payload?: Json, opts?: Json) {
+  const p = o.sendOrder(payload, opts);
+  await vi.runAllTimersAsync();
+  return p;
+}
+const totalsOf = (lines: Json[], more: Json = {}) => computeTotals({ lines, products, settings, now: NOW, ...more }) as Totals;
+const build = (lines: Json[], form: Json = {}, more: Json = {}): Json => {
+  const all = { ...FORM, ...form };
+  const totals = totalsOf(lines, { giftWrap: all.giftWrap, code: all.offerCode, ...more });
+  return o.buildOrder({ lines, products, form: all, totals });
+};
+
+beforeEach(async () => {
+  vi.useFakeTimers({ now: NOW });
+  vi.stubEnv('PUBLIC_API_URL', 'https://script.invalid/exec');
+  vi.stubGlobal('localStorage', area());
+  vi.stubGlobal('sessionStorage', area());
+  bodies = [];
+  raw = [];
+  vi.resetModules();
+  o = await import('../../src/lib/checkout-order');
+  store = await import('../../src/lib/checkout-store');
+  bag = await import('../../src/lib/bag');
+});
+afterEach(() => {
+  vi.useRealTimers();
+  vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+});
+
+describe('building the payload', () => {
+  const problems = (payload: Json) =>
+    requestProblems({ v: 1, action: 'order.create', key: 'FAKE-order-key-0000001', buildId: 'x', hp: '', payload });
+
+  it.each([
+    ['a small bag', [RAKHI], {}],
+    ['choices', [KEYCHAIN, { ...KEYCHAIN, personalisation: { initials: ' CD', colour: 'Sample colour 2' } }], {}],
+    ['gift wrap and texts', [KEYCHAIN], { giftWrap: true, giftMessage: 'One.\r\nTwo.', note: '=1+1', city: 'Pune', state: 'MH' }],
+    ['an offer code', [KEYCHAIN, RAKHI], { offerCode: 'sampleship' }],
+  ])('%s passes the check of the contract', (_n, lines, form) => {
+    const r = build(lines, form);
+    expect(r.ok).toBe(true);
+    expect(problems(r.payload)).toEqual([]);
+  });
+  it('is exactly the small example', () => {
+    expect(build([RAKHI]).payload).toEqual(cases.find((c) => c.id === 'smallest order').request.payload);
+  });
+  it('is exactly the full example, but for its source', () => {
+    const { source, ...want } = cases[0].request.payload;
+    const { customer, giftMessage, note } = want;
+    expect(build(want.items, { ...customer, giftMessage, note, giftWrap: true }).payload).toEqual(want);
+  });
+  it('sends a code only when it gives the offer that is shown', () => {
+    expect(build([KEYCHAIN, RAKHI], { offerCode: ' sampleship ' }).payload.offerCode).toBe('SAMPLESHIP');
+    for (const offerCode of ['SAMPLE10', 'nope!', 'x']) expect(build([RAKHI], { offerCode }).payload).not.toHaveProperty('offerCode');
+  });
+  it('names every problem with the path of the contract', () => {
+    const r = build([{ ...KEYCHAIN, personalisation: { initials: 'ABCD' } }], { name: '', phone: '1', address: '', pincode: '', note: 'a'.repeat(501) });
+    expect(r.ok).toBe(false);
+    expect(Object.keys(r.errors)).toEqual([
+      'items[0].personalisation.initials', 'items[0].personalisation.colour',
+      'customer.name', 'customer.phone', 'customer.address', 'customer.pincode', 'note',
+    ]);
+    expect(build([{ ...RAKHI, personalisation: { x: 'y' } }]).errors).toHaveProperty(['items[0].personalisation']);
+  });
+  it('takes the lower limit of the settings for the gift message', () => {
+    const totals = totalsOf([RAKHI]);
+    const r: Json = o.buildOrder({ lines: [RAKHI], products, form: { ...FORM, giftMessage: 'abcd' }, totals, giftMessageMax: 3 });
+    expect(Object.keys(r.errors)).toEqual(['giftMessage']);
+  });
+  it('never builds an order that is empty, a quote, not priced, too long, or not what the total was made of', () => {
+    const go = (lines: Json[], totals: Json) => Object.keys((o.buildOrder({ lines, products, form: FORM, totals }) as Json).errors ?? {});
+    expect(go([], totalsOf([]))).toEqual(['items']);
+    expect(go([{ ...RAKHI, qty: 26 }], totalsOf([{ ...RAKHI, qty: 26 }]))).toEqual(['items']);
+    expect(go([{ slug: 'sample-sold-out', qty: 1 }], totalsOf([{ slug: 'sample-sold-out', qty: 1 }]))).toEqual(['items']);
+    expect(go([{ ...RAKHI, qty: 2 }], totalsOf([RAKHI]))).toEqual(['items']);
+    expect(go([RAKHI, KEYCHAIN], totalsOf([RAKHI]))).toEqual(['items']);
+    const roomy = { ...settings, cart: { bulkPitchQty: 90, quoteAboveQty: 100 } };
+    const many = Array(51).fill(RAKHI);
+    expect(go(many, totalsOf(many, { settings: roomy }))).toEqual(['items']);
+    expect(go(many.slice(1), totalsOf(many.slice(1), { settings: roomy }))).toEqual([]);
+  });
+});
+
+describe('every example reply leads to the right action', () => {
+  const wants: Record<string, Json> = {
+    'full order': { event: 'placed' },
+    'same key, same message again': { event: 'placed' },
+    'same key, same message, order paid since': { event: 'claimed' },
+    'same key, same message, order expired since': { event: 'expired' },
+    'same key, same message, ordering switched off since': { event: 'placed' },
+    'same key, other phone': { event: 'failed', retry: false },
+    'key too short': { event: 'failed', retry: false },
+    'smallest order': { event: 'placed' },
+    'fourth order from one phone in an hour': { event: 'placed' },
+    'free-delivery code': { event: 'placed' },
+    combo: { event: 'placed' },
+    'text that looks like a formula': { event: 'placed' },
+    'page from another build, same prices': { event: 'placed' },
+    'bad pincode': { event: 'fixForm', field: 'customer.pincode' },
+    'address with only hidden characters': { event: 'fixForm', field: 'customer.address' },
+    'empty bag': { event: 'failed', retry: false },
+    'half a piece': { event: 'fixBag', field: 'items[0].qty' },
+    'initials too long for this product': { event: 'fixBag', field: 'items[0].personalisation.initials' },
+    'choice left out': { event: 'fixBag', field: 'items[0].personalisation.colour' },
+    'field the product does not have': { event: 'fixBag', field: 'items[0].personalisation' },
+    'personalisation name that is not a name': { event: 'fixBag', field: 'items[0].personalisation' },
+    'price went up': { event: 'fixForm', kind: 'prices' },
+    'price went up, tab left open': { event: 'fixForm', kind: 'prices' },
+    'same total, other parts': { event: 'fixForm', kind: 'prices' },
+    'price went up, one piece on two lines': { event: 'fixForm', kind: 'prices' },
+    'code expired': { event: 'fixForm', kind: 'prices' },
+    'piece sold out': { event: 'fixBag', slugs: ['sample-sold-out'] },
+    'piece not in the price list': { event: 'fixBag', slugs: ['sample-gone'] },
+    'combo with a sold-out piece inside': { event: 'fixBag', slugs: ['sample-combo-gap'] },
+    'large piece': { event: 'needsQuote', reason: 'large-item' },
+    'more than 25 pieces': { event: 'needsQuote', reason: 'quantity' },
+    'too many orders': { event: 'failed', retry: true },
+    'try again': { event: 'failed', retry: true },
+    'our fault, or ordering is off': { event: 'failed', retry: false },
+    'hidden field filled': { event: 'failed', retry: false },
+  };
+  it('has every example', () => expect(cases.map((c) => c.id).sort()).toEqual(Object.keys(wants).sort()));
+
+  it.each(cases.map((c) => [c.id, c]))('%s', async (id, c: Json) => {
+    answer(c.reply);
+    bag.addLine(RAKHI);
+    store.saveDraft({ name: 'Sample' });
+    const key = store.checkoutKey();
+    const step: Json = await send(c.request.payload, { hp: c.request.hp });
+    expect(step).toMatchObject(wants[id as string]);
+    expect(bodies[0]).toMatchObject({ key, hp: c.request.hp, payload: c.request.payload });
+    const screen = next('placing', step.event);
+    if (c.reply.ok && c.reply.data.ref) {
+      expect(step.order.ref).toBe(c.reply.data.ref);
+      expect(bag.getBag()).toEqual([]);
+      expect(store.readDraft()).toEqual({});
+    } else {
+      expect(['placed', 'paymentClaimed']).not.toContain(screen);
+      expect(step).not.toHaveProperty('order');
+      expect(bag.getBag()).toHaveLength(1);
+      expect(store.readDraft()).toEqual({ name: 'Sample' });
+      expect(store.checkoutKey()).toBe(key);
+      expect(store.lastOrder(NOW)).toBe(null);
+    }
+    if ('message' in step) expect(step.message).toMatch(/^[A-Z][^<>{}]{10,220}\.$/);
+  });
+
+  it.each([['OFFLINE', new Error('down')], ['BAD_REPLY', 'not an answer']])('%s: Retry and WhatsApp, after two tries of the same bytes', async (_c, reply) => {
+    answer(reply);
+    const step = await send(build([RAKHI]).payload);
+    expect(step).toMatchObject({ event: 'failed', retry: true });
+    expect(raw).toHaveLength(2);
+    expect(raw[0]).toBe(raw[1]);
+    expect(store.pending()).toEqual(bodies[0].payload);
+  });
+  it('an order that comes back with another total asks for no payment', async () => {
+    answer({ ...cases[0].reply, data: { ...cases[0].reply.data, total: 1 } });
+    expect(await send(build([RAKHI]).payload)).toMatchObject({ event: 'failed', retry: true });
+  });
+});
+
+describe('one order, one key, one payload (R-12)', () => {
+  it('Retry gives the same bytes after the form, the bag and the prices changed', async () => {
+    answer(new Error('down'));
+    const payload = build([KEYCHAIN], { note: 'First' }).payload;
+    await send(payload);
+    payload.customer.name = 'Changed';
+    store.saveDraft({ name: 'Changed' });
+    bag.addLine(RAKHI);
+    answer(cases.find((c) => c.id === 'price went up').reply);
+    await send();
+    expect(raw).toHaveLength(3);
+    expect(new Set(raw).size).toBe(1);
+  });
+  it('a double tap sends once and both get the same answer', async () => {
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    const payload = build([RAKHI]).payload;
+    const both = [o.sendOrder(payload), o.sendOrder(payload)];
+    await vi.runAllTimersAsync();
+    const [a, b] = await Promise.all(both);
+    expect(raw).toHaveLength(1);
+    expect(a).toEqual(b);
+    expect(a.event).toBe('placed');
+  });
+  it('after the first answer the next order goes out with a new key', async () => {
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    await send(build([RAKHI]).payload);
+    await send(build([RAKHI]).payload);
+    expect(bodies).toHaveLength(2);
+    expect(bodies[0].key).not.toBe(bodies[1].key);
+  });
+  it.each([
+    ['price went up', null, 'again'],
+    ['piece sold out', null, 'again'],
+    ['more than 25 pieces', null, 'again'],
+    ['too many orders', null, 'again'],
+    ['bad pincode', null, 'first'],
+    ['try again', 'kept', 'first'],
+    ['our fault, or ordering is off', 'kept', 'first'],
+  ])('%s: pending %s, the first send time is the %s one', async (id, pending, time) => {
+    answer(cases.find((c) => c.id === id).reply);
+    const payload = build([RAKHI]).payload;
+    await send(payload);
+    expect(store.pending()).toEqual(pending && payload);
+    vi.setSystemTime(NOW + 3_600_000);
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    const step: Json = await send(payload);
+    expect(step.order.firstSent - NOW < 3_600_000).toBe(time === 'first');
+  });
+  it('Retry works after "too many orders"', async () => {
+    answer(cases.find((c) => c.id === 'too many orders').reply);
+    await send(build([RAKHI]).payload);
+    await send();
+    expect(raw).toHaveLength(2);
+    expect(raw[0]).toBe(raw[1]);
+  });
+  it('an order first sent more than 72 hours ago asks for no payment', async () => {
+    answer(new Error('down'));
+    await send(build([RAKHI]).payload);
+    vi.setSystemTime(NOW + 73 * 3_600_000);
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    expect((await send()).event).toBe('tooOld');
+  });
+  it('no key, or nothing to send again: WhatsApp only, nothing is sent', async () => {
+    answer(cases[0].reply);
+    vi.stubGlobal('crypto', {});
+    expect(await send(build([RAKHI]).payload)).toMatchObject({ event: 'failed', retry: false });
+    vi.unstubAllGlobals();
+    vi.stubGlobal('localStorage', area());
+    vi.stubGlobal('sessionStorage', area());
+    answer(cases[0].reply);
+    expect(await send()).toMatchObject({ event: 'failed', retry: false });
+    expect(raw).toEqual([]);
+  });
+});
+
+describe('the bag for WhatsApp', () => {
+  it('has name, number and choices, in the order of the product', () => {
+    const line = { ...KEYCHAIN, qty: 2, personalisation: { colour: 'Sample colour 1', initials: 'AB' } };
+    expect(o.whatsappItems([line, RAKHI], products)).toEqual([
+      { name: 'Sample Keychain', qty: 2, choices: 'Initials: AB, Thread colour: Sample colour 1' },
+      { name: 'Sample Rakhi Red', qty: 1 },
+    ]);
+  });
+  it('takes the fields of the product only: never a phone or an address that got in', () => {
+    const line = { ...KEYCHAIN, personalisation: { initials: 'AB', phone: PHONE, address: '1 Sample Street' } };
+    expect(JSON.stringify(o.whatsappItems([line], products))).not.toMatch(new RegExp(`${PHONE}|Street`));
+  });
+  it('a piece that is gone keeps its slug', () =>
+    expect(o.whatsappItems([{ slug: 'sample-gone', qty: 1 }], products)).toEqual([{ name: 'sample-gone', qty: 1 }]));
+  it.each(['too many orders', 'our fault, or ordering is off'])('%s: the order is ready to send there (R-15, R-16)', async (id) => {
+    answer(cases.find((c) => c.id === id).reply);
+    const { payload } = build([KEYCHAIN]);
+    const step: Json = await send(payload);
+    expect(step.message).toMatch(/WhatsApp/);
+    const text = orderMessage({
+      items: o.whatsappItems(payload.items, products), total: payload.clientTotals.total,
+      name: payload.customer.name, city: payload.customer.city, key: store.checkoutKey(),
+    });
+    expect(text).toMatch(/1 x Sample Keychain \(Initials: AB, Thread colour: Sample colour 1\)/);
+    expect(text).not.toContain(PHONE);
+  });
+});
+
+describe('add X more for free delivery', () => {
+  const shop = (more: Json = {}) => ({ ...settings, ...more });
+  const full = (slug: string, price: number, qty = 1) => ({ p: { slug, price, discountPercent: 0 }, l: { slug, qty } });
+  const input = (parts: Json[], s: Json = settings, code?: string) => ({
+    products: parts.map((x) => x.p), lines: parts.map((x) => x.l), settings: s, now: NOW, code,
+  });
+  const reaches = (i: Json, amount: number, pieces = 1) => {
+    const each = Math.floor(amount / pieces);
+    const extra = Array.from({ length: pieces }, (_, n) => full(`extra-${n}`, n ? each : amount - each * (pieces - 1)));
+    const t = computeTotals({ ...i, products: [...i.products, ...extra.map((x) => x.p)], lines: [...i.lines, ...extra.map((x) => x.l)] }) as Totals;
+    return t.ok && t.freeDelivery.reached;
+  };
+
+  it('the bag of the mockup: 700 needs 48 more, and 500 needs 248, not 199 or 99', () => {
+    expect(o.addForFreeDelivery(input([full('a', 700)]))).toBe(48);
+    expect(o.addForFreeDelivery(input([full('a', 500)]))).toBe(248);
+    expect(o.addForFreeDelivery(input([full('a', 450)]))).toBe(298);
+  });
+  it('is null when delivery is free, never free, for a quote, an empty bag or a bag with a problem', () => {
+    const none = (i: Json) => expect(o.addForFreeDelivery(i)).toBe(null);
+    none(input([full('a', 900)]));
+    none(input([full('a', 100)], shop({ shipping: { standard: 89, freeAbove: 0 } })));
+    none(input([full('a', 10, 26)]));
+    none(input([full('a', 10, 25)])); // one piece more makes it a quote
+    expect(o.addForFreeDelivery(input([full('a', 10, 24)]))).toBe(508);
+    none(input([]));
+    none({ ...input([full('a', 100)]), products: [] });
+    none(input([full('a', 100)], shop({ offers: { auto: null, codes: [] } })));
+  });
+  it('is null when a little more would lose it again', () => {
+    // 15%: free at exactly 599 without the offer, not from 600 on, free again later.
+    const s = shop({ offers: { auto: [{ minGoods: 500, percentOff: 15, label: 'x' }], codes: [] } });
+    const i = input([full('a', 100)], s);
+    expect([reaches(i, 499), reaches(i, 500)]).toEqual([true, false]);
+    expect(o.addForFreeDelivery(i)).toBe(null);
+  });
+
+  it('holds for 3000 made-up bags: X gives it, X - 1 does not, and more than X keeps it', () => {
+    let seed = 7;
+    const pick = (n: number) => (seed = (seed * 48271) % 2147483647) % n;
+    let shown = 0;
+    let hidden = 0;
+    for (let n = 0; n < 3000; n++) {
+      const s = n % 2 ? settings : shop({
+        shipping: { standard: pick(120), freeAbove: 300 + pick(900) },
+        offers: {
+          auto: Array.from({ length: pick(3) }, () => ({ minGoods: pick(1500), percentOff: 1 + pick(50), label: 'x' })),
+          codes: [pick(2) ? { code: 'CODE', percentOff: 1 + pick(40), minGoods: pick(900) } : { code: 'CODE', freeDelivery: true, minGoods: pick(900) }],
+        },
+      });
+      const parts = Array.from({ length: 1 + pick(4) }, (_, k) => {
+        const x: Json = full(`p-${k}`, 1 + pick(400), 1 + pick(3));
+        if (pick(3) === 0) x.p.discountPercent = 1 + pick(60);
+        return x;
+      });
+      const i = input(parts, s, pick(2) ? 'code' : undefined);
+      const x = o.addForFreeDelivery(i);
+      const base = computeTotals(i) as Totals;
+      if (x === null) {
+        if (!base.freeDelivery.reached) hidden++;
+        continue;
+      }
+      shown++;
+      expect(base.freeDelivery.reached).toBe(false);
+      expect([n, x, reaches(i, x), x === 1 ? false : reaches(i, x - 1)]).toEqual([n, x, true, false]);
+      for (const more of [1, 2, 7, 60, pick(3000)]) expect([n, x, more, reaches(i, x + more)]).toEqual([n, x, more, true]);
+      if (x > 2) expect(reaches(i, x, 2)).toBe(true); // the same amount as two pieces
+    }
+    expect(shown).toBeGreaterThan(1000);
+    expect(hidden).toBeGreaterThan(0);
+  });
+});
+
+describe('the contract', () => {
+  it('has the number of lines this code allows', () =>
+    expect(contract.actions['order.create'].fields.items.max).toBe(o.MAX_LINES));
+});
