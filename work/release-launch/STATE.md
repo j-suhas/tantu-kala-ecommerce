@@ -11,8 +11,8 @@ Release branch: release/launch   Wave: 1
 ## In progress
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
-- CTR-1: built on `task/CTR-1-contracts`, read by the lead, 647 unit tests pass. Security review running, then code review and PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead), and 2 waiting tests run
-- L7-1: built and verified on `task/L7-1-b-pages`, code review running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
+- CTR-1: security review on `task/CTR-1-contracts` found 1 High (paying for an expired order), 7 Medium that belong here and smaller ones; all accepted. Fix round 1 of 3 running (`work/CTR-1/review.md`). Then short re-review, code review, PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead)
+- L7-1: `task/L7-1-b-pages`, code review asked for changes (built-page checks did not run in CI); lead fixed all 7, re-checks running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
 - CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
@@ -35,9 +35,13 @@ Release branch: release/launch   Wave: 1
 - F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
 - PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
-- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
 - F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
+- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59). After the switch: look at the old Sheet every day, run the migration again before retiring the old script, keep it longer if in doubt
+- L3-3: no UPI button on a restored order older than 3 days, WhatsApp only (CTR-1 review 1)
+- API-1: a filled hidden field leads to WhatsApp only, never Retry. ROB-1: erase also blanks `key` and `payloadHash`. L4-1: an upload retry after an hour offers WhatsApp
+- CONTENT-FW: the guide says a new product needs `npm run optimize`. VIDEO-1 or L3-2: `utm_content` is stored on the phone but not sent with an order yet
+- F-6: treat the "Came from" line in the owner email as untrusted, so it cannot become a link
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L2-2: campaign capacity has to live on the server. L1-3: a piece inside a combo needs its own price and cannot be hidden. L5-2: decide how review photos reach the build (CTR-1 ruling 29)
 - L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
