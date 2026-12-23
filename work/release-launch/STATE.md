@@ -9,11 +9,12 @@ Release branch: release/launch   Wave: 1
 
 ## In progress
 - R2-TESTISO: fix proven by the lead, reviewed, PR open. One-command full browser run under way on its branch (slot 8); result goes here
-- F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done and read by the lead; short re-review running. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
+- F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done. Security and code review approve. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
+- CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
 - L7-1 step 1 (tk-data): structured data functions, branch `task/L7-1-a-data`. Steps 2 to 4 (tk-frontend) follow
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CTR-1 (after F-5), CONTENT-FW, CI-E2E (after R2-TESTISO)
+- CONTENT-FW (after F-5), CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
@@ -33,6 +34,8 @@ Release branch: release/launch   Wave: 1
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
 - PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
 - LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
+- F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
+- PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
 - L3-1: the offer label must say "full-price pieces"
