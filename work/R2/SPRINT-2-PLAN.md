@@ -25,7 +25,9 @@ The five task briefs together estimate about 1.0 million tokens (L7-1 300k, L2-1
 
 ## Corrections to the briefs before work starts
 
-- Cards are now one component, `src/components/product/ProductCard.astro`, fed by `src/lib/catalog.ts` (R1-PARITY). SEASON-1 names the old path.
+- Cards are now one component, `src/components/ProductCard.astro`, fed by `src/lib/catalog.ts` (R1-PARITY). SEASON-1 already names the right path; an earlier version of this plan said otherwise.
+- L7-1 asked for a new sitemap file. The site already builds one, so the brief now says to check and extend that one (corrected 23 Dec).
+- #77 and #78 now have briefs in `work/R2/`. For #78 a likely cause was reproduced: an order still on its way survives a reset of the test sheet.
 - The promo bar and the campaign banner must not show together. L2-1 settles this after Q1.
 - Search data must say the same as the page. The page says "Made to order"; L7-1 needs a matching availability value, checked against Google's current documentation.
 - `check:seo` and the new parity spec `e2e/r1-parity.spec.mjs` run on every R2 task.

@@ -13,15 +13,15 @@ A shared product link must show the product's photo, name and price in WhatsApp 
 ## What to produce
 
 1. Open Graph and Twitter tags on every page; product pages carry image (1200x630), title, and price in INR from the pricing data (never typed by hand). Images are made at build time from the existing product photos (no new dependency without an ADR: if that needs one, stop and report).
-2. Sitemap at `/sitemap.xml` listing built, indexable pages only (no hidden products, no filter variants), referenced from `robots.txt`.
-3. JSON-LD: Product/Offer (INR, availability from stock state), BreadcrumbList on type and occasion pages, Organization on home, ItemList on landing pages (SEO-4). Validated by a build test (JSON parses, required fields present, price equals pricing output).
+2. Sitemap: `@astrojs/sitemap` already builds `/sitemap-index.xml`, and `robots.txt` and `BaseLayout.astro` already point to it. Keep that one and do not add a second. It must list built, indexable pages only (no hidden products, no filter variants); if it does not, filter it in `astro.config.mjs`.
+3. JSON-LD: Product/Offer (INR, availability from stock state; the page says "Made to order", so check Google's current documentation for the matching value), BreadcrumbList on type and occasion pages, Organization on home, ItemList on landing pages (SEO-4). Validated by a build test (JSON parses, required fields present, price equals pricing output).
 4. First-touch capture: `utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, external referrer host and landing path go into `sessionStorage` once, as in v1; tracking parameters (`utm_*`, `igsh`, `fbclid`) never alter canonicals. Capture is stored only; nothing is sent anywhere in R2 (orders that carry it are R3).
 5. A check that no page's canonical contains a query string.
 
 ## Files
 
-- Create: `src/pages/sitemap.xml.ts`, `src/lib/seo-jsonld.ts` (+ test), `e2e/l7-1-seo.spec.mjs`, `work/R2/L7-1/{plan.md,handoff.md}`
-- Change: `src/components/Seo.astro`, `src/layouts/BaseLayout.astro`, `src/scripts/site.ts` (capture only), `src/pages/robots.txt.ts`, `scripts/check-seo*` (extend the existing check if it lives there)
+- Create: `src/lib/seo-jsonld.ts` (+ test), `e2e/l7-1-seo.spec.mjs`, `work/R2/L7-1/{plan.md,handoff.md}`
+- Change: `src/components/Seo.astro`, `src/layouts/BaseLayout.astro`, `src/scripts/site.ts` (capture only), `astro.config.mjs` (sitemap filter only, if needed), `scripts/ci/seo-lint.mjs` (the existing `check:seo`)
 - Not to touch: `products.json`, `types.ts`, `pricing.ts`, `package.json`, `apps-script/*`, `public/_headers`, `.claude/`, `.github/`
 
 ## Done means
