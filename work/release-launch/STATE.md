@@ -1,14 +1,17 @@
 # Launch sprint state (updated 23 Dec 2026, evening)
-Release branch: release/launch, cut from v2 @ bfe7418   Wave: 0 to 1
+Release branch: release/launch   Wave: 1
 
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
 
 ## In progress
-- SEC-TM, R2-TESTISO, F-5 starting
+- SEC-TM (tk-security, Opus): threat model; returns the text, the lead saves it as THREATS.md
+- R2-TESTISO (tk-qa): build, branch `task/R2-TESTISO-late-orders`
+- F-5 (tk-data, Opus): build, branch `task/F-5-pricing-engine`
 
-## Next
-- CTR-1, DES-R3, DEP-1, L7-1, CONTENT-FW, then wave 2
+## Next (briefs and approved plans are in `work/<ID>/`)
+- DES-R3 part A, DEP-1, CTR-1 (after F-5 and SEC-TM), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
+- Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 
 ## Blocked
 - none
@@ -19,9 +22,14 @@ Release branch: release/launch, cut from v2 @ bfe7418   Wave: 0 to 1
 ## Test Apps Script
 - not pushed yet this sprint
 
+## Known
+- CodeQL has scanned only `main` so far (one run, 0 alerts). It has not looked at `v2` or `release/launch`.
+- The CI browser job is cancelled at 20 minutes on every PR until CI-E2E is merged.
+- All priced pieces carry a 10% sale. Under D-64 (K-3) the automatic 20% offer never applies to them, so the promo bar would promise something no bag can get. L2-1 shows the bar only when at least one piece can get the offer.
+
 ## Added to the Now list by the gap review (LS-GAP)
 - CTR-1: API contracts were in LLD-05 but no task owned them; F-6 and API-1 both need them
 - OPS-MENU: owner menu actions and scheduled jobs (OPS-3, OPS-8, LLD-06 §6 and §7) had no task
 - CI-E2E: the CI browser job is cancelled at 20 minutes on every PR
 - DEP-1: Dependabot #80 and #81 (Suhas's request)
-- Folded into existing tasks: CHK-12, CHK-13, T14 switch (L3-1); PG-4, T12 (L8-2, ROB-1); NFR-5, SEO-11 (L6-3); SEO-5, SEO-6 (SEO-B)
+- Folded into existing tasks: CHK-12, CHK-13, T14 switch (L3-1); PG-4, T12 (L8-2, ROB-1); NFR-5, SEO-11 (L6-3); SEO-5, SEO-6 (SEO-B); D-139 promo bar, card signal and home tiles (L2-1); ₹79 strike (L3-1)
