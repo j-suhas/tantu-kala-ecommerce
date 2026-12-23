@@ -221,6 +221,34 @@
       }
     },
     {
+      "id": "day that does not exist",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-reqst-key-DATE001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0,
+          "neededBy": "2026-02-30"
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "neededBy"
+        }
+      },
+      "given": "The shape is right, the day is not real."
+    },
+    {
       "id": "six photos",
       "breaksLimit": true,
       "request": {
@@ -248,7 +276,7 @@
     },
     {
       "id": "too many tries",
-      "given": "The limit for this action is reached.",
+      "given": "The daily total for requests is reached (LLD-06 section 2a). Below it a request is saved and at most marked.",
       "request": {
         "v": 1,
         "action": "request.create",

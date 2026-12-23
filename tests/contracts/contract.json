@@ -1,11 +1,12 @@
 {
   "about": "Limits, codes and reply fields for every action. LLD-05 sections 4 and 4a show the same tables; contracts.test.ts compares them. Both sides may read this file in their tests.",
   "clean": {
-    "about": "Done to every line and text value before its length is checked, on both sides: tab becomes a space; CR LF and CR become LF; in a line value LF becomes a space; the characters in remove go; outer spaces go. An optional value that is then empty counts as left out. Length is JavaScript .length.",
-    "remove": "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\uFEFF\\u{E0000}-\\u{E007F}]"
+    "about": "Done to every line, text and name value before its length is checked, on both sides: tab becomes a space; CR LF and CR become LF; in a line or name value LF becomes a space; the characters in remove go; outer spaces go; a value with no character that matches visible becomes empty. An optional value that is then empty counts as left out. Length is JavaScript .length.",
+    "remove": "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u115F\\u1160\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\u{E0000}-\\u{E007F}\\u{E0100}-\\u{E01EF}]",
+    "visible": "[\\p{L}\\p{N}\\p{P}\\p{S}]"
   },
   "formulaStart": "^[=+\\-@\\t\\r\\n]",
-  "maxBody": { "request.uploadPhoto": 600000, "other": 100000 },
+  "maxBody": { "beforeParsing": 600000, "request.uploadPhoto": 600000, "other": 100000 },
   "rules": {
     "name": "^\\p{L}[\\p{L}\\p{M}\\u200C\\u200D .'\\u2019-]*$",
     "line": "^[^\\u0000-\\u001F\\u007F-\\u009F]+$",
@@ -55,19 +56,13 @@
   "actions": {
     "order.create": {
       "key": true,
-      "codes": [
-        "INVALID_FIELD",
-        "PRICE_CHANGED",
-        "UNAVAILABLE",
-        "QUOTE_REQUIRED",
-        "RATE_LIMITED",
-        "SERVER"
-      ],
+      "codes": ["INVALID_FIELD", "PRICE_CHANGED", "UNAVAILABLE", "QUOTE_REQUIRED", "RATE_LIMITED", "SERVER"],
       "fields": {
         "items": { "rule": "list", "min": 1, "max": 50, "needed": "yes" },
         "items[].slug": { "rule": "slug", "min": 1, "max": 60, "needed": "yes" },
         "items[].qty": { "rule": "whole", "min": 1, "max": 1000, "needed": "yes" },
         "items[].personalisation": { "rule": "map", "min": 0, "max": 5, "needed": "no" },
+        "items[].personalisation.{name}": { "rule": "slug", "min": 1, "max": 40, "needed": "no" },
         "items[].personalisation.*": { "rule": "line", "min": 1, "max": 60, "needed": "no" },
         "offerCode": { "rule": "offerCode", "min": 4, "max": 16, "needed": "no" },
         "giftWrap": { "rule": "bool", "needed": "no" },
@@ -149,6 +144,7 @@
         "cart[].slug": { "rule": "slug", "min": 1, "max": 60, "needed": "yes" },
         "cart[].qty": { "rule": "whole", "min": 1, "max": 1000, "needed": "yes" },
         "cart[].personalisation": { "rule": "map", "min": 0, "max": 5, "needed": "no" },
+        "cart[].personalisation.{name}": { "rule": "slug", "min": 1, "max": 40, "needed": "no" },
         "cart[].personalisation.*": { "rule": "line", "min": 1, "max": 60, "needed": "no" },
         "delivery.address": { "rule": "text", "min": 10, "max": 300, "needed": "yes" },
         "delivery.pincode": { "rule": "pincode", "min": 6, "max": 6, "needed": "yes" },

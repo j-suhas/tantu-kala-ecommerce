@@ -16,7 +16,8 @@ const VALUES = {
   '{{PHONE}}': PHONE,
   '{{OTHER_PHONE}}': OTHER_PHONE,
   '{{EMAIL}}': EMAIL,
-  '{{LONG_BODY}}': 'x'.repeat(contract.maxBody.other + 1),
+  '{{LONG_BODY}}': 'x'.repeat(contract.maxBody.beforeParsing + 1),
+  '{{LONG_TEXT}}': 'x'.repeat(contract.maxBody.other),
 };
 
 /** One example file, such as `order.create`, `envelope`, `legacy` or `pricing-feed`. */
@@ -32,9 +33,17 @@ export const exampleFiles = () =>
     .filter((f) => f.endsWith('.json'))
     .map((f) => f.slice(0, -5));
 
-/** The cleaning step of LLD-05 section 4a. */
+/** The cleaning step of LLD-05 section 4a. Nothing visible left gives an empty value. */
 export function clean(value, rule) {
   let v = value.replace(/\t/g, ' ').replace(/\r\n?/g, '\n');
   if (rule !== 'text') v = v.replace(/\n/g, ' ');
-  return v.replace(new RegExp(contract.clean.remove, 'gu'), '').trim();
+  v = v.replace(new RegExp(contract.clean.remove, 'gu'), '').trim();
+  return new RegExp(contract.clean.visible, 'u').test(v) ? v : '';
+}
+
+/** Is this `date` or `time` value a day that exists? "2026-02-30" is not, though its shape is right. */
+export function realDay(value) {
+  const day = value.slice(0, 10);
+  const at = new Date(`${day}T00:00:00Z`);
+  return !Number.isNaN(at.getTime()) && at.toISOString().slice(0, 10) === day && (value === day || !Number.isNaN(Date.parse(value)));
 }

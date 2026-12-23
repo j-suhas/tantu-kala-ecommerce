@@ -4,7 +4,10 @@ import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import ts from 'typescript';
 import { describe, expect, it } from 'vitest';
-import { OTHER_PHONE, PHONE, clean, contract, exampleFiles, load } from '../contracts/load.mjs';
+import {
+  ERROR_FIELDS, REPLY_FIELDS, isPersonal, replyProblems, requestProblems, tableProblems, valueProblem, walk,
+} from '../contracts/guards.mjs';
+import { OTHER_PHONE, PHONE, clean, contract, exampleFiles, load, realDay } from '../contracts/load.mjs';
 
 type Spec = { rule: string; min?: number; max?: number; needed: string; orNull?: boolean };
 type Specs = Record<string, Spec>;
@@ -15,107 +18,6 @@ const OTHER_FILES = ['contract', 'envelope', 'legacy', 'pricing-feed'];
 const casesOf = (name: string): Json[] => load(name).cases;
 const all = ACTIONS.flatMap((action) => casesOf(action).map((c) => ({ action, c })));
 const LLD = readFileSync(join(process.cwd(), 'docs/v2/architecture/lld/LLD-05-API-CLIENT.md'), 'utf8');
-
-/* ------------------------------ hand-written guards ------------------------------ */
-
-/** Fields that may never be in a reply, by their last name. */
-const PERSONAL =
-  /^(name|displayName|customerName|firstName|lastName|phone|mobile|address|pincode|city|state|email|company|contact|customer|note|giftMessage|description|payee|payeeName|vpa|upi|upiId|ownerNotes|revenueTarget|approved|consent)$/i;
-/** Exceptions: the name a customer chose to show in an approved review (PST-2), and a settings group. */
-const PUBLISHED = new Set(['site.export reviews[].displayName', 'site.export settings.giftMessage']);
-
-const isObject = (v: unknown): v is Record<string, Json> => typeof v === 'object' && v !== null && !Array.isArray(v);
-
-/** Every value with its path: `items[].qty` for the table, `items[0].qty` for an error. */
-function walk(value: Json, path = '', at = '', out: { path: string; at: string; value: Json }[] = []) {
-  if (path) out.push({ path, at, value });
-  if (Array.isArray(value)) value.forEach((v, i) => walk(v, `${path}[]`, `${at}[${i}]`, out));
-  else if (isObject(value))
-    for (const [k, v] of Object.entries(value)) {
-      const key = path.endsWith('.personalisation') ? '*' : k;
-      walk(v, path ? `${path}.${key}` : key, at ? `${at}.${k}` : k, out);
-    }
-  return out;
-}
-
-function valueProblem(v: Json, s: Spec): string | null {
-  if (v === null) return s.orNull ? null : 'null';
-  const outside = (n: number) => n < s.min! || n > s.max!;
-  if (s.rule === 'bool') return typeof v === 'boolean' ? null : 'not true or false';
-  if (s.rule === 'whole') return Number.isSafeInteger(v) && !outside(v) ? null : 'not a whole number in range';
-  if (s.rule === 'band') return v === 'plenty' || (Number.isSafeInteger(v) && !outside(v)) ? null : 'not in the band';
-  if (s.rule === 'list') return Array.isArray(v) && !outside(v.length) ? null : 'not a list of the right length';
-  if (s.rule === 'map') return isObject(v) && !outside(Object.keys(v).length) ? null : 'not a map of the right size';
-  if (typeof v !== 'string') return 'not text';
-  const cleaned = ['line', 'text', 'name'].includes(s.rule) ? clean(v, s.rule) : v;
-  if (outside(cleaned.length)) return `length ${cleaned.length} is not ${s.min} to ${s.max}`;
-  return new RegExp(contract.rules[s.rule], 'u').test(cleaned) ? null : `breaks the ${s.rule} rule`;
-}
-
-/** Problems of an object against its table: unlisted fields, bad values, missing fields. */
-function tableProblems(value: Json, specs: Specs): string[] {
-  const found = walk(value);
-  const known = Object.keys(specs);
-  const problems: string[] = [];
-  for (const { path, at, value: v } of found) {
-    const spec = specs[path];
-    if (spec) {
-      const p = valueProblem(v, spec);
-      if (p) problems.push(`${at}: ${p}`);
-    } else if (!(isObject(v) && known.some((k) => k.startsWith(`${path}.`))) && !(isObject(v) && path.endsWith('[]'))) {
-      problems.push(`${at}: not in the table`);
-    }
-  }
-  for (const [path, spec] of Object.entries(specs)) {
-    const cut = path.lastIndexOf('.');
-    const name = path.slice(cut + 1);
-    if (spec.needed === 'no' || name.endsWith('[]')) continue;
-    if (path === 'description' && value.type === 'bulk' && value.cart?.length) continue;
-    // A field inside an optional part is needed only when that part is there.
-    const parents = cut < 0 ? [{ at: '', value }] : found.filter((x) => x.path === path.slice(0, cut));
-    const optionalParent = /^(cart|delivery|source)\b/.test(path) || path.includes('[]');
-    if (parents.length === 0 && !optionalParent) problems.push(`${path}: missing`);
-    for (const p of parents) if (!isObject(p.value) || p.value[name] === undefined) problems.push(`${p.at ? `${p.at}.` : ''}${name}: missing`);
-  }
-  return problems;
-}
-
-function requestProblems(request: Json): string[] {
-  const spec = contract.actions[request.action];
-  if (!Object.hasOwn(contract.actions, request.action)) return ['action: unknown'];
-  const problems: string[] = [];
-  const keys = ['v', 'action', ...(spec.key ? ['key'] : []), 'buildId', 'hp', 'payload'].sort().join();
-  if (Object.keys(request).sort().join() !== keys) problems.push(`envelope: fields are not ${keys}`);
-  if (request.v !== 1) problems.push('v: not 1');
-  if (spec.key && !new RegExp(contract.rules.token).test(request.key)) problems.push('key: breaks the token rule');
-  if (!new RegExp(contract.rules.buildId).test(request.buildId) || request.buildId.length > 40) problems.push('buildId: bad');
-  const max = contract.maxBody[request.action] ?? contract.maxBody.other;
-  if (JSON.stringify(request).length > max) problems.push('body: too long');
-  return [...problems, ...tableProblems(request.payload, spec.fields)];
-}
-
-/** Everything wrong with a reply; a reply with a field nobody listed is wrong. */
-function replyProblems(action: string, reply: Json, specs: Json = contract): string[] {
-  const spec = specs.actions[action];
-  const problems: string[] = [];
-  for (const { path, at, value } of walk(reply)) {
-    const field = path.replace(/^data\./, '');
-    if (PERSONAL.test(path.split('.').at(-1)!) && !PUBLISHED.has(`${action} ${field}`)) problems.push(`${at}: personal field`);
-    if (typeof value === 'string' && /[6-9]\d{9}|@/.test(value)) problems.push(`${at}: looks like a phone, email or UPI ID`);
-  }
-  const keys = Object.keys(reply).join();
-  if (reply.ok === true) {
-    if (keys !== 'ok,data,serverTime') problems.push(`reply: fields are ${keys}`);
-    if (!new RegExp(contract.rules.time).test(reply.serverTime)) problems.push('serverTime: bad');
-    return [...problems, ...tableProblems(reply.data, spec.reply)];
-  }
-  if (keys !== 'ok,error') problems.push(`reply: fields are ${keys}`);
-  const { code, message, retryable, ...extra } = reply.error;
-  if (!spec.codes.includes(code)) problems.push(`code: ${code} is not for ${action}`);
-  if (typeof message !== 'string' || message.length < 5 || message.length > 120 || /[<>{}]/.test(message)) problems.push('message: bad');
-  if (retryable !== (code === 'RATE_LIMITED' || (code === 'SERVER' && retryable))) problems.push('retryable: bad');
-  return [...problems, ...tableProblems(extra, specs.errorFields[code] ?? {})];
-}
 
 const isSpam = (c: Json) => c.request.hp !== '';
 const label = (x: { action: string; c: Json }) => `${x.action}: ${x.c.id}`;
@@ -173,6 +75,17 @@ describe('requests', () => {
     expect(requestProblems(c.request)).toEqual([]);
   });
 
+  it('a personalisation name is slug-like and at most 40 characters', () => {
+    for (const [action, list] of [['order.create', 'items'], ['request.create', 'cart']]) {
+      const specs: Specs = contract.actions[action].fields;
+      const line = (name: string) => ({ [list]: [{ slug: 'sample', qty: 1, personalisation: { [name]: 'AB' } }] });
+      const names = (name: string) => tableProblems(line(name), specs).filter((p) => p.startsWith(`${list}[0]`));
+      for (const good of ['initials', 'thread-colour', 'a'.repeat(40)]) expect(names(good), good).toEqual([]);
+      for (const bad of ['a'.repeat(41), '=1', 'Two Words', 'x'.repeat(50_000), ''])
+        expect(names(bad).every((p) => p.startsWith(`${list}[0].personalisation: `)) && names(bad).length, bad.slice(0, 50)).toBeTruthy();
+    }
+  });
+
   it('the largest photo fits the body limit', () => {
     const c = structuredClone(casesOf('request.uploadPhoto')[0]);
     c.request.payload.base64 = 'A'.repeat(contract.actions['request.uploadPhoto'].fields.base64.max);
@@ -187,6 +100,19 @@ describe('text cleaning', () => {
     expect(clean(marathi, 'name')).toBe(marathi);
     expect(valueProblem(marathi, name)).toBeNull();
     expect(clean('A\u200BB\u202EC\u{E0041}D\u0007', 'line')).toBe('ABCD');
+  });
+  it('text that only looks empty is empty', () => {
+    for (const c of ['\u3164', '\u061C', '\u115F', '\u2800', '\u200D', '\u{E0100}', '\u{E01EF}', '\u0301', ' ']) {
+      const code = c.codePointAt(0)!.toString(16);
+      expect(clean(c.repeat(12), 'text'), code).toBe('');
+      expect(valueProblem(c.repeat(12), { rule: 'text', min: 1, max: 500, needed: 'yes' }), code).not.toBeNull();
+    }
+    expect(clean('\u2764\uFE0F', 'text')).toBe('\u2764\uFE0F');
+    expect(clean('A\u3164B\u{E0101}', 'line')).toBe('AB');
+  });
+  it('a day must exist', () => {
+    for (const d of ['2026-02-28', '2028-02-29', '2026-12-31', '2026-01-01T06:30:00.000Z']) expect(realDay(d), d).toBe(true);
+    for (const d of ['2026-02-30', '2026-02-29', '2026-13-01', '2026-00-10', '2026-01-01T25:00:00Z']) expect(realDay(d), d).toBe(false);
   });
   it('a line has no line break, a text keeps it', () => {
     expect(clean(' one\r\ntwo ', 'line')).toBe('one two');
@@ -232,10 +158,15 @@ describe('replies', () => {
     }
   });
 
+  it('the fixed lists cover every action and code', () => {
+    expect(Object.keys(REPLY_FIELDS)).toEqual(ACTIONS);
+    expect(Object.keys(ERROR_FIELDS)).toEqual(Object.keys(contract.errorFields));
+  });
+
   it('the list of reply fields holds nothing personal', () => {
     for (const a of ACTIONS)
       for (const path of Object.keys(contract.actions[a].reply))
-        expect(PERSONAL.test(path.split('.').at(-1)!) && !PUBLISHED.has(`${a} ${path}`), `${a} ${path}`).toBe(false);
+        expect(isPersonal(a, path), `${a} ${path}`).toBe(false);
   });
 
   // The guard itself: each of these must turn it red.
@@ -258,6 +189,22 @@ describe('replies', () => {
     specs.actions['order.status'].reply.phone = specs.actions['order.status'].fields.phone;
     const good = casesOf('order.status')[0].reply;
     expect(replyProblems('order.status', { ...good, data: { ...good.data, phone: PHONE } }, specs)).not.toEqual([]);
+  });
+
+  it.each(['recipient', 'buyer', 'somethingNobodyThoughtOf'])('a new field "%s" in both the example and contract.json is refused', (field) => {
+    const specs = structuredClone(contract);
+    specs.actions['order.status'].reply[field] = { rule: 'line', min: 1, max: 60, needed: 'yes' };
+    const good = casesOf('order.status')[0].reply;
+    const reply = { ...good, data: { ...good.data, [field]: 'Sample Customer' } };
+    expect(replyProblems('order.status', reply, specs)).toContain(`order.status ${field}: not in the fixed list in guards.mjs`);
+  });
+
+  it('a new field in an error is refused too', () => {
+    const specs = structuredClone(contract);
+    specs.errorFields.UNAVAILABLE['detail.buyer'] = { rule: 'line', min: 1, max: 60, needed: 'yes' };
+    const reply = structuredClone(casesOf('order.create').find((c) => c.reply.error?.code === 'UNAVAILABLE')!.reply);
+    reply.error.detail.buyer = 'Sample Customer';
+    expect(replyProblems('order.create', reply, specs)).toContain('UNAVAILABLE detail.buyer: not in the fixed list in guards.mjs');
   });
 });
 
@@ -315,8 +262,39 @@ describe('threats', () => {
   it('a refused message gets one fixed reply that repeats nothing (R-27, R-41)', () => {
     const replies = casesOf('envelope').map((c) => JSON.stringify(c.reply));
     expect(new Set(replies).size).toBe(1);
-    expect(casesOf('envelope').find((c) => c.id === 'body over the limit')!.body.length).toBeGreaterThan(contract.maxBody.other);
     for (const s of ['Sample', PHONE, 'publish', 'constructor']) expect(replies[0]).not.toContain(s);
+  });
+
+  it('the size cap has two steps: before parsing, then for the action (R-17)', () => {
+    const { beforeParsing, other } = contract.maxBody;
+    expect(beforeParsing).toBe(Math.max(...Object.values<number>(contract.maxBody)));
+    const body = (id: string): string => casesOf('envelope').find((c) => c.id === id)!.body;
+    expect(body('body too long to parse').length).toBeGreaterThan(beforeParsing);
+    const long = body('body too long for its action');
+    expect(long.length).toBeGreaterThan(other);
+    expect(long.length).toBeLessThan(beforeParsing);
+    expect(JSON.parse(long).action).toBe('order.status');
+  });
+
+  it('a claim on a closed order keeps its status, so the page can send the customer to WhatsApp (R-06)', () => {
+    for (const status of ['Expired', 'Cancelled'])
+      expect(casesOf('order.claimPaid').some((c) => c.reply.data?.status === status && /WhatsApp|Expired/.test(c.given)), status).toBe(true);
+  });
+
+  it('wrong tokens never lock out the right one (R-15)', () => {
+    for (const [a, field] of [['order.claimPaid', 'claimToken'], ['order.payInfo', 'payToken'], ['site.export', 'buildToken']]) {
+      const good = casesOf(a)[0].request.payload[field];
+      for (const c of casesOf(a).filter((x) => x.reply.error?.code === 'RATE_LIMITED')) expect(c.request.payload[field], a).not.toBe(good);
+      if (a !== 'site.export') expect(casesOf(a).find((c) => c.id === 'right token after too many wrong ones')!.reply.ok, a).toBe(true);
+    }
+  });
+
+  it('a blocked lookup looks the same for a reference that exists and one that does not (R-22)', () => {
+    for (const a of ['order.status', 'review.create']) {
+      const blocked = casesOf(a).filter((c) => c.reply.error?.code === 'RATE_LIMITED');
+      expect(new Set(blocked.map((c) => c.request.payload.ref)).size, a).toBeGreaterThan(1);
+      expect(new Set(blocked.map((c) => JSON.stringify(c.reply))).size, a).toBe(1);
+    }
   });
 
   it('a v1 message is never answered ok (R-59)', () => {

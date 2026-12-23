@@ -92,9 +92,22 @@
       }
     },
     {
-      "id": "body over the limit",
-      "given": "Longer than maxBody in contract.json. Refused before it is parsed.",
+      "id": "body too long to parse",
+      "given": "Longer than maxBody.beforeParsing. Refused before it is parsed.",
       "body": "{{LONG_BODY}}",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "body too long for its action",
+      "given": "Good JSON, shorter than maxBody.beforeParsing and longer than maxBody.other. Refused after parsing, before anything else is done with it.",
+      "body": "{\"v\":1,\"action\":\"order.status\",\"buildId\":\"sample-build-1\",\"hp\":\"\",\"payload\":{\"ref\":\"TK-000000-FAKA\",\"phone\":\"{{PHONE}}\",\"more\":\"{{LONG_TEXT}}\"}}",
       "reply": {
         "ok": false,
         "error": {

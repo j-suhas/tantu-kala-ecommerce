@@ -72,11 +72,7 @@
       },
       "reply": {
         "ok": true,
-        "data": {
-          "status": "Shipped",
-          "courier": "Sample Courier",
-          "updatedAt": "2026-01-01T06:30:00.000Z"
-        },
+        "data": { "status": "Shipped", "courier": "Sample Courier", "updatedAt": "2026-01-01T06:30:00.000Z" },
         "serverTime": "2026-01-01T06:30:00.000Z"
       }
     },
@@ -155,8 +151,46 @@
       }
     },
     {
-      "id": "too many tries",
-      "given": "The limit for this action is reached.",
+      "id": "sixth wrong try, order exists",
+      "given": "Five lookups with this reference, or with this phone, failed in the last 10 minutes. The order exists.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{OTHER_PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "sixth wrong try, unknown reference",
+      "given": "The same count, and no order has this reference.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-NNNN", "phone": "{{OTHER_PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "right details inside the block",
+      "given": "The same count, and now reference and phone are right. A block lasts at most 10 minutes from the first wrong try.",
       "request": {
         "v": 1,
         "action": "order.status",

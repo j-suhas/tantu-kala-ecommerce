@@ -35,7 +35,7 @@
     },
     {
       "id": "claim after the owner marked it paid",
-      "given": "The order is Paid. Nothing changes; the same for Shipped, Cancelled and Expired.",
+      "given": "The order is Paid. Nothing changes; the same for In making, Shipped and Delivered.",
       "request": {
         "v": 1,
         "action": "order.claimPaid",
@@ -44,6 +44,30 @@
         "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
       },
       "reply": { "ok": true, "data": { "status": "Paid" }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "claim on an expired order",
+      "given": "The order is Expired: nobody paid within 3 days, or so we thought. The status stays Expired, claimedAt gets the time of this claim, and the order goes in the owner digest. The page shows the WhatsApp route, never \"thank you\".",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": { "status": "Expired" }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "claim on a cancelled order",
+      "given": "The order is Cancelled. The same as for Expired, with status Cancelled.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": { "status": "Cancelled" }, "serverTime": "2026-01-01T06:30:00.000Z" }
     },
     {
       "id": "wrong token",
@@ -106,13 +130,13 @@
     },
     {
       "id": "too many tries",
-      "given": "The limit for this action is reached.",
+      "given": "The limit for wrong tokens on this action is reached. A message with the right token still gets its normal reply (LLD-06 section 2a).",
       "request": {
         "v": 1,
         "action": "order.claimPaid",
         "buildId": "sample-build-1",
         "hp": "",
-        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-99999" }
       },
       "reply": {
         "ok": false,
@@ -121,6 +145,22 @@
           "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
           "retryable": true
         }
+      }
+    },
+    {
+      "id": "right token after too many wrong ones",
+      "given": "The limit for wrong tokens is reached by somebody else. The order is Placed.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Payment claimed" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
       }
     },
     {

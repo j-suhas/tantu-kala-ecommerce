@@ -35,7 +35,13 @@
             "state": "Sample State"
           },
           "note": "Sample note.",
-          "clientTotals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 30, "total": 519 },
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
           "source": {
             "utmSource": "instagram",
             "utmMedium": "post",
@@ -89,7 +95,13 @@
             "state": "Sample State"
           },
           "note": "Sample note.",
-          "clientTotals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 30, "total": 519 },
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
           "source": {
             "utmSource": "instagram",
             "utmMedium": "post",
@@ -143,7 +155,13 @@
             "state": "Sample State"
           },
           "note": "Sample note.",
-          "clientTotals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 30, "total": 519 },
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
           "source": {
             "utmSource": "instagram",
             "utmMedium": "post",
@@ -197,7 +215,13 @@
             "state": "Sample State"
           },
           "note": "Sample note.",
-          "clientTotals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 30, "total": 519 },
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
           "source": {
             "utmSource": "instagram",
             "utmMedium": "post",
@@ -224,6 +248,37 @@
         "v": 1,
         "action": "order.create",
         "key": "FAKE-order-key-0000002",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKB",
+          "total": 269,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00002"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "fourth order from one phone in an hour",
+      "given": "Three orders from this phone in the last hour. The order is saved with \"phone\" in the check column and waits for the digest. The customer sees nothing different.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-CHECK01",
         "buildId": "sample-build-1",
         "hp": "",
         "payload": {
@@ -304,7 +359,13 @@
             "address": "1 Sample Street, Sample Area",
             "pincode": "110001"
           },
-          "clientTotals": { "itemsSubtotal": 799, "discount": 159, "delivery": 0, "wrapFee": 0, "total": 640 }
+          "clientTotals": {
+            "itemsSubtotal": 799,
+            "discount": 159,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 640
+          }
         }
       },
       "reply": {
@@ -410,6 +471,37 @@
           "field": "customer.pincode"
         }
       }
+    },
+    {
+      "id": "address with only hidden characters",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-HIDDEN1",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "customer.address"
+        }
+      },
+      "given": "After cleaning nothing is left, so the needed field is missing."
     },
     {
       "id": "empty bag",
@@ -570,6 +662,37 @@
       }
     },
     {
+      "id": "personalisation name that is not a name",
+      "given": "The name breaks the rule. The reply names the part, never the name that was sent.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-NAME001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1, "personalisation": { "=Sample Name": "AB" } }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].personalisation"
+        }
+      },
+      "breaksLimit": true
+    },
+    {
       "id": "price went up",
       "given": "The page still shows 160 for the piece.",
       "request": {
@@ -628,7 +751,13 @@
             "address": "1 Sample Street, Sample Area",
             "pincode": "110001"
           },
-          "clientTotals": { "itemsSubtotal": 250, "discount": 25, "delivery": 89, "wrapFee": 0, "total": 314 }
+          "clientTotals": {
+            "itemsSubtotal": 250,
+            "discount": 25,
+            "delivery": 89,
+            "wrapFee": 0,
+            "total": 314
+          }
         }
       },
       "reply": {
@@ -723,7 +852,13 @@
             "address": "1 Sample Street, Sample Area",
             "pincode": "110001"
           },
-          "clientTotals": { "itemsSubtotal": 600, "discount": 120, "delivery": 89, "wrapFee": 0, "total": 569 }
+          "clientTotals": {
+            "itemsSubtotal": 600,
+            "discount": 120,
+            "delivery": 89,
+            "wrapFee": 0,
+            "total": 569
+          }
         }
       },
       "reply": {
@@ -753,7 +888,13 @@
             "address": "1 Sample Street, Sample Area",
             "pincode": "110001"
           },
-          "clientTotals": { "itemsSubtotal": 1500, "discount": 300, "delivery": 0, "wrapFee": 0, "total": 1200 }
+          "clientTotals": {
+            "itemsSubtotal": 1500,
+            "discount": 300,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 1200
+          }
         }
       },
       "reply": {
@@ -782,7 +923,13 @@
             "address": "1 Sample Street, Sample Area",
             "pincode": "110001"
           },
-          "clientTotals": { "itemsSubtotal": 4680, "discount": 0, "delivery": 0, "wrapFee": 0, "total": 4680 }
+          "clientTotals": {
+            "itemsSubtotal": 4680,
+            "discount": 0,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 4680
+          }
         }
       },
       "reply": {
@@ -797,7 +944,7 @@
     },
     {
       "id": "too many orders",
-      "given": "Only the high daily ceiling refuses orders (R-15).",
+      "given": "The daily total for orders is reached (LLD-06 section 2a). Nothing below that total refuses an order.",
       "request": {
         "v": 1,
         "action": "order.create",

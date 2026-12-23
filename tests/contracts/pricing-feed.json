@@ -83,9 +83,7 @@
         "tags": ["type:rakhis", "occasion:any"]
       }
     ],
-    "coupons": {
-      "autoOrderValue": [{ "minSubtotal": 500, "percentOff": 20, "label": "Sample old offer" }]
-    },
+    "coupons": { "autoOrderValue": [{ "minSubtotal": 500, "percentOff": 20, "label": "Sample old offer" }] },
     "shipping": { "flat": 0, "freeAbove": 0, "strikethroughFrom": 79 },
     "settings": {
       "shipping": { "standard": 89, "freeAbove": 599 },

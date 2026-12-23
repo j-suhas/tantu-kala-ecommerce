@@ -134,7 +134,7 @@
     },
     {
       "id": "too many tries",
-      "given": "The daily total for photos is reached (R-38).",
+      "given": "Right token. The daily total for photos is reached (LLD-06 section 2a). Wrong tokens past their own limit get the same reply.",
       "request": {
         "v": 1,
         "action": "request.uploadPhoto",

@@ -96,11 +96,13 @@ TOTAL             = goods total + delivery + gift wrap
 An order that nobody paid expires after 3 days (K-7), but this phone remembers it for 7. Two rules make sure
 that a customer who pays late always reaches a person.
 
-**The pay screen closes after 3 days.** When the order is more than 72 hours old, counted from the server's
-time in `tk_last_order_v2`, the screen has no UPI button, no QR, no UPI ID and no amount to copy, and no
+**The pay screen closes after 3 days.** When the order is more than 72 hours old, counted on this phone's own
+clock from the moment it saved the order in `tk_last_order_v2`, the screen has no UPI button, no QR, no UPI ID and no amount to copy, and no
 "I've paid" button. It shows the order number and only the WhatsApp button. The page checks this when it
 restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab left open
-for days closes too. A phone clock that is earlier than the order time counts as more than 3 days. The server
+for days closes too. The phone's clock is never compared with the server's time: many phones run a little slow or
+fast, and that must not hide the pay button. If the clock now shows a time more than 1 hour before the saved one, it was
+set back, the age is unknown and the screen closes. The server
 expires orders once a day, at 9:00, always after 72 hours, so the screen closes first.
 
 **A claim shows what the server answered.** `order.claimPaid` returns the current status:
@@ -152,7 +154,7 @@ total, status }` → `placed`.
 | ------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
 | `localStorage tk_cart_v2`       | Cart lines (slug, qty, personalisation)                  | Until ordered/cleared; v1 `tk_cart_v1` migrated once |
 | `sessionStorage`                | Form draft (name, phone, address, note), idempotency key | Until the tab closes or the order is placed (K-6)    |
-| `localStorage tk_last_order_v2` | Ref, total, time, claim token — **no personal data**     | 7 days                                               |
+| `localStorage tk_last_order_v2` | Ref, total, server time (shown), phone time when saved (age), claim token — **no personal data**     | 7 days                                               |
 
 ## 7. Edge cases (each needs a test)
 

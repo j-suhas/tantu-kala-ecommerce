@@ -118,13 +118,13 @@
     },
     {
       "id": "too many tries",
-      "given": "The limit for this action is reached.",
+      "given": "The limit for wrong tokens on this action is reached. A message with the right token still gets its normal reply (LLD-06 section 2a).",
       "request": {
         "v": 1,
         "action": "site.export",
         "buildId": "sample-build-1",
         "hp": "",
-        "payload": { "buildToken": "FAKE-build-token-00001" }
+        "payload": { "buildToken": "FAKE-build-token-99999" }
       },
       "reply": {
         "ok": false,

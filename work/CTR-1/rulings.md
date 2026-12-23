@@ -125,3 +125,9 @@ I did not change that file.
 - **R-22:** the count is shared with `review.create`; "the 6th failure" is the 6th try after 5 failures.
 - **R-23:** "No secret set": a secret that is too short too; `order.create` stops as well.
 - **R-59:** "A v1 message writes nothing": no order, item or customer row; one Log row `legacy`, inside the cap.
+
+## Lead's answers to fix round 1, 23 Dec
+
+- Confirmed: 43, 49, 50, 53, 54, 63. The rest of 42 to 62 stands, except 44.
+- 44 replaced: the age of an order is measured on the phone's own clock, from the moment the phone saved it. As written, a phone that runs one minute slow would lose its pay button right after ordering, and such clocks are common. The screen closes only when the clock was set back by more than 1 hour, because then the age is unknown. L3-3 tests a phone 10 minutes slow and 10 minutes fast.
+- The THREATS.md rows named above are updated on this branch.

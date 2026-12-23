@@ -27,7 +27,7 @@
         "ok": false,
         "error": {
           "code": "ALREADY_PAID",
-          "message": "This order is already paid. Do not pay again.",
+          "message": "We have this order as paid, or we are checking it. Please do not pay again. If you have not paid yet, message us on WhatsApp.",
           "retryable": false
         }
       }
@@ -59,11 +59,7 @@
       },
       "reply": {
         "ok": false,
-        "error": {
-          "code": "NOT_FOUND",
-          "message": "This payment link is not valid.",
-          "retryable": false
-        }
+        "error": { "code": "NOT_FOUND", "message": "This payment link is not valid.", "retryable": false }
       }
     },
     {
@@ -79,11 +75,7 @@
       },
       "reply": {
         "ok": false,
-        "error": {
-          "code": "NOT_FOUND",
-          "message": "This payment link is not valid.",
-          "retryable": false
-        }
+        "error": { "code": "NOT_FOUND", "message": "This payment link is not valid.", "retryable": false }
       }
     },
     {
@@ -98,22 +90,18 @@
       },
       "reply": {
         "ok": false,
-        "error": {
-          "code": "NOT_FOUND",
-          "message": "This payment link is not valid.",
-          "retryable": false
-        }
+        "error": { "code": "NOT_FOUND", "message": "This payment link is not valid.", "retryable": false }
       }
     },
     {
       "id": "too many tries",
-      "given": "The limit for this action is reached.",
+      "given": "The limit for wrong tokens on this action is reached. A message with the right token still gets its normal reply (LLD-06 section 2a).",
       "request": {
         "v": 1,
         "action": "order.payInfo",
         "buildId": "sample-build-1",
         "hp": "",
-        "payload": { "ref": "TK-000000-FAKA", "payToken": "FAKE-pay-token-0000001" }
+        "payload": { "ref": "TK-000000-FAKA", "payToken": "FAKE-pay-token-9999999" }
       },
       "reply": {
         "ok": false,
@@ -123,6 +111,18 @@
           "retryable": true
         }
       }
+    },
+    {
+      "id": "right token after too many wrong ones",
+      "given": "The limit for wrong tokens is reached by somebody else. The order is Placed.",
+      "request": {
+        "v": 1,
+        "action": "order.payInfo",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "payToken": "FAKE-pay-token-0000001" }
+      },
+      "reply": { "ok": true, "data": { "amount": 519 }, "serverTime": "2026-01-01T06:30:00.000Z" }
     },
     {
       "id": "try again",
