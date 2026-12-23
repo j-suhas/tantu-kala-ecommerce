@@ -28,3 +28,9 @@ J4 (at 200% text the delivery line runs off a phone screen) is older than F-5 an
 Not covered: the older browser tests on this exact version (they passed on android-small before round 2, and the pages have not changed), real phones and UPI apps.
 
 Result: PASS
+
+## Again with tonight's merges, 23 Dec (lead)
+
+`release/launch` with CTR-1, R2-HARDEN, CI-E2E and SEO-F merged in: build and every `check:*` exit 0, all unit tests pass with none skipped (the two contract tests that waited for this engine now run), 73 order tests pass. One test of R2-HARDEN expected the old wording of the "price of 0" message; it now expects the clearer one.
+
+Result: PASS
