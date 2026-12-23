@@ -1,0 +1,7 @@
+---
+// Delivery and gift wrap amounts, from settings and never typed into a page. L3-1 passes its new settings here.
+import { deliveryLines, type DeliveryAmounts } from './policy';
+
+type Props = DeliveryAmounts;
+---
+{deliveryLines(Astro.props).map((line) => <p>{line}</p>)}
