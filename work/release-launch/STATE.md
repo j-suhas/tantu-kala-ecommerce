@@ -3,12 +3,11 @@ Release branch: release/launch   Wave: 1
 
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
-- DES-R3 part A (#83): festival, cart and checkout, order placed mockups
+- DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 
 ## In progress
-- DES-R3 part B: approved by the lead, PR 84 open into `release/launch`
-- DEP-1 (tk-data): the two Dependabot bumps, branch `task/DEP-1-bumps`
+- DEP-1 (tk-data): built, `task/DEP-1-bumps` @ a2dcaa5. sharp 0.35.6 kept, built site identical; sitemap 3.7.8 dropped (needs a newer Astro, in LATER.md). In security review with F-5
 - R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
 - F-5 (tk-data, Opus): branch `task/F-5-pricing-engine` @ 1b94448. Breaker found 4 Major, data tester 2 Minor; fix round 1 done and re-checked by the lead (build, 700 unit tests, 40 built pages identical to release/launch). One tester is covering journey, device and look together, because nothing visible changed (ruling: sized by risk). Then tk-qa, tk-security, tk-reviewer, PR
 
