@@ -21,8 +21,8 @@ Release branch: release/launch   Wave: 1
 - **Restart here (24 Dec, 02:55).** Four builders at once (night). Nobody shares files.
   1. L8-2: merged
   2. F-6 (Opus): `agent-a01cd04b6b014626a`, `task/F-6-order-script`. The price file with the new fields is ready on `task/F-6-feed` (2b0639c): merge it into F-6's branch before the review
-  3. CONTENT-FW errors: built (2578481, `task/CONTENT-FW-errors`, pushed), tk-reviewer is reading it. Then PR, merge, and tk-docs writes the guide
-  4. L2-1 part A: fix round 1 done (411e301, `task/L2-1-a-data`), 1706 unit tests pass; re-review running. After CONTENT-FW is merged the lead adds the lines and tests from `work/L2-1/handoff.md` to `validate-content.mjs` and `content-build.test.ts`, then PR. Then part B
+  3. CONTENT-FW errors: review found wrong hints for missing brackets; fix round 1 running (`agent-ac48d243f7608d3ca`). Merge after #95: both change `validate-content.mjs` and `content-build.test.ts`. Then tk-docs writes the guide
+  4. L2-1 part A: approved, build check connected, PR #95 open (`task/L2-1-a-data`). When CI is green: weigh comments, merge locally, log. Part B (pages) is being built on `task/L2-1-b-pages`, cut from part A; it leaves the cart warning to L3-1 part B
   5. L3-1 part A (Opus): `task/L3-1-a-logic`, checkout logic without a page. Brief and plan in `work/L3-1/`. Then part B, the pages, behind the switch `SITE.ordering`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
