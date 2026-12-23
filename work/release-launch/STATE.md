@@ -9,7 +9,7 @@ Release branch: release/launch   Wave: 1
 ## In progress
 - DES-R3 part B (tk-design): custom, bulk, status, pay link, policies, review, combo and shared states, branch `task/DES-R3-b-requests`
 - R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
-- F-5 (tk-data, Opus): built, branch `task/F-5-pricing-engine` @ 24e98d9; lead re-ran build and 484 unit tests, and recalculated the 75 payable and quote fixture cases with separate code (the 10 refusal cases were not recalculated). Data tester: 0 Blocker, 0 Major, 2 Minor. Breaker running; then journey, device, look, tk-qa, tk-security and review
+- F-5 (tk-data, Opus): built, branch `task/F-5-pricing-engine` @ 24e98d9; lead re-ran build and 484 unit tests, and recalculated the 75 payable and quote fixture cases with separate code (the 10 refusal cases were not recalculated). Data tester: 0 Blocker, 0 Major, 2 Minor. Breaker: 0 Blocker, 4 Major, none reachable on the site today. Fix round 1 running with the builder; built pages are identical to release/launch except the bag's rounding code. Then journey, device, look, tk-qa, tk-security and review
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - DEP-1, CTR-1 (after F-5 and SEC-TM), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
@@ -27,9 +27,10 @@ Release branch: release/launch   Wave: 1
 - not pushed yet this sprint
 
 ## Carry into later briefs
-- F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json` and `pricing-cases-extra.json`; remove the "changes no price" unit test, which compares with the old rounding. Until F-6 is live, no new product at 45% or 18% off: site and Sheet can disagree
+- F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; remove the "changes no price" unit test, which compares with the old rounding. Until F-6 is live, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
-- PB-1: the settings validator checks percentages, code format and dates, because the engine trusts them
+- PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input")
+- LAUNCH-CHK: the new order script goes live before or together with the new site, never after (F-5 finding B3)
 
 ## Known
 - CodeQL has scanned only `main` so far (one run, 0 alerts). It has not looked at `v2` or `release/launch`.
