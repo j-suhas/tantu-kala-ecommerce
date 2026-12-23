@@ -9,7 +9,9 @@ interface Props {
   title?: string;
   description?: string;
   ogImage?: string;
-  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  jsonLd?: object | object[];
+  ogType?: string;
+  price?: number;
   robots?: string;
   crumbs?: Array<{ label: string; href?: string }>;
 }
