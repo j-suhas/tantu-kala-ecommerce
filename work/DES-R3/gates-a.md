@@ -60,7 +60,7 @@ photos and campaign data at build time.
 
 ## Open for the lead
 
-1. The payee sentence names embox (CX-10), but DEFAULTS row 14 keeps the UPI ID now on the live
+1. (Lead: settled, shown only when set in config.) The payee sentence names embox (CX-10), but DEFAULTS row 14 keeps the UPI ID now on the live
    site until the embox merchant ID arrives. With that ID the sentence may be untrue. Confirm with
    Suhas before this copy ships.
 2. "Your current offer is better, so we kept it." replaces the dashed LLD-04 wording.

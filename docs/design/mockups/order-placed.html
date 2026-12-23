@@ -165,7 +165,7 @@ details.alt .qr{margin-top:var(--s3)}
 <div class="wrap notes"><h2>Build notes</h2><ul><li>Reuse: Header, Footer, buttons, notices and the summary list from checkout. New: OrderRef block and UpiPay (pay button, QR, copy rows).</li>
 <li>Show state 1 only after the server confirms the order (K-1). The reference, total and QR come from the server reply, never from the bag.</li>
 <li>Phones: pay button first, QR behind "Pay from another phone (QR)". Desktop: state 3, QR first and no app button.</li>
-<li>The UPI link and QR carry the exact total and the reference as the note. Payee name and UPI ID come from config.</li>
+<li>The UPI link and QR carry the exact total and the reference as the note. Payee name and UPI ID come from config. The embox sentence shows only when both are set and confirmed.</li>
 <li>Buttons: "Pay &#8377;{total} with a UPI app", "Pay from another phone (QR)", "Copy UPI ID", "Copy amount", "Copy note", "Copy reference", "I've paid", "Confirm my payment on WhatsApp", "Check order status", "Retry", "Send this order on WhatsApp".</li>
 <li>Copy feedback: the button says "Copied" for a few seconds and one polite live region reads it. Without clipboard access, select the text and show the line in state 4.</li>
 <li>"I've paid" records a claim only. Never say the payment is confirmed.</li>
