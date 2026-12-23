@@ -19,7 +19,8 @@ Release branch: release/launch   Wave: 1
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
 - CONTENT-FW (after F-5)
-- Then wave 2: L2-1 (after F-5), F-6 and API-1 (after CTR-1 and F-5)
+- API-1 (after CTR-1 merges; brief and plan approved, tk-data on Opus because every file is in `src/lib/`)
+- Then wave 2: L2-1 (after F-5), F-6 (after CTR-1 and F-5)
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
