@@ -16,3 +16,9 @@ No test deleted, skipped or weakened; R-60 met; no path out of the built folder 
 Merge condition: the first CI run shows F3-DEV-2 and F3-DEV-3 passing on iPhone.
 
 Lead: all accepted. Fix round 1 of at most 3.
+
+## tk-reviewer re-review, 23 Dec, on d6a5156: approve
+
+All six findings closed. No test build or page found that can reach the real order script. No money or order spec that would run on WebKit is left out of the iPhone list. New, Minor, noted only: `ci-projects.test.mjs` spots a build started by its usual command, not one through Astro's `build()`. After d6a5156 only documents and the merge of `release/launch` were added.
+
+Verdict: approve
