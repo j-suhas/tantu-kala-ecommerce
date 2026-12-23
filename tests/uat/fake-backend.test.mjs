@@ -397,6 +397,57 @@ test('a reset also sets the delay back to 0', async () => {
   }
 });
 
+// ---- CI-E2E: a dropped or failed stale request leaves a line on stderr, and costs no price fetch ----
+const stderrLines = (t) => {
+  const spy = t.mock.method(console, 'error', () => {});
+  return () => spy.mock.calls.map((c) => c.arguments.join(' '));
+};
+
+test('a stale order is dropped before it asks for prices, with one stderr line each', async (t) => {
+  await reset();
+  const lines = stderrLines(t);
+  await withPricesHeld(async (release) => {
+    const before = pricesAsked;
+    const ahead = post(order());
+    await until(() => pricesAsked > before);
+    const queued = post(order());
+    await received(2);
+    await reset();
+    release();
+    await Promise.all([ahead, queued]);
+    assert.equal(pricesAsked, before + 1, 'the queued stale order asked for the price list');
+  });
+  assert.equal(lines().length, 2, lines().join(' | '));
+  for (const l of lines()) assert.match(l, /^\[fake\] dropped a request sent before the last reset[^\n]*$/);
+});
+
+test('a stale request that throws is printed to stderr, not to the test sheet', async (t) => {
+  await reset();
+  const lines = stderrLines(t);
+  const { req } = await startUpload(JSON.stringify(order()));
+  await reset();
+  req.destroy();
+  await until(() => lines().length > 0);
+  assert.match(lines().join(' | '), /^\[fake\] a request sent before the last reset failed: .*aborted/i);
+  await nothingWritten();
+});
+
+test('a save that fails during a reset is printed to stderr', async (t) => {
+  const dir = mkdtempSync(join(tmpdir(), 'tk-fake-nosave-'));
+  const stuck = createFake({ siteUrl: '', dataDir: dir, offline: true });
+  await stuck.listen(0);
+  try {
+    mkdirSync(join(dir, 'state.json')); // a folder where the file goes: every save throws
+    const lines = stderrLines(t);
+    const res = await fetch(`http://127.0.0.1:${stuck.server.address().port}/__reset`, { method: 'POST' });
+    assert.equal(res.status, 500);
+    assert.match(lines().join(' | '), /^\[fake\] a request sent before the last reset failed: .*EISDIR/);
+  } finally {
+    await stuck.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('each parallel slot keeps its own data folder, and clearing one leaves the others', async () => {
   const root = mkdtempSync(join(tmpdir(), 'tk-fake-slots-'));
   mkdirSync(join(root, 'apps-script'));

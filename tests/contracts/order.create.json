@@ -1,0 +1,1325 @@
+{
+  "action": "order.create",
+  "about": "Prices and settings come from pricing-feed.json. The time is 2026-01-01T12:00:00+05:30.",
+  "cases": [
+    {
+      "id": "full order",
+      "given": "No order has this key.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message again",
+      "given": "The case \"full order\" is saved. No new row and no email. Prices are not checked again.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message, order paid since",
+      "given": "The case \"full order\" is saved and the owner marked it Paid.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Paid",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message, order expired since",
+      "given": "The case \"full order\" is saved and expired. The page shows the closed-order text, never a pay button (LLD-04 section 4a).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Expired",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message, ordering switched off since",
+      "given": "The case \"full order\" is saved, then ORDERS_OPEN was switched off. The key is looked up before the switch.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, other phone",
+      "given": "The case \"full order\" is saved. Nothing of it is in the reply (R-10).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{OTHER_PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "We may already have this with other details. Please message us on WhatsApp.",
+          "retryable": false,
+          "field": "key"
+        }
+      }
+    },
+    {
+      "id": "key too short",
+      "given": "The key breaks its rule. A missing key gets the same reply.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-short-key",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "We may already have this with other details. Please message us on WhatsApp.",
+          "retryable": false,
+          "field": "key"
+        }
+      },
+      "breaksLimit": true
+    },
+    {
+      "id": "smallest order",
+      "given": "No order has this key.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000002",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKB",
+          "total": 269,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00002"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "fourth order from one phone in an hour",
+      "given": "Three orders from this phone in the last hour. The order is saved with \"phone\" in the check column and waits for the digest. The customer sees nothing different.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-CHECK01",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKB",
+          "total": 269,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00002"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "free-delivery code",
+      "given": "No order has this key.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000003",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            { "slug": "sample-rakhi-red", "qty": 1 }
+          ],
+          "offerCode": "SAMPLESHIP",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 430, "discount": 0, "delivery": 0, "wrapFee": 0, "total": 430 }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKC",
+          "total": 430,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00003"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "combo",
+      "given": "No order has this key. Every piece in the combo can be sold.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000004",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-combo", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": {
+            "itemsSubtotal": 799,
+            "discount": 159,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 640
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKD",
+          "total": 640,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00004"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "text that looks like a formula",
+      "given": "No order has this key. The note is accepted and saved as text, never run (T5).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+          "note": "=1+1"
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKE",
+          "total": 269,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00005"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "page from another build, same prices",
+      "given": "The build ID differs from the price list. The totals agree, so the order is taken.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000006",
+        "buildId": "sample-build-0",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKF",
+          "total": 269,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00006"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "bad pincode",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "012345"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "customer.pincode"
+        }
+      }
+    },
+    {
+      "id": "address with only hidden characters",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-HIDDEN1",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164\u3164",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "customer.address"
+        }
+      },
+      "given": "After cleaning nothing is left, so the needed field is missing."
+    },
+    {
+      "id": "empty bag",
+      "given": "Engine reason empty-cart.",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items"
+        }
+      }
+    },
+    {
+      "id": "half a piece",
+      "given": "Engine reason bad-quantity.",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1.5 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].qty"
+        }
+      }
+    },
+    {
+      "id": "initials too long for this product",
+      "given": "The product allows 3 letters.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "ABCD", "colour": "Sample colour 1" }
+            }
+          ],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 250, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 339 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].personalisation.initials"
+        }
+      }
+    },
+    {
+      "id": "choice left out",
+      "given": "Every field a product defines must be filled in.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-keychain", "qty": 1, "personalisation": { "initials": "AB" } }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 250, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 339 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].personalisation.colour"
+        }
+      }
+    },
+    {
+      "id": "field the product does not have",
+      "given": "The unknown field name is not repeated in the reply.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1, "personalisation": { "other": "AB" } }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].personalisation"
+        }
+      }
+    },
+    {
+      "id": "personalisation name that is not a name",
+      "given": "The name breaks the rule. The reply names the part, never the name that was sent.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-NAME001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1, "personalisation": { "=Sample Name": "AB" } }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "items[0].personalisation"
+        }
+      },
+      "breaksLimit": true
+    },
+    {
+      "id": "price went up",
+      "given": "The page still shows 160 for the piece.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 160, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 249 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "price went up, tab left open",
+      "given": "The tab was open since before the price change, so its build ID is old. The script fetched the list without error in the last minute: that list is current (LLD-06 section 3).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000031",
+        "buildId": "sample-build-0",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 160, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 249 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "same total, other parts",
+      "given": "The page has an old price and an old limit for free delivery. Its total is right by chance, its parts are not.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-PARTS01",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 269, "discount": 0, "delivery": 0, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "price went up, one piece on two lines",
+      "given": "The page still shows 240 for the piece. Both lines have the same slug; index says which is which.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-TWICE01",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 480, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 569 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 0, "total": 489 },
+            "lines": [
+              { "index": 0, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 },
+              { "index": 1, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 }
+            ],
+            "offerLabel": "20% off full-price pieces, on orders of ₹500 or more",
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "code expired",
+      "given": "The code ended on 2025-12-31.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            }
+          ],
+          "offerCode": "SAMPLE10",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": {
+            "itemsSubtotal": 250,
+            "discount": 25,
+            "delivery": 89,
+            "wrapFee": 0,
+            "total": 314
+          }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 250, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 339 },
+            "lines": [{ "index": 0, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 }],
+            "offerLabel": null,
+            "codeStatus": "expired"
+          }
+        }
+      }
+    },
+    {
+      "id": "piece sold out",
+      "given": "Engine reason sold-out. hidden, unknown and unpriced get the same code.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-sold-out", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 150, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 239 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "retryable": false,
+          "detail": { "slugs": ["sample-sold-out"] }
+        }
+      }
+    },
+    {
+      "id": "piece not in the price list",
+      "given": "Engine reason unknown. A hidden piece is not in the list either.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-gone", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 100, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 189 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "retryable": false,
+          "detail": { "slugs": ["sample-gone"] }
+        }
+      }
+    },
+    {
+      "id": "combo with a sold-out piece inside",
+      "given": "The engine does not look inside a combo; the handler does. The combo is named, not the piece.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-combo-gap", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": {
+            "itemsSubtotal": 600,
+            "discount": 120,
+            "delivery": 89,
+            "wrapFee": 0,
+            "total": 569
+          }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "UNAVAILABLE",
+          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "retryable": false,
+          "detail": { "slugs": ["sample-combo-gap"] }
+        }
+      }
+    },
+    {
+      "id": "large piece",
+      "given": "The page did not know the piece is large.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-wall-hanging", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": {
+            "itemsSubtotal": 1500,
+            "discount": 300,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 1200
+          }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "QUOTE_REQUIRED",
+          "message": "This order needs a quote. You pay nothing now.",
+          "retryable": false,
+          "detail": { "reason": "large-item" }
+        }
+      }
+    },
+    {
+      "id": "more than 25 pieces",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 26 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": {
+            "itemsSubtotal": 4680,
+            "discount": 0,
+            "delivery": 0,
+            "wrapFee": 0,
+            "total": 4680
+          }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "QUOTE_REQUIRED",
+          "message": "This order needs a quote. You pay nothing now.",
+          "retryable": false,
+          "detail": { "reason": "quantity" }
+        }
+      }
+    },
+    {
+      "id": "too many orders",
+      "given": "The daily total for orders is reached (LLD-06 section 2a). Nothing below that total refuses an order.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The lock is busy, or the price list cannot be read and none is saved (R-02). Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "our fault, or ordering is off",
+      "given": "Engine reason bad-settings or bad-time, or the ORDERS_OPEN switch is off (R-16). The customer is never told to check details.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000007",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000008",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}
