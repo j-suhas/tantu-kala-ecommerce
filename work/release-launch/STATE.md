@@ -9,13 +9,15 @@ Release branch: release/launch   Wave: 1
 - R2-TESTISO (#86): late test orders cannot land in the next test
 
 ## In progress
-- R2-TESTISO follow-up: one-command full browser run under way (slot 8); result goes here
+- **Restart here (usage limit, 23 Dec about 19:45).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) L7-1: review fixes committed in worktree `agent-a81ff8dd7ec7ad9bd`, not pushed. Re-run build, vitest, every `check:*` and `l7-1-seo` + `core-order` on three devices, then verify.md, review.md (reviewer's 7 findings, all fixed), PR. If `dist-off/` exists there, it is only a parked build. 3) CTR-1 fix round 1: worktree `agent-a77990af598113224`, move `work/CTR-1/next/` into `tests/`, run `check:pii` on a quiet laptop (one 60 s timeout seen). 4) CI-E2E: worktree `agent-a375f3d8bdc611671`. Agents 3 and 4 may have stopped midway: check their git status first
+- R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
-- CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
-- L7-1: step 1 done (structured data functions, `task/L7-1-a-data` @ 3018110); pages next on `task/L7-1-b-pages`
+- CTR-1: security review on `task/CTR-1-contracts` found 1 High (paying for an expired order), 7 Medium that belong here and smaller ones; all accepted. Fix round 1 of 3 running (`work/CTR-1/review.md`). Then short re-review, code review, PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead)
+- L7-1: `task/L7-1-b-pages`, code review asked for changes (built-page checks did not run in CI); lead fixed all 7, re-checks running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
+- CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CONTENT-FW (after F-5), CI-E2E (ready)
+- CONTENT-FW (after F-5)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
@@ -34,11 +36,15 @@ Release branch: release/launch   Wave: 1
 - F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
 - L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
 - PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
-- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
 - F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
+- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59). After the switch: look at the old Sheet every day, run the migration again before retiring the old script, keep it longer if in doubt
+- L3-3: no UPI button on a restored order older than 3 days, WhatsApp only (CTR-1 review 1)
+- API-1: a filled hidden field leads to WhatsApp only, never Retry. ROB-1: erase also blanks `key` and `payloadHash`. L4-1: an upload retry after an hour offers WhatsApp
+- CONTENT-FW: the guide says a new product needs `npm run optimize`. VIDEO-1 or L3-2: `utm_content` is stored on the phone but not sent with an order yet
+- F-6: treat the "Came from" line in the owner email as untrusted, so it cannot become a link
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
-- L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L2-2: campaign capacity has to live on the server. L1-3: a piece inside a combo needs its own price and cannot be hidden. L5-2: decide how review photos reach the build (CTR-1 ruling 29)
 - L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)

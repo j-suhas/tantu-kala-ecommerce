@@ -37,3 +37,4 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 30 | Reviews of orders with several products | You choose which product the review is for when you approve it | DES-R3 | Reviews tab | tell the lead |
 | 31 | Tracking word for video links | `utm_medium=video`, next to the ones in METRICS section 4 | METRICS has no word for videos | video links, Sheet source column | tell the lead |
 | 32 | Pieces made for another festival | Still orderable, with a small "Made for Raksha Bandhan" note | D-120; informs, never blocks | cards, product page | tell the lead |
+| 33 | Stock numbers | Shown and limited in the bag, not checked again by the order script. Every product has none today | CX-3: pieces are made to order; CTR-1 ruling 9 | order script | tell the lead before you start filling in stock |
