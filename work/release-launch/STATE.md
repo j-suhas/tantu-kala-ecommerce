@@ -9,11 +9,11 @@ Release branch: release/launch   Wave: 1
 - R2-TESTISO (#86): late test orders cannot land in the next test
 
 ## In progress
-- **Restart here (usage limit, 23 Dec about 19:45).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) L7-1: review fixes committed in worktree `agent-a81ff8dd7ec7ad9bd`, not pushed. Re-run build, vitest, every `check:*` and `l7-1-seo` + `core-order` on three devices, then verify.md, review.md (reviewer's 7 findings, all fixed), PR. If `dist-off/` exists there, it is only a parked build. 3) CTR-1 fix round 1: worktree `agent-a77990af598113224`, move `work/CTR-1/next/` into `tests/`, run `check:pii` on a quiet laptop (one 60 s timeout seen). 4) CI-E2E: worktree `agent-a375f3d8bdc611671`. Agents 3 and 4 may have stopped midway: check their git status first
+- **Restart here (23 Dec about 21:45).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) L7-1: PR 87 open, wait for checks and Sourcery, then squash-merge. 3) CTR-1 fix round 1 running in worktree `agent-a77990af598113224`: move `work/CTR-1/next/` into `tests/`, run `check:pii`. 4) CI-E2E running in worktree `agent-a375f3d8bdc611671`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 - F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - CTR-1: security review on `task/CTR-1-contracts` found 1 High (paying for an expired order), 7 Medium that belong here and smaller ones; all accepted. Fix round 1 of 3 running (`work/CTR-1/review.md`). Then short re-review, code review, PR. After F-5: `/pricing.json` and `products.ts` get the fields of LLD-05 §9a (lead)
-- L7-1: `task/L7-1-b-pages`, code review asked for changes (built-page checks did not run in CI); lead fixed all 7, re-checks running. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
+- L7-1: PR 87 open, verified and approved. For UAT.md: paste a product link into WhatsApp and look for the ₹ price; run the Rich Results Test
 - CI-E2E (tk-qa): running on `task/CI-E2E-fit`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
