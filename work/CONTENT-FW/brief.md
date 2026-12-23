@@ -25,3 +25,9 @@ Sections for features not merged yet carry the line "Arrives with <task ID>"; th
 
 ## Not to touch
 `src/data/products.json`, `public/images/products/`, `src/lib/types.ts`.
+
+## Added 23 Dec, from the F-5 testers
+
+- A typing slip that breaks the JSON, such as `20%` without quotes, stops the build with a raw `SyntaxError`. Say which product it is near and what to write, in the same plain style as the other messages.
+- The last line of a failed check is only "Content check FAILED: 1 error(s)." and the reason is far above it, over the tag warnings. Print errors last, after the warnings.
+- F-5 already checks `price` and `discountPercent` in `src/lib/content.ts`. Extend it, do not repeat it.
