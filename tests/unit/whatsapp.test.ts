@@ -87,9 +87,15 @@ describe('the length', () => {
   });
 
   it('one left out is "1 more item"; all of them are shown when they fit', () => {
-    const at = (n: number) => orderMessage({ ...order, items: many.slice(0, n) });
-    const texts = Array.from({ length: 50 }, (_, i) => at(i + 1));
-    expect(texts.some((t) => /…and 1 more item$/m.test(t))).toBe(true);
+    // Item names of every length, so that the end of the message falls at every place.
+    const texts = Array.from({ length: 60 }, (_, w) => Array.from({ length: 50 }, (_, n) =>
+      orderMessage({ ...order, items: Array.from({ length: n + 1 }, () => ({ name: 'n'.repeat(w + 20), qty: 1 })) }))).flat();
+    expect(texts.some((t) => /^…and 1 more item$/m.test(t))).toBe(true);
+    expect(texts.some((t) => /…and 1 more items/.test(t))).toBe(false);
+    for (const [i, t] of texts.entries()) {
+      const left = Number(/…and (\d+) more/.exec(t)?.[1] ?? 0);
+      expect(t.match(/^1 x /gm)!.length + left).toBe((i % 50) + 1);
+    }
     expect(texts[2]).not.toContain('more item');
     for (const t of texts) expect(t.length).toBeLessThan(1500);
   });
