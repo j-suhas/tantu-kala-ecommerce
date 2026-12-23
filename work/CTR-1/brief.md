@@ -19,7 +19,7 @@ requests and replies, so they agree before they meet.
 
 ## Acceptance criteria
 - [ ] `src/lib/types.ts` covers every action; plain types, no imports, no runtime code. Existing uses still compile.
-- [ ] `tests/contracts/<action>.json`: at least one good request and reply and every error an action can return, with obviously fake data (phone 90000 00000).
+- [ ] `tests/contracts/<action>.json`: at least one good request and reply and every error an action can return, with obviously fake data (a phone value the PII check allows; see `scripts/ci/check-pii.mjs`).
 - [ ] `tests/unit/contracts.test.ts` checks each example against hand-written guards: known action, required fields, no personal field in any reply, size limits.
 - [ ] Every field has a maximum length and an allowed-character rule in one table in LLD-05, used by both sides.
 - [ ] LLD-05 and LLD-06 say the same as the types. Differences from the approved LLDs are listed as rulings with the reason.
@@ -35,3 +35,7 @@ R-06, R-10, R-21, R-23, R-27, R-47. Read those rows in full. Each needs an examp
 - R-20, R-21: capacity is a banded value, exact only at 10 or fewer; unpaid orders hold a small capped share. Revenue targets are never exported.
 - R-23, R-24: `order.payInfo` needs a token. Pay links carry ref and token after `#`, not `?`, so servers and referrers never see them.
 - Reason for all: they tighten what LLD-05 §10a already promises (nothing personal in URLs, no guessing). Cost if wrong: small, one contract edit before launch.
+
+## From F-5 (pricing engine)
+
+`/pricing.json` and `src/data/products.ts` drop `shippingClass`, and the feed carries no settings. Both must be in the contract, or a large item is priced as a normal order. Result shape: `work/F-5/handoff.md`.
