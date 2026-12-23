@@ -292,8 +292,14 @@ writeFileSync(`${G}/work/CART-R/plan.md`, 'Approved: lead 21 Dec\n');
 gate('v4.1 listed non-numeric ID, plan approved', 'tk-frontend', 'Edit', ed('src/pages/cart.astro'), 0);
 gate('v4.1 lead edits products.json without content go', null, 'Write', ed('src/data/products.json'), 2);
 gate('v4.1 content agent edits a product image', 'tk-content', 'Write', ed('public/images/products/a.jpg'), 2);
-focus('Content work allowed: #74 (Suhas, 21 Dec)\n');
-gate('v4.1 content edit with the owner go', null, 'Write', ed('src/data/products.json'), 0);
+focus('Content work allowed: OWN-CONTENT-1 (Suhas, 21 Dec)\n');
+gate('v5 content go names another ticket: still blocked here', null, 'Write', ed('src/data/products.json'), 2);
+git('checkout', '-q', '-b', 'task/OWN-CONTENT-1-wording');
+gate('v4.1 content edit with the owner go, on that ticket branch', null, 'Write', ed('src/data/products.json'), 0);
+gate('v5 worker on a task/lead- branch is not free', 'tk-frontend', 'Edit', ed('docs/x.md'), 2);
+git('checkout', '-q', '-b', 'task/lead-notes');
+gate('v5 worker edit on a task/lead- branch', 'tk-frontend', 'Edit', ed('work/x.md'), 2);
+gate('v5 lead edit on a task/lead- branch', null, 'Edit', ed('work/x.md'), 0);
 focus();
 rmSync(G, { recursive: true, force: true });
 
@@ -384,6 +390,14 @@ const v5Cases = [
   ['guard-bash.mjs', null, 'Bash', { command: 'cd C:/Users/suhas/global-workspace/tk-apps-script-test && ls' }, 2],
   ['guard-files.mjs', null, 'Write', { file_path: 'C:/Users/suhas/global-workspace/tk-apps-script-test/.clasp.json' }, 2],
   ['guard-files.mjs', 'tk-apps-script', 'Edit', { file_path: `${R}/.claude/worktrees/x/apps-script/Code.gs` }, 0],
+  // Sourcery fixes on PR #82
+  ['guard-bash.mjs', 'tk-qa', 'Bash', { command: 'echo x=>package.json' }, 2],
+  ['guard-bash.mjs', 'tk-qa', 'Bash', { command: 'echo x => package.json' }, 2],
+  ['guard-bash.mjs', 'tk-qa', 'Bash', { command: 'node -e "const f = (x) => x; f(1)"' }, 0],
+  ['guard-bash.mjs', 'tk-frontend', 'Bash', { command: 'echo "Approved: me" >> docs/truth/NOW.md' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'cp new.jpg public/images/products/x.jpg' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'sed -i s/a/b/ src/data/products.json' }, 2],
+  ['guard-bash.mjs', null, 'Bash', { command: 'cat src/data/products.json' }, 0],
 ];
 for (const [hook, role, tool, inp, exp] of v5Cases) check(hook, role, tool, inp, exp, JSON.stringify(inp));
 const total = fileCases.length + shellCases.length + identityCases.length + 1 + v3Files.length + v3Shell.length + v4Files.length + v4Shell.length + v41Files.length + v41Shell.length + v5Cases.length + gateCount;

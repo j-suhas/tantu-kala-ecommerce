@@ -43,7 +43,8 @@ function loadFocus(root) {
       if (m) now.push(m[1]);
     }
   }
-  return { approved: /^Approved:\s*\S+/m.test(text), contentAllowed: /^Content work allowed:\s*\S+/m.test(text), now };
+  const ticket = text.match(/^Content work allowed:\s*([A-Za-z0-9][A-Za-z0-9.#-]*)/m)?.[1] ?? null;
+  return { approved: /^Approved:\s*\S+/m.test(text), contentTicket: ticket, now };
 }
 
 try {
@@ -65,10 +66,12 @@ try {
   ]
     .map((m) => m[1])
     .filter((b) => /^task\//.test(b));
-  if (!scoped && !isPr && !content && !newBranches.length) process.exit(0); // nothing gated
+  const workerEdit = isEdit && role !== 'lead'; // kit v5: any worker edit is checked against the focus list
+  if (!scoped && !isPr && !content && !newBranches.length && !workerEdit) process.exit(0); // nothing gated
 
   const focus = GATES.focusFile ? loadFocus(root) : null;
-  const freePrefix = (b) => (GATES.focusFreePrefixes ?? []).some((p) => b.startsWith(`task/${p}`));
+  // kit v5: task/lead-... branches are free for the lead only, never for workers.
+  const freePrefix = (b) => role === 'lead' && (GATES.focusFreePrefixes ?? []).some((p) => b.startsWith(`task/${p}`));
   const listedId = (b) =>
     focus?.now
       .filter((id) => b.toLowerCase().startsWith(`task/${id.toLowerCase()}-`))
@@ -86,15 +89,27 @@ try {
   };
 
   // Content (D-133): nobody edits products, product images or content without the owner's go.
-  if (content && GATES.focusFile && !(focus?.approved && focus.contentAllowed))
-    block(`${rel} is owner-only content (D-133). Make an owner:content ticket; work starts only when ${GATES.focusFile} has a "Content work allowed: <ticket>" line from Suhas.`);
+  // kit v5: the approval names one ticket, and only that ticket's branch may use it.
+  if (content && GATES.focusFile) {
+    const t = focus?.approved ? focus.contentTicket : null;
+    let br = '';
+    try {
+      const w = filePath.match(/^(.*\/\.claude\/worktrees\/[^/]+)\//)?.[1] ?? root;
+      br = (process.env.TK_GATE_BRANCH || git(w, ['branch', '--show-current']).trim()).toLowerCase();
+    } catch {
+      br = '';
+    }
+    const id = t ? t.replace(/^#/, '').toLowerCase() : null;
+    if (!id || !(br.startsWith(`task/${id}-`) || br === `task/${id}`))
+      block(`${rel} is owner-only content (D-133). Make an owner:content ticket; work starts only on that ticket's branch (task/<ticket>-...) when ${GATES.focusFile} has a "Content work allowed: <ticket>" line from Suhas.`);
+  }
 
   // Focus: new task branches.
   for (const b of newBranches) {
     const p = focusProblem(b);
     if (p) block(p);
   }
-  if (!scoped && !isPr) process.exit(0);
+  if (!scoped && !isPr && !workerEdit) process.exit(0);
 
   const wt = filePath.match(/^(.*\/\.claude\/worktrees\/[^/]+)\//);
   const where = wt ? wt[1] : isEdit ? root : String(input?.cwd ?? root);

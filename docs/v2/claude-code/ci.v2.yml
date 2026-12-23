@@ -25,10 +25,13 @@ jobs:
       - run: npm run check:seo
       - run: npm run check:urls
       - run: npm run check:pii
-      - name: Owner-only paths untouched (skipped on the owner's own S-* kit branches)
-        if: ${{ !startsWith(github.head_ref, 'task/S-') }}
-        run: npm run check:scope -- origin/${{ github.base_ref }}
-      - run: npm run check:deps -- origin/${{ github.base_ref }}
+      - name: Owner-only paths untouched (report-only on the owner's own task/S-* kit branches)
+        continue-on-error: ${{ startsWith(github.head_ref, 'task/S-') }}
+        run: npm run check:scope -- "origin/$BASE_REF"
+        env: { BASE_REF: '${{ github.base_ref }}' }
+      - name: New dependencies are on the approved list
+        run: npm run check:deps -- "origin/$BASE_REF"
+        env: { BASE_REF: '${{ github.base_ref }}' }
       - run: npm run check:ui
         continue-on-error: true # report-only until the owner sets the --fail-under floor
   e2e:

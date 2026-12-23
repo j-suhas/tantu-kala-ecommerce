@@ -19,8 +19,10 @@ const segs = cmd
   .map((s) => s.trim())
   .filter(Boolean);
 // True when a segment writes to a file (ignores 2>&1, >&2, >/dev/null and => arrows).
+// kit v5: quoted text is ignored (JS arrows inside node -e "..."), but a bare => is a real redirect.
+const unquote = (s) => String(s).replace(/'[^']*'|"(?:[^"\\]|\\.)*"/g, "''");
 const redirects = (s) =>
-  />/.test(String(s).replace(/=>/g, ' ').replace(/\d?>&\d/g, ' ').replace(/&?\d?>\s*(\/dev\/null|\$null|NUL)\b/gi, ' '));
+  />/.test(unquote(s).replace(/\d?>&\d/g, ' ').replace(/&?\d?>\s*(\/dev\/null|\$null|NUL)\b/gi, ' '));
 const ENV_FILE = /(^|[\s'"=/\\])\.env(\.[\w.-]+)?(?=$|[\s'"/;|&)*])/;
 const ENV_MENTION_OK = /^(ls|dir|stat|test|\[|Test-Path|git\s+(check-ignore|status|ls-files))\b/i;
 
@@ -97,6 +99,13 @@ if (/\bgit\s+push\b|(^|[\s;&|(])gh\s+\w/.test(cmd) && !process.env.GH_TOKEN)
   block(
     'the bot token (GH_TOKEN) is not loaded in this session, so this would run as the owner. Check .claude/settings.local.json and restart Claude Code',
   );
+// kit v5: product content (D-133) and the focus file change only through Edit/Write, where
+// gate-check applies the owner's approval. No shell writes to them, the lead included.
+const CONTENT_OR_FOCUS = /(src[\\/]data[\\/]products\.json|public[\\/]images[\\/]products[\\/]|src[\\/]content[\\/]|image-masters[\\/]|docs[\\/]truth[\\/]NOW\.md)/;
+const WRITES =
+  /(\btee\b|\bsed\s+-i|\bcp\b|\bmv\b|\brm\b|\btouch\b|\bln\b|Set-Content|Add-Content|Out-File|Copy-Item|Move-Item|Remove-Item|New-Item|writeFileSync|\bperl\s+-[a-z]*i)/i;
+if (segs.some((s) => (redirects(s) || WRITES.test(s)) && CONTENT_OR_FOCUS.test(s)))
+  block('product content and docs/truth/NOW.md change only through Edit/Write (owner approval gate)');
 if (agent === 'lead') process.exit(0);
 
 // 2. Unknown agent types (built-in Explore/Plan/general-purpose, forks) and review roles: read-only.

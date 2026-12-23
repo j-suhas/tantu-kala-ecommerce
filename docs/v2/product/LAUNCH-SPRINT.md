@@ -78,7 +78,7 @@ build (D-29 spike skipped); collections for L1-4 = Rakhis + one per Type that ha
 | --- | --- | --- | --- |
 | R2-HARDEN | Guards so R1 fixes stay fixed (#77) | tk-qa + tk-data | after R2-TESTISO |
 | L2-1 | Campaign config, festival page, countdown, cart warning: a festival = one config entry + `occasion:` tags on products | tk-frontend + tk-data | after L7-1 (layout); fixtures only |
-| F-6 | Apps Script router, Sheet schema, idempotency, LockService, Log tab, rate limit + honeypot (NFR-4, T1/T14) | tk-apps-script **O** | uses F-5 fixture; push to TEST after merge |
+| F-6 | Apps Script router, Sheet schema, idempotency, LockService, Log tab, rate limit + honeypot (NFR-4, T1/T14) | tk-apps-script **O** | uses F-5 fixture; includes a repeatable TEST-sheet migrate/reset (archive old tabs, create the new schema) that runs only when Script Property `ENV` = `test`; run it once before the first push of the new schema |
 | API-1 | API client (LLD-05): POST JSON, readable replies (D-30), timeout + retry, WhatsApp fallback (D-26), save-before-send | tk-frontend **O** | `src/lib/api*`; no page edits |
 
 ## Wave 3

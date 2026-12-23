@@ -13,7 +13,7 @@
 // here because the repo is public and check:pii flags long IDs.
 import { createHash } from 'node:crypto';
 import { execFileSync } from 'node:child_process';
-import { copyFileSync, existsSync, readFileSync, readdirSync, unlinkSync } from 'node:fs';
+import { copyFileSync, existsSync, openSync, closeSync, readFileSync, readdirSync, statSync, unlinkSync } from 'node:fs';
 import { basename, join } from 'node:path';
 
 // Split in four so check:pii doesn't read it as a secret token (it is a public hash, not a key).
@@ -22,7 +22,9 @@ const DIR = process.env.TK_CLASP_TEST_DIR || 'C:\\Users\\suhas\\global-workspace
 const SRC = 'apps-script';
 const args = process.argv.slice(2);
 const dry = args.includes('--dry-run');
-const note = (args.find((a) => !a.startsWith('--')) || 'agent push').slice(0, 90);
+// kit v5 fix (Sourcery, PR #82): Windows runs clasp through cmd.exe, so the note keeps only safe
+// characters; nothing in it can become a shell command.
+const note = (args.find((a) => !a.startsWith('--')) || 'agent push').replace(/[^A-Za-z0-9 ._:#/-]/g, ' ').trim().slice(0, 90) || 'agent push';
 
 const fail = (m) => {
   console.error(`push-test-apps-script: ${m}`);
@@ -52,13 +54,32 @@ for (const p of plan) console.log(`  copy ${p.from} -> ${basename(p.to)}`);
 for (const f of stale) console.log(`  remove stale ${f}`);
 if (dry) process.exit(0);
 
-for (const p of plan) copyFileSync(p.from, p.to);
-for (const f of stale) unlinkSync(join(DIR, f));
-const run = (a) => execFileSync('clasp', a, { cwd: DIR, stdio: 'inherit', shell: process.platform === 'win32' });
+// One push at a time: a lock file in the clasp folder (stale after 10 minutes).
+const lock = join(DIR, '.push.lock');
 try {
-  run(['push', '--force']);
-  run(['deploy', '--deploymentId', deploymentId, '--description', JSON.stringify(note)]);
+  if (existsSync(lock) && Date.now() - statSync(lock).mtimeMs > 10 * 60_000) unlinkSync(lock);
+  closeSync(openSync(lock, 'wx'));
 } catch {
-  fail('clasp failed (see above). Nothing else was changed. If it says "login", ask Suhas to run clasp login.');
+  fail('another push is running (clasp folder is locked). Wait and try again.');
 }
-console.log('Done: TEST script pushed and its existing deployment updated (same /exec URL).');
+const run = (a) => execFileSync('clasp', a, { cwd: DIR, stdio: 'inherit', shell: process.platform === 'win32' });
+let pushed = false;
+const failUnlocked = (m) => {
+  try { unlinkSync(lock); } catch {}
+  fail(m);
+};
+try {
+  for (const p of plan) copyFileSync(p.from, p.to);
+  for (const f of stale) unlinkSync(join(DIR, f));
+  try {
+    run(['push', '--force']);
+    pushed = true;
+    run(['deploy', '--deploymentId', deploymentId, '--description', `"${note}"`]);
+  } catch {
+    if (!pushed) failUnlocked('clasp push failed (see above). The TEST project was not changed. If it says "login", ask Suhas to run clasp login.');
+    failUnlocked('the code WAS pushed, but updating the deployment failed: the TEST /exec URL still serves the PREVIOUS version. Rerun this script; if it fails again, write it in STATE.md under "Needs Suhas".');
+  }
+  console.log('Done: TEST script pushed and its existing deployment updated (same /exec URL).');
+} finally {
+  try { unlinkSync(lock); } catch {}
+}
