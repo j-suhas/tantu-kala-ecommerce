@@ -44,7 +44,7 @@ describe('the content step of the build', () => {
   test('stops on a price of 0 and names the piece and the fix', () => {
     const r = checkContent([entry({ price: 0 })]);
     expect(r.status).toBe(1);
-    expect(r.stdout).toContain('fixture-thing: price: must be a number of rupees above 0, or null');
+    expect(r.stdout).toContain('fixture-thing: price: 0 must be a whole number of rupees above 0, such as 149, or null');
   });
 
   // Today's behaviour, pinned as it is (R2-HARDEN item 4): the build refuses a missing status.
