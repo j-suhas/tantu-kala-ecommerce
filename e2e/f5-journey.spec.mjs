@@ -4,17 +4,11 @@
 //   TK_UAT_SLOT=7 npx playwright test e2e/f5-journey.spec.mjs --project=android-small
 import { test, expect } from '@playwright/test';
 import { FAKE } from '../playwright.config.mjs';
+import { loadShop, money, rupees } from './f5-shop.mjs';
 
 const PHONE = '90000' + '00001'; // not a real number
-const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 const text = async (page, sel) => rupees(await page.locator(sel).innerText());
 const state = async (request) => (await request.get(`${FAKE}/api/state`)).json();
-
-/** Percent off, rounded up, with whole numbers only. Written apart from the site's own function. */
-const up = (amount, percent) => {
-  const h = amount * (100 - percent);
-  return (h - (h % 100)) / 100 + (h % 100 ? 1 : 0);
-};
 
 test.beforeEach(async ({ page, request }) => {
   await request.post(`${FAKE}/__reset`);
@@ -23,36 +17,11 @@ test.beforeEach(async ({ page, request }) => {
   );
 });
 
-/** Live prices, the offer line, and the total worked out here for a list of [product, qty]. */
-async function shop(request) {
-  const feed = await (await request.get('/pricing.json')).json();
-  const items = feed.products
-    .filter((p) => p.status !== 'sold_out')
-    .map((p) => ({ slug: p.slug, name: p.name, unit: up(p.price, p.discountPercent) }));
-  const tier = [...feed.coupons.autoOrderValue].sort((a, b) => a.minSubtotal - b.minSubtotal)[0];
-  const sum = (bag) => bag.reduce((n, [p, q]) => n + p.unit * q, 0);
-  const total = (bag) => {
-    const sub = sum(bag);
-    const free = feed.shipping.freeAbove && sub >= feed.shipping.freeAbove;
-    return up(sub, sub >= tier.minSubtotal ? tier.percentOff : 0) + (free ? 0 : feed.shipping.flat);
-  };
-  return { items, tier, sum, total };
-}
-
-/** The two-product bags closest to the offer line: just under, and on it or just over. */
-function edges({ items, tier }) {
-  let under = null;
-  let over = null;
-  for (const a of items)
-    for (const b of items)
-      if (a !== b)
-        for (let x = 1; x <= 6; x++)
-          for (let y = 1; y <= 6; y++) {
-            const s = a.unit * x + b.unit * y;
-            if (s < tier.minSubtotal && (!under || s > under.s)) under = { s, bag: [[a, x], [b, y]] };
-            if (s >= tier.minSubtotal && (!over || s < over.s)) over = { s, bag: [[a, x], [b, y]] };
-          }
-  return { under, over };
+/** The two-piece bags on each side of the offer line. With no offer, or no such bag, one of each of two pieces. */
+function edges(s) {
+  test.skip(s.items.length < 2, 'needs two pieces on sale');
+  const plain = [[s.items[0], 1], [s.items[1], 1]];
+  return { under: s.pairNear('under') ?? plain, over: s.pairNear('over') ?? plain };
 }
 
 async function addFromPage(page, product, qty) {
@@ -64,18 +33,21 @@ async function addFromPage(page, product, qty) {
 }
 
 async function expectBag(page, s, bag, why) {
-  const want = { rows: bag.map(([p]) => p.unit), qty: bag.map(([, q]) => String(q)), sub: s.sum(bag), total: s.total(bag) };
+  const want = { rows: bag.map(([p]) => p.unit), qty: bag.map(([, q]) => String(q)), ...s.cost(bag) };
   await expect(page.locator('.ct-row'), why).toHaveCount(bag.length);
   await expect.poll(() => text(page, '#total'), why).toBe(want.total);
   expect((await page.locator('.ct-row-price').allInnerTexts()).map(rupees), why).toEqual(want.rows);
   expect(await page.locator('.ct-row input.qty').evaluateAll((els) => els.map((e) => e.value)), why).toEqual(want.qty);
   expect(await text(page, '#subtotal'), why).toBe(want.sub);
   expect(await text(page, '#submit-total'), why).toBe(want.total);
-  const offer = want.sub >= s.tier.minSubtotal;
-  await expect(page.locator('#coupon-row'), why).toBeVisible({ visible: offer });
-  await expect(page.locator('#coupon-nudge'), why).toBeVisible({ visible: !offer });
-  if (!offer) expect(rupees((await page.locator('#coupon-nudge').innerText()).split(' more ')[0]), why).toBe(s.tier.minSubtotal - want.sub);
-  console.log(`BAG ${why}: ${want.rows.map((r, i) => `${want.qty[i]}x${r}`).join(' + ')} = ${want.sub}, to pay ${want.total}`);
+  await expect(page.locator('#shipping'), why).toContainText(want.delivery ? money(want.delivery) : 'FREE');
+  const reached = !!s.offer && want.sub >= s.offer.minSubtotal;
+  const below = !!s.offer && !reached;
+  await expect(page.locator('#coupon-row'), why).toBeVisible({ visible: reached });
+  await expect(page.locator('#coupon-nudge'), why).toBeVisible({ visible: below });
+  if (reached) expect(await text(page, '#coupon-amount'), why).toBe(want.discount);
+  if (below) expect(rupees((await page.locator('#coupon-nudge').innerText()).split(' more ')[0]), why).toBe(s.offer.minSubtotal - want.sub);
+  console.log(`BAG ${why}: ${want.rows.map((r, i) => `${want.qty[i]}x${r}`).join(' + ')} = ${want.sub}, delivery ${want.delivery}, to pay ${want.total}`);
   return want.total;
 }
 
@@ -107,7 +79,7 @@ async function expectOneRow(request, total) {
 
 test('new customer: both sides of the offer line, Back, reload, remove and add again, then pay', async ({ page, request }) => {
   test.setTimeout(120_000);
-  const s = await shop(request);
+  const s = await loadShop(request);
   const { under, over } = edges(s);
 
   // Home, then a card: the card, the page and the bag show one price.
@@ -118,25 +90,25 @@ test('new customer: both sides of the offer line, Back, reload, remove and add a
   await expect(page.locator('#add-btn')).toBeVisible();
   expect(await text(page, '.price.lg .now')).toBe(cardPrice);
 
-  for (const [p, q] of under.bag) await addFromPage(page, p, q);
+  for (const [p, q] of under) await addFromPage(page, p, q);
   await page.locator('.cart-link').click();
-  await expectBag(page, s, under.bag, 'just under the offer');
+  await expectBag(page, s, under, 'just under the offer');
 
   // Back to the product and forward again; then a reload.
   await page.goBack({ waitUntil: 'networkidle' });
   await expect(page.locator('#add-btn')).toBeVisible();
   await page.goForward({ waitUntil: 'networkidle' });
-  await expectBag(page, s, under.bag, 'after Back and forward');
+  await expectBag(page, s, under, 'after Back and forward');
   await page.reload({ waitUntil: 'networkidle' });
-  await expectBag(page, s, under.bag, 'after a reload');
+  await expectBag(page, s, under, 'after a reload');
 
   // One more piece crosses the line; one fewer brings the old total back.
-  const [[a, x], [b, y]] = under.bag;
+  const [[a, x], [b, y]] = under;
   const qtyA = page.locator('.ct-row input.qty').first();
   await qtyA.fill(String(x + 1));
   await expectBag(page, s, [[a, x + 1], [b, y]], 'one more piece');
   await qtyA.fill(String(x));
-  await expectBag(page, s, under.bag, 'one fewer again');
+  await expectBag(page, s, under, 'one fewer again');
 
   // Remove one line, add it again from its page: same total, and it is one line.
   await page.locator('.ct-row .remove').first().click();
@@ -148,9 +120,9 @@ test('new customer: both sides of the offer line, Back, reload, remove and add a
   // Empty it, then the closest bag on the other side of the line.
   for (let i = 0; i < 2; i++) await page.locator('.ct-row .remove').first().click();
   await expect(page.locator('#empty')).toBeVisible();
-  for (const [p, q] of over.bag) await addFromPage(page, p, q);
+  for (const [p, q] of over) await addFromPage(page, p, q);
   await page.goto('/cart/', { waitUntil: 'networkidle' });
-  const total = await expectBag(page, s, over.bag, 'on or just over the offer');
+  const total = await expectBag(page, s, over, 'on or just over the offer');
 
   await fillForm(page);
   await page.locator('#submit-btn').click();
@@ -170,9 +142,9 @@ test('new customer: both sides of the offer line, Back, reload, remove and add a
 });
 
 test('returning customer: an old bag is repriced, says so, and is charged at today\'s price', async ({ page, request }) => {
-  const s = await shop(request);
+  const s = await loadShop(request);
   const { over } = edges(s);
-  const [[a, x], [b, y]] = over.bag;
+  const [[a, x], [b, y]] = over;
   await page.goto('/about/');
   // ₹1 too high (the old rounding), ₹1 too low (a bag that would sit under the line), and a piece that is gone.
   await page.evaluate(
@@ -184,14 +156,14 @@ test('returning customer: an old bag is repriced, says so, and is charged at tod
     ],
   );
   await page.goto('/cart/', { waitUntil: 'networkidle' });
-  const total = await expectBag(page, s, over.bag, 'old bag');
+  const total = await expectBag(page, s, over, 'old bag');
   const note = await page.locator('#cart-note').innerText();
   console.log('NOTE', note.replace(/\s+/g, ' '));
-  expect(note).toContain(`${a.name} now costs ₹${a.unit} each (it was ₹${a.unit + 1}).`);
-  expect(note).toContain(`${b.name} now costs ₹${b.unit} each (it was ₹${b.unit - 1}).`);
+  expect(note).toContain(`${a.name} now costs ${money(a.unit)} each (it was ${money(a.unit + 1)}).`);
+  expect(note).toContain(`${b.name} now costs ${money(b.unit)} each (it was ${money(b.unit - 1)}).`);
   expect(note).toContain('UAT gone piece is no longer available');
   await page.reload({ waitUntil: 'networkidle' });
-  await expectBag(page, s, over.bag, 'old bag after a reload');
+  await expectBag(page, s, over, 'old bag after a reload');
   await fillForm(page);
   await page.locator('#submit-btn').click();
   await expectPayScreen(page, total, 'old bag');
@@ -237,11 +209,13 @@ function cutAmounts(ids) {
 const BAG_AMOUNTS = ['.ct-row-price', '.ct-row input.qty', '#subtotal', '#coupon-label', '#coupon-amount', '#shipping', '#total', '#submit-total', '#coupon-nudge'];
 const PAY_AMOUNTS = ['#pay-amount', '#pay-amount-2', '#pay-amount-3', '#pay-ref'];
 
-for (const [size, qty] of [['small', 2], ['large', 1000]]) {
+// "large" is up to 1,000 pieces, but at most 2 lakh a line, so a dearer piece doesn't make an unreal amount.
+const SIZES = [['small', () => 2], ['large', (unit) => Math.max(1, Math.min(1000, Math.floor(200_000 / unit)))]];
+for (const [size, qtyFor] of SIZES) {
   test(`a ${size} amount is never cut off: own width and 320 px, 100% and 200% text`, async ({ page, request }) => {
-    const s = await shop(request);
+    const s = await loadShop(request);
     const dear = [...s.items].sort((a, b) => b.unit - a.unit).slice(0, 2);
-    const bag = [[dear[0], qty], [dear[1], qty]];
+    const bag = dear.map((p) => [p, qtyFor(p.unit)]);
     await page.goto('/about/');
     await page.evaluate(
       (v) => localStorage.setItem('tk_cart_v1', JSON.stringify(v)),
@@ -284,7 +258,7 @@ test.describe('wildcards: Samsung Internet user agent, 360x780, offline after su
   });
 
   test('attack, first-time buyer from a reel: a cheaper price on the button is put right, and one in storage stops the order', async ({ page, request, context }) => {
-    const s = await shop(request);
+    const s = await loadShop(request);
     const p = s.items[0];
     await page.goto(`/products/${p.slug}/?utm_source=instagram&utm_medium=reel`, { waitUntil: 'networkidle' });
     await page.evaluate(() => (document.getElementById('add-btn').dataset.price = '1'));
@@ -312,7 +286,7 @@ test.describe('wildcards: Samsung Internet user agent, 360x780, offline after su
     await expect(page.locator('#ive-paid')).toBeEnabled();
     await page.locator('#ive-paid').click();
     await expect(page.locator('#placed')).toBeVisible();
-    expect(await page.locator('#placed-summary').innerText()).toContain(`₹${total}`);
+    expect(await page.locator('#placed-summary').innerText()).toContain(money(total));
     await context.setOffline(false);
     await page.waitForTimeout(1500);
     console.log('OFFLINE CLAIM status', (await state(request)).orders[0].Status);
@@ -320,8 +294,8 @@ test.describe('wildcards: Samsung Internet user agent, 360x780, offline after su
 
   test('devices, bulk buyer: 25 pieces, slow phone, landscape, then offline', async ({ page, request, context }) => {
     test.setTimeout(90_000);
-    const s = await shop(request);
-    const p = s.items[1];
+    const s = await loadShop(request);
+    const p = s.items[1] ?? s.items[0];
     const cdp = await context.newCDPSession(page);
     await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 });
     await page.goto(`/products/${p.slug}/`, { waitUntil: 'networkidle' });
