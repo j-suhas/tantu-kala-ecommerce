@@ -112,6 +112,9 @@ expires orders once a day, at 9:00, always after 72 hours, so the screen closes 
 | `Cancelled`                                                         | The cancelled-order text below, WhatsApp button, no "thank you", no pay button                                   |
 | No reply, an error, or `Placed` (the server never answers a claim so) | "We could not save this just now." with Retry and the WhatsApp button; the order number stays on the screen |
 
+The same two texts show when "Place order" is sent again and the server answers with an order that has expired
+or was cancelled since.
+
 The texts. They are drafts: L3-3 may polish the wording, not drop a sentence.
 
 - **More than 3 days old:** "This order is more than 3 days old, so please don't pay here now. Message us on

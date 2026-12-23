@@ -47,7 +47,7 @@
     },
     {
       "id": "claim on an expired order",
-      "given": "The order is Expired: nobody paid within 3 days, or so we thought. The status stays Expired, claimedAt is filled in if it was empty, and the order goes in the owner digest. The page shows the WhatsApp route, never \"thank you\".",
+      "given": "The order is Expired: nobody paid within 3 days, or so we thought. The status stays Expired, claimedAt gets the time of this claim, and the order goes in the owner digest. The page shows the WhatsApp route, never \"thank you\".",
       "request": {
         "v": 1,
         "action": "order.claimPaid",
