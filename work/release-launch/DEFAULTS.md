@@ -32,9 +32,11 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 25 | Combo with a sold-out piece | The whole combo shows as sold out | DES-R3; we cannot send an incomplete combo | product page, order script | tell the lead |
 | 26 | Full festival | A full festival warns the customer and still takes the order | DES-R3; same rule as row 21 | festival page | tell the lead |
 | 27 | Review without a name | Shown as "Tantu Kala customer"; nothing is published without the customer's consent and your approval | DES-R3, PST-2 | product page | one line |
-| 28 | Policy facts | Visible [OWNER] markers: where you do not ship, damaged or wrong parcels, cancelling before making starts, complaint times, backups | PG-2, PG-4; never invented | policy pages | **Suhas must supply before launch** |
+| 28 | Policy facts | Visible [OWNER] markers: where you do not ship, cancelling before making starts, complaint times, seller details. All in `src/config/legal.mjs` | PG-2, PG-4; never invented | policy pages, contact | **Suhas must supply before launch** |
 | 29 | Quotes for custom orders | Hold for 10 days, the same as bulk quotes | D-07 says it for bulk; LLD-06 uses it for every request | custom order page, terms, Sheet | one number |
 | 30 | Reviews of orders with several products | You choose which product the review is for when you approve it | DES-R3 | Reviews tab | tell the lead |
 | 31 | Tracking word for video links | `utm_medium=video`, next to the ones in METRICS section 4 | METRICS has no word for videos | video links, Sheet source column | tell the lead |
 | 32 | Pieces made for another festival | Still orderable, with a small "Made for Raksha Bandhan" note | D-120; informs, never blocks | cards, product page | tell the lead |
 | 33 | Stock numbers | Shown and limited in the bag, not checked again by the order script. Every product has none today | CX-3: pieces are made to order; CTR-1 ruling 9 | order script | tell the lead before you start filling in stock |
+| 34 | Damaged or wrong parcels | The promise already on the live site stays: tell us within 48 hours with a photo, replacement or full refund, refunds in 5 to 7 working days | It is published today; taking it away without you would be worse | shipping page | tell the lead |
+| 35 | Google's AI training switch | Blocked, together with the other AI training crawlers | D-57. Google has one switch for training and for being quoted in the Gemini app, so we give up Gemini app answers. Google Search is not affected, says Google | `robots.txt`; Cloudflare must match | remove one line |

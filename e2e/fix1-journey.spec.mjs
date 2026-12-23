@@ -385,6 +385,6 @@ test.describe('wildcard 2', () => {
     await expect(page.locator('#placed')).toBeVisible();
     const confetti = await page.evaluate(() => [...document.body.children].filter((e) => e.style.position === 'fixed' && e.style.top === '-12px').length);
     expect(confetti).toBe(0);
-    await page.screenshot({ path: 'work/FIX-1/tests/shots/j19-dark-thankyou.png' });
+    await page.screenshot({ path: 'test-results/shots/FIX-1/j19-dark-thankyou.png' });
   });
 });

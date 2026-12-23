@@ -101,7 +101,8 @@ button, no QR, no UPI ID and no amount to copy, and no "I've paid" button. The h
 own clock, from the **first time it sent the order with this key**, not from the reply: a repeat can bring
 back an order that the server saved days ago. The time is kept with the key and copied to
 `tk_last_order_v2`. The page forgets it after a refusal that proves nothing was saved, which is every error code
-the server sends except `SERVER` and `INVALID_FIELD` with `field: "key"`; the next send starts it again. After no
+the server sends except `SERVER` and `INVALID_FIELD`; the next send starts it again. (`INVALID_FIELD` proves
+nothing for any field: the server checks the fields before it looks for an earlier order with the same key.) After no
 usable reply (LLD-05 §5) the time stays, because the order may be saved. The screen shows the order number and only the WhatsApp button. The page checks this
 when it restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab
 left open for days closes too. The phone's clock is never compared with the server's time: many phones run a

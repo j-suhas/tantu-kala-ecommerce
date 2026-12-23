@@ -203,7 +203,8 @@ The client checks these before it sends and the server checks them again. The sa
    write notes that way. They are accepted, and the one write helper stores every value that starts with
    `=`, `+`, `-`, `@`, tab, CR or LF as text (`safeCell`). Photo text (`base64`) can start with `+` but never goes to
    the Sheet; no other rule allows those characters first. No code writes to the Sheet without the helper.
-4. **Phone** is sent as ten digits. The client removes +91, a leading 0, spaces and hyphens. The Sheet
+4. **Phone** is sent as ten digits. The client removes +91, a leading 0, spaces, hyphens and the
+   hidden characters of rule 1 (a pasted number often carries them). The Sheet
    stores +91 and the digits, through the helper. A reference typed by hand gets the same care in the
    client: outer spaces go and letters become capitals. The server does neither.
 5. **Personalisation:** the server also checks each value against the product in the price list: every field
@@ -362,7 +363,7 @@ and `review.create`.
 | ----------- | ------------------------------------------------------------------------- | --------------- | ----------------------- |
 | `OFFLINE`   | `fetch` fails                                                             | yes             | Retry and WhatsApp      |
 | `TIMEOUT`   | No reply in time                                                          | yes             | Retry and WhatsApp      |
-| `BAD_REPLY` | The reply is not JSON (a Google error page), or its fields fail the check | yes             | Retry and WhatsApp      |
+| `BAD_REPLY` | The reply is not JSON (a Google error page), its fields fail the check, or an order comes back with another total than the one sent | yes             | Retry and WhatsApp      |
 | `HONEYPOT`  | `ok: true` with an empty `data`                                           | no              | WhatsApp only (§2)      |
 
 - **How often by itself:**
@@ -383,7 +384,7 @@ and `review.create`.
 On a failed order or request (A-4), the shopper can send everything on WhatsApp in one tap:
 
 - `https://wa.me/<number>?text=<message>` — the number from config; the message built from the
-  same data (items, quantities, total, name, delivery city, and the first 6 characters of the idempotency key as a
+  same data (items with the choices made, such as colour or initials, quantities, total, name, delivery city, and the first 6 characters of the idempotency key as a
   reference, never the whole key, R-10).
 - Message kept under ~1,500 characters; long carts become "…and 4 more items".
 - Requests with photos say "I'll send the reference photos here".

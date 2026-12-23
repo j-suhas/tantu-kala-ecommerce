@@ -94,7 +94,7 @@ for (const w of WIDTHS) {
       await page.waitForTimeout(300);
       const cart = await page.evaluate(audit, '#cart-section');
       console.log(`AUDIT cart ${w}px ${scale}% ` + JSON.stringify(cart));
-      await page.screenshot({ path: `work/CART-R/tests/shots/cart-${w}-${scale}.png`, fullPage: true });
+      await page.screenshot({ path: `test-results/shots/CART-R/cart-${w}-${scale}.png`, fullPage: true });
 
       await page.fill('input[name="name"]', 'UAT Tester');
       await page.fill('input[name="phone"]', '9000000001');
@@ -106,7 +106,7 @@ for (const w of WIDTHS) {
       await page.waitForTimeout(1000);
       const pay = await page.evaluate(audit, '#pay-section');
       console.log(`AUDIT pay ${w}px ${scale}% ` + JSON.stringify(pay));
-      await page.screenshot({ path: `work/CART-R/tests/shots/pay-${w}-${scale}.png`, fullPage: true });
+      await page.screenshot({ path: `test-results/shots/CART-R/pay-${w}-${scale}.png`, fullPage: true });
 
       for (const [name, r] of [['cart', cart], ['pay', pay]]) {
         expect(r.sw, `${name}: sideways scroll`).toBeLessThanOrEqual(r.cw);
