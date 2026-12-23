@@ -1,0 +1,62 @@
+# Handoff: API-1, the client for the order script
+
+Branch `task/API-1-client`. Import from `src/lib/api.ts` and `src/lib/whatsapp.ts`. No page uses them yet, and
+the built site is the same as before, file for file.
+
+## What the pages call, in this order
+
+**Placing an order (L3-1, L3-3)**
+
+1. On entering the details step: `const key = newKey()`. Keep it in `sessionStorage`. `null` means the browser
+   cannot make one: show WhatsApp.
+2. Before the first `createOrder` with this key, save the phone's time next to the key.
+3. `const r = await createOrder(payload, key, { hp: hiddenField.value })`. This can take 32 seconds; show that
+   it is working and keep the button off. It never throws.
+4. `r.ok`: copy `ref`, `total`, `claimToken` and the first send time to the last-order record, drop the key, clear
+   the bag, and show the screen for `r.data.status` (LLD-04 §4a). Only `Placed` may show payment, and the amount
+   is `r.data.total`, not the page's own number.
+5. Not `r.ok`: show no payment details. **Keep the key**, also when the customer edits the form.
+   `savedNothing(r)` true: forget the first send time; the next send starts it again.
+6. `HONEYPOT`, `SERVER` with `retryable: false`, and `INVALID_FIELD` with `field: "key"`: WhatsApp only.
+   `OFFLINE`, `TIMEOUT`, `BAD_REPLY`, `RATE_LIMITED`: Retry and WhatsApp. Retry sends the same payload and key.
+7. After `PRICE_CHANGED` show `error.detail.totals` and wait for a new press.
+
+**I've paid:** `claimPaid({ ref, claimToken })`. `Placed` in the reply counts as "could not save".
+**Status:** `orderStatus({ ref, phone })`, as typed. **Pay link:** `payInfo({ ref, payToken })`, amount only.
+**Request or review:** `createRequest` / `createReview` with a key, then `uploadPhoto` for each token, one by one.
+**Campaign:** `campaignRemaining({ campaignId })`; leave the line out on any error.
+**Events:** `logEvent('place_failed', { action: 'order.create', code })`. The path is added by itself. Sending is automatic.
+**WhatsApp:** `whatsappLink(orderMessage({ items, total, name, city, key }))`, or `requestMessage(...)`.
+
+A server `message` is plain text: `textContent` or a JSX child, never HTML. Send only the fields of the type: a
+bag line also has a name and a price, which do not belong in `items`.
+
+## Measured (23 Dec, this laptop)
+
+- 6 new test files. Unit: 1,312 pass, 2 skipped. `npm run test:uat`: 67 pass, 0 fail, 10 marked "todo" from before.
+- Size, minified and gzipped: 4,372 bytes for everything, 3,564 without WhatsApp. Aim was 4 KB (ruling 16).
+- Build, types of the new files and all eight checks pass.
+
+## Not verified
+
+- **Whether a browser may read Google's reply (CORS).** That is the F-6 spike. The tests use Node, which has no
+  such rule. If browsers refuse, every call gives `OFFLINE`, although the order is saved.
+- How long Google takes, so whether 15 seconds is enough. A phone or a real browser, `sendBeacon` in one.
+- Whether WhatsApp takes 1,499 characters of Marathi: the link is then about 13,000 characters long.
+- `sendBeacon` always sends Google's cookies, unlike `fetch` here. Only events go that way.
+
+## For the lead
+
+- `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build; the `.env` files are owner-only. Without the
+  address nothing is sent and every page shows WhatsApp.
+- `later`: nothing turns script errors into `client_error` events yet. The form checks of LLD-05 §4a have no
+  shared helper yet. The checkout page still uses `src/lib/order.ts`.
+
+## Lesson for the lead
+
+**Concept:** "No answer" is not "it failed". The order may be saved, so the page keeps the key, shows no payment
+details and sends the same bytes again.
+**What to check:** on every screen that uses this module, payment shows only after `ok: true` with status `Placed`.
+**Mistakes made:** commit `2f6fa41` went in with one red test. My check script ended in `grep`, whose success hid
+the failed test run. The next commit repairs the test, and the script now stops on a failure (`set -eo pipefail`).
+The test itself was weak: it hit the "1 more item" case only by luck of the text length.
