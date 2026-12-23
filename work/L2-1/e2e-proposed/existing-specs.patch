@@ -1,0 +1,47 @@
+diff --git a/e2e/l8-1-pages.spec.mjs b/e2e/l8-1-pages.spec.mjs
+index 63e12f9..94fa060 100644
+--- a/e2e/l8-1-pages.spec.mjs
++++ b/e2e/l8-1-pages.spec.mjs
+@@ -51,7 +51,7 @@ for (const p of PAGES) {
+ 
+ test('home: tiles only show real photos, hero has one button, images have alt', async ({ page }) => {
+   await page.goto('/');
+-  for (const t of ['jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${t}`)).toHaveCount(0);
++  for (const t of ['home-decor', 'gifts-combos']) await expect(page.getByTestId(`tile-${t}`)).toHaveCount(0);
+   await expect(page.getByTestId('tile-rakhis')).toBeVisible();
+   await expect(page.getByTestId('hero-shop')).toBeVisible();
+   // Product-card photos are decorative on purpose (the name in the same link says the same thing, L1-2), so they keep alt="".
+diff --git a/e2e/r1-pages-look.spec.mjs b/e2e/r1-pages-look.spec.mjs
+index 40af1c0..29b2aee 100644
+--- a/e2e/r1-pages-look.spec.mjs
++++ b/e2e/r1-pages-look.spec.mjs
+@@ -25,7 +25,7 @@ test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the
+   await page.goto('/');
+   const hrefFor = (name) => page.locator('main a', { hasText: name }).first().getAttribute('href');
+   expect(await hrefFor('Rakhis'), 'Rakhis tile').toBe('/shop/rakhis/');
+-  expect(await hrefFor('Gifts & combos'), 'Gifts & combos tile').toBe('/shop/gifts-combos/');
++  expect(await hrefFor('Jewellery'), 'Jewellery tile').toBe('/shop/jewellery/');
+ });
+ 
+ // Carried (ticket 67): needs two-filter pages that exist without JavaScript.
+diff --git a/e2e/r1-verfix-ui.spec.mjs b/e2e/r1-verfix-ui.spec.mjs
+index ba206f1..f026399 100644
+--- a/e2e/r1-verfix-ui.spec.mjs
++++ b/e2e/r1-verfix-ui.spec.mjs
+@@ -1,15 +1,7 @@
+ // PENDING: guard-files blocked tk-frontend from writing e2e/. Lead: move to e2e/r1-verfix-ui.spec.mjs and run it.
+-// Needs data-testid="promo-bar" on the promo div (added in CutoffBanner.astro).
++// VFB-1 (promo bar wording) is now in tests/unit/promo-and-tiles.test.ts: today's products give no bar.
+ import { test, expect } from '@playwright/test';
+ 
+-test('VFB-1 promo bar says "₹500 or more" and carries no gift emoji', async ({ page }) => {
+-  await page.goto('/');
+-  const bar = await page.getByTestId('promo-bar').innerText();
+-  expect(bar).toMatch(/₹500 or more/);
+-  expect(bar).not.toMatch(/over ₹500/);
+-  expect(bar).not.toMatch(/\p{Extended_Pictographic}/u);
+-});
+-
+ test('VFB-3 product pages do not scroll sideways at 320 px with 200% text', async ({ page }) => {
+   await page.setViewportSize({ width: 320, height: 700 });
+   for (const slug of ['vitthal-rakhumai-rakhi-set', 'moti-bracelet-rakhi-terracotta']) {
