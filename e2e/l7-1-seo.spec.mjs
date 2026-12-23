@@ -1,4 +1,4 @@
-// L7-1: first-touch capture (tk_entry) and canonicals. Belongs in e2e/.
+// L7-1: first-touch capture (tk_entry) and canonicals.
 import { expect, test } from '@playwright/test';
 
 const entry = (page) => page.evaluate(() => JSON.parse(sessionStorage.getItem('tk_entry') || 'null'));
@@ -35,7 +35,7 @@ test('hostile values are cleaned and cut to 80 characters', async ({ page }) => 
     utm_source: '=HYPERLINK("http://x.example","a")',
     utm_medium: '<script>alert(1)</script>',
     utm_campaign: 'a'.repeat(300),
-    utm_content: '+1\n@cmd|calc ok_-./',
+    utm_content: '-+1\n@cmd|calc ok_-./',
   });
   await page.goto(`/?${bad}`);
   const got = await captured(page);

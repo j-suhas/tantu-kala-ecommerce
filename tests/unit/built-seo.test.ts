@@ -68,6 +68,10 @@ describe.skipIf(!built)('every built page', () => {
 });
 
 describe.skipIf(!built)('sitemap', () => {
+  it('the bag page is noindex, so it stays out', () => {
+    expect(metas(read('cart/index.html'), 'robots')).toEqual(['noindex']);
+  });
+
   it('lists exactly the indexable built pages', () => {
     const listed = readdirSync(DIST)
       .filter((f) => /^sitemap-\d+\.xml$/.test(f))
