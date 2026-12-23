@@ -137,14 +137,18 @@ test('f5-data-F1: an honest order for a piece at 45% off is not flagged to the o
   await fake.listen(0);
   try {
     // Only the browser's copy of the catalogue gets the made-up piece; the file on disk is not touched.
-    await page.route('**/src/data/products.json*', async (route) => {
-      const res = await route.fetch();
-      const body = (await res.text()).replace(
-        /export default \[/,
-        () => `export default [${JSON.stringify({ ...made, image: 'x.jpg' })},`,
-      );
-      await route.fulfill({ response: res, body });
-    });
+    // The development server has the catalogue as a module of its own; the built site (CI) has it inside a script.
+    let added = 0;
+    const entry = JSON.stringify({ ...made, image: 'x.jpg' });
+    for (const [url, start] of [
+      ['**/src/data/products.json*', /export default \[/],
+      ['**/_astro/*.js', /=\[(?=\{"?slug"?:)/],
+    ])
+      await page.route(url, async (route) => {
+        const res = await route.fetch();
+        const body = (await res.text()).replace(start, (found) => (added++, `${found}${entry},`));
+        await route.fulfill({ response: res, body });
+      });
     await page.route(`${FAKE}/exec`, async (route) => {
       const res = await fetch(`http://127.0.0.1:${fake.server.address().port}/exec`, {
         method: 'POST',
@@ -158,6 +162,7 @@ test('f5-data-F1: an honest order for a piece at 45% off is not flagged to the o
       made,
     );
     await page.goto('/cart/');
+    expect(added, 'the made-up piece got into the catalogue').toBeGreaterThan(0);
     await expect(page.locator('.ct-row-price')).toHaveText('₹55 each');
     await fillForm(page);
     await page.locator('#submit-btn').click();
