@@ -165,6 +165,10 @@ describe('every limit: the last value that passes and the first that fails', () 
     if (!make) {
       expect(FIXED).toContain(spec.rule);
       expect(passes(value)).toBe(true);
+      // A rule that is a list of words: each word passes, so a typo in one cannot hide.
+      const words = /^\^\(\?:([^()]+)\)\$$/.exec(contract.rules[spec.rule] ?? '')?.[1].split('|') ?? [];
+      if (['orderStatus', 'codeStatus', 'quoteReason'].includes(spec.rule)) expect(words.length).toBeGreaterThan(1);
+      for (const word of words) expect(passes(word), word).toBe(true);
       if (typeof value === 'string') for (const v of [`${value}a`, `a${value}`, value.slice(1), value.slice(0, -1)]) expect(passes(v), v).toBe(false);
       return;
     }
