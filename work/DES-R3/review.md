@@ -26,4 +26,17 @@ Rulings on the open points in `gates-b.md`:
 6. A full festival warns and never blocks. A combo with a sold-out piece is sold out.
 7. Limits: 1,000 characters for a request, 500 for a review.
 
+## Sourcery on PR 84, 13 findings, triaged by the lead
+
+| Finding | Result |
+| --- | --- |
+| Store header on pay, status, review and checkout pages | Fixed, and in part A's two pages: slim header as in LLD-02 |
+| Occasion missing on the custom form (REQ-1) | Fixed |
+| Name hint against the ruling | Fixed |
+| "Payment claimed" marks the wrong step | Fixed |
+| Pay link shape; missing contract fields; review consent and photos | Already in the CTR-1 brief |
+| Photo retry after a lost reply; request saved without its photo folder; combo check on the server; which product a review is about | Right. Added to the CTR-1 brief |
+| Submit button enabled in the first state | Rejected: state 1 is the loaded page, and the loading state shows it disabled |
+| 10-day quote on custom orders | Rejected: LLD-06 gives every quoted request 10 days. DEFAULTS row 29 so Suhas can change it |
+
 Verdict: approve

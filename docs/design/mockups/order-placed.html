@@ -145,7 +145,7 @@ details.alt .qr{margin-top:var(--s3)}
 </head>
 <body>
 <p class="wrap cap" style="margin-top:var(--s3)">State 1: order placed, phone payment (sample data)</p>
-<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><a class="hdr-btn" href="#">Back to shop</a></div></header>
 <main class="wrap"><div class="col stack" style="margin-top:var(--s4)">
 <h1>Order placed</h1>
 <p>Your order is saved. It is not paid yet.</p>
@@ -170,7 +170,8 @@ details.alt .qr{margin-top:var(--s3)}
 <li>Copy feedback: the button says "Copied" for a few seconds and one polite live region reads it. Without clipboard access, select the text and show the line in state 4.</li>
 <li>"I've paid" records a claim only. Never say the payment is confirmed.</li>
 <li>Retry reuses the same idempotency key. Other error codes are drawn in the cart mockup: PRICE_CHANGED (state 15), UNAVAILABLE (state 7), QUOTE_REQUIRED (state 16), INVALID_FIELD (state 13).</li>
-<li>Move focus to the heading when the screen changes (placing, placed, thank you, failure).</li></ul></div>
-<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+<li>Move focus to the heading when the screen changes (placing, placed, thank you, failure).</li>
+<li>Slim header (logo, Back to shop) and no footer: this page uses TransactionalLayout (LLD-02), with noindex and no analytics.</li></ul></div>
+
 </body>
 </html>

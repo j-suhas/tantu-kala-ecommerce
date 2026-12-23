@@ -127,7 +127,7 @@ textarea.input{min-height:96px;resize:vertical}
 </head>
 <body>
 <p class="wrap cap" style="margin-top:var(--s3)">State 1: ready to order, offer applied, script loaded (sample data)</p>
-<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 2 items">Cart 2</a></div></header>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><a class="hdr-btn" href="#">Back to shop</a></div></header>
 <main class="wrap">
 <h1 style="margin-top:var(--s4)">Your bag</h1>
 <form method="post" action="#" novalidate class="checkout">
@@ -177,7 +177,8 @@ textarea.input{min-height:96px;resize:vertical}
 <li>Amounts come from settings, never typed into the component. Offer text comes from the offer's own label. Show "Delivery and packing: Free" when waived; no struck price.</li>
 <li>RATE_LIMITED and ordering switched off (THREATS R-15, R-16): keep the bag, offer WhatsApp. The WhatsApp text carries the bag and at most a short prefix of the idempotency key (R-10).</li>
 <li>Form draft follows K-6. Phone accepts +91, spaces and a leading 0 and stores 10 digits. The honeypot field is present and hidden from people and screen readers. Enter in the offer code field applies the code and never places the order.</li>
-<li>On submit with errors, move focus to the summary and set aria-invalid on each field. Stepper changes announce the new total once through one polite live region.</li></ul></div>
-<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+<li>On submit with errors, move focus to the summary and set aria-invalid on each field. Stepper changes announce the new total once through one polite live region.</li>
+<li>Slim header (logo, Back to shop) and no footer: this page uses TransactionalLayout (LLD-02), with noindex and no analytics.</li></ul></div>
+
 </body>
 </html>

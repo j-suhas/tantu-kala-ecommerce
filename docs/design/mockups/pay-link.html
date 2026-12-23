@@ -147,7 +147,7 @@ details.alt .qr{margin-top:var(--s3)}
 </head>
 <body>
 <p class="wrap cap" style="margin-top:var(--s3)">State 1: amount and pay, on a phone (sample data)</p>
-<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><a class="hdr-btn" href="#">Back to shop</a></div></header>
 <main class="wrap">
 <div class="col stack" style="margin-top:var(--s4)"><h1>Pay for your order</h1><div class="ref"><span class="muted">Order reference</span><span class="num">TK-000000-XXXX</span></div><p class="amount">&#8377;679</p><p>This is the full total for your order. Check the reference matches the one we sent you.</p><p><span class="owner">[OWNER: the next sentence shows only once payee name and UPI ID are confirmed in config]</span> <strong>Payments are received by embox on behalf of Tantu Kala.</strong> Your UPI app shows the name <span class="owner">[OWNER: payee name as the UPI app shows it]</span>.</p><a class="btn" href="#">Pay &#8377;679 with a UPI app</a><p class="muted">App did not open? Copy the UPI ID and pay from your UPI app.</p><details class="alt"><summary>Pay from another phone (QR)</summary><div class="qr">QR code for &#8377;679, built by the site</div></details><div><div class="copy"><span><span class="muted">UPI ID</span><b><span class="owner">[OWNER: UPI ID]</span></b></span><button class="btn btn--secondary" type="button">Copy UPI ID</button></div><div class="copy"><span><span class="muted">Amount</span><b>&#8377;679</b></span><button class="btn btn--secondary" type="button">Copy amount</button></div><div class="copy"><span><span class="muted">Payment note</span><b>TK-000000-XXXX</b></span><button class="btn btn--secondary" type="button">Copy note</button></div></div><p>No refund once we start making your order. <a class="link-btn" href="#">Read the Terms</a></p><a class="btn btn--secondary" href="#">Confirm my payment on WhatsApp</a><p class="muted">We will never ask for your UPI PIN or a password.</p></div>
 </main>
@@ -164,7 +164,8 @@ details.alt .qr{margin-top:var(--s3)}
 <li>Amount, payee name and UPI ID come from the server reply. The embox sentence shows only when confirmed in config. The [OWNER] marker is not shipped as customer copy.</li>
 <li>Buttons: "Pay &#8377;{total} with a UPI app", "Pay from another phone (QR)", "Copy UPI ID", "Copy amount", "Copy note", "Confirm my payment on WhatsApp", "Retry".</li>
 <li>No "I've paid" here: the claim action is planned to need the order's own claim token, which a pay link does not carry.</li>
-<li>Contract gap: "already paid" and "link closed" need their own reply codes, given only when the token is right. If the contract does not add them, show one screen: "This payment link has closed" with the already-paid warning.</li></ul></div>
-<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a><a href="#">Order status</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+<li>Contract gap: "already paid" and "link closed" need their own reply codes, given only when the token is right. If the contract does not add them, show one screen: "This payment link has closed" with the already-paid warning.</li>
+<li>Slim header (logo, Back to shop) and no footer: this page uses TransactionalLayout (LLD-02), with noindex and no analytics.</li></ul></div>
+
 </body>
 </html>
