@@ -6,3 +6,6 @@
 - NFR-8 Prettier baseline (IN-15 not approved)
 - Lighthouse as a CI job (`.github/` is owner-only); NFR-PASS measures it locally
 - PST-3a stamp card (D-18)
+- Dependabot #81, `@astrojs/sitemap` 3.7.8: the build fails because it needs a newer Astro than 4.16. Take it together with an Astro upgrade (owner decision).
+- A non-breaking `npm audit fix` for 13 build-time packages (list in `work/DEP-1/handoff.md`).
+- One `sharp` version: an override would remove Astro's own older copy. This site does not use that copy.

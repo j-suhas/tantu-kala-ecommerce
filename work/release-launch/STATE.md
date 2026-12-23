@@ -1,27 +1,61 @@
 # Launch sprint state (updated 23 Dec 2026, evening)
-Release branch: release/launch, cut from v2 @ bfe7418   Wave: 0 to 1
+Release branch: release/launch   Wave: 1
 
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
+- DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
+- SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
+- DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
+- R2-TESTISO (#86): late test orders cannot land in the next test
 
 ## In progress
-- SEC-TM, R2-TESTISO, F-5 starting
+- R2-TESTISO follow-up: one-command full browser run under way (slot 8); result goes here
+- F-5 (tk-data, Opus): `task/F-5-pricing-engine` @ f0aae8e. Fix round 2 done. Security and code review approve. Journey tester is making the browser tests price-proof on `task/F-5-t-journey`. Then: bring those in, browser run, tk-qa verdict, PR
+- CTR-1 (tk-architect, Opus): branch `task/CTR-1-contracts`, reads the F-5 branch for the engine rules
+- L7-1 step 1 (tk-data): structured data functions, branch `task/L7-1-a-data`. Steps 2 to 4 (tk-frontend) follow
 
-## Next
-- CTR-1, DES-R3, DEP-1, L7-1, CONTENT-FW, then wave 2
+## Next (briefs and approved plans are in `work/<ID>/`)
+- CONTENT-FW (after F-5), CI-E2E (ready)
+- Then wave 2: R2-HARDEN, L2-1, F-6, API-1
+- Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
 - none
 
 ## Needs Suhas
-- none
+- Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
+
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86)
 
 ## Test Apps Script
 - not pushed yet this sprint
+
+## Carry into later briefs
+- F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
+- L3-1: "Add ₹X more for free delivery" must stay true after the automatic offer (₹500 of full-price goods says ₹199, but ₹199 more triggers 20% off and lands on ₹560). ₹700 in the bag needs ₹48 more, not ₹39 (mockup corrected); treat `empty-cart` as the empty bag; hide the offer on quotes
+- PB-1: the settings validator covers the PB-1 rows of the table in `work/F-5/tests/breaker.md` ("Who should refuse each odd input"). It also refuses unknown field names (`validTill`), offers whose percentage falls as the minimum rises, duplicate codes, and values outside sane ranges; a test proves the engine accepts everything it accepts. On `bad-settings` the page offers WhatsApp and the owner is told
+- LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59)
+- F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
+- PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
+- F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
+- L3-2: add up repeated pieces before checking stock; the engine does not know stock (R-01)
+- L3-1: the offer label must say "full-price pieces"
+- L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
+- SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first
+
+## Known
+- CodeQL has scanned only `main` so far (one run, 0 alerts). It has not looked at `v2` or `release/launch`.
+- The CI browser job is cancelled at 20 minutes on every PR until CI-E2E is merged.
+- All priced pieces carry a 10% sale. Under D-64 (K-3) the automatic 20% offer never applies to them, so the promo bar would promise something no bag can get. L2-1 shows the bar only when at least one piece can get the offer.
 
 ## Added to the Now list by the gap review (LS-GAP)
 - CTR-1: API contracts were in LLD-05 but no task owned them; F-6 and API-1 both need them
 - OPS-MENU: owner menu actions and scheduled jobs (OPS-3, OPS-8, LLD-06 §6 and §7) had no task
 - CI-E2E: the CI browser job is cancelled at 20 minutes on every PR
 - DEP-1: Dependabot #80 and #81 (Suhas's request)
-- Folded into existing tasks: CHK-12, CHK-13, T14 switch (L3-1); PG-4, T12 (L8-2, ROB-1); NFR-5, SEO-11 (L6-3); SEO-5, SEO-6 (SEO-B)
+- Folded into existing tasks: CHK-12, CHK-13, T14 switch (L3-1); PG-4, T12 (L8-2, ROB-1); NFR-5, SEO-11 (L6-3); SEO-5, SEO-6 (SEO-B); D-139 promo bar, card signal and home tiles (L2-1); ₹79 strike (L3-1)
+
+## Hook blocks (stopped, not worked around)
+- Lead: reading the test Apps Script push script was blocked; only its exact run command is allowed
+- Lead: a search that named an env file was blocked
+- tk-design: temporary scripts in `test-results/` are outside its write scope. Briefs now give `work/<ID>/` for these
