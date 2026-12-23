@@ -11,7 +11,8 @@
 //   GET  /orders.csv    the Orders sheet as CSV
 //   POST /__reset       clear everything               GET /__delay?ms=5000   slow every /exec reply
 // A reset starts a new generation and sets the delay back to 0: an /exec request that arrived
-// before it answers {"ok":false,"error":"reset"} and writes nothing (#78).
+// before it answers {"ok":false,"error":"reset"} and writes nothing (#78). The drop, and any failure
+// of such a request, goes to stderr: the test sheet it belonged to is gone.
 // Data lives in uat/local/ (git-ignored), or uat/local-N/ for TK_UAT_SLOT=N. Uses only Node built-ins.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -20,6 +21,10 @@ import vm from 'node:vm';
 
 const MAX_BODY = 1024 * 1024; // Apps Script accepts more; 1 MB is plenty for an order
 const STALE = '{"ok":false,"error":"reset"}';
+const dropped = (when) => {
+  console.error(`[fake] dropped a request sent before the last reset (${when})`);
+  return STALE;
+};
 // Parallel slots must not share a state.json, or one fake overwrites another's test orders.
 const dataFolder = (root, slot) => join(root, 'uat', slot ? `local-${slot}` : 'local');
 
@@ -131,10 +136,11 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
 
   let queue = Promise.resolve();
   async function exec(body, born) {
+    if (born !== generation) return dropped('queued'); // first, so it never asks for the price list
     let parsed = null;
     try { parsed = JSON.parse(body); } catch { /* Code.gs reports the parse error itself */ }
     if (parsed?.action !== 'claim-paid') await prefetch(parsed);
-    if (born !== generation) return STALE; // reset while it was delayed, queued or fetching prices
+    if (born !== generation) return dropped('fetching prices');
     const out = ctx.doPost({ postData: { contents: body } });
     save();
     return out.text;
@@ -162,7 +168,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
           body += chunk;
           if (body.length > MAX_BODY) return send(413, 'application/json', '{"ok":false,"error":"too large"}');
         }
-        if (born !== generation) return send(200, 'application/json', STALE);
+        if (born !== generation) return send(200, 'application/json', dropped('uploading'));
         state.requests.push({ at: new Date().toISOString(), bytes: body.length, body: body.slice(0, 2000) });
         if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
         return send(200, 'application/json', await run(body, born));
@@ -186,6 +192,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       return send(404, 'text/plain', 'not found');
     } catch (e) {
       if (born === generation) state.logs.push(['error', String(e?.stack ?? e)]);
+      else console.error(`[fake] a request sent before the last reset failed: ${String(e)}`);
       return send(500, 'application/json', JSON.stringify({ ok: false, error: String(e) }));
     }
   });
