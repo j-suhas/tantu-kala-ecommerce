@@ -14,3 +14,7 @@
 - [ ] `npm audit` before and after, both pasted.
 - [ ] Build, `npm test`, every `check:*`, and the core order browser test pass.
 - [ ] If one bump fails, keep the other and say exactly why the first failed.
+
+## Threats (work/release-launch/THREATS.md)
+
+R-40 (patched sharp) and R-54: list each `npm audit --omit=dev` finding that is left, with a fix or the reason a static build is not affected. A major astro upgrade is out of scope.

@@ -3,21 +3,22 @@ Release branch: release/launch   Wave: 1
 
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
+- SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 
 ## In progress
-- SEC-TM (tk-security, Opus): threat model; returns the text, the lead saves it as THREATS.md
+- DES-R3 part A (tk-design): festival, cart and checkout, order placed, branch `task/DES-R3-a-checkout`
 - R2-TESTISO (tk-qa): build, branch `task/R2-TESTISO-late-orders`
 - F-5 (tk-data, Opus): build, branch `task/F-5-pricing-engine`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- DES-R3 part A, DEP-1, CTR-1 (after F-5 and SEC-TM), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
+- DEP-1, CTR-1 (after F-5 and SEC-TM), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 
 ## Blocked
 - none
 
 ## Needs Suhas
-- none
+- Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
 ## Test Apps Script
 - not pushed yet this sprint

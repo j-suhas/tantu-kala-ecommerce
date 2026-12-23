@@ -23,3 +23,15 @@ requests and replies, so they agree before they meet.
 - [ ] `tests/unit/contracts.test.ts` checks each example against hand-written guards: known action, required fields, no personal field in any reply, size limits.
 - [ ] Every field has a maximum length and an allowed-character rule in one table in LLD-05, used by both sides.
 - [ ] LLD-05 and LLD-06 say the same as the types. Differences from the approved LLDs are listed as rulings with the reason.
+
+## Threats to close (work/release-launch/THREATS.md)
+
+R-06, R-10, R-21, R-23, R-27, R-47. Read those rows in full. Each needs an example or a guard test here, and the server test in its own task.
+
+## Lead's rulings on where THREATS.md differs from the approved LLDs, 23 Dec
+
+- R-06: `order.create` returns a claim token and `order.claimPaid` needs ref and token.
+- R-10: a repeated key with a different payload returns an error and nothing of the first order.
+- R-20, R-21: capacity is a banded value, exact only at 10 or fewer; unpaid orders hold a small capped share. Revenue targets are never exported.
+- R-23, R-24: `order.payInfo` needs a token. Pay links carry ref and token after `#`, not `?`, so servers and referrers never see them.
+- Reason for all: they tighten what LLD-05 §10a already promises (nothing personal in URLs, no guessing). Cost if wrong: small, one contract edit before launch.
