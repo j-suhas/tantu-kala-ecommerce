@@ -9,7 +9,8 @@ import {
 } from '../../data/products';
 import raw from '../../data/products.json';
 import { payablePrice } from '../../lib/pricing';
-import { typePage } from '../../lib/urls';
+import { product as productPath, typePage } from '../../lib/urls';
+import { breadcrumbLd, productLd } from '../../lib/seo-jsonld';
 import { taxonomy } from '../../config/taxonomy.mjs';
 import PriceTag from '../../components/PriceTag.astro';
 import RelatedProducts from '../../components/RelatedProducts.astro';
@@ -44,48 +45,20 @@ const crumbs = [
   { label: product.name },
 ];
 
-const availability =
-  product.status === 'sold_out'
-    ? 'https://schema.org/OutOfStock'
-    : product.status === 'made_to_order'
-    ? 'https://schema.org/PreOrder'
-    : 'https://schema.org/InStock';
-
-const productLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: product.name,
-  description: product.shortDescription,
-  image: new URL(productOgImage(product), SITE.url).href,
-  brand: { '@type': 'Brand', name: SITE.name },
-  offers: {
-    '@type': 'Offer',
-    priceCurrency: SITE.currency,
-    price: payablePrice(product),
-    availability,
-    url: new URL(`/products/${product.slug}/`, SITE.url).href,
-  },
-};
-
-const breadcrumbLd = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
+const payable = payablePrice(product);
+const jsonLd = [
+  productLd(product, { siteUrl: SITE.url, brand: SITE.name, currency: SITE.currency, image: productOgImage(product) }),
   // Same trail the visitor sees: Home, the type page, the product.
-  itemListElement: crumbs.map((c, i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name: c.label,
-    item: new URL(c.href ?? `/products/${product.slug}/`, SITE.url).href,
-  })),
-};
-
-const jsonLd = [productLd, breadcrumbLd];
+  breadcrumbLd({ siteUrl: SITE.url, crumbs, path: productPath(product.slug) }),
+].filter((block) => block !== null);
 ---
 <StoreLayout
   title={product.name}
   description={product.shortDescription}
   ogImage={productOgImage(product)}
   jsonLd={jsonLd}
+  ogType="product"
+  price={payable > 0 ? payable : undefined}
   crumbs={crumbs}
 >
   <div class="wrap">
