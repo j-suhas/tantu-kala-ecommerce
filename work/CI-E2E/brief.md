@@ -23,3 +23,4 @@ The `e2e` job in `.github/workflows/ci.yml` stops at 20 minutes and was cancelle
 - Two `astro dev` servers in one folder share `node_modules/.vite`, and one run lost 16 tests to module-load errors (likely cause, not proven). Give each slot its own cache folder, or run shards on separate machines.
 - Some specs overwrite tracked screenshots in `work/CART-R` and `work/FIX-1` on every run. Write them somewhere ignored.
 - This task has to show one full run with 0 unexpected failures in CI.
+- Sourcery on PR 86: a stale request that throws, or a failed save during a reset, is not logged. Print both to stderr. If a late order still shows up in the next test, tag each test's requests before they are sent.
