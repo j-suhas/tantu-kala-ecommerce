@@ -63,3 +63,9 @@ Lead: all accepted. This is fix round 2 of at most 3.
 ## tk-reviewer re-review, 23 Dec, on 370d82b: all 14 closed, 6 new gaps in the rules
 
 2 Major (a second quote changed the total of a recorded order; "no newer list could be read" had two readings) and 4 Minor. The reviewer gave the wording for each. The lead applied all six in fix round 3 (rulings 83 to 88), added the example "price went up, tab left open", and ran every check again.
+
+## tk-reviewer, last look, 23 Dec, on 3549d8d: approve
+
+One wording fix for ruling 86 (the client's own codes do not count as a refusal), applied. tk-security approved on a5629de; nothing about access, tokens, limits or reply fields changed after that except wording it asked for.
+
+Verdict: approve
