@@ -22,17 +22,14 @@ The patch changes `tests/sd1-data-types.test.mjs` and `tests/sd1-device-types.te
 Then `src/pages/pricing.json.ts` and `src/data/products.ts` need the fields of LLD-05 §9a. `products.ts` drops
 `shippingClass`, `includes`, `personalisation` and `pieces` today.
 
-## Fix round 1 (security review): what the lead moves
+## Fix round 2: what the lead moves (round 1 was moved on 23 Dec)
 
-I did not touch `tests/`. The new versions are in `work/CTR-1/next/`:
+Only changed files are in `work/CTR-1/next/`; nothing is new and nothing is deleted.
 
-| File in `work/CTR-1/next/` | Goes to | |
-| --- | --- | --- |
-| `contracts/guards.mjs` | `tests/contracts/guards.mjs` | new |
-| `contracts/load.mjs`, `contract.json`, `envelope.json`, `order.claimPaid.json`, `order.create.json`, `order.payInfo.json`, `order.status.json`, `request.create.json`, `request.uploadPhoto.json`, `review.create.json`, `site.export.json` | `tests/contracts/`, same names | changed |
-| `contracts/campaign.remaining.json`, `event.log.json`, `legacy.json`, `pricing-feed.json` | `tests/contracts/`, same names | layout at most, no new content |
-| `unit/contracts.test.ts` | `tests/unit/contracts.test.ts` | changed |
-| `vitest.config.mjs` | delete | |
+| File in `work/CTR-1/next/` | Goes to |
+| --- | --- |
+| `contracts/contract.json`, `guards.mjs`, `order.create.json`, `request.uploadPhoto.json`, `review.create.json` | `tests/contracts/`, same names |
+| `unit/contracts.test.ts` | `tests/unit/contracts.test.ts` |
 
 ```
 cp work/CTR-1/next/contracts/* tests/contracts/
@@ -41,11 +38,12 @@ git rm -rq work/CTR-1/next
 npm test
 ```
 
-Until then one test in the old `tests/unit/contracts.test.ts` is red ("limits table"): LLD-05 has two new rows for
-the names of personalisation fields.
+Until then 3 tests in the old `tests/unit/contracts.test.ts` are red: "limits table", "rules table" and "every example
+fits its type".
 
-Changed in place: `LLD-04` §4a (new), §2, §7; `LLD-05` §2 to §4a, §10; `LLD-06` §2, §2a and §2b (new), §3 to §7,
-§10; one comment in `src/lib/types.ts`.
+Changed in place: `LLD-04` §3, §4a, §5 to §7; `LLD-05` §2 to §5, §7, §9a, §10; `LLD-06` §1 to §7, §10; `LLD-07` §2 to §4;
+one line in `ARCHITECTURE.md`; `src/lib/types.ts` (`index` in the price lines, `ClientErrorCode`, `ApiResult`, no
+`capacityUnits`, `site.export` is not an event action).
 
 ## Actions and codes
 
@@ -65,6 +63,35 @@ Changed in place: `LLD-04` §4a (new), §2, §7; `LLD-05` §2 to §4a, §10; `LL
 - **F-6:** LLD-06 §2 to §5 and §7, LLD-05 §9a, `envelope.json`, `legacy.json`, `pricing-feed.json`, F-5's handoff.
 - **L3-3:** LLD-04 §4a.
 - **API-1:** LLD-05 §5 to §8, `ApiRequest`, `ApiResponse` and `ApiErrorExtras` in `src/lib/types.ts`.
+
+## Verification, fix round 2 (23 Dec, this worktree)
+
+Contract tests, with the changed files laid over a scratch copy of `tests/contracts/`:
+
+```
+      Tests  306 passed | 2 skipped (308)
+      Tests  308 passed (308)          with the engine from task/F-5-pricing-engine
+```
+
+Two proofs, each undone after:
+
+```
+expireOrderHours 96 in LLD-06, 72 in contract.json
+ FAIL  … > LLD-05 and LLD-06 say the same > LLD-06: hours, days and other numbers
+the old retryable line back in guards.mjs
+ FAIL  … > replies > retryable must be true or false, and fit its code
+```
+
+`npx vitest run` (old test file, see above):
+
+```
+ Test Files  1 failed | 24 passed (25)
+      Tests  3 failed | 678 passed | 2 skipped (683)
+```
+
+`npm run build`: `40 page(s) built`. `npx tsc --noEmit -p .`: the 2 old errors, and one in `work/CTR-1/next/` because
+`load.mjs` is not copied there. `test:uat`: 56 pass, 0 fail, 10 todo. `check:content`, `pii`, `seo` (1 old warning),
+`urls`, `csp`, `scope`, `deps`, `ui` (6.4/10, no page changed): all exit 0.
 
 ## Verification, fix round 1 (23 Dec, this worktree)
 
@@ -160,6 +187,9 @@ compiled in memory with the patch it has none. Three errors were there before (`
 
 ## Not verified
 
+- Fix round 2: that a price list fits the tab `PriceList` as described, how `onEdit` behaves in the real Sheet, and
+  that one Script Property would be too small for the list.
+
 - No limit in LLD-06 §2a was measured. How well `CacheService` counts under load is an assumption.
 - How Sheets stores "1/2" as plain text: F-6 shows it on the test Sheet.
 - That `statusAt` changes when the owner edits a status by hand. Ruling 42 needs it; F-6 must make sure of it.
@@ -189,3 +219,6 @@ compiled in memory with the patch it has none. Three errors were there before (`
   before the first file would have saved both.
 - Fix round 1: "nothing changes" in a contract is a warning sign. For a claim on an expired order it was true for
   the Sheet and wrong for the customer, who had paid. For each such line ask who is told.
+- Fix round 2: a rule with a number ("72 hours") has to name what it is for. It was right for shop orders and wrong
+  for quotes. After fixing one place, look for every other rule that reads the same status or date: the same
+  mistake sat in the reminder and in reviving an order.

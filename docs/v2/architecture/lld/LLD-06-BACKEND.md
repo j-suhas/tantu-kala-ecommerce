@@ -30,12 +30,12 @@ apps-script/
 | ------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
 | `ENV`              | `test` or `production`                                            | Migrate and reset do nothing (R-44)                                                                   |
 | `TEST_SHEET_ID`    | Test copy only: the ID of the test Sheet                          | The same                                                                                              |
-| `SITE_URL`         | Address of the site whose `/pricing.json` counts, without a `/` at the end | No price list: `order.create` gives `SERVER`                                                   |
+| `SITE_URL`         | Address of the site whose `/pricing.json` counts, without a `/` at the end | `order.create` gives `SERVER`, `retryable: false`                                                   |
 | `ORDERS_OPEN`      | Exactly `true` to take orders. A menu item switches it (R-16)     | **Closed.** Not set, `TRUE`, `yes` or anything else means closed, so a half-finished setup takes no orders |
 | `PAY_TOKEN_SECRET` | Random text of at least 32 characters, another one in each copy   | Every action that makes or checks a token gives `SERVER`, `retryable: false` (§3)                     |
 | `BUILD_TOKEN`      | 22 to 64 characters of `A-Z a-z 0-9 _ -`, another one in each copy; the same text is a secret build variable `BUILD_TOKEN` at Cloudflare, never `PUBLIC_…` (R-47) | Every `site.export` gives `NOT_FOUND`                  |
-| `OWNER_EMAIL`      | Who gets emails, separated by commas                              | No email; the order is still saved                                                                    |
-| `DRIVE_FOLDER_ID`  | Private folder for photos and PDFs                                | `request.uploadPhoto` gives `SERVER`                                                                  |
+| `OWNER_EMAIL`      | Who gets emails, separated by commas (`NOTIFY_EMAIL` in v1)                              | No email; the order is still saved                                                                    |
+| `DRIVE_FOLDER_ID`  | Private folder for photos and PDFs                                | `request.uploadPhoto` gives `SERVER`, checked before a row is added                                                                  |
 
 - Web app setting: runs as the owner, accessible to anyone (needed for a public shop). Because it
   runs with the owner's permissions, its OAuth scopes are kept to the minimum (B-6).
@@ -130,7 +130,7 @@ sixth try is refused; with 3, the fourth order is marked.
 | `logKeepDays`             | 90    | Days a Log row is kept (R-19)                                                                                |
 
 - **Orders and requests are marked, not refused** (R-14, R-15). `check` holds `phone` or `many`; when both fit,
-  `phone`. It changes nothing for the customer: same reply, same pay screen. The owner gets it in the digest
+  `phone`. (A third value, `no-email`, says that no single email could be sent, §7.) It changes nothing for the customer: same reply, same pay screen. The owner gets it in the digest
   instead of a single email. Only the daily total refuses, and the page then offers WhatsApp with the order
   filled in.
 - **Each action has its own counters** (R-15). The one exception is the pair `order.status` and
@@ -182,10 +182,10 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
 | `order.payInfo`       | Pay-link token (B-3) must be right (else `NOT_FOUND`), then find the row. `Placed` and inside the quote date → `{ amount }`. `Payment claimed`, `Paid`, `In making`, `Shipped`, `Delivered` → `ALREADY_PAID`. `Cancelled`, `Expired` or past the quote date → `CLOSED`. Total not the sum of its parts → `SERVER` (R-08)                                                                                                                                                                                                                                            |
 | `request.create`      | Known key as for `order.create`. Create one Requests row (status `New`, `check` as in §2a); return requestId + one upload token per photo. Cart lines are saved as asked, also when sold out. The Drive sub-folder is made with the first photo, not here (R-38). Owner email as for an order                                                                                                                                                                                                                                                                       |
 | `request.uploadPhoto` | Token matches the request or review ID and the index; then, from the row: it exists, `index` is below its `photoCount`, and its `createdAt` is less than `uploadTokenHours` ago (else `NOT_FOUND`). First bytes are JPEG or PNG and size is inside the cap (else `INVALID_FIELD`). Then the two steps below                                                                                                                                                                                                                                                         |
-| `review.create`       | Any refusal is `NOT_FOUND` (R-30): bad field, no match, not `Delivered`, already reviewed, key reused. Stored with `approved = FALSE` whatever the message says. `productSlug` is filled in when the order has one product, otherwise the owner picks it. Return reviewId + upload tokens                                                                                                                                                                                                                                                                           |
+| `review.create`       | Any refusal is `NOT_FOUND` (R-30): bad field, no match, not `Delivered`, already reviewed, key reused. Stored with `approved = FALSE` whatever the message says. `productSlug` is filled in when the order has one product (a line `quote` is not a product), otherwise the owner picks it. Return reviewId + upload tokens                                                                                                                                                                                                                                                                           |
 | `campaign.remaining`  | **Owned by L2-2, on the server:** where the capacity is kept, which orders belong to a campaign and how unpaid ones count (R-20). F-6 answers every ID with `NOT_FOUND`, and the page leaves the line out. Fixed here: 0 to 10 as a number, more as `'plenty'` (R-21); unknown campaign → `NOT_FOUND`                                                                                                                                                                                                                                                               |
-| `event.log`           | Keep only listed events and fields, drop values that look like a phone or email (R-27); append up to 20 rows to Log: time = `at`, action = event name, code, buildId of the event, and page, action, browser and filters in `error`, joined by spaces                                                                                                                                                                                                                                                                                                               |
-| `site.export`         | Build token must match (else `NOT_FOUND`). Build the reply from the fixed field list in LLD-05: settings, and reviews where `approved` and `consent` are truly TRUE and `productSlug` is filled in. Settings that fail validation → `SERVER` (R-47)                                                                                                                                                                                                                                                                                                                 |
+| `event.log`           | Keep only listed events and fields, drop values that look like a phone or email (R-27); append up to 20 rows to Log: time = `at`, action = event name, code, buildId of the event, and page, action, browser and filters in `error`, joined by spaces. The message itself gets no row                                                                                                                                                                                                                                                                                                               |
+| `site.export`         | Build token must match (else `NOT_FOUND`). Build the reply from the fixed field list in LLD-05: settings, and reviews where `approved` and `consent` are truly TRUE and `productSlug` is filled in; `date` is the day of `createdAt` in India. `settingsVersion` is the version in the last row of the Publish log, `none` before the first Publish (PB-2). Settings that fail validation → `SERVER` (R-47)                                                                                                                                                                                                                                                                                                                 |
 
 **Tokens.** One secret (`PAY_TOKEN_SECRET`) is enough for claim, pay and upload tokens, on these conditions:
 
@@ -203,8 +203,10 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
 
 - A list is kept only when its `settings` pass the check; a bad one never replaces a good one. The last good list
   is also saved in the tab `PriceList` (JSON in cells of at most 40,000 characters), written only when its
-  build ID changed. A flood can empty the cache, not this tab.
-- When a fetch fails or the list is bad, the script uses the last good one, however old it is.
+  build ID changed, under the script lock. A flood can empty the cache, not this tab.
+- When a fetch fails or the list is bad, the script uses the last good one, however old it is, and waits
+  `priceListRefetchMinutes` before it tries again. So a site that is down costs one fetch a minute, not one for
+  each order (R-02).
 - **Do not refuse with old prices.** If the message has another build ID than the list, no newer list could be
   read and the totals differ, the answer is `SERVER`, `retryable: true`, and not `PRICE_CHANGED`: the page may
   be right. If the totals are the same, the order is saved.
@@ -221,12 +223,14 @@ adds a customer row that is missing.
 
 **Photos: note first, then save (`request.uploadPhoto`).**
 
-1. In the lock: no Uploads row for this ID and index → add one with the photo hash and an empty `fileId`. That
+1. In the lock: no Uploads row for this ID and index → add one with the photo hash (SHA-256 of the
+   decoded bytes) and an empty `fileId`. That
    row uses up the token and counts for `photo.day`. A row with another hash → `NOT_FOUND`. A row with the same
    hash and a `fileId` → ok, nothing more (step 7 of §2 answers this without the lock).
 2. After the lock: save the file under the fixed name `<ID>-<index>`, then fill in `fileId`. A row with the same
    hash and an empty `fileId` is a try that broke off: look for a file with that name first, save it only
-   when there is none, and fill in `fileId`.
+   when there is none, and fill in `fileId`. If Drive fails, the reply is `SERVER`, `retryable: true`. Two tries at
+   the same moment can leave two files; that harms nothing.
 
 A row that keeps an empty `fileId` is in the nightly scan. The folder is named after the ID, is made with the
 first photo and its link goes on the request or review row.
@@ -254,7 +258,7 @@ works from `Expired` and `Cancelled`, or a refund; not found → a WhatsApp mess
 
 | Tab                 | Key columns                                                                                                                                                                                                                                                                                                                                                                                         | Notes                                                                                                               |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Orders              | ref · key (idempotency) · payloadHash · createdAt · channel · source · campaign · name · phone (+91…) · address · pincode · city · state · note · giftMessage · giftWrap · itemsSubtotal · offerLabel · discount · delivery · wrapFee · total · **status** · statusAt · claimedAt · paidAt · shippedAt · deliveredAt · quoteValidUntil · courier · consignment · receiptUrl · labelUrl · ownerNotes · check | Owner edits only the bold/editable columns (B-5). `channel`: `website`, `whatsapp`, `instagram`, `in-person` or `legacy`. `source`: the filled fields as `utmSource=…; landingPath=…`. `campaign` stays empty until L2-2 says what goes in. `quoteValidUntil` only for orders made from a quote. `check` is empty, `phone` or `many` (§2a) |
+| Orders              | ref · key (idempotency) · payloadHash · createdAt · channel · source · campaign · name · phone (+91…) · address · pincode · city · state · note · giftMessage · giftWrap · itemsSubtotal · offerLabel · discount · delivery · wrapFee · total · **status** · statusAt · claimedAt · paidAt · shippedAt · deliveredAt · quoteValidUntil · courier · consignment · receiptUrl · labelUrl · ownerNotes · check | Owner edits only the bold/editable columns (B-5). `channel`: `website`, `whatsapp`, `instagram`, `in-person` or `legacy`. `source`: the filled fields as `utmSource=…; landingPath=…`. `campaign` stays empty until L2-2 says what goes in. `quoteValidUntil` only for orders made from a quote. `check` is empty, `phone`, `many` or `no-email` (§2a) |
 | OrderItems          | ref · slug · name · type · occasion · qty · pieces · units · unitPrice · lineTotal · personalisation                                                                                                                                                                                                                                                                                                | One row per line (METRICS units). `type` and `occasion` from the product's tags, several joined by a comma; `units` = qty × pieces; `personalisation` as `Initials: AB; Thread colour: …` |
 | Customers           | phone · name · firstOrderAt · paidOrders · netRevenue · lastOrderAt · channelFirst                                                                                                                                                                                                                                                                                                                  | `order.create` adds a missing row with phone, name, `firstOrderAt` and `channelFirst`, amounts 0; only Mark paid changes one (R-29). Loyalty fields later (D-51)       |
 | Requests            | id · key · payloadHash · type (custom/bulk) · createdAt · name · phone · email · company · quantity · budget · occasion · neededBy · description · cart · address · pincode · city · state · photosFolderUrl · photoCount · **status** · quotedValue · quoteValidUntil · orderRef · check                                                                                                                   | Quote valid `quoteDays` (D-07). `cart` is text, one line per piece: `2 × slug (initials: AB)`; address only when a cart became a quote |
@@ -278,12 +282,13 @@ never `Payment claimed`; the job takes the script lock, so a claim at the same m
 | has a `quoteValidUntil`      | on the first run after that day has ended in India. **The hours do not count here**         | `CLOSED` from the day after `quoteValidUntil`      |
 | has no `quoteValidUntil`     | on the first run more than `expireOrderHours` after `statusAt`                               | open until the status changes                      |
 
-`statusAt` is the time of the last status change, for a new order its `createdAt`. So an order the owner sets
+`statusAt` is the time of the last status change, whoever made it: a handler, the menu, the job or the owner's
+hand (§6). For a new order it is `createdAt`. So an order the owner sets
 back from `Expired` to `Placed` gets the full time again and is not closed the next morning.
 
 ## 5. References, keys and locking
 
-- **Order ref (B-1):** `TK-YYMMDD-XXXX`, where `XXXX` is 4 random characters from an unambiguous
+- **Order ref (B-1):** `TK-YYMMDD-XXXX`, the day in India, where `XXXX` is 4 random characters from an unambiguous
   alphabet (no 0/O/1/I). Generated inside the lock and checked against Orders **and** OrderItems, where items
   of a broken-off order can be left (§3). Random rather than
   sequential, so refs can't be guessed and don't reveal order volume. v1 refs (`TK-ddMM-xxxx`) stay
@@ -306,33 +311,37 @@ back from `Expired` to `Placed` gets the full time again and is not closed the n
 | Menu item                        | Does                                                                                                            |
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Log off-site order               | Sidebar form → same validation and pricing as `order.create`, with channel WhatsApp/Instagram/in-person (OPS-1) |
-| Make payment link                | `https://tantukala.embox.in/pay/#ref=…&t=<token>` + a ready WhatsApp message to copy (OPS-2, R-24). Only for a `Placed` order that is not past its quote date; the message names the last day |
+| Make payment link                | `https://tantukala.embox.in/pay/#ref=…&t=<token>` + a ready WhatsApp message to copy (OPS-2, R-24). Only for a `Placed` order that is not past its quote date; for a quote the message names the last day |
 | Mark paid                        | Status `Paid` + `paidAt`; adds to Customers totals. Works from `Placed`, `Payment claimed`, `Expired` and `Cancelled` (§3), for quotes too, whatever the date. Sets the request of a quote to `Accepted` |
 | Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`                       |
 | Receipt PDF / Shipping label PDF | From Docs templates into Drive; link saved on the row; receipt is not a GST invoice (OPS-4/5)                   |
 | Request a review                 | Opens a WhatsApp message with the review link for delivered orders                                              |
-| Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `units` = the quantity asked for. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request it renews the date and the price of the same order while it is `Placed` or `Expired`, and sets it to `Placed` |
+| Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `qty` 1, the goods price, and `pieces` and `units` = the quantity asked for (1 if none). Name, phone and address come from the request; an empty address the owner fills in later. `key` and `payloadHash` stay empty. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request it renews the date and the price of the same order while it is `Placed` or `Expired`, and sets it to `Placed` |
 
 A status can also be changed by hand in the cell. An `onEdit` function then writes the time in `statusAt`, and in
 `paidAt`, `shippedAt` or `deliveredAt` when that fits. The expiry rule and the claim rule depend on `statusAt`.
+Customers amounts change only through **Mark paid**; the nightly scan lists an order that somebody set to `Paid` by
+hand, so its amount is not forgotten.
 
 ## 7. Scheduled jobs (time-driven triggers)
 
 | When            | Job                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then orders and requests with a `check` mark, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
+| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then orders and requests saved since the last digest with a value in `check`, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
 | Nightly         | Sanity scan (bad statuses, missing totals, rows edited into invalid values, items without an order) → one summary email if anything is wrong        |
 | Weekly          | Copy the spreadsheet to a private dated backup folder; keep the last 8                                                      |
-| Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email; the digest lists the order instead (R-18). A failed email never fails a saved order |
+| Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email (R-18). A failed email never fails a saved order. In both cases `check` becomes `no-email` if it was empty, and the digest lists the order |
 
 **Reminders in the digest.** Two lists, and an order is only ever in one of them:
 
-- *Unpaid orders:* `Placed`, **no** `quoteValidUntil`, and `statusAt` + `remindOrderHours` passed since the last digest.
+- *Unpaid orders:* `Placed`, **no** `quoteValidUntil`, and `statusAt` + `remindOrderHours` passed since the last
+  digest.
 - *Quotes:* `Placed` with a `quoteValidUntil` that is today or `remindQuoteDays` away. A customer with 10 days to
   decide is not reminded after one.
 
 The time of the last digest is in the Script Property `LAST_DIGEST`, so a day without a run loses nothing. The nightly
-scan also lists rows in Uploads with an empty `fileId`, and removes Log rows older than `logKeepDays`.
+scan also lists rows in Uploads with an empty `fileId`, checks each total against its parts and its items
+(R-08), and removes Log rows older than `logKeepDays`.
 
 ## 8. Security (server side)
 
@@ -361,8 +370,8 @@ first; the original v1 Sheet is kept unchanged.
 
 ## 10. Tests
 
-- **Unit (Node, the `.gs` files with fakes for Google's services):** every handler's success and error paths; pricing fixtures
-  shared with the site; formula escaping; idempotent replay; lock-protected ref uniqueness under
+- **Unit (Node, the `.gs` files with fakes for Google's services):** every handler's success and error paths;
+  pricing fixtures shared with the site; formula escaping; idempotent replay; lock-protected ref uniqueness under
   simulated concurrency; status transitions; expiry job, with a quote on day 4, on its last day and the day after,
   and an order the owner revived.
 - **Contract:** the same `tests/contracts/*.json` examples as the client, read through `load.mjs`, and

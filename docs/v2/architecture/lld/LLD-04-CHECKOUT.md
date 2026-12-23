@@ -96,13 +96,14 @@ TOTAL             = goods total + delivery + gift wrap
 An order that nobody paid expires after 3 days (K-7), but this phone remembers it for 7. Two rules make sure
 that a customer who pays late always reaches a person.
 
-**The pay screen closes after 3 days.** When the order is more than 72 hours old, the screen has no UPI button, no QR, no
-UPI ID and no amount to copy, and no "I've paid" button. The hours count on this phone's own clock, from the
-**first time it sent the order with this key**, not from the reply: a repeat can bring back an order that the
-server saved days ago. The time is kept with the key and copied to `tk_last_order_v2`. The screen shows the order number and only the WhatsApp button. The page checks this when it
-restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab left open
-for days closes too. The phone's clock is never compared with the server's time: many phones
-run a little slow or fast, and that must not hide the pay button. If the clock now shows a time more than 1 hour
+**The pay screen closes after 3 days.** When the order is more than 72 hours old, the screen has no UPI
+button, no QR, no UPI ID and no amount to copy, and no "I've paid" button. The hours count on this phone's
+own clock, from the **first time it sent the order with this key**, not from the reply: a repeat can bring
+back an order that the server saved days ago. The time is kept with the key and copied to
+`tk_last_order_v2`. The screen shows the order number and only the WhatsApp button. The page checks this
+when it restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab
+left open for days closes too. The phone's clock is never compared with the server's time: many phones run a
+little slow or fast, and that must not hide the pay button. If the clock now shows a time more than 1 hour
 before the saved one, it was set back, the age is unknown and the screen closes. The server expires orders
 once a day, at 9:00, always after 72 hours, so the screen closes first.
 

@@ -250,6 +250,9 @@ export interface ApiErrorExtras {
   QUOTE_REQUIRED: { detail: { reason: 'large-item' | 'quantity' } };
 }
 
+/** No usable reply. The client makes these codes itself; the server never sends them (LLD-05 §5). */
+export type ClientErrorCode = 'OFFLINE' | 'TIMEOUT' | 'BAD_REPLY' | 'HONEYPOT';
+
 export type ApiEventName =
   | 'checkout_start'
   | 'order_placed'
@@ -266,7 +269,7 @@ export interface ApiEvent {
   page?: string;
   /** Never the build's own action: no page sends it. */
   action?: Exclude<ApiAction, 'site.export'>;
-  code?: ErrorCode | 'TIMEOUT' | 'OFFLINE' | 'BAD_REPLY' | 'SCRIPT' | 'HONEYPOT';
+  code?: ErrorCode | ClientErrorCode | 'SCRIPT';
   /** Build the event happened on, when it was queued by an older page. */
   buildId?: string;
   browser?: 'chrome' | 'safari' | 'firefox' | 'edge' | 'samsung' | 'other';
@@ -450,3 +453,8 @@ export interface ApiFailure<C extends ErrorCode = ErrorCode> {
 export type ApiResponse<A extends ApiAction = ApiAction> =
   | ApiSuccess<ApiActions[A]['data']>
   | ApiFailure<ApiActions[A]['errors']>;
+
+/** What a function of `src/lib/api.ts` gives back. `retryable` is false only for `HONEYPOT`. */
+export type ApiResult<A extends ApiAction = ApiAction> =
+  | ApiResponse<A>
+  | { ok: false; error: { code: ClientErrorCode; retryable: boolean } };

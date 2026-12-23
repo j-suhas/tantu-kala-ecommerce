@@ -131,3 +131,37 @@ I did not change that file.
 - Confirmed: 43, 49, 50, 53, 54, 63. The rest of 42 to 62 stands, except 44.
 - 44 replaced: the age of an order is measured on the phone's own clock, from the moment the phone saved it. As written, a phone that runs one minute slow would lose its pay button right after ordering, and such clocks are common. The screen closes only when the clock was set back by more than 1 hour, because then the age is unknown. L3-3 tests a phone 10 minutes slow and 10 minutes fast.
 - The THREATS.md rows named above are updated on this branch.
+
+## Fix round 2 (security leftovers S1 to S6, code review rows 1 to 14), 23 Dec
+
+"Mine" marks a choice the reviews and the lead left open.
+
+| # | Row | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- | --- |
+| 64 | 1 | One expiry rule in LLD-06 §4. An order with a quote date expires after that day, never by hours. The reminder after a day, the pay link, the pay screen and Mark paid follow it; `/pay/` ignores the 72-hour screen rule | A quote valid for 10 days would have closed on day 4 | One condition |
+| 65 | 1 | The hours count from `statusAt`, not `createdAt`. Mine | The same mistake once more: an order the owner revives would have expired again the next morning | One column |
+| 66 | 1 | "Quote a request" makes the order at once and `Accepted` means paid. Mine; before, the order came with acceptance | A pay link needs an order reference, and the link goes out with the quote | L6-1 and OPS-MENU build it differently |
+| 67 | 2 | Any of the five numbers in `clientTotals` that differs gives `PRICE_CHANGED` | Two mistakes can cancel out in the total | One comparison |
+| 68 | 3 | A missing or bad `key` is refused like a reused one; a bad `buildId` counts as another build; `hp` missing or empty is fine, anything else is filled | Only a broken client sends a bad key, and WhatsApp is then the way out | One reply |
+| 69 | 5 | Couriers and campaigns are not exported by `site.export`. LLD-07 said they were | No page needs couriers; campaigns are repo config (L2-1) | Two lists back |
+| 70 | 6 | Automatic offers: 1 to 50% everywhere in the contract, as in the approved LLD-07; codes stay 1 to 99. Saved codes in capitals (rule `savedCode`); customers may type either | A typed 80 instead of 8 should not pass the check at publishing. F-5's engine and the comment in `settings.mjs` allow 99 and are not changed here | One number |
+| 71 | 9 | `ORDERS_OPEN` is checked after the key lookup | A customer whose order is saved must get its reference | One Sheet read for each refused order |
+| 72 | 11 | The key goes only after an ok reply that passes the check | The order may be saved | Client only |
+| 73 | 12 | The lead's answers, plus codes for "no usable reply" (`OFFLINE`, `TIMEOUT`, `BAD_REPLY`, `HONEYPOT`) and the type `ApiResult`. Mine: a reply that is not JSON is retried like a timeout | Google answers short faults with an HTML page | One line |
+| 74 | 13 | `BUILD_TOKEN` is the property and the Cloudflare variable. Setup list in LLD-06 §1; no property has a default | The lead asked for the name | A name |
+| 75 | 13 | `capacityUnits` leaves `Campaign`, LLD-07 and ARCHITECTURE. `campaign.remaining` answers `NOT_FOUND` until L2-2 | The lead: no half-defined field. The L2-1 brief still lists it and `revenueTarget` as accepted | One line |
+| 76 | 14 | `contract.json` holds `limits` and `numbers`; the test compares them with two tables in LLD-06 §2a. The text uses the names. LLD-05 §10 says what is not compared | A wrong 72 in one place caused row 1 | None |
+| 77 | S1 | Every write reads first without the lock and answers when nothing changes. Replaces the reason in ruling 49: a right token does not prove a real customer | Repeats must not keep the lock busy | One extra read |
+| 78 | S2 | Photo row first with an empty `fileId`, file under a fixed name, then the row is filled in; a retry finishes it | A lost photo would have used up its token | L4-1 |
+| 79 | S4 | The last good price list is in a tab `PriceList`. Mine: a tab, because one Script Property is probably too small for the list | A flood can empty the cache | Another place |
+| 80 | S4 | With an old list, another build ID and other totals, the reply is "try again", not `PRICE_CHANGED`. Mine | We would show old prices as new ones | One condition |
+| 81 | S5 | The 72 hours count from the first time the phone sent the order with that key; the time is stored with the key | The lead's rule | One value |
+| 82 | gaps | Found by reading as F-6 and as API-1, all mine: what each cell holds, times in India, `onEdit` keeps `statusAt`, hash over the payload before cleaning, a third `check` value `no-email`, `LAST_DIGEST`, 20 emails kept back, the event queue as its own message, `PUBLIC_BUILD_ID` | Each was a place to guess | Small each |
+
+### For the lead: words that no longer fit elsewhere
+
+- **THREATS R-16:** "checked before any work": it is checked after the key lookup, so a saved order still answers.
+- **THREATS R-38:** "each token works once": the same photo may be sent again to finish it.
+- **`work/R2/L2-1/brief.md` lines 15 and 21:** `capacityUnits` and `revenueTarget` are not in the type any more.
+- **`src/config/settings.mjs` (F-5):** the comment says automatic offers go to 99; publishing will allow 50.
+- **The build** must set `PUBLIC_BUILD_ID` and write the same value in `/pricing.json` (lead, then PB-1).

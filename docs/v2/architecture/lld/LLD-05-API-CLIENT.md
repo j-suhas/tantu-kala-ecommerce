@@ -352,6 +352,9 @@ and `review.create`.
 
 - Every call uses `AbortController` with the timeout above (tuned after the spike). Each automatic retry gets
   the full time again, so "Place order" can take 15 + 2 + 15 seconds: the page shows that it is still working.
+- **What a function gives back:** always an `ApiResult` (`src/lib/types.ts`), and it never throws. The caller makes
+  the key with `newKey()` from the same module, keeps it (LLD-04 §5) and passes it in: `api.createOrder(payload,
+  key)`.
 - **No usable reply** is one of four things. The client returns them like an error reply, with these codes; the
   server never sends them:
 
