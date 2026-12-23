@@ -94,6 +94,13 @@ describe('R-27: nothing a stranger sends comes back or is logged', () => {
     const replies = [s.post(msg({ action: NAME })), s.post(msg({ buildId: `${NAME} ${PHONE}` })), s.post(msg({ payload: { [NAME]: PHONE } }))];
     expect(seenAnywhere(s, replies)).not.toMatch(new RegExp(`Zebra|${PHONE}`));
   });
+  test('names that every JavaScript object has are no actions, and are not logged', () => {
+    for (const action of ['constructor', 'toString', '__proto__', 'hasOwnProperty']) {
+      const s = readyScript();
+      expect(s.post(msg({ action }))).toEqual(REFUSED);
+      expect(s.rows('Log').map((r) => r.action)).toEqual(['unknown']);
+    }
+  });
 });
 
 describe('R-17: large messages', () => {

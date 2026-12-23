@@ -13,26 +13,33 @@ function priceList_(run) {
   // state: what the last fetch gave. { triedAt, okAt, last: 'ok', 'down' or 'bad', hash, buildId, parts }
   let state = soft_(readPriceState_, null);
   let list = null;
-  if (mustFetch_(state, run.buildId)) {
+  let isFresh = false;
+  const fetchNow = function () {
     const fetched = fetchPrices_(url);
     state = nextState_(state, fetched);
-    list = fetched.list;
+    list = fetched.list || null;
+    isFresh = list !== null;
     soft_(function () {
       rememberPrices_(state, fetched.text);
     });
     if (list) {
       // Written after the reply is known: it needs the lock, and the order goes first.
       run.after.push(function () {
-        savePrices_(fetched.text, list.buildId);
+        savePrices_(fetched.text, fetched.list.buildId);
       });
     }
-  }
-  let isFresh = state.last === 'ok';
+  };
+  if (mustFetch_(state, run.buildId)) fetchNow();
   if (!list) {
     const kept = keptPrices_(state);
-    if (!kept) stop_(serverError_(state.last !== 'bad'), 'NO_PRICE_LIST');
-    list = kept.list;
-    isFresh = isFresh && kept.hash === state.hash;
+    const isLatest = kept !== null && kept.hash === state.hash;
+    // The cache lost the latest list before it was in the tab: get it again, once the minute is over.
+    if (!isLatest && mayFetch_(state)) fetchNow();
+    if (!list) {
+      if (!kept) stop_(serverError_(state.last !== 'bad'), 'NO_PRICE_LIST');
+      list = kept.list;
+      isFresh = isLatest && state.last === 'ok';
+    }
   }
   const isOtherBuild = run.buildId !== list.buildId;
   const isRecent = Date.now() - state.okAt < NUMBERS_.priceListRefetchMinutes * 60 * 1000;
@@ -48,14 +55,15 @@ function siteUrl_() {
   return url;
 }
 
+function mayFetch_(state) {
+  return Date.now() - state.triedAt >= NUMBERS_.priceListRefetchMinutes * 60 * 1000;
+}
+
 function mustFetch_(state, buildId) {
   if (!state) return true;
-  const minutes = function (since) {
-    return (Date.now() - since) / 60000;
-  };
-  if (minutes(state.triedAt) < NUMBERS_.priceListRefetchMinutes) return false;
+  if (!mayFetch_(state)) return false;
   if (state.last !== 'ok' || buildId !== state.buildId) return true;
-  return minutes(state.okAt) >= NUMBERS_.priceListMinutes;
+  return Date.now() - state.okAt >= NUMBERS_.priceListMinutes * 60 * 1000;
 }
 
 /** Gives { last, text, list }: text and list only for a good list. */

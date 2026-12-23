@@ -16,7 +16,7 @@ const order = (change = () => {}) => {
   change(r.payload, r);
   return r;
 };
-const phone = (i) => String(9000000000 + i);
+const phone = (i) => String(Number(PHONE) + i);
 const post = (s, r) => {
   const reply = s.post(r);
   if (r.hp === '') expect(problemsOf('order.create', reply)).toEqual([]);

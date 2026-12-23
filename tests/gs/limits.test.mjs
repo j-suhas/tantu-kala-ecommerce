@@ -6,7 +6,7 @@ import { comparable, createScript, example, HOUR, MINUTE, NOON, problemsOf, read
 const smallOrder = (n = 1) => {
   const r = structuredClone(example('order.create', 'smallest order').request);
   r.key = `FAKE-limit-key-${String(n).padStart(7, '0')}`;
-  r.payload.customer.phone = String(9000000000 + n);
+  r.payload.customer.phone = String(Number(PHONE) + n);
   return r;
 };
 const ask = (action, payload) => ({ v: 1, action, buildId: 'b1', hp: '', payload });
@@ -32,6 +32,15 @@ describe('every counter of the table', () => {
       expect(s.ctx.isPast_(name, 'a')).toBe(false);
     });
   }
+  test('later tries inside the limit do not make the window longer', () => {
+    const s = createScript();
+    s.ctx.take_('order.phone', 'a', 1);
+    const [name, { endsAt }] = [...s.g.cache].map(([k, v]) => [k, JSON.parse(v.value)])[0];
+    s.g.now = NOON + 30 * MINUTE;
+    s.ctx.take_('order.phone', 'a', 1);
+    const after = JSON.parse(s.g.cache.get(name).value);
+    expect(after).toEqual({ count: 2, endsAt });
+  });
   test('part of a group that no longer fits', () => {
     const s = createScript();
     expect(s.ctx.take_('event.day', '', 1990)).toBe(1990);

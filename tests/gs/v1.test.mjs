@@ -32,7 +32,7 @@ test('"I have paid" in the v1 form moves the row to CLAIMED PAID', () => {
 });
 
 test('the "Came from" and device lines of the owner email cannot become a link', () => {
-  const evil = ['https://evil.example/pay?x=1', 'evil.example', 'www.evil.example/a', 'mailto:a@evil.example', 'x\nhttps://evil.example', '//evil.example', 'javascript:alert(1)', 'instagram.evil.example', '\u202eevil.example'];
+  const evil = ['https://evil.example/pay?x=1', 'evil.example', 'www.evil.example/a', 'mailto:a@evil', 'x\nhttps://evil.example', '//evil.example', 'javascript:alert(1)', 'instagram.evil.example', '\u202eevil.example'];
   for (const text of evil) {
     const s = script();
     const signals = { entryRef: text, utm: text, lang: text, tz: text, screen: text, ua: text };

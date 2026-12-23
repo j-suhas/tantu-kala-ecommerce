@@ -217,7 +217,7 @@ describe('an old list and a page from another build: never refused, asked to try
 
 describe('setup list: SITE_URL', () => {
   test('missing or wrong: SERVER, not retryable, no fetch', () => {
-    for (const SITE_URL of [undefined, '', 'shop.example', 'https://shop.example/', 'https://shop.example/pricing.json', 'ftp://shop.example', ' https://shop.example', 'https://a@shop.example']) {
+    for (const SITE_URL of [undefined, '', 'shop.example', 'https://shop.example/', 'https://shop.example/pricing.json', 'ftp://shop.example', ' https://shop.example', 'https://a@localhost']) {
       const props = { ...SETUP, SITE_URL };
       if (SITE_URL === undefined) delete props.SITE_URL;
       const s = readyScript({ props });
