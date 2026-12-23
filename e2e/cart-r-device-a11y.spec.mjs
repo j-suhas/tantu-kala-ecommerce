@@ -155,7 +155,7 @@ test('keyboard: ArrowUp on quantity changes the total; Enter on Remove keeps the
   expect(f1).toMatch(/^Remove /);
   expect(f2.emptyShown).toBe(true); // where focus lands afterwards is CART-R-DEV-4
   await page.locator('#empty').focus();
-  await page.screenshot({ path: 'work/CART-R/tests/shots/empty-focus.png' });
+  await page.screenshot({ path: 'test-results/shots/CART-R/empty-focus.png' });
 });
 
 test('focus look: Place order button focused', async ({ page, request }) => {
@@ -167,7 +167,7 @@ test('focus look: Place order button focused', async ({ page, request }) => {
   await page.locator('#submit-btn').scrollIntoViewIfNeeded();
   const o = await page.locator('#submit-btn').evaluate((el) => { const c = getComputedStyle(el); return { off: c.outlineOffset, w: c.outlineWidth, col: c.outlineColor, bg: c.backgroundColor }; });
   console.log('A11Y place-order-focus ' + JSON.stringify(o));
-  await page.locator('#submit-btn').screenshot({ path: 'work/CART-R/tests/shots/place-order-focus.png' });
+  await page.locator('#submit-btn').screenshot({ path: 'test-results/shots/CART-R/place-order-focus.png' });
 });
 
 test('screen reader: accessibility tree of the cart rows and totals', async ({ page, request }) => {
@@ -199,7 +199,7 @@ test('CART-R-DEV-2 JavaScript off: what /cart/ shows', async ({ browser, baseURL
     };
   });
   console.log('A11Y nojs ' + JSON.stringify(seen));
-  await page.screenshot({ path: 'work/CART-R/tests/shots/cart-nojs.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/shots/CART-R/cart-nojs.png', fullPage: true });
   await ctx.close();
   // A customer with JavaScript off must see at least a message or a way out, not a heading over nothing.
   expect(seen.emptyVisible || seen.cartVisible || seen.noscript.length > 0, 'JS off: /cart/ shows only the title, no message, no link').toBe(true);
@@ -242,7 +242,7 @@ test('dark mode: nothing unreadable on cart and pay screens', async ({ browser, 
   await page.locator('#submit-btn').click();
   await expect(page.locator('#pay-section')).toBeVisible();
   await scan('pay');
-  await page.screenshot({ path: 'work/CART-R/tests/shots/pay-dark.png', fullPage: true });
+  await page.screenshot({ path: 'test-results/shots/CART-R/pay-dark.png', fullPage: true });
   console.log('A11Y dark ' + JSON.stringify({ scheme, below: bad.slice(0, 8), count: bad.length }));
   await ctx.close();
   expect(bad, 'text below 4.5:1 (3:1 for large) in dark mode').toEqual([]);

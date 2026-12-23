@@ -1,21 +1,27 @@
 // VER-1 breaker, finding C1: the production build, served with the real public/_headers (CSP),
-// must still run its scripts. Every other e2e spec runs on `astro dev`, which has no CSP, so this
-// is the only place the shipped headers meet the shipped pages.
+// must still run its scripts. The other e2e specs run without a CSP, so this is the only place the
+// shipped headers meet the shipped pages.
 // Run: TK_UAT_SLOT=4 npx playwright test e2e/ver1-breaker-csp.spec.mjs --project=android-small
 import { test, expect } from '@playwright/test';
 import { createServer } from 'node:http';
-import { existsSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readFileSync, rmSync, statSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { join, extname, normalize } from 'node:path';
+import { FAKE } from '../playwright.config.mjs';
+import { buildProblem } from '../scripts/uat/built-site.mjs';
 
 const ROOT = process.cwd();
-const DIST = join(ROOT, 'dist');
+// Its own folder, one per slot, never dist/: a test build must not be something that could be deployed.
+const OUT = `uat/csp-${new URL(FAKE).port}`;
+const DIST = join(ROOT, OUT);
+// Nothing listens here. Without an override the build would carry the live order script's address.
+const DEAD_ORDER_URL = 'http://127.0.0.1:9/exec';
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.webp': 'image/webp', '.jpg': 'image/jpeg', '.png': 'image/png', '.woff2': 'font/woff2', '.xml': 'application/xml', '.txt': 'text/plain' };
 
-/** The `/*` block of dist/_headers (what Cloudflare serves: public/_headers plus the script hashes the build adds), as a header map. */
+/** The `/*` block of the build's _headers (what Cloudflare serves: public/_headers plus the script hashes the build adds), as a header map. */
 function headersFile() {
   const out = {};
-  for (const line of readFileSync(join(ROOT, 'dist', '_headers'), 'utf8').split(/\r?\n/)) {
+  for (const line of readFileSync(join(DIST, '_headers'), 'utf8').split(/\r?\n/)) {
     const m = /^\s+([A-Za-z-]+):\s*(.+)$/.exec(line);
     if (m) out[m[1]] = m[2].trim();
   }
@@ -25,9 +31,13 @@ function headersFile() {
 let server;
 let base;
 test.beforeAll(async () => {
-  // A fresh production build, so the test never runs against a stale dist.
-  execFileSync(process.execPath, [join(ROOT, 'node_modules', 'astro', 'astro.js'), 'build'], { stdio: 'ignore' });
-  execFileSync(process.execPath, [join(ROOT, 'scripts', 'csp-hashes.mjs')], { stdio: 'ignore' });
+  // A fresh production build, so the test never runs against a stale one.
+  execFileSync(process.execPath, [join(ROOT, 'node_modules', 'astro', 'astro.js'), 'build', '--outDir', OUT], {
+    stdio: 'ignore',
+    env: { ...process.env, PUBLIC_ORDER_WEBHOOK_URL: DEAD_ORDER_URL },
+  });
+  execFileSync(process.execPath, [join(ROOT, 'scripts', 'csp-hashes.mjs'), OUT], { stdio: 'ignore' });
+  expect(buildProblem(DIST, DEAD_ORDER_URL), 'the test build could send a real order').toBeNull();
   const hdr = headersFile();
   server = createServer((req, res) => {
     let p = normalize(decodeURIComponent((req.url || '/').split('?')[0])).replace(/^([/\\])+/, '');
@@ -40,7 +50,10 @@ test.beforeAll(async () => {
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${server.address().port}`;
 });
-test.afterAll(async () => { await new Promise((ok) => server.close(ok)); });
+test.afterAll(async () => {
+  if (server) await new Promise((ok) => server.close(ok));
+  rmSync(DIST, { recursive: true, force: true });
+});
 
 test.beforeEach(async ({}, testInfo) => {
   test.skip(testInfo.project.name !== 'android-small', 'one project is enough');
