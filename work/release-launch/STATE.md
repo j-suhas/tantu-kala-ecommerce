@@ -39,10 +39,11 @@ Release branch: release/launch   Wave: 1
 - F-6 brief must say: read the F-5 brief rules 1 to 8 and rulings 1 to 10, then its handoff and fixture (the handoff alone is not enough)
 - PB-1 or the next task in `settings.mjs`: the comment "nothing does yet" about quoteAboveQty is wrong, a unit test checks it
 - LAUNCH-CHK: the new order script goes live at a **new** address before the new site; the old one keeps running for old open pages (R-59). After the switch: look at the old Sheet every day, run the migration again before retiring the old script, keep it longer if in doubt
-- L3-3: no UPI button on a restored order older than 3 days, WhatsApp only (CTR-1 review 1)
+- L3-3: no UPI button on a restored order older than 3 days, WhatsApp only (CTR-1 review 1). Count the age on the phone's clock from the first time it sent the order with that key; test a phone 10 minutes slow and 10 minutes fast
 - API-1: a filled hidden field leads to WhatsApp only, never Retry. ROB-1: erase also blanks `key` and `payloadHash`. L4-1: an upload retry after an hour offers WhatsApp
 - CONTENT-FW: the guide says a new product needs `npm run optimize`. VIDEO-1 or L3-2: `utm_content` is stored on the phone but not sent with an order yet
 - F-6: treat the "Came from" line in the owner email as untrusted, so it cannot become a link
+- F-6: a new reference is checked against OrderItems as well as Orders; the last good price list lives outside the cache, which a flood can empty (CTR-1 review 2). L4-1: reserve the Uploads row with an empty `fileId`, fill it after saving, let a retry finish it
 - F-6: cache a price list only when its settings pass, so a bad one never replaces the last good one (R-02)
 - L2-2: campaign capacity has to live on the server. L1-3: a piece inside a combo needs its own price and cannot be hidden. L5-2: decide how review photos reach the build (CTR-1 ruling 29)
 - L3-1: at 200% text the delivery line runs off a phone screen once delivery is charged (`.ct-line > span:last-child` in `cart.astro`, F-5 finding J4). Fix before delivery is ₹89. Update `cost` in `e2e/f5-shop.mjs` to the new engine
@@ -65,4 +66,6 @@ Release branch: release/launch   Wave: 1
 ## Hook blocks (stopped, not worked around)
 - Lead: reading the test Apps Script push script was blocked; only its exact run command is allowed
 - Lead: a search that named an env file was blocked
+- Lead: a script that edited L7-1 files was blocked, because it also read the product data file ("product content ... change only through Edit/Write"). The edits were made with the Edit tool; no product content was touched
+- Lead: reading PR reviews through `gh api .../reviews` was blocked ("merging or approving PRs through the API is owner-only"). Comments are read with the two commands in the `pr-watch` skill
 - tk-design: temporary scripts in `test-results/` are outside its write scope. Briefs now give `work/<ID>/` for these
