@@ -59,6 +59,7 @@ describe('seller rows', () => {
 describe('last updated date', () => {
   it('writes an ISO date out in words', () => expect(policyDate('2026-12-26')).toBe('26 December 2026'));
   it('keeps anything else as the owner typed it', () => {
+    expect(policyDate('2026-02-31')).toBe('2026-02-31');
     expect(policyDate('26 Dec 2026')).toBe('26 Dec 2026');
     expect(policyDate('2026-13-45')).toBe('2026-13-45');
     expect(policyDate('')).toBe('');
@@ -87,5 +88,14 @@ describe('delivery amounts', () => {
 describe('payee', () => {
   it('is embox whenever Terms says embox receives the money (CX-10, D-46)', () => {
     if (LEGAL.confirmPayee) expect(SITE.upi.payeeName).toMatch(/embox/i);
+  });
+});
+
+describe('legal.mjs as the shop fills it in', () => {
+  it('has no value of spaces only or with spaces around it, which would leave an empty label', () => {
+    for (const [name, value] of Object.entries(LEGAL)) if (typeof value === 'string') expect(value, name).toBe(value.trim());
+  });
+  it('names the analytics on the privacy page as soon as analytics is switched on', () => {
+    if (SITE.cfAnalyticsToken) expect(LEGAL.analytics, 'fill in "analytics" in src/config/legal.mjs').not.toBe('');
   });
 });

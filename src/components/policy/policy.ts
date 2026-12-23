@@ -33,7 +33,8 @@ export function sellerBlock(legal: Parameters<typeof sellerRows>[0], markers: bo
 /** '2026-12-26' -> '26 December 2026'. Anything else is shown as the owner typed it. */
 export function policyDate(value: string): string {
   const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
-  if (!d || Number.isNaN(d.getTime())) return value;
+  // 2026-02-31 would quietly become 3 March: a date that does not exist stays as typed.
+  if (!d || Number.isNaN(d.getTime()) || !d.toISOString().startsWith(value)) return value;
   return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 }
 
