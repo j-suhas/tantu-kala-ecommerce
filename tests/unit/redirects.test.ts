@@ -1,4 +1,5 @@
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 import { describe, expect, it } from 'vitest';
 import { checkRedirects, findMissingUrls, formatRedirects } from '../../src/lib/redirects.mjs';
 import { redirects as realRedirects } from '../../src/config/redirects.mjs';
@@ -86,10 +87,13 @@ describe('real config and registry', () => {
   it('the committed redirect list is valid', () => {
     expect(checkRedirects(realRedirects)).toEqual([]);
   });
-  it('the registry has the 31 live paths, no duplicates, all slash-ended or files', () => {
+  it('the registry keeps the 31 paths of the first site, no duplicates, all slash-ended or files', () => {
     const paths = registry.urls.map((u) => u.path);
     expect(registry.version).toBe(1);
-    expect(paths.length).toBe(31);
+    const first = registry.urls.filter((u) => u.since === 'v1').map((u) => u.path).sort();
+    expect(first).toHaveLength(31);
+    // A fingerprint of those 31: swapping one for another path fails too. It never needs an update.
+    expect(createHash('sha256').update(first.join('\n')).digest('hex').slice(0, 16)).toBe('2bb24befcef83054');
     expect(new Set(paths).size).toBe(paths.length);
     for (const p of paths) expect(p.startsWith('/') && (p.endsWith('/') || /\.[a-z0-9]+$/.test(p))).toBe(true);
   });
