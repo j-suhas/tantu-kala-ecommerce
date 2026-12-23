@@ -18,10 +18,10 @@ Release branch: release/launch   Wave: 1
 
 ## In progress
 - **Restart here (24 Dec, 02:55).** Four builders at once (night). Nobody shares files.
-  1. L8-2: PR #94, verified, reviewed, comments weighed and answered. When CI is green: squash-merge locally, re-test, log, push
+  1. L8-2: PR #94, verified, reviewed, comments weighed and answered. Release merged in and all local checks pass (53cab85, not pushed). When CI is green: squash-merge locally, re-test, log, push
   2. F-6 (Opus): `agent-a01cd04b6b014626a`, `task/F-6-order-script`. The price file with the new fields is ready on `task/F-6-feed` (2b0639c): merge it into F-6's branch before the review
   3. CONTENT-FW errors: `agent-ac48d243f7608d3ca`, `task/CONTENT-FW-errors`. Then tk-docs writes the guide
-  4. L2-1 part A: `agent-aa363f6ab1c9a1296`, `task/L2-1-a-data`. After CONTENT-FW the lead connects `campaignProblems()` to `validate-content.mjs`. Then part B
+  4. L2-1 part A: built (6461aa2, `task/L2-1-a-data`, pushed), 1691 unit tests pass; tk-reviewer is reading it. After CONTENT-FW is merged the lead adds the build-check lines from `work/L2-1/handoff.md` to `validate-content.mjs` and the three files to `content-build.test.ts`. Then part B
   5. L3-1 part A (Opus): `task/L3-1-a-logic`, checkout logic without a page. Brief and plan in `work/L3-1/`. Then part B, the pages, behind the switch `SITE.ordering`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
