@@ -25,3 +25,6 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 18 | Threat model numbers | Starting limits marked "(suggested)" in THREATS.md, such as 30 unmarked orders an hour and 300 a day | R-14, R-15, R-19, R-20, R-21, R-38 | Apps Script settings, F-6 onward | one number each |
 | 19 | What counts as a piece | A set of 3 counts as one piece towards the bulk limits | F-5 ruling 3 (CHK-12 says cart quantity) | `src/lib/pricing.ts` | one line |
 | 20 | Free-delivery codes | They also work when every piece is on sale | F-5 ruling 4; it favours the customer | `src/lib/pricing.ts` | one line |
+| 21 | After a festival cutoff | Ordering stays open, with the line "they may reach you after the festival" | DES-R3 mockup, approved by the lead | festival page, checkout | tell the lead |
+| 22 | Embox payment sentence | "Payments are received by embox on behalf of Tantu Kala" shows only when the payee name and UPI ID are confirmed in config (row 14) | CX-10; it may be untrue for the UPI ID now on the site | checkout, order placed | fill in row 14 |
+| 23 | Checkout, order placed and festival mockups | Approved by the lead for the build | Sprint rule 9 | `docs/design/mockups/` | tell the lead |
