@@ -60,6 +60,21 @@ if (existsSync(collectionsFile)) {
   errors = errors.concat(found);
 }
 
+const campaignFile = resolve(root, 'src/config/campaigns.mjs');
+const { campaignProblems } = await import(pathToFileURL(resolve(root, 'src/lib/campaign.ts')).href);
+try {
+  const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+  errors = errors.concat(campaignProblems(CAMPAIGNS, { occasions: taxonomy.occasions }).map((message) => ({ message })));
+} catch (error) {
+  errors.push({
+    message: `src/config/campaigns.mjs cannot be read. Look for a missing comma, a bracket that is not closed, or an apostrophe inside '...' text (write "Mother's Day" in double quotes). Details: ${error.message}`,
+  });
+}
+// The whole file, comments too: it sits in a public repository (THREATS R-21).
+if (/revenue[\s_-]*target/i.test(readFileSync(campaignFile, 'utf8'))) {
+  errors.push({ message: 'src/config/campaigns.mjs mentions a revenue target. This file is public: take it out.' });
+}
+
 const failures = strict ? errors : errors.filter((e) => !e.legacy);
 const legacy = strict ? [] : errors.filter((e) => e.legacy);
 const warnings = auditProducts(products, taxonomy);

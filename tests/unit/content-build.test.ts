@@ -20,14 +20,16 @@ const entry = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function checkContent(catalogue: unknown[] | string) {
+function checkContent(catalogue: unknown[] | string, campaigns = 'export const CAMPAIGNS = [];') {
   const root = mkdtempSync(join(tmpdir(), 'content-check-'));
   made.push(root);
   const at = (file: string) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     return join(root, file);
   };
-  for (const f of ['scripts/validate-content.mjs', 'src/lib/content.ts', 'src/lib/content-json.ts', 'src/config/taxonomy.mjs']) copyFileSync(f, at(f));
+  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/lib/pricing.ts', 'src/config/taxonomy.mjs'];
+  for (const f of ['scripts/validate-content.mjs', ...copied]) copyFileSync(f, at(f));
+  writeFileSync(at('src/config/campaigns.mjs'), campaigns);
   writeFileSync(at('package.json'), '{"type":"module"}');
   writeFileSync(at('src/data/products.json'), typeof catalogue === 'string' ? catalogue : JSON.stringify(catalogue));
   writeFileSync(at('public/images/products/fixture.jpg'), '');
@@ -81,5 +83,37 @@ describe('a product with no status, as the shop reads it today', () => {
     expect(statusLabel(products[0].status)).toBe('Made to order');
     const card = buildCatalog([entry({ status: undefined })], taxonomy)[0];
     expect(statusLabel(card.status)).toBe('Made to order');
+  });
+});
+
+describe('the festival list in the content step', () => {
+  const festival = (extra = '') =>
+    `export const CAMPAIGNS = [{ id: 'diwali-2027', name: 'Diwali 2027', occasionTag: 'occasion:diwali', ` +
+    `startISO: '2027-10-01T00:00+05:30', cutoffISO: '2027-10-20T23:59+05:30', endISO: '2027-10-29T23:59+05:30', ` +
+    `bannerText: 'Fixture banner'${extra} }];`;
+  const run = (campaigns: string) => checkContent([entry()], campaigns);
+
+  test('passes a good festival', () => {
+    const r = run(festival());
+    expect(r.stderr).toBe('');
+    expect(r.status).toBe(0);
+  });
+
+  test('stops on a sales goal', () => {
+    const r = run(festival(', revenueTarget: 50000'));
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/campaigns.mjs: campaign "diwali-2027": remove "revenueTarget"');
+  });
+
+  test('stops on a sales goal written in a comment', () => {
+    const r = run('// revenue target 50000\nexport const CAMPAIGNS = [];');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('mentions a revenue target');
+  });
+
+  test('says which file is broken and what to look for', () => {
+    const r = run("export const CAMPAIGNS = [{ name: 'Mother's Day' }];");
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/campaigns.mjs cannot be read. Look for a missing comma');
   });
 });

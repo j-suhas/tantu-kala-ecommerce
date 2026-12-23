@@ -13,6 +13,7 @@ export const LEGAL = {
   grievanceTimes: '', // time to acknowledge and to resolve a complaint
 
   // Policy facts
+  deliveryTimes: '', // how soon you send and how long it takes, e.g. 'We usually send within … days.'
   updatedOn: '', // date of the last change you approved, e.g. '2026-12-26'
   notShippedTo: '', // places you do not ship to, e.g. 'We do not ship outside India yet.'
   cancelBeforeMaking: '', // whether an order can be cancelled before making starts, and how

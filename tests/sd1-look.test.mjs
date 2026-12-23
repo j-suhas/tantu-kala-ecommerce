@@ -27,7 +27,7 @@ describe('SD-1 look findings', () => {
   });
 
   // Fixed with the R1 page redesign.
-  it.fails('L2 pages do not carry last August Raksha Bandhan ordering copy', () => {
+  it('L2 pages do not carry last August Raksha Bandhan ordering copy', () => {
     expect(read('src/pages/shipping-returns.astro')).not.toMatch(/please order by/i);
     expect(read('src/pages/about.astro')).not.toMatch(/This Raksha Bandhan we're making/);
   });
