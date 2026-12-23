@@ -5,7 +5,7 @@ Run by the lead on `task/CTR-1-contracts` after fix round 3.
 | Check | Result |
 | --- | --- |
 | `npm run build` | exit 0 |
-| `npx vitest run` | 696 passed, 2 skipped (they need the F-5 engine); 308 of them are the contract tests |
+| `npx vitest run` | 733 passed, 2 skipped (they need the F-5 engine), with `release/launch` merged in; 308 of them are the contract tests |
 | `npm run test:uat` | 56 pass, 0 fail, 10 todo |
 | All 8 `check:*` | exit 0 |
 
