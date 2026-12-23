@@ -81,7 +81,12 @@ check: content, csp, seo, urls, pii, deps, scope, ui    all exit 0
 | 6 | The CSP spec builds into `uat/csp-<port>/` with `http://127.0.0.1:9/exec`, runs the same refusal, and removes the folder. Nothing else in `e2e/` or `tests/` builds the site; a guard test covers new ones. | override removed: "the build points at the real order script" |
 
 The branch was rebased onto `release/launch` at 67b0534, not merged: a hook refuses merge commits on
-task branches (GIT-STRATEGY §3). `release/launch` has since gained CTR-1 (`tests/` only, no specs).
+task branches (GIT-STRATEGY §3).
+
+**The branch now holds a merge commit I did not make:** dcf240f, `release/launch` (with CTR-1) merged
+in this worktree at 22:31:06, between my last two commits. I left it. It brings contract types and
+tests, no specs or harness files. After it: `npm test` (27 files, 733 passed, 2 skipped; node 72 pass,
+10 todo), build and all `check:*` exit 0. The timed browser run was not repeated.
 
 **Commit 489d8de is broken on its own**; d6a5156 fixes it. The network drop killed a test but not the
 shell running my deliberate breaks, and I committed while `uat.mjs` still had `fakePort + 1`. History
@@ -122,7 +127,7 @@ run the same risk on `iphone` (all pass in run 3, none is a `test.fail`):
 - A real phone on Wi-Fi. `uat:phone` ran on 127.0.0.1 only.
 - The full local list on this code. `npm run uat` and `uat:sheet` by hand.
 - F-5's specs in a browser against this config (not merged). `FAKE` and `baseURL` keep their names.
-- Conflicts with the newer `release/launch` commits.
+- The browser tests on the merged head.
 - No tester has attacked this change.
 - Prettier warns on the harness files; it warned on the old ones too and CI does not run it.
 
