@@ -3,10 +3,11 @@ Release branch: release/launch   Wave: 1
 
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
+- DES-R3 part A (#83): festival, cart and checkout, order placed mockups
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 
 ## In progress
-- DES-R3 part A: approved by the lead, PR 83 open into `release/launch`. Part B starts in the next free slot
+- DES-R3 part B: starts in the next free slot
 - R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
 - F-5 (tk-data, Opus): built, branch `task/F-5-pricing-engine` @ 24e98d9; lead re-ran build and 484 unit tests, and recalculated the 75 payable and quote fixture cases with separate code (the 10 refusal cases were not recalculated). In testing: breaker and data running; then journey, device, look, tk-qa, tk-security and review
 
