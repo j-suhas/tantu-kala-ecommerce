@@ -5,14 +5,14 @@ Release branch: release/launch   Wave: 1
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
 - DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
+- DEP-1 (#85): sharp 0.35.6; sitemap bump dropped (LATER.md)
 
 ## In progress
-- DEP-1: sharp 0.35.6, reviewed twice, PR open into `release/launch`; sitemap bump dropped (LATER.md)
 - R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
 - F-5 (tk-data, Opus): branch `task/F-5-pricing-engine`. All testers done: 4 Major from the breaker (3 fixed, the Code.gs one belongs to F-6), no Blocker, nothing visible changed. Security approved 1b94448; code review asked for changes. Fix round 2 of 3 running (builder: src and unit tests; journey tester: browser tests that pinned real prices, branch `task/F-5-t-journey`). Then a short re-review, tk-qa verdict, PR
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- CTR-1 (after F-5), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
+- CTR-1 (after F-5), CONTENT-FW, L7-1 (ready), CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
