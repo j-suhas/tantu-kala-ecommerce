@@ -7,7 +7,8 @@
 //                            .env.development (PUBLIC_ORDER_WEBHOOK_URL must be the TEST deployment)
 //   npm run uat:reset        clear the local test sheet and outbox
 //   node scripts/uat/uat.mjs --ci        for Playwright/agents: no banner, no browser
-//   TK_UAT_SLOT=2 ...                    ports 4341/8807 so parallel test agents never collide
+//   TK_UAT_SLOT=2 ...                    ports 4341/8807 and data in uat/local-2/, so parallel
+//                                        test agents never collide
 //   --offline                            skip the India Post pincode lookup in the fake
 //   npm run uat:phone        same as uat, reachable from your phone on the same Wi-Fi
 //
@@ -43,7 +44,7 @@ const host = lanIp ?? 'localhost';
 const siteUrl = `http://${host}:${sitePort}`;
 
 if (has('--reset')) {
-  resetData(root);
+  resetData(root, slot);
   try {
     await fetch(`http://127.0.0.1:${fakePort}/__reset`, { method: 'POST', signal: AbortSignal.timeout(1000) });
   } catch {
@@ -60,7 +61,7 @@ if (!['local', 'sheet'].includes(backend)) {
 let fake = null;
 const env = { ...process.env, PUBLIC_SITE_URL: siteUrl };
 if (backend === 'local') {
-  fake = createFake({ root, siteUrl, offline: has('--offline') });
+  fake = createFake({ root, siteUrl, slot, offline: has('--offline') });
   await fake.listen(fakePort, phone ? '0.0.0.0' : '127.0.0.1');
   env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort}/exec`; // CLI env beats .env files
 }

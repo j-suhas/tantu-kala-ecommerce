@@ -10,23 +10,35 @@
 //   GET  /api/state     JSON { headers, orders[], outbox[], logs[], requests[] } for tests
 //   GET  /orders.csv    the Orders sheet as CSV
 //   POST /__reset       clear everything               GET /__delay?ms=5000   slow every /exec reply
-// Data lives in uat/local/ (git-ignored). Uses only Node built-ins.
+// A reset starts a new generation and sets the delay back to 0: an /exec request that arrived
+// before it answers {"ok":false,"error":"reset"} and writes nothing (#78).
+// Data lives in uat/local/ (git-ignored), or uat/local-N/ for TK_UAT_SLOT=N. Uses only Node built-ins.
 import { createServer } from 'node:http';
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
 const MAX_BODY = 1024 * 1024; // Apps Script accepts more; 1 MB is plenty for an order
+const STALE = '{"ok":false,"error":"reset"}';
+// Parallel slots must not share a state.json, or one fake overwrites another's test orders.
+const dataFolder = (root, slot) => join(root, 'uat', slot ? `local-${slot}` : 'local');
 
-export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4321', dataDir, offline = false, notifyEmail = 'owner (local fake outbox)' } = {}) {
-  const dir = dataDir ?? join(root, 'uat', 'local');
+export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4321', dataDir, slot = 0, offline = false, notifyEmail = 'owner (local fake outbox)' } = {}) {
+  const dir = dataDir ?? dataFolder(root, slot);
   const file = join(dir, 'state.json');
   const blank = () => ({ sheets: {}, outbox: [], logs: [], requests: [] });
   let state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : blank();
   let delayMs = 0;
+  let generation = 0;
   const save = () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(file, JSON.stringify(state, null, 2));
+  };
+  const reset = () => {
+    generation++;
+    delayMs = 0;
+    state = blank();
+    save();
   };
 
   // ---- Google service stand-ins (only what Code.gs uses) ----
@@ -118,15 +130,16 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   }
 
   let queue = Promise.resolve();
-  async function exec(body) {
+  async function exec(body, born) {
     let parsed = null;
     try { parsed = JSON.parse(body); } catch { /* Code.gs reports the parse error itself */ }
     if (parsed?.action !== 'claim-paid') await prefetch(parsed);
+    if (born !== generation) return STALE; // reset while it was delayed, queued or fetching prices
     const out = ctx.doPost({ postData: { contents: body } });
     save();
     return out.text;
   }
-  const run = (body) => (queue = queue.then(() => exec(body), () => exec(body)));
+  const run = (body, born) => (queue = queue.then(() => exec(body, born), () => exec(body, born)));
 
   function snapshot() {
     const rows = state.sheets.Orders ?? [];
@@ -141,6 +154,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       res.writeHead(code, { 'content-type': type, 'access-control-allow-origin': '*', 'cache-control': 'no-store' });
       res.end(text);
     };
+    const born = generation; // the sheet this request was sent to
     try {
       if (url.pathname === '/exec' && req.method === 'POST') {
         let body = '';
@@ -148,16 +162,16 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
           body += chunk;
           if (body.length > MAX_BODY) return send(413, 'application/json', '{"ok":false,"error":"too large"}');
         }
+        if (born !== generation) return send(200, 'application/json', STALE);
         state.requests.push({ at: new Date().toISOString(), bytes: body.length, body: body.slice(0, 2000) });
         if (delayMs) await new Promise((r) => setTimeout(r, delayMs));
-        return send(200, 'application/json', await run(body));
+        return send(200, 'application/json', await run(body, born));
       }
       if (url.pathname === '/exec') return send(200, 'application/json', ctx.doGet().text);
       if (url.pathname === '/api/state') return send(200, 'application/json', JSON.stringify(snapshot(), null, 2));
       if (url.pathname === '/orders.csv') return send(200, 'text/csv; charset=utf-8', toCsv(state.sheets.Orders ?? []));
       if (url.pathname === '/__reset' && req.method === 'POST') {
-        state = blank();
-        save();
+        reset();
         if (String(req.headers.accept ?? '').includes('text/html')) {
           res.writeHead(303, { location: '/' });
           return res.end();
@@ -171,7 +185,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       if (url.pathname === '/') return send(200, 'text/html; charset=utf-8', dashboard(snapshot()));
       return send(404, 'text/plain', 'not found');
     } catch (e) {
-      state.logs.push(['error', String(e?.stack ?? e)]);
+      if (born === generation) state.logs.push(['error', String(e?.stack ?? e)]);
       return send(500, 'application/json', JSON.stringify({ ok: false, error: String(e) }));
     }
   });
@@ -179,14 +193,14 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   return {
     server,
     snapshot,
-    reset: () => ((state = blank()), save()),
+    reset,
     listen: (port = 8787, host = '127.0.0.1') => new Promise((ok, fail) => server.once('error', fail).listen(port, host, () => ok(server))),
     close: () => new Promise((ok) => server.close(ok)),
   };
 }
 
-export function resetData(root = process.cwd()) {
-  rmSync(join(root, 'uat', 'local'), { recursive: true, force: true });
+export function resetData(root = process.cwd(), slot = 0) {
+  rmSync(dataFolder(root, slot), { recursive: true, force: true });
 }
 
 /** Utilities.formatDate for the patterns Code.gs uses ("dd MMM yyyy, hh:mm a"). */

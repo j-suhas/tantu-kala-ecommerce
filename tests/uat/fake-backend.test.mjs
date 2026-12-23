@@ -4,11 +4,11 @@
 // server-side price re-check is exercised without starting the site.
 import { test, before, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { createServer } from 'node:http';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { createServer, request as httpRequest } from 'node:http';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { createFake } from '../../scripts/uat/fake-apps-script.mjs';
+import { createFake, resetData } from '../../scripts/uat/fake-apps-script.mjs';
 
 const PRICING = {
   products: [
@@ -21,8 +21,12 @@ const PRICING = {
   shipping: { flat: 60, freeAbove: 999 },
 };
 let site, fake, base, dataDir;
+let priceGate = null; // a test can hold the price list back
+let pricesAsked = 0;
 before(async () => {
-  site = createServer((req, res) => {
+  site = createServer(async (req, res) => {
+    pricesAsked++;
+    await priceGate;
     res.writeHead(200, { 'content-type': 'application/json' });
     res.end(JSON.stringify(PRICING));
   });
@@ -244,4 +248,175 @@ test('the item warning stays on one line, whatever the customer put in the name'
   await reset();
   await post(order({ items: [{ ...line('no-such-thing', 1), name: 'x\nFORGED LINE\nDo not check this' }] }));
   assert.match((await state()).outbox[0].body, /CHECK THE ITEMS: [^\n]*FORGED LINE Do not check this/);
+});
+
+// ---- R2-TESTISO (#78): a reset starts a new generation, so a late order cannot land in the next test ----
+const sleep = (ms) => new Promise((ok) => setTimeout(ok, ms));
+const until = async (check) => {
+  for (let i = 0; i < 300; i++) {
+    if (await check()) return;
+    await sleep(10);
+  }
+  assert.fail('gave up waiting');
+};
+const setDelay = (ms) => fetch(`${base}/__delay?ms=${ms}`);
+const received = (n) => until(async () => (await state()).requests.length === n);
+const STALE = { ok: false, error: 'reset' };
+const nothingWritten = async () => {
+  const s = await state();
+  assert.deepEqual(
+    { orders: s.orders.length, emails: s.outbox.length, requests: s.requests.length, logs: s.logs.length },
+    { orders: 0, emails: 0, requests: 0, logs: 0 },
+  );
+};
+
+test('an order waiting in the delay at reset time writes nothing; the next one records', async () => {
+  await reset();
+  try {
+    await setDelay(300);
+    const late = post(order());
+    await received(1);
+    await reset();
+    const reply = await late;
+    await nothingWritten();
+    assert.deepEqual(reply.json, STALE);
+    const next = order();
+    assert.deepEqual((await post(next)).json, { ok: true });
+    assert.deepEqual((await state()).orders.map((r) => r['Order Ref']), [next.ref]);
+  } finally {
+    await setDelay(0);
+  }
+});
+
+test('the exported reset() drops a waiting order too', async () => {
+  await reset();
+  try {
+    await setDelay(300);
+    const late = post(order());
+    await received(1);
+    fake.reset();
+    await late;
+    await nothingWritten();
+  } finally {
+    await setDelay(0);
+  }
+});
+
+// Holds the price list back while `during` runs, then lets it go.
+const withPricesHeld = async (during) => {
+  let release;
+  priceGate = new Promise((ok) => (release = ok));
+  try {
+    return await during(release);
+  } finally {
+    release();
+    priceGate = null;
+  }
+};
+
+test('an order waiting for the price list at reset time writes nothing', async () => {
+  await reset();
+  await withPricesHeld(async (release) => {
+    const before = pricesAsked;
+    const late = post(order());
+    await until(() => pricesAsked > before);
+    await reset();
+    release();
+    const reply = await late;
+    await nothingWritten();
+    assert.deepEqual(reply.json, STALE);
+  });
+});
+
+test('an order and a claim waiting in the queue at reset time write nothing', async () => {
+  await reset();
+  await withPricesHeld(async (release) => {
+    const before = pricesAsked;
+    const ahead = post(order());
+    await until(() => pricesAsked > before);
+    const queued = post(order());
+    await received(2);
+    const claim = post({ action: 'claim-paid', ref: 'TK-0101-ABCD' });
+    await received(3);
+    await reset();
+    release();
+    const replies = await Promise.all([ahead, queued, claim]);
+    await nothingWritten();
+    assert.deepEqual(replies.map((r) => r.json), [STALE, STALE, STALE]);
+  });
+});
+
+// Starts an upload and returns once the server has taken the request in but not yet its body.
+const startUpload = async (body) => {
+  const req = httpRequest(`${base}/exec`, { method: 'POST', headers: { expect: '100-continue', 'content-length': Buffer.byteLength(body) } });
+  const reply = new Promise((ok, fail) => {
+    req.on('error', fail);
+    req.on('response', (res) => {
+      let text = '';
+      res.on('data', (c) => (text += c));
+      res.on('end', () => ok(JSON.parse(text)));
+    });
+  });
+  reply.catch(() => {}); // the aborted upload below never gets one
+  await new Promise((ok) => {
+    req.on('continue', ok);
+    req.flushHeaders();
+  });
+  return { req, reply };
+};
+
+test('an order still uploading at reset time writes nothing', async () => {
+  await reset();
+  const body = JSON.stringify(order());
+  const { req, reply } = await startUpload(body);
+  await reset();
+  req.end(body);
+  assert.deepEqual(await reply, STALE);
+  await nothingWritten();
+});
+
+test('an upload cut off after a reset leaves no error log behind', async () => {
+  await reset();
+  const { req } = await startUpload(JSON.stringify(order()));
+  await reset();
+  req.destroy();
+  await sleep(100);
+  await nothingWritten();
+});
+
+test('a reset also sets the delay back to 0', async () => {
+  await reset();
+  try {
+    await setDelay(3000);
+    await reset();
+    const from = Date.now();
+    await post(order());
+    assert.ok(Date.now() - from < 2000, `the order still waited ${Date.now() - from} ms`);
+  } finally {
+    await setDelay(0);
+  }
+});
+
+test('each parallel slot keeps its own data folder, and clearing one leaves the others', async () => {
+  const root = mkdtempSync(join(tmpdir(), 'tk-fake-slots-'));
+  mkdirSync(join(root, 'apps-script'));
+  copyFileSync(new URL('../../apps-script/Code.gs', import.meta.url), join(root, 'apps-script', 'Code.gs'));
+  const slots = [0, 1, 2].map((slot) => createFake({ root, slot, siteUrl: '', offline: true }));
+  const refsIn = (folder) => JSON.parse(readFileSync(join(root, 'uat', folder, 'state.json'), 'utf8')).requests.map((r) => JSON.parse(r.body).ref);
+  try {
+    for (const [slot, one] of slots.entries()) {
+      await one.listen(0);
+      const url = `http://127.0.0.1:${one.server.address().port}/exec`;
+      await fetch(url, { method: 'POST', body: JSON.stringify(order({ ref: `TK-SLOT-${slot}` })) });
+    }
+    assert.deepEqual([refsIn('local'), refsIn('local-1'), refsIn('local-2')], [['TK-SLOT-0'], ['TK-SLOT-1'], ['TK-SLOT-2']]);
+    resetData(root);
+    resetData(root, 1);
+    assert.throws(() => refsIn('local'), { code: 'ENOENT' });
+    assert.throws(() => refsIn('local-1'), { code: 'ENOENT' });
+    assert.deepEqual(refsIn('local-2'), ['TK-SLOT-2']);
+  } finally {
+    for (const one of slots) await one.close();
+    rmSync(root, { recursive: true, force: true });
+  }
 });
