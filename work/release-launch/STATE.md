@@ -21,8 +21,8 @@ Release branch: release/launch   Wave: 1
 - **Restart here (24 Dec, 02:55).** Four builders at once (night). Nobody shares files.
   1. L8-2: merged
   2. F-6 (Opus): `agent-a01cd04b6b014626a`, `task/F-6-order-script`. The price file with the new fields is ready on `task/F-6-feed` (2b0639c): merge it into F-6's branch before the review
-  3. CONTENT-FW errors: built (2578481, `task/CONTENT-FW-errors`), lead is reading it, then review. Then tk-docs writes the guide
-  4. L2-1 part A: built (6461aa2, `task/L2-1-a-data`, pushed), 1691 unit tests pass; tk-reviewer is reading it. After CONTENT-FW is merged the lead adds the build-check lines from `work/L2-1/handoff.md` to `validate-content.mjs` and the three files to `content-build.test.ts`. Then part B
+  3. CONTENT-FW errors: built (2578481, `task/CONTENT-FW-errors`, pushed), tk-reviewer is reading it. Then PR, merge, and tk-docs writes the guide
+  4. L2-1 part A: fix round 1 done (411e301, `task/L2-1-a-data`), 1706 unit tests pass; re-review running. After CONTENT-FW is merged the lead adds the lines and tests from `work/L2-1/handoff.md` to `validate-content.mjs` and `content-build.test.ts`, then PR. Then part B
   5. L3-1 part A (Opus): `task/L3-1-a-logic`, checkout logic without a page. Brief and plan in `work/L3-1/`. Then part B, the pages, behind the switch `SITE.ordering`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
@@ -64,6 +64,7 @@ Release branch: release/launch   Wave: 1
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
 - L3-1: the cart shows `DeliveryEstimate` day counts (`SITE.delivery`) that nobody confirmed; the new cart leaves them out (Sourcery, #94)
+- L3-1 part B: a piece with `stock: 0` can still be ordered in today's cart (`checkout.ts:93`); the new cart treats it as sold out. No product has a stock number today
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - ROB-1: the erase action also covers the order emails (move them to the bin, or a listed owner step); the privacy page promises it (R-57)
