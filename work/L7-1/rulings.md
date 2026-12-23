@@ -16,4 +16,12 @@ Format: Ruling: what — why — cost if wrong.
 - Ruling: every `tk_entry` value is cleaned to ASCII letters, digits, space `. _ - /`, cut to 80, including `ref`, `utm` (the joined string too) and `landing`; keys and the `source/medium/campaign` shape of `utm` are unchanged — the lead's correction says each value — cost: a Hindi or Marathi campaign name would be stored empty.
 - Ruling: `ref` stores the referrer's `hostname`, not `host` — `:` is not an allowed character, so a port would fuse into the name — cost: the port is lost.
 - Ruling: shop, type and occasion pages list their pieces in `ItemList` in card order (main group, then "Also good for") — it matches what the visitor sees — cost: one expression per page.
-- Ruling: `/cart/` is left indexable and in the sitemap in this commit (LLD-01 3.2 says `noindex`) — the tag without the sitemap filter in `astro.config.mjs` fails `check:seo`, and that file is outside my scope — cost: the cart stays in the sitemap until the handoff's change lands.
+- Superseded: the builder left `/cart/` indexable. The lead made it `noindex` and took it out of the sitemap (LLD-01 section 3.2).
+
+## Lead, after the code review
+
+- Ruling: a stored value never starts with `-`. A spreadsheet can read that as a formula. Cost: one leading dash lost.
+- Ruling: a piece without a price has no Product block, only the breadcrumb. Reason: Google wants an offer, a rating or a review in it. The reviewer said this from memory and I did not check Google's page. Cost: one condition.
+- Ruling: `check:seo` also runs the checks on the built pages, because CI runs `npm test` before the build. This changes a script line in `package.json`, no dependency.
+- Ruling: no brutal-test tester. Reason: price tags are compared with the engine's price for every product, stored values are tested with hostile input on three devices, and no page or order changes. The order script must clean the values again (F-6).
+- `format:check` cannot run: Prettier is not installed in this project. The same holds for every task this sprint.

@@ -1,5 +1,6 @@
-// Checks the BUILT site (L7-1; RCH-3, SEO-4). Run `npm run build` first. Nothing here hard-codes a
-// product count, name or price: the expected values come from the product data and the pages themselves.
+// Checks the BUILT site (L7-1; RCH-3, SEO-4). Run `npm run build` first. CI runs it through
+// `npm run check:seo`, after the build; `npm test` runs before the build there and skips it.
+// Nothing here hard-codes a product count, name or price: the expected values come from the product data and the pages themselves.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import sharp from 'sharp';
@@ -31,8 +32,11 @@ const jsonLd = (html: string): any[] =>
 const ofType = (html: string, type: string) => jsonLd(html).filter((n) => n['@type'] === type);
 const pagePath = (file: string) => `/${file.replace(/index\.html$/, '')}`;
 const productFile = (slug: string) => `products/${slug}/index.html`;
-/** Card links in page order, each once. */
-const cardPaths = (html: string) => [...new Set([...html.matchAll(/href="(\/products\/[^"]+\/)"/g)].map((m) => m[1]))];
+/** Card links in page order, each once. A product link outside the grids, such as a promo, does not count. */
+const cardPaths = (html: string) => {
+  const grids = html.split('data-shop-grid').slice(1).map((part) => part.split('</ul>')[0]).join('');
+  return [...new Set([...grids.matchAll(/href="(\/products\/[^"]+\/)"/g)].map((m) => m[1]))];
+};
 
 describe.skipIf(!built)('every built page', () => {
   it('has one canonical without a query, and a title, description and image for previews', () => {
@@ -90,12 +94,12 @@ describe.skipIf(!built)('product pages', () => {
       const html = read(productFile(p.slug));
       const price = payablePrice(p);
       const [ld] = ofType(html, 'Product');
-      expect(ld.name, p.slug).toBe(p.name);
-      expect(new URL(ld.image).pathname, p.slug).toBe(`/og/${p.slug}.jpg`);
-      expect(metas(html, 'og:image')[0], p.slug).toBe(ld.image);
+      expect(new URL(metas(html, 'og:image')[0]).pathname, p.slug).toBe(`/og/${p.slug}.jpg`);
       expect(metas(html, 'og:type'), p.slug).toEqual(['product']);
 
       if (price > 0) {
+        expect(ld.name, p.slug).toBe(p.name);
+        expect(ld.image, p.slug).toBe(metas(html, 'og:image')[0]);
         const shown = `₹${price.toLocaleString('en-IN')}`;
         expect(metas(html, 'og:price:amount'), p.slug).toEqual([String(price)]);
         expect(metas(html, 'og:price:currency'), p.slug).toEqual(['INR']);
@@ -107,7 +111,7 @@ describe.skipIf(!built)('product pages', () => {
       } else {
         expect(metas(html, 'og:price:amount'), p.slug).toEqual([]);
         expect(metas(html, 'og:price:currency'), p.slug).toEqual([]);
-        expect(ld.offers, p.slug).toBeUndefined();
+        expect(ld, p.slug).toBeUndefined();
       }
     }
   });
@@ -118,7 +122,7 @@ describe.skipIf(!built)('product pages', () => {
       const [ld] = ofType(html, 'Product');
       const soldOut = p.status === 'sold_out';
       expect(html.includes('class="add-to-cart') || /class="[^"]*\badd-to-cart\b/.test(html), p.slug).toBe(!soldOut);
-      if (ld.offers) {
+      if (ld) {
         expect(ld.offers.availability, p.slug).toBe(`https://schema.org/${soldOut ? 'OutOfStock' : 'InStock'}`);
       }
     }

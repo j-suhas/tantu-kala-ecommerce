@@ -18,7 +18,7 @@ function showToast(msg: string) {
 // First-touch entry source, captured once per browsing session and stored in
 // sessionStorage. Used only to enrich the owner's order-notification email
 // (e.g. "came from Instagram"). External referrer host only — never a full URL.
-// Values end up in the order Sheet, so each is stripped to a safe set and cut short (SECURITY T5).
+// Values end up in the owner's email, and later in the order Sheet, so each is stripped to a safe set and cut short (SECURITY T5).
 // A value never starts with - because a spreadsheet can read that as a formula.
 const clean = (value: string | null) =>
   (value ?? '').replace(/[^A-Za-z0-9 ._\/-]/g, '').replace(/^[-\s]+/, '').slice(0, 80).trim();

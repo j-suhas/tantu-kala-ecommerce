@@ -14,7 +14,7 @@ const piece = {
   status: 'available',
 };
 /** The offer, read loosely: each test asserts the fields it cares about. */
-const offerOf = (node: object) => (node as { offers?: Record<string, unknown> }).offers;
+const offerOf = (node: object | null) => (node as { offers?: Record<string, unknown> } | null)?.offers;
 
 describe('productLd', () => {
   it('has every field a product page needs, with absolute URLs', () => {
@@ -56,14 +56,12 @@ describe('productLd', () => {
     expect(offerOf(productLd({ ...piece, status }, opts))?.availability).toBe('https://schema.org/InStock');
   });
 
-  it.each([0, null, undefined, -5, Number.NaN, '200'])('price %s gives a product with no offer', (price) => {
-    const node = productLd({ ...piece, price: price as number, discountPercent: undefined }, opts);
-    expect(node).not.toHaveProperty('offers');
-    expect(node).toMatchObject({ '@type': 'Product', name: 'A piece' });
+  it.each([0, null, undefined, -5, Number.NaN, '200'])('price %s gives no product block', (price) => {
+    expect(productLd({ ...piece, price: price as number, discountPercent: undefined }, opts)).toBeNull();
   });
 
-  it('gives no offer when the discount leaves nothing to pay', () => {
-    expect(productLd({ ...piece, discountPercent: 100 }, opts)).not.toHaveProperty('offers');
+  it('gives no product block when the discount leaves nothing to pay', () => {
+    expect(productLd({ ...piece, discountPercent: 100 }, opts)).toBeNull();
   });
 });
 

@@ -35,11 +35,11 @@ export interface ProductLdOptions {
   image: string;
 }
 
-/** A product without a payable price gets no offer. */
+/** `null` without a payable price: search engines want an offer, a rating or a review in a Product. */
 export function productLd(product: LdProduct, { siteUrl, brand, currency, image }: ProductLdOptions) {
   // pricing.ts owns the sum; here 0 (or anything that is not a positive number) means "no price".
   const price: unknown = payablePrice(product as Parameters<typeof payablePrice>[0]);
-  const priced = typeof price === 'number' && price > 0;
+  if (!(typeof price === 'number' && price > 0)) return null;
   return {
     '@context': CONTEXT,
     '@type': 'Product',
@@ -47,15 +47,13 @@ export function productLd(product: LdProduct, { siteUrl, brand, currency, image 
     description: product.shortDescription,
     image: abs(image, siteUrl),
     brand: { '@type': 'Brand', name: brand },
-    ...(priced && {
-      offers: {
-        '@type': 'Offer',
-        priceCurrency: currency,
-        price,
-        availability: ORDERABLE_STATUSES.includes(product.status) ? ORDERABLE : NOT_ORDERABLE,
-        url: absolute(productPath(product.slug), siteUrl),
-      },
-    }),
+    offers: {
+      '@type': 'Offer',
+      priceCurrency: currency,
+      price,
+      availability: ORDERABLE_STATUSES.includes(product.status) ? ORDERABLE : NOT_ORDERABLE,
+      url: absolute(productPath(product.slug), siteUrl),
+    },
   };
 }
 
