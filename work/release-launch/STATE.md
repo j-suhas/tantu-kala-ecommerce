@@ -1,4 +1,4 @@
-# Launch sprint state (updated 23 Dec 2026, evening)
+# Launch sprint state (updated 24 Dec 2026, 02:40)
 Release branch: release/launch   Wave: 1
 
 ## Done (merged)
@@ -12,21 +12,22 @@ Release branch: release/launch   Wave: 1
 - R2-HARDEN (#89): the build stops on a changed script count or a long security line; a test holds the whole security policy
 - CI-E2E (#90): the CI browser job finishes, 7 minutes instead of being stopped at 20. Two iPhone keyboard tests (F3-DEV-2/3) fail on Windows only
 - SEO-F, `robots.txt` part (#91): AI training crawlers asked to stay away. The "Good to know" blocks wait for CONTENT-FW
+- F-5 (#92): the pricing engine and `tests/fixtures/pricing-cases.json`. No page uses it before L3-1
+- API-1 (#93): the site's order client. No page uses it yet; the traps for L3-1, L3-3, L4-1, L5-1 and F-6 are in `work/API-1/review.md`
 - SEO-A: `docs/v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 00:00; limit resets about 02:20).** Suhas is asleep and said yes to F-5's PR and merge: do not ask again.
-  1. F-5: PR #92 open, branch `task/F-5-pricing-engine` holds `release/launch` of 23:40. `checks` green, browser job running. Sourcery refused (over 2,500 lines). When green: squash-merge locally, re-test, log, push. Then `/pricing.json` gets the LLD-05 §9a fields (lead)
-  2. API-1 (`agent-a27c3be8db781dded`): fix round 1 running with the findings of security, code review and breaker. Then re-check, verify.md, review.md, PR. Lead corrects LLD-04 §4a (an INVALID_FIELD never proves that nothing was saved)
-  3. L8-2 (`agent-ab6ef18acd84f65b1`): fix round 1 running (text and tests). Then the lead adds `policy-pages.test.ts` to a check that runs after the build, retakes screenshots, PR. Browser run: 134 of 135; PAR-1 on iPhone timed out under load and passed alone
-  4. Then F-6 (Opus), CONTENT-FW and L2-1 at once
+- **Restart here (24 Dec, 02:55).** Four builders at once (night). Nobody shares files.
+  1. L8-2: PR #94, verified, reviewed, comments weighed and answered. When CI is green: squash-merge locally, re-test, log, push
+  2. F-6 (Opus): `agent-a01cd04b6b014626a`, `task/F-6-order-script`. The price file with the new fields is ready on `task/F-6-feed` (2b0639c): merge it into F-6's branch before the review
+  3. CONTENT-FW errors: `agent-ac48d243f7608d3ca`, `task/CONTENT-FW-errors`. Then tk-docs writes the guide
+  4. L2-1 part A: `agent-aa363f6ab1c9a1296`, `task/L2-1-a-data`. After CONTENT-FW the lead connects `campaignProblems()` to `validate-content.mjs`. Then part B
+  5. L3-1 part A (Opus): `task/L3-1-a-logic`, checkout logic without a page. Brief and plan in `work/L3-1/`. Then part B, the pages, behind the switch `SITE.ordering`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
-- After F-5 merges, the lead adds the fields of LLD-05 §9a to `/pricing.json` and `products.ts`
 
-## Next (briefs and approved plans are in `work/<ID>/`)
-- CONTENT-FW (after F-5)
-- Then wave 2: L2-1 (after F-5), F-6 (after F-5; brief and plan ready)
-- Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
+## Next
+- L3-1 part B, L3-2 (after F-6), then L3-3; L2-1 part B clashes with L3-1 part B in `cart.astro`: L2-1 leaves the cart warning to L3-1
+- SEASON-1 (after L2-1), VIDEO-1 (after L2-1), L1-4 (after SEASON-1), PB-1
 
 ## Blocked
 - nothing
@@ -34,7 +35,7 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88, 89, 90, 91)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93)
 
 ## Test Apps Script
 - not pushed yet this sprint
@@ -61,6 +62,7 @@ Release branch: release/launch   Wave: 1
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
+- L3-1: the cart shows `DeliveryEstimate` day counts (`SITE.delivery`) that nobody confirmed; the new cart leaves them out (Sourcery, #94)
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - ROB-1: the erase action also covers the order emails (move them to the bin, or a listed owner step); the privacy page promises it (R-57)

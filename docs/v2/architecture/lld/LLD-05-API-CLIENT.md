@@ -376,6 +376,7 @@ and `review.create`.
 | `request.uploadPhoto`                                                     | 1, after 2 s, with the same photo and token; then Retry for that photo |
 | `event.log`                                                               | none                                                               |
 
+- No automatic retry after an order that came back with another total: the same key brings back the same order.
 - No automatic retry after any error reply the server sent. `retryable` only decides whether the page offers
   Retry. A press on Retry sends the same message again and may retry by itself once more.
 

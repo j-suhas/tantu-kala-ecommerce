@@ -127,11 +127,13 @@ test.describe('the filter island', () => {
     await expect(page.getByTestId('sort').locator('option')).toHaveCount(3); // no "Newest": no piece has a date
     await page.getByTestId('sort').selectOption('price-asc');
     await expect(page).toHaveURL(/sort=price-asc/);
-    const pay = await visibleCards(page).evaluateAll((els) => els.map((e) => Number(e.dataset.payable)).filter((n) => n > 0));
-    expect(pay).toEqual([...pay].sort((a, b) => a - b));
+    // The address changes a moment before the cards move, so wait for the order instead of reading it once.
+    const read = (key) => visibleCards(page).evaluateAll((els, k) => els.map((e) => Number(e.dataset[k])), key);
+    const rising = (list) => list.length > 1 && list.every((n, i) => !i || list[i - 1] <= n);
+    await expect.poll(async () => rising((await read('payable')).filter((n) => n > 0)), 'cheapest first').toBe(true);
+    await expect.poll(async () => rising((await read('featured')).slice(0, -1)), 'not the featured order now').toBe(false);
     await page.goBack();
-    const feat = await visibleCards(page).evaluateAll((els) => els.map((e) => Number(e.dataset.featured)));
-    expect(feat.slice(0, -1)).toEqual([...feat.slice(0, -1)].sort((a, b) => a - b));
+    await expect.poll(async () => rising((await read('featured')).slice(0, -1)), 'featured order is back').toBe(true);
   });
 
   test('a dimmed chip explains itself on tap and does not filter', async ({ page }) => {
