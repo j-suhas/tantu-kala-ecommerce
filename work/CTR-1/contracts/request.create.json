@@ -1,0 +1,318 @@
+{
+  "action": "request.create",
+  "cases": [
+    {
+      "id": "custom piece with two photos",
+      "given": "No request has this key.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "quantity": 2,
+          "budget": "Sample budget",
+          "occasion": "Sample occasion",
+          "neededBy": "2026-02-01",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}", "email": "{{EMAIL}}" },
+          "photoCount": 2
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "requestId": "RQ-000000-FAKA",
+          "uploadTokens": ["FAKE-photo-token-00001", "FAKE-photo-token-00002"]
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message again",
+      "given": "The first case is saved but its reply was lost. What is missing is finished first, then the same ID and the same tokens go out.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "quantity": 2,
+          "budget": "Sample budget",
+          "occasion": "Sample occasion",
+          "neededBy": "2026-02-01",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}", "email": "{{EMAIL}}" },
+          "photoCount": 2
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "requestId": "RQ-000000-FAKA",
+          "uploadTokens": ["FAKE-photo-token-00001", "FAKE-photo-token-00002"]
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, other phone",
+      "given": "The first case is saved. Neither its ID nor a token is in the reply (R-10).",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "quantity": 2,
+          "budget": "Sample budget",
+          "occasion": "Sample occasion",
+          "neededBy": "2026-02-01",
+          "contact": { "name": "Sample Customer", "phone": "{{OTHER_PHONE}}", "email": "{{EMAIL}}" },
+          "photoCount": 2
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "We may already have this with other details. Please message us on WhatsApp.",
+          "retryable": false,
+          "field": "key"
+        }
+      }
+    },
+    {
+      "id": "smallest request",
+      "given": "No request has this key.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00002",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "requestId": "RQ-000000-FAKB", "uploadTokens": [] },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "bulk request from the bag",
+      "given": "No request has this key. The bag is saved as asked, also when a piece is sold out: the owner prices it by hand.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00003",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "bulk",
+          "quantity": 22,
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}", "company": "Sample Company" },
+          "cart": [
+            { "slug": "sample-rakhi-red", "qty": 12 },
+            {
+              "slug": "sample-keychain",
+              "qty": 10,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            }
+          ],
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "requestId": "RQ-000000-FAKC", "uploadTokens": [] },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "order over the limit sent as a quote request",
+      "given": "No request has this key. The address is there so the price can include delivery.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00004",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "bulk",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "cart": [{ "slug": "sample-wall-hanging", "qty": 1 }],
+          "delivery": {
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "requestId": "RQ-000000-FAKD", "uploadTokens": [] },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "no description",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "description"
+        }
+      }
+    },
+    {
+      "id": "phone too short",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "12345" },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "contact.phone"
+        }
+      }
+    },
+    {
+      "id": "six photos",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 6
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "Please check this detail and try again.",
+          "retryable": false,
+          "field": "photoCount"
+        }
+      }
+    },
+    {
+      "id": "too many tries",
+      "given": "The limit for this action is reached.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The script lock is busy, or Google has a short fault. Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00005",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "request.create",
+        "key": "FAKE-request-key-00006",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": {
+          "type": "custom",
+          "description": "Sample description of a piece.",
+          "contact": { "name": "Sample Customer", "phone": "{{PHONE}}" },
+          "photoCount": 0
+        }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}

@@ -28,7 +28,7 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 ## 3. Build pipeline (`npm run build`)
 
 ```
-1 pull       scripts/pull-site-data.mjs  → POST site.export to Apps Script (build token)
+1 pull       scripts/pull-site-data.mjs  → POST site.export to Apps Script (build token in the body; LLD-05 §3)
                                            → src/data/generated/{settings,reviews}.json (git-ignored)
 2 validate   products + taxonomy (LLD-03 §6) · settings schema (§4) · URL registry (RT-1) · env check
 3 astro build → dist/: pages · /pricing.json · /build.json · feeds · sitemap · _redirects · _headers
@@ -57,7 +57,7 @@ Script (bundled, D-29), so the owner sees errors in the Sheet before anything is
 | `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, sorted, no overlaps                                                                      |
 | `offers.codes[]`                          | `{ code A–Z0–9 4–16, percentOff? \| freeDelivery?, minGoods?, validFrom?, validUntil? }` — exactly one benefit each; dates valid |
 | `couriers[]`                              | `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
-| `campaigns[]`                             | `{ id, occasion (known slug), start ≤ cutoff ≤ end, capacityUnits?, revenueTarget? }`                                            |
+| `campaigns[]`                             | `{ id, occasion (known slug), start ≤ cutoff ≤ end, capacityUnits? }`; `revenueTarget` stays in the Sheet and is never exported (R-21) |
 | `upi.vpa`, `upi.payeeName`                | **not in the Sheet** — kept in repo config under CODEOWNERS (T3)                                                                 |
 
 The UPI ID deliberately stays out of the Sheet: changing where money goes must go through a

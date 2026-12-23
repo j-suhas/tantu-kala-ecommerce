@@ -61,7 +61,7 @@ Tags: `type:<slug>` (≥1 required), `occasion:<slug>` (0+), free tags allowed.
   where a code is `{ code, percentOff?, flatOff?, waivesShipping?, minSubtotal?, validUntil? }`,
   `giftWrap { enabled, fee: 30 (provisional) }`, `giftMessage { maxLength: 500 }`,
   `appsScriptUrl`, `upi`, contact details.
-- `campaigns.mjs`: `{ id, name, occasionTag, startISO, endISO, cutoffISO, bannerText, capacityUnits?, revenueTarget? }`.
+- `campaigns.mjs`: `{ id, name, occasionTag, startISO, endISO, cutoffISO, bannerText, capacityUnits? }`. No revenue target: this file is public (THREATS R-21).
 - `collections.mjs`: `{ slug, title, blurb, query: { types?, occasions?, tags? } }`.
 
 Note: coupon codes in client config are visible to anyone who inspects the site. Accepted for

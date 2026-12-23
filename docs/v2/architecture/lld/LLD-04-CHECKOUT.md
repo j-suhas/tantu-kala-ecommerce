@@ -113,7 +113,7 @@ total, status }` → `placed`.
 | ------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
 | `localStorage tk_cart_v2`       | Cart lines (slug, qty, personalisation)                  | Until ordered/cleared; v1 `tk_cart_v1` migrated once |
 | `sessionStorage`                | Form draft (name, phone, address, note), idempotency key | Until the tab closes or the order is placed (K-6)    |
-| `localStorage tk_last_order_v2` | Ref, total, time — **no personal data**                  | 7 days                                               |
+| `localStorage tk_last_order_v2` | Ref, total, time, claim token — **no personal data**     | 7 days                                               |
 
 ## 7. Edge cases (each needs a test)
 
