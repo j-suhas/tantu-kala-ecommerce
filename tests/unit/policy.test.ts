@@ -1,7 +1,8 @@
 // L8-2: what the policy pages say, decided by pure functions (markers, seller rows, delivery amounts).
 import { describe, expect, it } from 'vitest';
-import { deliveryLines, fact, policyDate, sellerRows } from '../../src/components/policy/policy';
+import { deliveryLines, fact, policyDate, sellerBlock, sellerRows } from '../../src/components/policy/policy';
 import { LEGAL } from '../../src/config/legal.mjs';
+import { SITE } from '../../src/config/site.mjs';
 
 const EMPTY = {
   sellerName: '', sellerAddress: '', careEmail: '', carePhone: '',
@@ -30,7 +31,7 @@ describe('seller rows', () => {
   it('has a marker for every empty value', () => {
     const rows = sellerRows(EMPTY, true);
     expect(rows.map((r) => r.label)).toEqual([
-      'Legal name of the seller', 'Address', 'Email', 'Phone', 'Complaints contact', 'Complaint timelines',
+      'Legal name of the seller', 'Address', 'Email', 'Phone', 'Complaints contact', 'Complaint reply times',
     ]);
     for (const r of rows) {
       expect(r.owner).toBe(true);
@@ -45,6 +46,10 @@ describe('seller rows', () => {
   it('drops empty rows when markers are off', () => {
     expect(sellerRows(EMPTY, false)).toEqual([]);
     expect(sellerRows({ ...EMPTY, careEmail: 'fixture-care-address' }, false).map((r) => r.label)).toEqual(['Email']);
+  });
+  it('has no heading when markers are off and everything is empty', () => {
+    expect(sellerBlock(EMPTY, false)).toEqual({ heading: null, rows: [] });
+    expect(sellerBlock(EMPTY, true).heading).toBe('Seller details');
   });
   it('knows every seller field in legal.mjs', () => {
     for (const k of Object.keys(EMPTY)) expect(LEGAL, k).toHaveProperty(k);
@@ -76,5 +81,11 @@ describe('delivery amounts', () => {
   it('mentions gift wrap only when it has a price', () => {
     expect(deliveryLines({ flat: 89, freeAbove: 0, wrap: 30 })).toContain('Gift wrap is ₹30 once for each order.');
     expect(deliveryLines({ flat: 89, freeAbove: 0, wrap: 0 }).join(' ')).not.toMatch(/wrap/i);
+  });
+});
+
+describe('payee', () => {
+  it('is embox whenever Terms says embox receives the money (CX-10, D-46)', () => {
+    if (LEGAL.confirmPayee) expect(SITE.upi.payeeName).toMatch(/embox/i);
   });
 });

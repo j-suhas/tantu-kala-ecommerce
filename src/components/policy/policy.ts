@@ -13,8 +13,8 @@ const SELLER_FIELDS = [
   ['sellerAddress', 'Address', '[OWNER: contact address]'],
   ['careEmail', 'Email', '[OWNER: customer care email]'],
   ['carePhone', 'Phone', '[OWNER: customer care phone]'],
-  ['grievanceContact', 'Complaints contact', '[OWNER: grievance contact name and how to reach them]'],
-  ['grievanceTimes', 'Complaint timelines', '[OWNER: time to acknowledge and to resolve]'],
+  ['grievanceContact', 'Complaints contact', '[OWNER: who handles complaints: name, phone or email]'],
+  ['grievanceTimes', 'Complaint reply times', '[OWNER: in how many days you reply to a complaint, and settle it]'],
 ] as const;
 
 export function sellerRows(legal: Record<(typeof SELLER_FIELDS)[number][0], string>, markers: boolean) {
@@ -22,6 +22,12 @@ export function sellerRows(legal: Record<(typeof SELLER_FIELDS)[number][0], stri
     const f = fact(legal[key], marker, markers);
     return f ? [{ label, ...f }] : [];
   });
+}
+
+/** The seller rows and their heading. No rows, no heading. */
+export function sellerBlock(legal: Parameters<typeof sellerRows>[0], markers: boolean) {
+  const rows = sellerRows(legal, markers);
+  return { heading: rows.length ? 'Seller details' : null, rows };
 }
 
 /** '2026-12-26' -> '26 December 2026'. Anything else is shown as the owner typed it. */

@@ -3,18 +3,18 @@
 import { LEGAL } from '../../config/legal.mjs';
 import { SITE } from '../../config/site.mjs';
 import OwnerNote from './OwnerNote.astro';
-import { sellerRows } from './policy';
+import { sellerBlock } from './policy';
 
 /** `place` is off where the page already says where we deliver from (contact). */
 interface Props { place?: boolean; }
 const { place = true } = Astro.props;
-const rows = sellerRows(LEGAL, SITE.showOwnerMarkers);
+const { heading, rows } = sellerBlock(LEGAL, SITE.showOwnerMarkers);
 ---
-{(rows.length > 0 || place) && (
+{(heading || place) && (
   <div class="seller" data-testid="seller-details">
-    {rows.length > 0 && (
+    {heading && (
       <Fragment>
-        <h2>Seller details</h2>
+        <h2>{heading}</h2>
         <dl>
           {rows.map((r) => <div><dt>{r.label}</dt><dd>{r.owner ? <OwnerNote>{r.text}</OwnerNote> : r.text}</dd></div>)}
         </dl>

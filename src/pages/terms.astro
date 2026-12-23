@@ -18,7 +18,7 @@ import { SITE } from '../config/site.mjs';
   <p>You pay the full amount in advance by UPI. We check the payment against your order number before we send your parcel.</p>
   {LEGAL.confirmPayee
     ? <p>Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.</p>
-    : SITE.showOwnerMarkers && <p><OwnerNote>[OWNER: confirm the payee name and UPI ID]</OwnerNote></p>}
+    : SITE.showOwnerMarkers && <p><OwnerNote>[OWNER: which name the customer's UPI app shows, and the UPI ID]</OwnerNote></p>}
 
   <h2>Custom and bulk orders</h2>
   <p>A request is not an order. We send a quote that holds for 10 days. An order starts when you accept and pay.</p>
@@ -29,7 +29,7 @@ import { SITE } from '../config/site.mjs';
 
   <h2>Cancelling</h2>
   <p>
-    There is no refund once we start making your order. If your parcel arrives damaged or with the wrong piece, the promise on our Shipping and returns page still holds.
-    <LegalFact value={LEGAL.cancelBeforeMaking} marker="[OWNER: whether an order can be cancelled before making starts, and how]" />
+    There is no refund once we start making your order. If your parcel arrives damaged or wrong, message us on WhatsApp within 48 hours of delivery with a photo, and we will replace it or refund you in full.
+    <LegalFact value={LEGAL.cancelBeforeMaking} marker="[OWNER: how to cancel before we start making, and whether the refund is full or part]" />
   </p>
 </PolicyPage>

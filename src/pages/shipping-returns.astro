@@ -16,7 +16,7 @@ import { SITE } from '../config/site.mjs';
   <h2>Making and sending</h2>
   <p>Every piece is made to order by hand, after payment.</p>
   {(LEGAL.deliveryTimes || SITE.showOwnerMarkers) && (
-    <p><LegalFact value={LEGAL.deliveryTimes} marker="[OWNER: how soon you send, and how long delivery takes]" /></p>
+    <p><LegalFact value={LEGAL.deliveryTimes} marker="[OWNER: in how many days you send an order, and how many days delivery then takes]" /></p>
   )}
   <p>
     We send parcels across India by India Post Speed Post. If that cannot reach you, we use another courier.
@@ -31,6 +31,8 @@ import { SITE } from '../config/site.mjs';
 
   <h2>Returns and refunds</h2>
   <p>You pay in full in advance. Every piece is made to order, so we do not take returns for a change of mind, and there is no refund once we start making your order.</p>
-  <p>A damaged or wrong parcel is different, and our promise for it still holds: message us within 48 hours of delivery with a photo, and we will replace it or refund you in full.</p>
+
+  <h2>Damaged or wrong parcel</h2>
+  <p>Message us on WhatsApp within 48 hours of delivery with a photo, and we will replace it or refund you in full.</p>
   <p>Refunds go back to your original UPI account, usually within 5 to 7 working days.</p>
 </PolicyPage>
