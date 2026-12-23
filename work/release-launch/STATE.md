@@ -15,9 +15,12 @@ Release branch: release/launch   Wave: 1
 - SEO-A: `docs/v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (23 Dec, night).** 1) F-5 PR: needs Suhas's yes, see Blocked. 2) API-1 built (`agent-a27c3be8db781dded`, `task/API-1-client`): security review and attack test running, then code review, verify.md, PR. 3) L8-2 policy pages built (`agent-ab6ef18acd84f65b1`, `task/L8-2-policies`): text and look reviews next
+- **Restart here (24 Dec, 00:00; limit resets about 02:20).** Suhas is asleep and said yes to F-5's PR and merge: do not ask again.
+  1. F-5: PR #92 open, branch `task/F-5-pricing-engine` holds `release/launch` of 23:40. `checks` green, browser job running. Sourcery refused (over 2,500 lines). When green: squash-merge locally, re-test, log, push. Then `/pricing.json` gets the LLD-05 §9a fields (lead)
+  2. API-1 (`agent-a27c3be8db781dded`): fix round 1 running with the findings of security, code review and breaker. Then re-check, verify.md, review.md, PR. Lead corrects LLD-04 §4a (an INVALID_FIELD never proves that nothing was saved)
+  3. L8-2 (`agent-ab6ef18acd84f65b1`): fix round 1 running (text and tests). Then the lead adds `policy-pages.test.ts` to a check that runs after the build, retakes screenshots, PR. Browser run: 134 of 135; PAR-1 on iPhone timed out under load and passed alone
+  4. Then F-6 (Opus), CONTENT-FW and L2-1 at once
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
-- F-5: finished, `task/F-5-pricing-engine` pushed. Verified and reviewed (`work/F-5/verify.md`, `review.md`). Waits for its PR, see Blocked
 - After F-5 merges, the lead adds the fields of LLD-05 §9a to `/pricing.json` and `products.ts`
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
@@ -26,7 +29,7 @@ Release branch: release/launch   Wave: 1
 - Then SEASON-1 (after L2-1), VIDEO-1 (after L7-1 and L2-1), L1-4 (after SEASON-1)
 
 ## Blocked
-- F-5: the call that opens its PR was denied (23 Dec, no reason given; other file reads were in the same call). Not retried, not merged another way. Suhas: allow it, or open the PR from `task/F-5-pricing-engine` into `release/launch`
+- nothing
 
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
@@ -60,6 +63,8 @@ Release branch: release/launch   Wave: 1
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
+- ROB-1: the erase action also covers the order emails (move them to the bin, or a listed owner step); the privacy page promises it (R-57)
+- Content facts, policies, payee, fees and contact details belong to the operations team (Suhas, 23 Dec): marker or default, one DEFAULTS row, no questions, never a reason to wait
 - SEC-REL: once reviews and settings are pulled into the build, judge the npm audit list again; do the non-breaking `npm audit fix` first
 
 ## Known
