@@ -37,6 +37,8 @@ placed claimed paymentClaimed
 placed expired expired
 placed cancelled cancelled
 placed tooOld closed
+placing tooOld closed
+empty tooOld closed
 paymentClaimed newOrder empty
 closed newOrder empty
 expired newOrder empty
