@@ -1,6 +1,7 @@
 # LLD-04 — Cart and checkout
 
-Version 0.1 · 12 Oct 2026 · Status: **approved** (owner, 12 Oct — K-1…K-7 accepted, D-64)
+Version 0.1 · 12 Oct 2026 · Status: **approved** (owner, 12 Oct — K-1…K-7 accepted, D-64).
+§4a added 23 Dec (CTR-1).
 
 Covers CHK-1…CHK-8, CHK-10…CHK-13, CAT-5, CX-5, CX-6, CX-10, D-17 (no gateway), D-49 (no
 discount stacking), C-3 (one island, one state machine), `MOBILE-UX-STANDARD.md`. API shapes are
@@ -37,7 +38,7 @@ detailed in LLD-05/06. Implemented by `tk-data` (`lib/pricing.ts`, `lib/checkout
               │                                              ▼  tap "I've paid"
               │                                       [paymentClaimed]  (thank you, WhatsApp confirm, share)
               └───────── "Start a new order" ◄──────────────┘
- Revisit within 7 days after [placed] → [placed] restored from last-order store
+ Revisit within 7 days after [placed] → [placed] restored from last-order store (after 3 days: §4a)
 ```
 
 Rules:
@@ -90,6 +91,41 @@ TOTAL             = goods total + delivery + gift wrap
 | Payment claimed       | Thank you, what happens next (owner verifies, making starts, Speed Post tracking later), order-status link, share the shop                                                                                                                                     |
 | Failure               | Plain reason, **Retry** (same idempotency key — can't duplicate), **Send this order on WhatsApp** (pre-filled order text), cart kept                                                                                                                           |
 
+### 4a. Paying late (CTR-1, R-06)
+
+An order that nobody paid expires after 3 days (K-7), but this phone remembers it for 7. Two rules make sure
+that a customer who pays late always reaches a person.
+
+**The pay screen closes after 3 days.** When the order is more than 72 hours old, counted from the server's
+time in `tk_last_order_v2`, the screen has no UPI button, no QR, no UPI ID and no amount to copy, and no
+"I've paid" button. It shows the order number and only the WhatsApp button. The page checks this when it
+restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab left open
+for days closes too. A phone clock that is earlier than the order time counts as more than 3 days. The server
+expires orders once a day, at 9:00, always after 72 hours, so the screen closes first.
+
+**A claim shows what the server answered.** `order.claimPaid` returns the current status:
+
+| Status in the reply                                                 | The page shows                                                                                                  |
+| ------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------- |
+| `Payment claimed`, `Paid`, `In making`, `Shipped`, `Delivered`      | The "Payment claimed" screen                                                                                    |
+| `Expired`                                                           | The closed-order text below, WhatsApp button, no "thank you", no pay button                                      |
+| `Cancelled`                                                         | The cancelled-order text below, WhatsApp button, no "thank you", no pay button                                   |
+| No reply, an error, or `Placed` (the server never answers a claim so) | "We could not save this just now." with Retry and the WhatsApp button; the order number stays on the screen |
+
+The texts. They are drafts: L3-3 may polish the wording, not drop a sentence.
+
+- **More than 3 days old:** "This order is more than 3 days old, so please don't pay here now. Message us on
+  WhatsApp with order {ref}. We'll tell you if it is still open. If you have already paid, tell us that too."
+- **`Expired`:** "This order had closed, because we had no payment for it after 3 days. If you have paid,
+  please don't pay again. Message us on WhatsApp with order {ref} and a screenshot of the payment, and we'll
+  check it and sort it out with you."
+- **`Cancelled`:** "This order was cancelled. If you have paid, please don't pay again. Message us on WhatsApp
+  with order {ref} and a screenshot of the payment, and we'll check it and sort it out with you."
+
+The WhatsApp button opens a message that is already filled in: "Hello, I have a question about order {ref}.
+I paid ₹{total}." for a claim, and "Hello, is order {ref} still open?" for the 3-day screen. What the owner
+sees is in LLD-06 §3.
+
 Mobile rules from `MOBILE-UX-STANDARD.md` apply throughout: correct keyboards (`tel`, numeric
 pincode, `autocomplete`), 16 px inputs, errors next to fields plus a summary, nothing covering an
 input when the keyboard is open.
@@ -122,7 +158,8 @@ after publish · double tap · refresh while placing · offline or Apps Script d
 (order still saved) · in-app browser without clipboard or UPI deep-link support · UPI app not
 installed · customer pays a different amount (owner reconciles; status page shows "awaiting
 verification") · order placed but never paid (stays `Placed`; owner follows up — auto-cancel rule
-in K-7) · pincode lookup down or non-serviceable pincode (warn, never block) · gift message with
+in K-7) · pay screen restored or left open for more than 3 days, and a claim on an expired or cancelled order
+(§4a) · pincode lookup down or non-serviceable pincode (warn, never block) · gift message with
 emoji or Hindi/Marathi text · phone typed with +91, spaces or a leading 0.
 
 ## 8. Tests

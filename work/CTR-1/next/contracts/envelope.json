@@ -1,0 +1,121 @@
+{
+  "about": "Messages the router refuses before any handler runs. All of them get one and the same reply, save nothing and never repeat what was sent. body is the exact text when it is not a request object.",
+  "cases": [
+    {
+      "id": "not JSON",
+      "body": "{\"v\":1,\"payload\":{\"customer\":{\"name\":\"Sample Customer\",\"phone\":\"{{PHONE}}\"",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "JSON but not an object",
+      "body": "[]",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "no action",
+      "request": { "v": 1, "buildId": "sample-build-1", "hp": "", "payload": {} },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "unknown action",
+      "request": { "v": 1, "action": "publish", "buildId": "sample-build-1", "hp": "", "payload": {} },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "name every JavaScript object has",
+      "request": { "v": 1, "action": "constructor", "buildId": "sample-build-1", "hp": "", "payload": {} },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "other version",
+      "request": {
+        "v": 2,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "no payload",
+      "request": { "v": 1, "action": "order.status", "buildId": "sample-build-1", "hp": "" },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "body too long to parse",
+      "given": "Longer than maxBody.beforeParsing. Refused before it is parsed.",
+      "body": "{{LONG_BODY}}",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "body too long for its action",
+      "given": "Good JSON, shorter than maxBody.beforeParsing and longer than maxBody.other. Refused after parsing, before anything else is done with it.",
+      "body": "{\"v\":1,\"action\":\"order.status\",\"buildId\":\"sample-build-1\",\"hp\":\"\",\"payload\":{\"ref\":\"TK-000000-FAKA\",\"phone\":\"{{PHONE}}\",\"more\":\"{{LONG_TEXT}}\"}}",
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    }
+  ]
+}

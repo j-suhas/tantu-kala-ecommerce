@@ -310,6 +310,7 @@ export interface ApiActions {
       | 'RATE_LIMITED'
       | 'SERVER';
   };
+  /** `Expired` and `Cancelled` stay as they are: the page then leads to WhatsApp (LLD-04 section 4a). */
   'order.claimPaid': {
     payload: { ref: string; claimToken: string };
     data: { status: OrderStatus };

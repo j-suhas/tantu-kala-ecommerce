@@ -1,0 +1,198 @@
+{
+  "action": "order.claimPaid",
+  "cases": [
+    {
+      "id": "first claim",
+      "given": "The order is Placed. It becomes Payment claimed, never Paid.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Payment claimed" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "claimed again",
+      "given": "The order is Payment claimed. Nothing changes.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Payment claimed" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "claim after the owner marked it paid",
+      "given": "The order is Paid. Nothing changes; the same for In making, Shipped and Delivered.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": { "status": "Paid" }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "claim on an expired order",
+      "given": "The order is Expired: nobody paid within 3 days, or so we thought. The status stays Expired, claimedAt is filled in if it was empty, and the order goes in the owner digest. The page shows the WhatsApp route, never \"thank you\".",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": { "status": "Expired" }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "claim on a cancelled order",
+      "given": "The order is Cancelled. The same as for Expired, with status Cancelled.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": { "status": "Cancelled" }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "wrong token",
+      "given": "The order exists.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-99999" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "no token",
+      "given": "The order exists.",
+      "breaksLimit": true,
+      "typed": false,
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "unknown reference",
+      "given": "No order has this reference.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-NNNN", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "too many tries",
+      "given": "The limit for wrong tokens on this action is reached. A message with the right token still gets its normal reply (LLD-06 section 2a).",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-99999" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "right token after too many wrong ones",
+      "given": "The limit for wrong tokens is reached by somebody else. The order is Placed.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Payment claimed" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The script lock is busy, or Google has a short fault. Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "order.claimPaid",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": { "ref": "TK-000000-FAKA", "claimToken": "FAKE-claim-token-00001" }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}

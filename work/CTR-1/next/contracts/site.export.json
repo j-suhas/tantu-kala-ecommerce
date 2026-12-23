@@ -1,0 +1,189 @@
+{
+  "action": "site.export",
+  "about": "Called by the build, never by a page. The build stops if this reply holds a field that contract.json does not list (R-47).",
+  "cases": [
+    {
+      "id": "settings and reviews",
+      "given": "The Reviews tab also holds an unapproved row, a row with consent FALSE and a row with no product. None of them is sent.",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "settingsVersion": "sample-settings-1",
+          "settings": {
+            "shipping": { "standard": 89, "freeAbove": 599 },
+            "giftWrap": { "fee": 30 },
+            "giftMessage": { "maxLength": 500 },
+            "cart": { "bulkPitchQty": 10, "quoteAboveQty": 25 },
+            "offers": {
+              "auto": [
+                {
+                  "minGoods": 500,
+                  "percentOff": 20,
+                  "label": "20% off full-price pieces, on orders of ₹500 or more"
+                }
+              ],
+              "codes": [
+                { "code": "SAMPLE10", "percentOff": 10, "validUntil": "2025-12-31" },
+                { "code": "SAMPLESHIP", "freeDelivery": true, "minGoods": 300 }
+              ]
+            }
+          },
+          "reviews": [
+            {
+              "productSlug": "sample-rakhi-red",
+              "rating": 5,
+              "text": "Sample review text.",
+              "displayName": "Sample reviewer",
+              "date": "2026-01-01"
+            },
+            {
+              "productSlug": "sample-keychain",
+              "rating": 3,
+              "text": "Sample review text.",
+              "date": "2026-01-01"
+            }
+          ]
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "no reviews yet",
+      "given": "No approved row.",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-00001" }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "settingsVersion": "sample-settings-1",
+          "settings": {
+            "shipping": { "standard": 89, "freeAbove": 599 },
+            "giftWrap": { "fee": 30 },
+            "giftMessage": { "maxLength": 500 },
+            "cart": { "bulkPitchQty": 10, "quoteAboveQty": 25 },
+            "offers": {
+              "auto": [
+                {
+                  "minGoods": 500,
+                  "percentOff": 20,
+                  "label": "20% off full-price pieces, on orders of ₹500 or more"
+                }
+              ],
+              "codes": [
+                { "code": "SAMPLE10", "percentOff": 10, "validUntil": "2025-12-31" },
+                { "code": "SAMPLESHIP", "freeDelivery": true, "minGoods": 300 }
+              ]
+            }
+          },
+          "reviews": []
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "wrong token",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-99999" }
+      },
+      "reply": {
+        "ok": false,
+        "error": { "code": "NOT_FOUND", "message": "Not available.", "retryable": false }
+      }
+    },
+    {
+      "id": "no token",
+      "breaksLimit": true,
+      "typed": false,
+      "request": { "v": 1, "action": "site.export", "buildId": "sample-build-1", "hp": "", "payload": {} },
+      "reply": {
+        "ok": false,
+        "error": { "code": "NOT_FOUND", "message": "Not available.", "retryable": false }
+      }
+    },
+    {
+      "id": "too many tries",
+      "given": "The limit for wrong tokens on this action is reached. A message with the right token still gets its normal reply (LLD-06 section 2a).",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-99999" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The script lock is busy, or Google has a short fault. Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-00001" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "settings in the Sheet are not valid",
+      "given": "The build uses its fallback settings (PB-1).",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "buildToken": "FAKE-build-token-00001" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "We cannot do this on the site just now. Please message us on WhatsApp.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "site.export",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": { "buildToken": "FAKE-build-token-00001" }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}

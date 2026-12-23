@@ -55,7 +55,8 @@ limits in §4a, and an example of every reply in `tests/contracts/`.
   was refused does not use up its key.
 - **Hidden field filled:** the reply is `{ ok: true, data: {}, serverTime }` for every action and nothing is
   saved. A bot sees a success. The guard refuses the empty `data`, so a person whose browser filled the
-  field gets the WhatsApp route and never a pay screen for an order that does not exist.
+  field gets the WhatsApp route and never a pay screen for an order that does not exist. The page offers no
+  Retry here: the field would still be filled.
 - **Build ID** never refuses a message by itself. If it differs from the price list the server holds, the
   server fetches the list again, at most once a minute (R-02), and then compares totals.
 - **Unknown fields** are ignored and never stored, whatever they are called (`approved: true`, R-30).
@@ -92,7 +93,10 @@ Examples: `tests/contracts/legacy.json`.
 | `site.export`         | buildToken (called by the build only, LLD-07 §3)                                                                                        | `{ settingsVersion, settings, reviews[] }`                                        | 30 s            | Yes                                     |
 
 - **`claimToken`** is kept with the last-order record on the phone. A claim moves `Placed` to
-  `Payment claimed` and nothing else; on any other status it changes nothing and returns that status (R-06).
+  `Payment claimed` and nothing else; on any other status it returns that status, unchanged (R-06). On
+  `Expired` and `Cancelled` the server also notes the time of the claim and tells the owner (LLD-06 §3),
+  because this customer may have paid. The page then shows the text in LLD-04 §4 and the WhatsApp button,
+  never "thank you".
 - **`order.status`** leaves out a tracking number that breaks the `consignment` rule or is a phone number
   typed in the wrong cell, and a link that is not https (R-22).
 - **`order.payInfo`** does not return a payee or UPI ID. The page takes both from `SITE.upi` (R-05).
@@ -115,9 +119,9 @@ Approved reviews are **not** fetched at runtime — they're pulled at publish ti
 | `UNAVAILABLE`    | A line is sold out, hidden, gone or has no price, or a piece inside a combo is (`detail.slugs`) | Those lines flagged with "Remove"                                                                 |
 | `QUOTE_REQUIRED` | Cart is over the limit or has a large item (`detail.reason`)                                    | Switch to the quote flow                                                                          |
 | `NOT_FOUND`      | The details do not lead to anything we may show                                                 | One sentence per action; never says which detail was wrong                                        |
-| `ALREADY_PAID`   | Right pay link, and the order is paid or its payment is being checked                           | "We have this order as paid, or we are checking it. Please do not pay again." and the WhatsApp route                                                   |
+| `ALREADY_PAID`   | Right pay link, and the order is paid or its payment is being checked                           | "We have this order as paid, or we are checking it. Please do not pay again. If you have not paid yet, message us on WhatsApp." and the WhatsApp button |
 | `CLOSED`         | Right pay link, but the order was cancelled or expired, or the quote is past its last day       | "This payment link has closed" and the WhatsApp route                                             |
-| `RATE_LIMITED`   | Too many requests                                                                               | "Too many tries just now", the WhatsApp route, and what was typed stays                           |
+| `RATE_LIMITED`   | Too many wrong tries, or a daily total is reached (LLD-06 §2a). Never says which                | "Too many tries just now", the WhatsApp route, and what was typed stays                           |
 | `SERVER`         | Anything else, always our fault                                                                 | `retryable: true`: Retry and WhatsApp (§6). `false`: WhatsApp only                                |
 
 `SPAM` is a Log code only; it is never sent. Timeout and offline have no reply: Retry and WhatsApp (§6).
@@ -170,8 +174,10 @@ The client checks these before it sends and the server checks them again. The sa
 
 1. **Clean first.** For `line`, `text` and `name`: a tab becomes a space, CR LF and CR become LF, and in `line`
    and `name` a line break becomes a space. Control characters and invisible characters go, except the two
-   joiners Marathi needs (U+200C, U+200D). Then outer spaces go. An optional value that is now empty counts as
-   left out. Hidden characters are removed, not refused (R-36).
+   joiners Marathi needs (U+200C, U+200D). Then outer spaces go. If no letter, digit, punctuation mark or
+   symbol is left, the value is empty. An optional value that is empty counts as left out; a needed one is
+   `INVALID_FIELD`. Hidden characters are removed, not refused (R-36). The exact list is `clean` in
+   `contract.json`, the code is `clean()` in `load.mjs`.
 2. **Then measure** with JavaScript `.length`, the same count as `maxlength` on a form field. Nothing is cut
    short silently: too long is `INVALID_FIELD`.
 3. **Start character (T5, R-32).** `line`, `text`, keys and tokens may start with `=`, `+`, `-` or `@`; people
@@ -182,12 +188,17 @@ The client checks these before it sends and the server checks them again. The sa
    stores +91 and the digits, through the helper.
 5. **Personalisation:** the server also checks each value against the product in the price list: every field
    the product defines is filled in, no other field is sent, a choice is one of the options, and text is at
-   most the product's `maxLength` (20 when it has none).
+   most the product's `maxLength` (20 when it has none). The name of a field follows the `slug` rule, at most
+   40 characters, and is looked up as an own property of the product's list, so `constructor` finds nothing.
+   For a bad name `field` is `items[n].personalisation`; the name that was sent is never repeated.
 6. **`source` and events** are never a reason to refuse. A value that breaks its rule, holds `@` or has ten
    or more digits in a row (spaces and hyphens ignored) is dropped (R-27). `at` and `buildId` only follow
    their own rule.
-7. **Whole message:** at most 100,000 characters, and 600,000 for `request.uploadPhoto`, checked before
-   parsing (R-17). A photo is at most 400 KB (409,600 bytes) after decoding.
+7. **Whole message (R-17):** more than 600,000 characters is refused before parsing. After parsing, when the
+   action is known, more than 100,000 is refused for every action except `request.uploadPhoto`. A photo is
+   at most 400 KB (409,600 bytes) after decoding.
+8. **A `date` or `time` must exist.** 2026-02-30 has the right shape and is still `INVALID_FIELD`
+   (`realDay()` in `load.mjs`).
 
 A field inside `cart`, `delivery` or `source` marked "yes" is needed only when that part is sent.
 
@@ -197,6 +208,7 @@ A field inside `cart`, `delivery` or `source` marked "yes" is needed only when t
 | `order.create`        | `items[].slug`               | yes                     | slug        | 1   | 60      |
 | `order.create`        | `items[].qty`                | yes                     | whole       | 1   | 1000    |
 | `order.create`        | `items[].personalisation`    | no                      | map         | 0   | 5       |
+| `order.create`        | `items[].personalisation.{name}` | no                      | slug        | 1   | 40      |
 | `order.create`        | `items[].personalisation.*`  | no                      | line        | 1   | 60      |
 | `order.create`        | `offerCode`                  | no                      | offerCode   | 4   | 16      |
 | `order.create`        | `giftWrap`                   | no                      | bool        | -   | -       |
@@ -239,6 +251,7 @@ A field inside `cart`, `delivery` or `source` marked "yes" is needed only when t
 | `request.create`      | `cart[].slug`                | yes                     | slug        | 1   | 60      |
 | `request.create`      | `cart[].qty`                 | yes                     | whole       | 1   | 1000    |
 | `request.create`      | `cart[].personalisation`     | no                      | map         | 0   | 5       |
+| `request.create`      | `cart[].personalisation.{name}` | no                      | slug        | 1   | 40      |
 | `request.create`      | `cart[].personalisation.*`   | no                      | line        | 1   | 60      |
 | `request.create`      | `delivery.address`           | yes                     | text        | 10  | 300     |
 | `request.create`      | `delivery.pincode`           | yes                     | pincode     | 6   | 6       |
@@ -391,8 +404,13 @@ until the v1 script is retired (§2a), because the live v1 script reads this fil
   the client tests and the Apps Script tests (D-29). `envelope.json` has messages the router refuses,
   `legacy.json` the v1 messages, `contract.json` the limits and codes. To change the contract, change the
   example first, then the type and this document; `tests/unit/contracts.test.ts` is red until all three agree.
+- **Checking a reply:** `replyProblems(action, reply)` in `tests/contracts/guards.mjs` returns everything
+  that is wrong with it. The client tests run it on the examples; F-6 runs it on every reply its handlers
+  give in tests. It holds a fixed list of reply fields per action, written by hand. A new reply field needs
+  a change there too, next to the example, the type, `contract.json` and this document, and that change goes
+  past `tk-security`.
 - **Reading an example:** always through `tests/contracts/load.mjs`. It fills in `{{PHONE}}`,
-  `{{OTHER_PHONE}}`, `{{EMAIL}}` and `{{LONG_BODY}}`, which may not be written in a file. `given` says what the
+  `{{OTHER_PHONE}}`, `{{EMAIL}}`, `{{LONG_BODY}}` and `{{LONG_TEXT}}`, which may not be written in a file. `given` says what the
   Sheet holds before the message. `breaksLimit` marks a request that breaks §4a; `typed: false` one the
   types would refuse; `extraFields` names fields that are not in the table.
 - **Comparing a reply:** code, `retryable`, `message`, `field`, `detail`, totals and status must be equal.
