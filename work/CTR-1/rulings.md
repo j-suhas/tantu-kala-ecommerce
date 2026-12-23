@@ -172,3 +172,14 @@ I did not change that file.
 - 70: the engine keeps accepting up to 99, so an odd setting can never stop orders. Publishing refuses more than 50 (PB-1). PB-1 also corrects the comment in `settings.mjs`.
 - R-16 and R-38 in THREATS.md are updated on this branch.
 - `PUBLIC_BUILD_ID`: the lead adds it with the LLD-05 §9a fields after F-5 merges.
+
+## Fix round 3 (code review, second look), 23 Dec, done by the lead
+
+| # | Ruling | Reason |
+| --- | --- | --- |
+| 83 | Quoting again with another price cancels the old order and makes a new one; with the same price it renews the date | Hard rule 5: a recorded total never changes. A customer with the old page open would pay the old amount |
+| 84 | A list counts as old only when the last fetch failed or gave a bad list | Otherwise a tab left open since a price change could never order |
+| 85 | With an old list, `UNAVAILABLE`, `QUOTE_REQUIRED` and personalisation refusals become "try again" too | The customer would be told to remove a piece that is on sale |
+| 86 | The phone forgets the first send time after a refusal that proves nothing was saved | Else an order that goes through days later loses its pay button at once |
+| 87 | A revived quote past its date needs Quote a request again | It would expire the next morning |
+| 88 | A photo that has its row can be finished after the daily total is reached | It adds no row |

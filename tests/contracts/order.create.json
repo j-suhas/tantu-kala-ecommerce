@@ -879,6 +879,41 @@
       }
     },
     {
+      "id": "price went up, tab left open",
+      "given": "The tab was open since before the price change, so its build ID is old. The script fetched the list without error in the last minute: that list is current (LLD-06 section 3).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000031",
+        "buildId": "sample-build-0",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 160, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 249 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
       "id": "same total, other parts",
       "given": "The page has an old price and an old limit for free delivery. Its total is right by chance, its parts are not.",
       "request": {

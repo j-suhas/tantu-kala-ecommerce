@@ -101,7 +101,7 @@ this document uses the names; if a sentence somewhere gives another number, the 
 | `lookup.phone`   | 5     | 10 minutes | refuse     | The same, for one phone                                                                             |
 | `review.day`     | 50    | 1 day      | refuse     | Reviews saved for everybody                                                                         |
 | `token.wrong`    | 30    | 10 minutes | refuse     | Wrong tokens, a count for each of the four token actions. Refuses wrong tokens only                 |
-| `photo.day`      | 200   | 1 day      | refuse     | Rows added to Uploads (R-38). Refuses right tokens too                                              |
+| `photo.day`      | 200   | 1 day      | refuse     | Rows added to Uploads (R-38). Refuses right tokens too, but a photo that has its row can still be finished |
 | `campaign.all`   | 300   | 10 minutes | refuse     | Answers of `campaign.remaining` that did not come from the cache                                    |
 | `event.day`      | 2000  | 1 day      | refuse     | Log rows added by `event.log` (R-19)                                                                |
 | `log.refused`    | 200   | 1 day      | count only | Log rows of messages refused in steps 1 to 3 (§2b)                                                  |
@@ -207,9 +207,12 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
 - When a fetch fails or the list is bad, the script uses the last good one, however old it is, and waits
   `priceListRefetchMinutes` before it tries again. So a site that is down costs one fetch a minute, not one for
   each order (R-02).
-- **Do not refuse with old prices.** If the message has another build ID than the list, no newer list could be
-  read and the totals differ, the answer is `SERVER`, `retryable: true`, and not `PRICE_CHANGED`: the page may
-  be right. If the totals are the same, the order is saved.
+- **Do not refuse with an old list.** A list is old when the last fetch failed or gave a bad list. A list that was
+  fetched without error in the last `priceListRefetchMinutes` is current, whatever build ID the message has: a tab
+  that was open since before a price change gets `PRICE_CHANGED` as usual. With an old list and another build ID in
+  the message, the page may be right. Then the answer is `SERVER`, `retryable: true`, where it would otherwise be
+  `PRICE_CHANGED`, `UNAVAILABLE`, `QUOTE_REQUIRED` or a refused personalisation. If nothing is wrong and the totals are
+  the same, the order is saved.
 - No good list at all: `SERVER`; `retryable: true` when the site could not be reached, `false` when it gave a
   bad list.
 
@@ -284,7 +287,8 @@ never `Payment claimed`; the job takes the script lock, so a claim at the same m
 
 `statusAt` is the time of the last status change, whoever made it: a handler, the menu, the job or the owner's
 hand (§6). For a new order it is `createdAt`. So an order the owner sets
-back from `Expired` to `Placed` gets the full time again and is not closed the next morning.
+back from `Expired` to `Placed` gets the full time again and is not closed the next morning. A quote past its date
+would be: for a quote, use **Quote a request** again.
 
 ## 5. References, keys and locking
 
@@ -316,7 +320,7 @@ back from `Expired` to `Placed` gets the full time again and is not closed the n
 | Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`                       |
 | Receipt PDF / Shipping label PDF | From Docs templates into Drive; link saved on the row; receipt is not a GST invoice (OPS-4/5)                   |
 | Request a review                 | Opens a WhatsApp message with the review link for delivered orders                                              |
-| Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `qty` 1, the goods price, and `pieces` and `units` = the quantity asked for (1 if none). Name, phone and address come from the request; an empty address the owner fills in later. `key` and `payloadHash` stay empty. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request it renews the date and the price of the same order while it is `Placed` or `Expired`, and sets it to `Placed` |
+| Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `qty` 1, the goods price, and `pieces` and `units` = the quantity asked for (1 if none). Name, phone and address come from the request; an empty address the owner fills in later. `key` and `payloadHash` stay empty. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request, while its order is `Placed` or `Expired`: with the same price it renews the date and sets the order to `Placed`; with another price it sets the old order to `Cancelled`, so its link says `CLOSED`, makes a new order with a new link and puts the new reference in `orderRef`. The total of a recorded order never changes |
 
 A status can also be changed by hand in the cell. An `onEdit` function then writes the time in `statusAt`, and in
 `paidAt`, `shippedAt` or `deliveredAt` when that fits. The expiry rule and the claim rule depend on `statusAt`.

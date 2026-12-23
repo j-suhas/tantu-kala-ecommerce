@@ -100,7 +100,8 @@ that a customer who pays late always reaches a person.
 button, no QR, no UPI ID and no amount to copy, and no "I've paid" button. The hours count on this phone's
 own clock, from the **first time it sent the order with this key**, not from the reply: a repeat can bring
 back an order that the server saved days ago. The time is kept with the key and copied to
-`tk_last_order_v2`. The screen shows the order number and only the WhatsApp button. The page checks this
+`tk_last_order_v2`. The page forgets it after a refusal that proves nothing was saved, which is every error code
+except `SERVER` and `INVALID_FIELD` with `field: "key"`; the next send starts it again. The screen shows the order number and only the WhatsApp button. The page checks this
 when it restores the screen, when the tab becomes visible again and when a pay button is tapped, so a tab
 left open for days closes too. The phone's clock is never compared with the server's time: many phones run a
 little slow or fast, and that must not hide the pay button. If the clock now shows a time more than 1 hour
