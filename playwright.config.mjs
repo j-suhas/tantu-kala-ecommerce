@@ -41,25 +41,41 @@ const all = [
 ];
 
 // The pull-request list. Names are spec file names without ".spec.mjs"; "*" matches the rest of a name.
-// A new spec always runs on android-small. tests/uat/ci-projects.test.mjs fails if a spec has a test
-// for one project only and that project does not run the spec here.
+//
+// A NEW SPEC RUNS ON ANDROID-SMALL AND NOWHERE ELSE unless its name matches a pattern below. Add it to
+// iphone if it touches orders, storage or input. tests/uat/ci-projects.test.mjs fails until it is on
+// that list or in NOT_ON_IPHONE, and also if a test for one project only is not run on that project.
 export const CI_SPECS = {
-  // The smallest common phone and the project most tests are written for: everything.
-  'android-small': ['*'],
+  // The smallest common phone and the project most tests are written for. No filter: every test file.
+  'android-small': null,
   // WebKit, the only other browser engine. Where the engine changes the result: placing and paying an
-  // order (money, number inputs, storage, network failure), the device and data testers' specs
-  // (keyboard, focus, fonts, pasted and Devanagari text) and the wildcard rounds.
-  iphone: ['core-order', 'cart-r', '*-device*', '*-data*', '*-journey*', '*-wild*', 'sd1-breaker'],
+  // order (money, number inputs, storage, network failure), adding to the cart, what a visit stores,
+  // the device and data testers' specs (keyboard, focus, fonts, pasted and Devanagari text) and the
+  // wildcard rounds.
+  iphone: [
+    'core-order', 'cart-r', '*-device*', '*-data*', '*-journey*', '*-wild*', 'sd1-breaker',
+    'fix1-look', 'l1-2-product', 'l7-1-seo', 'r1-parity',
+  ],
   // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the
   // device specs, the wildcard rounds (one is desktop only) and the shop filter panel.
   desktop: ['core-order', '*-device*', '*-wild*', 'l1-1b-shop'],
   // 412 px. Only the spec that sets its own widths and skips on every other project.
   android: ['cart-r-device-layout'],
 };
-const pattern = (name) => new RegExp(`(^|[\\\\/])${name.replaceAll('*', '[\\w-]*')}\\.spec\\.mjs$`);
+// Specs that use the cart, storage, a form or the order sheet and have nothing to run on iPhone.
+export const NOT_ON_IPHONE = {
+  '00-slots': 'sends its orders straight to the fake sheet, no browser',
+  'cart-r-look': 'skips itself outside Chromium',
+  'f3-look': 'its tests skip themselves outside android-small',
+  'fix1-breaker': 'skips itself outside android-small',
+  'fix1-checkout': 'skips itself outside android-small',
+  'ver1-breaker': 'skips itself outside android-small',
+  'ver1-breaker-csp': 'skips itself outside android-small',
+};
+const pattern = (name) => new RegExp(`(^|[\\\\/])${name.replaceAll('*', '[\\w-]*')}\\.(spec|test)\\.[cm]?[jt]sx?$`);
 const ciProjects = Object.entries(CI_SPECS).map(([name, specs]) => ({
   ...all.find((p) => p.name === name),
-  testMatch: specs.map(pattern),
+  ...(specs ? { testMatch: specs.map(pattern) } : {}),
 }));
 
 export default defineConfig({

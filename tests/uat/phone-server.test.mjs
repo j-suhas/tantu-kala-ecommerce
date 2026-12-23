@@ -4,8 +4,9 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { spawn, spawnSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
-import { request } from 'node:http';
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from 'node:fs';
+import { createServer, request } from 'node:http';
+import { connect } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -24,6 +25,54 @@ const get = (port, path, method = 'GET') =>
     req.end();
   });
 
+const silent = async (port) =>
+  (await Promise.all(['127.0.0.1', '::1'].map((host) => new Promise((ok) => {
+    const socket = connect({ port, host });
+    socket.once('connect', () => (socket.destroy(), ok(false)));
+    socket.once('error', () => ok(true));
+  })))).every(Boolean);
+
+// High slots: parallel worktrees use the low ones. Only one whose two ports answer nobody, so two runs
+// that draw the same number do not test each other's server.
+const HIGH = Array.from({ length: 20 }, (_, i) => 30 + i);
+const freeSlot = async (slots) => {
+  for (const slot of slots) if ((await silent(4321 + slot * 10)) && (await silent(8787 + slot * 10))) return slot;
+  throw new Error(`no free test slot among ${slots.join(', ')}`);
+};
+const shuffled = () => HIGH.map((s) => [Math.random(), s]).sort((a, b) => a[0] - b[0]).map(([, s]) => s);
+
+test('a slot that another run is using is not picked', async () => {
+  const busy = await freeSlot(shuffled());
+  const other = createServer();
+  await new Promise((ok) => other.listen(4321 + busy * 10, '127.0.0.1', ok));
+  try {
+    assert.notEqual(await freeSlot([busy, ...shuffled().filter((s) => s !== busy)]), busy);
+  } finally {
+    other.close();
+  }
+});
+
+test('a build that could send an order anywhere but the local fake is not served', async () => {
+  const { serveBuiltSite } = await import('../../scripts/uat/built-site.mjs');
+  const dir = mkdtempSync(join(tmpdir(), 'tk-built-'));
+  const fake = 'http://127.0.0.1:8787/exec';
+  // Put together here so no file in the repo holds something that reads like a real script address.
+  const real = ['https://script.google.com/', 'macros/s/', 'x'.repeat(40), '/exec'].join('');
+  const serve = () => serveBuiltSite({ dir, webhookUrl: fake, port: 0, host: '127.0.0.1' });
+  try {
+    mkdirSync(join(dir, '_astro'));
+    writeFileSync(join(dir, 'index.html'), '<p>hi</p>');
+    await assert.rejects(serve(), /does not point at the local fake sheet/);
+    writeFileSync(join(dir, '_astro', 'cart.js'), `send("${fake}")`);
+    writeFileSync(join(dir, '_astro', 'other.js'), `send("${real}")`);
+    await assert.rejects(serve(), /points at the real order script/);
+    rmSync(join(dir, '_astro', 'other.js'));
+    (await serve()).close();
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
 test('R-60: the file server answers only for files inside the site folder', async () => {
   const { createStaticServer } = await import('../../scripts/uat/static-server.mjs');
   const dir = mkdtempSync(join(tmpdir(), 'tk-static-'));
@@ -36,6 +85,8 @@ test('R-60: the file server answers only for files inside the site folder', asyn
   writeFileSync(join(site, 'a b.webp'), 'INSIDE');
   writeFileSync(join(dir, 'secret.png'), 'SECRET');
   writeFileSync(join(dir, 'site-next-door', 'secret.png'), 'SECRET');
+  // A link inside the site that leads out of it (a junction needs no rights on Windows).
+  symlinkSync(join(dir, 'site-next-door'), join(site, 'link'), 'junction');
   const server = createStaticServer(site);
   await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
   const { port } = server.address();
@@ -57,6 +108,7 @@ test('R-60: the file server answers only for files inside the site folder', asyn
       '/..%5csecret.png',
       '/..\\secret.png',
       '/../site-next-door/secret.png',
+      '/link/secret.png',
       `/${absolute}`,
       `//${absolute}`,
       `/@fs/${absolute}`,
@@ -77,7 +129,7 @@ test('R-60: the file server answers only for files inside the site folder', asyn
 });
 
 test('R-60: uat:phone serves the built site and refuses an image path outside it', { timeout: 300_000 }, async () => {
-  const slot = 30 + Math.floor(Math.random() * 20); // high slots: parallel worktrees use the low ones
+  const slot = await freeSlot(shuffled());
   const sitePort = 4321 + slot * 10;
   const fakePort = 8787 + slot * 10;
   const child = spawn(process.execPath, ['scripts/uat/uat.mjs', '--phone', '--ci', '--offline'], {
@@ -105,6 +157,12 @@ test('R-60: uat:phone serves the built site and refuses an image path outside it
       assert.ok([403, 404].includes(res.status), `${path} answered ${res.status}`);
       assert.doesNotMatch(res.type, /^image\//, path);
     }
+
+    // The cart code the phone gets sends orders to the fake on this slot, and to no other.
+    const cart = (await get(sitePort, '/cart/')).body;
+    const code = await Promise.all([...cart.matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => get(sitePort, src)));
+    const sheets = [...new Set(code.map((r) => r.body).join('').match(/http:\/\/[\w.]+:\d+\/exec/g))];
+    assert.deepEqual(sheets, [`http://127.0.0.1:${fakePort}/exec`]);
 
     // The same local fake as before, on the same port.
     const fake = await get(fakePort, '/api/state');

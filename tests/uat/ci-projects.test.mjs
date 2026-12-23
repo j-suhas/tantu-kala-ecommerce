@@ -5,7 +5,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readdirSync, readFileSync } from 'node:fs';
 
-const specs = readdirSync('e2e').filter((f) => f.endsWith('.spec.mjs'));
+// Every file Playwright would run, by its default rule, not only *.spec.mjs.
+const specs = readdirSync('e2e', { recursive: true }).map(String).filter((f) => /\.(spec|test)\.[cm]?[jt]sx?$/.test(f));
 
 const load = async (ci) => {
   const before = process.env.CI;
@@ -18,7 +19,7 @@ const load = async (ci) => {
     else process.env.CI = before;
   }
 };
-const runs = (project, file) => project.testMatch.some((re) => re.test(`e2e/${file}`) && re.test(`e2e\\${file}`));
+const runs = (project, file) => !project.testMatch || project.testMatch.some((re) => re.test(`e2e/${file}`) && re.test(`e2e\\${file}`));
 
 test('without CI: all four projects, every spec, one worker', async () => {
   const { default: config } = await load(false);
@@ -28,10 +29,13 @@ test('without CI: all four projects, every spec, one worker', async () => {
   assert.equal(config.webServer.length, 1);
 });
 
-test('with CI: every spec runs on android-small', async () => {
+test('with CI: android-small runs everything, whatever the file is called', async () => {
   const { default: config } = await load(true);
   const small = config.projects.find((p) => p.name === 'android-small');
-  assert.deepEqual(specs.filter((f) => !runs(small, f)), []);
+  // Unfiltered: a new .spec.ts or .test.mjs must not run locally and be missing from every CI project.
+  assert.ok(!small.testMatch && !small.testIgnore && !small.grep && !small.grepInvert);
+  const iphone = config.projects.find((p) => p.name === 'iphone');
+  for (const file of ['x-data.spec.mjs', 'x-data.spec.ts', 'x-data.test.mjs']) assert.ok(runs(iphone, file), file);
   assert.equal(config.webServer.length, config.workers);
   assert.equal(new Set(config.webServer.map((s) => s.url)).size, config.workers);
 });
@@ -47,4 +51,29 @@ test('with CI: a spec with a test for one project only runs on that project', as
     }
   }
   assert.deepEqual([...new Set(missing)], []);
+});
+
+// An engine difference in these costs an order. Name patterns miss a spec, so what it does decides.
+const USES = /tk_cart|localStorage|sessionStorage|#add-btn|#submit-btn|\.fill\(|FAKE/;
+
+test('with CI: a spec that uses the cart, storage, a form or the order sheet runs on iphone, or says why not', async () => {
+  const { default: config, NOT_ON_IPHONE = {} } = await load(true);
+  const iphone = config.projects.find((p) => p.name === 'iphone');
+  const name = (file) => file.replace(/\.(spec|test)\.[cm]?[jt]sx?$/, '');
+  const missing = specs.filter((f) => USES.test(readFileSync(`e2e/${f}`, 'utf8')) && !runs(iphone, f) && !NOT_ON_IPHONE[name(f)]);
+  assert.deepEqual(missing, []);
+  assert.deepEqual(Object.keys(NOT_ON_IPHONE).filter((n) => !specs.map(name).includes(n)), [], 'an exemption for a spec that is gone');
+});
+
+test('a spec or test that builds the site gives it a local order address and its own folder', () => {
+  // Without the override a build takes the live order address; left in dist/ it could be deployed.
+  const builds = /astro\.js['"]\)?,\s*['"]build['"]|(exec|spawn)\w*\([^)]*npm[^)]*build/;
+  const files = ['e2e', 'tests'].flatMap((dir) =>
+    readdirSync(dir, { recursive: true }).map(String).filter((f) => /\.[cm]?[jt]s$/.test(f)).map((f) => `${dir}/${f}`));
+  assert.ok(files.some((f) => builds.test(readFileSync(f, 'utf8'))), 'the pattern finds no build at all');
+  const unsafe = files.filter((f) => {
+    const src = readFileSync(f, 'utf8');
+    return builds.test(src) && !(src.includes('PUBLIC_ORDER_WEBHOOK_URL') && src.includes('--outDir'));
+  });
+  assert.deepEqual(unsafe, []);
 });

@@ -19,12 +19,12 @@
 //
 // Test-only tooling: nothing here is imported by src/, so it never ships (rule 4).
 import { spawn, spawnSync } from 'node:child_process';
-import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { networkInterfaces } from 'node:os';
 import { createFake, resetData } from './fake-apps-script.mjs';
 import { slotFrom } from './slot.mjs';
-import { createStaticServer } from './static-server.mjs';
+import { serveBuiltSite } from './built-site.mjs';
 
 const argv = process.argv.slice(2);
 const has = (f) => argv.includes(f);
@@ -83,7 +83,7 @@ const env = { ...process.env, PUBLIC_SITE_URL: siteUrl };
 if (backend === 'local') {
   fake = createFake({ root, siteUrl, slot, offline: has('--offline') });
   await fake.listen(fakePort, listenOn);
-  env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort}/exec`; // CLI env beats .env files
+  env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort + 1}/exec`; // CLI env beats .env files
 }
 
 const astro = join(root, 'node_modules', 'astro', 'astro.js');
@@ -95,36 +95,26 @@ if (!existsSync(astro)) {
 // Built files instead of `astro dev`: phone testing opens the site to the whole network (R-60), and CI
 // runs several sites at once. The build goes to uat/ (git-ignored), not dist/, so a local test address
 // can never be deployed.
-async function serveBuiltSite() {
+async function buildAndServe() {
   const out = `uat/${slot ? `site-${slot}` : 'site'}`;
   if (!ci) console.log('Building the site...');
   const build = spawnSync(process.execPath, [astro, 'build', '--outDir', out], {
     env,
     stdio: ci ? ['ignore', 'ignore', 'inherit'] : 'inherit',
   });
-  // Refuse to serve a build that would send orders anywhere but the local fake.
-  const pages = build.status === 0
-    ? readdirSync(join(root, out), { recursive: true })
-        .filter((f) => /\.(html|m?js|json)$/.test(f))
-        .map((f) => readFileSync(join(root, out, f), 'utf8'))
-    : [];
-  const problem =
-    build.status !== 0 ? 'the site did not build'
-    : pages.some((t) => t.includes('script.google.com/macros')) ? 'the build points at the real order script'
-    : !pages.some((t) => t.includes(env.PUBLIC_ORDER_WEBHOOK_URL)) ? 'the build does not point at the local fake sheet'
-    : null;
-  if (problem) {
-    console.error(`Not serving: ${problem}.`);
+  try {
+    if (build.status !== 0) throw new Error('Not serving: the site did not build.');
+    // Refuses a build that would send orders anywhere but the local fake.
+    return await serveBuiltSite({ dir: join(root, out), webhookUrl: env.PUBLIC_ORDER_WEBHOOK_URL, port: sitePort, host: listenOn });
+  } catch (e) {
+    console.error(e.message);
     process.exit(1);
   }
-  const server = createStaticServer(join(root, out));
-  await new Promise((ok, fail) => server.once('error', fail).listen(sitePort, listenOn, ok));
-  return server;
 }
 
 let child = null;
 let built = null;
-if (phone || (process.env.CI && backend === 'local')) built = await serveBuiltSite();
+if (phone || (process.env.CI && backend === 'local')) built = await buildAndServe();
 else {
   // A slot other than the default gets its own Vite cache: two servers may share this folder.
   const ownCache = slot > 0;

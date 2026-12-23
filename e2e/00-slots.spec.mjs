@@ -43,5 +43,12 @@ for (const [mine, other] of [['A', 'B'], ['B', 'A']]) {
     expect(orders.map((o) => o['Order Ref'])).toEqual([ref]);
     // The site this worker drives and the sheet it reads belong to the same slot.
     expect(Number(new URL(baseURL).port) - 4321).toBe(Number(new URL(FAKE).port) - 8787);
+    // In CI the site is built: its cart code must send orders to this slot's sheet and no other.
+    if (process.env.CI) {
+      const cart = await (await request.get('/cart/')).text();
+      const scripts = [...cart.matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => src);
+      const code = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
+      expect([...new Set(code.join('').match(/http:\/\/[\w.]+:\d+\/exec/g))]).toEqual([`${FAKE}/exec`]);
+    }
   });
 }
