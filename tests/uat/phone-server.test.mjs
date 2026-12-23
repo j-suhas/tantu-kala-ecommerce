@@ -58,7 +58,8 @@ test('a build that could send an order anywhere but the local fake is not served
   const fake = 'http://127.0.0.1:8787/exec';
   // Put together here so no file in the repo holds something that reads like a real script address.
   const real = ['https://script.google.com/', 'macros/s/', 'x'.repeat(40), '/exec'].join('');
-  const serve = () => serveBuiltSite({ dir, webhookUrl: fake, port: 0, host: '127.0.0.1' });
+  // Closed at once: a server that starts when it should have been refused must fail the test, not hang it.
+  const serve = async () => (await serveBuiltSite({ dir, webhookUrl: fake, port: 0, host: '127.0.0.1' })).close();
   try {
     mkdirSync(join(dir, '_astro'));
     writeFileSync(join(dir, 'index.html'), '<p>hi</p>');
@@ -67,7 +68,7 @@ test('a build that could send an order anywhere but the local fake is not served
     writeFileSync(join(dir, '_astro', 'other.js'), `send("${real}")`);
     await assert.rejects(serve(), /points at the real order script/);
     rmSync(join(dir, '_astro', 'other.js'));
-    (await serve()).close();
+    await serve();
   } finally {
     rmSync(dir, { recursive: true, force: true });
   }

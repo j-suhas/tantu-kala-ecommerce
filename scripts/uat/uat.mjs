@@ -83,7 +83,7 @@ const env = { ...process.env, PUBLIC_SITE_URL: siteUrl };
 if (backend === 'local') {
   fake = createFake({ root, siteUrl, slot, offline: has('--offline') });
   await fake.listen(fakePort, listenOn);
-  env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort + 1}/exec`; // CLI env beats .env files
+  env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort}/exec`; // CLI env beats .env files
 }
 
 const astro = join(root, 'node_modules', 'astro', 'astro.js');
