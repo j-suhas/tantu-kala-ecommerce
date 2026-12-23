@@ -74,7 +74,8 @@ export function validateProducts(
     if (typeof p.name !== 'string' || !p.name.trim()) fail('name', 'missing');
     // 0 is refused: the site would quietly mark the piece sold out. Use null while the price is not set.
     if (p.price !== null && !(Number.isSafeInteger(p.price) && p.price > 0)) {
-      fail('price', `${JSON.stringify(p.price)} must be a whole number of rupees above 0, such as 149, or null when the price is not set yet`);
+      const found = p.price === undefined ? 'missing; it' : JSON.stringify(p.price);
+      fail('price', `${found} must be a whole number of rupees above 0, such as 149, or null when the price is not set yet`);
     }
     // Same rule as src/lib/pricing.ts, which refuses to sell a product that breaks it.
     const off = p.discountPercent;

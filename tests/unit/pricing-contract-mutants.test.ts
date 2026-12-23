@@ -27,6 +27,10 @@ function failures(code: string): string[] {
 const SUM = 'afterPercentOff(fullPriceSubtotal, percent)';
 const OLD = 'Math.ceil(fullPriceSubtotal * (1 - percent / 100))';
 const WRAP = 'input.giftWrap === true';
+const BELOW = "if (itemsSubtotal < (rule.minGoods || 0)) return 'below-minimum';";
+const NO_FULL = "if (!rule.freeDelivery && fullPriceSubtotal === 0) return 'no-full-price';";
+const SOLD = "if (BUYABLE.indexOf(status) === -1) return 'sold-out';";
+const UNPRICED = "if (unitPriceOf(product.price, product.discountPercent) === null) return 'unpriced';";
 
 const wrong: [string, string, string][] = [
   ['wrap charged per line', 'settings.giftWrap.fee : 0', 'settings.giftWrap.fee * lines.length : 0'],
@@ -35,6 +39,16 @@ const wrong: [string, string, string][] = [
   ['old rounding in codes', SUM, `(offer && offer.source === 'code' ? ${OLD} : ${SUM})`],
   ['first tier in the list wins', 't.minGoods > tier.minGoods', 'false'],
   ['wrap added for the text "false"', WRAP, 'input.giftWrap'],
+  ['no-full-price reported before below-minimum', `${BELOW}\n  ${NO_FULL}`, `${NO_FULL}\n  ${BELOW}`],
+  ['unpriced reported before sold-out', `${SOLD}\n  ${UNPRICED}`, `${UNPRICED}\n  ${SOLD}`],
+  [
+    'bad lines reported before a bad time',
+    'today === null',
+    'today === null && !input.lines.some((l) => lineProblem(input.products.find((p) => p.slug === l.slug), l.qty))',
+  ],
+  ['freeDelivery "yes" accepted', "typeof c.freeDelivery !== 'boolean'", 'false'],
+  ['30 February accepted', 'return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;', 'return true;'],
+  ['status compared letter by letter', ".trim().toLowerCase().replace(/-/g, '_')", ".replace(/-/g, '_')"],
 ];
 
 describe('the shared fixture catches a wrong engine', () => {

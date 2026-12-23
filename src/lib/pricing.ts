@@ -45,9 +45,10 @@ function unitPriceOf(price: unknown, discountPercent: unknown): number | null {
  * A product the engine would refuse gives `final: 0`, which the cards leave blank, so no page
  * shows a price that can't be charged. The content check stops such a product at build time.
  *
- * The same ceil-discount math is intentionally re-implemented server-side in
- * apps-script/Code.gs (expectedTotal_) for independent tamper detection — the two
- * must stay in sync. Rules (prices/discounts) are shared via /pricing.json.
+ * apps-script/Code.gs (unitPrice_, expectedTotal_) works the price out again on its own, to
+ * detect tampering. It still has the old rounding, `price * (1 - d / 100)`, until F-6, so for some
+ * prices and percents it expects ₹1 more per piece. tests/unit/f5-data-parity.test.ts turns red
+ * if a product on sale is one of them. Rules (prices/discounts) are shared via /pricing.json.
  */
 export function priceInfo(p: Product): PriceInfo {
   const final = unitPriceOf(p.price, p.discountPercent);
@@ -178,13 +179,15 @@ export interface TotalsFailure {
 
 const MAX_LINE_QTY = 1000;
 const INDIA_OFFSET_MS = 5.5 * 60 * 60 * 1000;
-const BUYABLE = ['available', 'made-to-order', 'made_to_order'];
+const BUYABLE = ['', 'available', 'made_to_order']; // '' = no status given
 
 /** Why a line can't be sold, or null when it can. A status nobody knows is not sold. */
 function lineProblem(product: PricedProduct | undefined, qty: number): ProblemReason | null {
   if (!product) return 'unknown';
-  if (product.status === 'hidden') return 'hidden';
-  if (product.status && BUYABLE.indexOf(product.status) === -1) return 'sold-out';
+  // Read as src/data/products.ts does: spaces, capitals and hyphens don't matter.
+  const status = String(product.status ?? '').trim().toLowerCase().replace(/-/g, '_');
+  if (status === 'hidden') return 'hidden';
+  if (BUYABLE.indexOf(status) === -1) return 'sold-out';
   if (unitPriceOf(product.price, product.discountPercent) === null) return 'unpriced';
   if (!isWhole(qty, 1, MAX_LINE_QTY)) return 'bad-quantity';
   return null;
@@ -274,7 +277,8 @@ export function computeTotals(input: TotalsInput): Totals | TotalsFailure {
   let hasLarge = false;
 
   for (const line of cartLines) {
-    const { slug, qty } = line || { slug: '', qty: 0 };
+    const isObject = line !== null && typeof line === 'object' && !Array.isArray(line);
+    const { slug, qty } = isObject ? line : { slug: '', qty: 0 };
     const product = products.find((p) => p && p.slug === slug);
     const reason = lineProblem(product, qty);
     if (reason) {

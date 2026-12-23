@@ -42,6 +42,12 @@ describe('validateProducts: build fails on', () => {
     expect(run([minimal({ price: 0 })])[0].message).toContain('null');
   });
 
+  test('a price left out says it is missing', () => {
+    const [found] = run([minimal({ price: undefined })]);
+    expect(found.message).toMatch(/^a-thing: price: missing.*such as 149.*null/);
+    expect(found.message).not.toContain('undefined');
+  });
+
   test('a price with paise fails and says what to write', () => {
     const found = run([minimal({ price: 99.5 })]);
     expect(found.map((e) => e.field)).toEqual(['price']);

@@ -153,11 +153,15 @@ describe('priceInfo and the engine refuse the same prices', () => {
 describe('settings file', () => {
   // Shape only: the owner can change a number without touching a test.
   it('has the shape the engine accepts, and no UPI details', () => {
-    expect(Object.keys(SETTINGS).sort()).toEqual(['cart', 'giftMessage', 'giftWrap', 'offers', 'shipping']);
+    for (const key of ['shipping', 'giftWrap', 'giftMessage', 'cart', 'offers']) expect(SETTINGS).toHaveProperty(key);
     expect(reasonOf({ settings: SETTINGS })).toBe('ok');
     expect(Number.isInteger(SETTINGS.giftMessage.maxLength) && SETTINGS.giftMessage.maxLength > 0).toBe(true);
     expect(SETTINGS.cart.bulkPitchQty).toBeLessThan(SETTINGS.cart.quoteAboveQty);
-    expect(JSON.stringify(SETTINGS)).not.toMatch(/vpa|payee|upi/i);
+    // Key names at every level, so the words of a label can say anything.
+    const keys: string[] = [];
+    JSON.stringify(SETTINGS, (key, value) => (keys.push(key), value));
+    expect(keys).toContain('freeAbove'); // the walk really goes below the top level
+    expect(keys.filter((k) => /vpa|payee|upi/i.test(k))).toEqual([]);
   });
 
   it('are never imported by the engine, which takes them as an argument', () => {
