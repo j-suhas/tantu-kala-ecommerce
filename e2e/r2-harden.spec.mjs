@@ -31,10 +31,12 @@ test('"I\'ve paid" followed at once by a footer link still marks the order as pa
   await expect(page.locator('#ive-paid')).toBeEnabled();
 
   // Both taps in one go, so no machine is ever too slow for the test to mean something.
-  await page.evaluate(() => {
+  const followed = await page.evaluate(() => {
     document.getElementById('ive-paid').click();
-    document.querySelector('footer a[href^="/"]').click();
+    const tap = new MouseEvent('click', { bubbles: true, cancelable: true });
+    return document.querySelector('footer a[href^="/"]').dispatchEvent(tap); // false: the page stopped it
   });
+  expect(followed, 'the page let the footer tap through').toBe(false);
 
   const row = async () => {
     const { orders } = await (await request.get(`${FAKE}/api/state`)).json();

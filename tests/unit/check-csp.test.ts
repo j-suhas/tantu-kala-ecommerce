@@ -1,7 +1,7 @@
 // R2-HARDEN (#77): the last step of `npm run build`. It pins how many different inline scripts the
 // site ships and keeps the Content-Security-Policy line short enough for Cloudflare.
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterAll, describe, expect, test } from 'vitest';
@@ -38,6 +38,28 @@ describe('limits', () => {
       expect(limitProblems(['a'], lineOf(1900, eol))).toEqual([]);
       expect(limitProblems(['a'], lineOf(1901, eol))[0]).toContain('1901 characters');
     }
+  });
+});
+
+// The count above shows that a script was added, not what is allowed. This is the allowed list itself.
+// A new address here means customers' browsers trust it: ask for a security review first.
+describe('what the real headers file allows', () => {
+  const lines = readFileSync('public/_headers', 'utf8').split(/\r?\n/).filter((l) => /content-security-policy/i.test(l) && !/^\s*#/.test(l));
+  const rules = new Map((lines[0] ?? '').replace(/^[^:]*:/, '').split(';').map((r) => r.trim()).filter(Boolean)
+    .map((r) => [r.split(/\s+/)[0], r.split(/\s+/).slice(1).join(' ')] as const));
+
+  test('one policy for the whole site', () => expect(lines).toHaveLength(1));
+  test('scripts run only from the site and Cloudflare analytics', () => {
+    expect(rules.get('default-src')).toBe("'self'");
+    expect(rules.get('script-src')).toBe("'self' https://static.cloudflareinsights.com");
+    expect(rules.get('object-src')).toBe("'none'");
+    expect([...rules.keys()].filter((k) => /^script-src-/.test(k))).toEqual([]);
+  });
+  test('data goes only to the order script and the pincode lookup', () => {
+    expect(rules.get('connect-src')).toBe(
+      "'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in",
+    );
+    expect(rules.get('form-action')).toBe("'self'");
   });
 });
 

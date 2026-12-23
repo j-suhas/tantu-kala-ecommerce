@@ -62,6 +62,7 @@ describe('a product with no status, as the shop reads it today', () => {
     const { products, isBuyable } = await import('../../src/data/products');
     const { buildCatalog, statusLabel } = await import('../../src/lib/catalog');
     const { taxonomy } = await import('../../src/config/taxonomy.mjs');
+    expect(products.map((p) => p.slug)).toEqual(['fixture-thing']); // the fixture, not the real catalogue
     expect(products[0].status).toBe('available');
     expect(isBuyable(products[0])).toBe(true);
     expect(statusLabel(products[0].status)).toBe('Made to order');
