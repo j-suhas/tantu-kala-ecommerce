@@ -24,8 +24,17 @@ const { taxonomy } = await import(pathToFileURL(resolve(root, 'src/config/taxono
 const { auditProducts, validateCollections, validateProducts } = await import(
   pathToFileURL(resolve(root, 'src/lib/content.ts')).href
 );
+const { findJsonProblem } = await import(pathToFileURL(resolve(root, 'src/lib/content-json.ts')).href);
 
-const products = JSON.parse(readFileSync(resolve(root, 'src/data/products.json'), 'utf8'));
+const text = readFileSync(resolve(root, 'src/data/products.json'), 'utf8');
+const broken = findJsonProblem(text);
+if (broken) {
+  console.error(`Content check FAILED. Fix this first:\n${broken}`);
+  process.exit(1);
+}
+const products = JSON.parse(text);
+// Entries that are not products are reported by validateProducts and skipped by everything else.
+const list = (Array.isArray(products) ? products : []).filter((p) => p && typeof p === 'object');
 const imageDir = resolve(root, 'public/images/products');
 // Exact, case-sensitive file names (Linux hosting is case-sensitive; Windows existsSync is not).
 const imageFiles = new Set(
@@ -40,11 +49,11 @@ let errors = validateProducts(products, taxonomy, imageExists);
 const collectionsFile = resolve(root, 'src/config/collections.mjs');
 if (existsSync(collectionsFile)) {
   const mod = await import(pathToFileURL(collectionsFile).href);
-  const noTypesYet = !products.some(
+  const noTypesYet = !list.some(
     (p) => Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && t.startsWith('type:')),
   );
   // Before C-1 tags the products, every collection would "match nothing": treat as legacy warnings.
-  const found = validateCollections(mod.collections ?? mod.default ?? [], products).map((e) => ({
+  const found = validateCollections(mod.collections ?? mod.default ?? [], list).map((e) => ({
     ...e,
     legacy: noTypesYet,
   }));
@@ -55,8 +64,7 @@ const failures = strict ? errors : errors.filter((e) => !e.legacy);
 const legacy = strict ? [] : errors.filter((e) => e.legacy);
 const warnings = auditProducts(products, taxonomy);
 
-const lines = ['# Content audit', '', `Products: ${products.length}. Mode: ${strict ? 'strict' : 'default'}.`, ''];
-lines.push(`## Errors (${failures.length})`, '', ...(failures.length ? failures.map((e) => `- ${e.message}`) : ['None.']), '');
+const lines = ['# Content audit', '', `Products: ${list.length}. Mode: ${strict ? 'strict' : 'default'}.`, ''];
 if (legacy.length) {
   lines.push(`## Legacy products, not yet tagged (${legacy.length}, warnings in default mode)`, '');
   lines.push(...legacy.map((e) => `- ${e.message}`), '');
@@ -67,18 +75,20 @@ lines.push(`## Audit warnings (${warnings.length})`, '');
 for (const [rule, list] of Object.entries(byRule)) {
   lines.push(`### ${rule} (${list.length})`, ...list.map((w) => `- ${w.message}`), '');
 }
+// Errors go last, so the reason for a stopped build is the last thing on the screen.
+lines.push(`## Errors (${failures.length})`, '', ...(failures.length ? failures.map((e) => `- ${e.message}`) : ['None.']), '');
 const report = lines.join('\n');
 
 const out = resolve(root, 'node_modules/.cache/tantu-kala/content-audit.md');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, report);
 
-console.log(report);
 console.log(`Report saved to ${out}`);
+console.log(report);
 if (failures.length) {
   const untagged = failures.some((e) => e.legacy);
   console.error(
-    `\nContent check FAILED: ${failures.length} error(s).` +
+    `Content check FAILED: ${failures.length} error(s), listed just above.` +
       (untagged ? ' Products without type: tags need tagging: run task C-1.' : ''),
   );
   process.exit(1);

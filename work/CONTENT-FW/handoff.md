@@ -1,0 +1,104 @@
+# CONTENT-FW part 1: handoff (tk-data)
+
+Branch `task/CONTENT-FW-errors`. New: `src/lib/content-json.ts`, `tests/unit/content-messages.test.ts`.
+Changed: `src/lib/content.ts`, `scripts/validate-content.mjs`, `tests/unit/content-build.test.ts`.
+Exported signatures are unchanged. No shared type changed. No new dependency.
+
+## Verified (run in this worktree after `npm ci`)
+Final run: `npm run build` OK; `npx vitest run` 41 files, 1669 passed;
+`npm run test:uat` 88 pass, 0 fail, 12 todo; `check:scope deps pii seo urls csp content ui` OK.
+
+## The one finding in the current catalogue
+`triple-shankh-blossom-rakhi-pink` has a space at the end of its name. It is a **warning**, not an
+error, so the file passes unchanged. The owner can delete the space (product text is owner-only).
+
+## Every mistake and its message (for the guide)
+"stops" fails the build; "warns" is listed in the report and the build goes on.
+The examples use a made-up piece `blue-rakhi`. Collection messages are unchanged.
+
+| Mistake | Build | Message |
+|---|---|---|
+| File is not a list | stops | `products.json: the file must be a list: it starts with [ and ends with ], with one { ... } for each product` |
+| Entry is not a product | stops | `entry 1: each product must be written between { and }, found null` |
+| Misspelt field name | stops | `blue-rakhi: shortDescripton: is not a field name; did you mean "shortDescription"?` |
+| Field the shop does not read | warns | `blue-rakhi: colour: the shop does not read this field, so it changes nothing; remove it` |
+| No slug | stops | `entry 1 ("Blue rakhi"): slug: missing; write a short web name in small letters, numbers and hyphens, such as "blue-flower-rakhi"` |
+| Slug with capitals or spaces | stops | `"Blue Rakhi ": slug: must be small letters, numbers and hyphens, at most 60 characters; write "blue-rakhi"` |
+| Same slug twice | stops | `blue-rakhi: slug: two products use it ("Blue rakhi" and "Red rakhi"); give one of them a different slug` |
+| No name | stops | `blue-rakhi: name: missing; write the name customers will read, in quotes` |
+| Space around a name | warns | `blue-rakhi: name: "Blue rakhi " has a space at the start or end; write "Blue rakhi"` |
+| Price is text or 0 | stops | `blue-rakhi: price: "149" must be a whole number of rupees above 0, such as 149, or null when the price is not set yet` |
+| Discount with % or quotes | stops | `blue-rakhi: discountPercent: "20%" must be a whole number from 1 to 99, such as 10, without quotes or a % sign; for no discount write 0 or leave it out` |
+| Unknown status | stops | `blue-rakhi: status: "soldout" is not a known status; write "available", "made-to-order", "sold-out" or "hidden"` |
+| Unknown size class | stops | `blue-rakhi: shippingClass: "huge" is not one of standard, large` |
+| Picture missing | stops | `blue-rakhi: image: file "red.jpg" not found in public/images/products/ (names are case-sensitive); add the file there, or write the name of one that is there` |
+| Picture name with wrong capitals or spaces | stops | `blue-rakhi: image: file "Blue-Rakhi.JPG" not found in public/images/products/ (names are case-sensitive); write "blue-rakhi.jpg"` |
+| No picture name | stops | `blue-rakhi: image: needs a file name in quotes, such as "blue-rakhi.jpg"` |
+| Picture name with a folder | stops | `blue-rakhi: image: "a/blue-rakhi.jpg" must be a plain file name, without any folder` |
+| `images` not a list | stops | `blue-rakhi: images: must be a list of file names, such as ["side.jpg", "back.jpg"]` |
+| `size` not text | stops | `blue-rakhi: size: must be text in quotes, such as "4 cm wide"` |
+| Description not text | stops | `blue-rakhi: description: must be text in quotes` |
+| Description empty | warns | `blue-rakhi: description: empty, so the page shows no text there; write one or two sentences` |
+| Tags not a list | stops | `blue-rakhi: tags: must be a list of tags, such as ["type:rakhis"]` |
+| Tag not text | stops | `blue-rakhi: tags: 5 is not text; write each tag in quotes, such as "type:rakhis"` |
+| Tag written `Type:` | stops | `blue-rakhi: tags: "Type:rakhis" is not a valid tag; did you mean "type:rakhis"?` |
+| No type tag | stops | `blue-rakhi: tags: needs at least one type: tag (for example type:rakhis)` |
+| Unknown type | stops | `blue-rakhi: tags: unknown type "type:rakhi" (not in taxonomy.mjs); did you mean "type:rakhis"?` |
+| Unknown occasion | stops | `blue-rakhi: tags: unknown occasion "occasion:diwalli" (not in taxonomy.mjs); did you mean "occasion:diwali"?` |
+| `stock` wrong | stops | `blue-rakhi: stock: "5" must be a whole number without quotes, such as 5, or null when you do not count it` |
+| `leadTimeDays` wrong | stops | `blue-rakhi: leadTimeDays: "1 week" must be a whole number of days from 1 to 365, such as 7, without quotes; or leave it out` |
+| `pieces` wrong | stops | `blue-rakhi: pieces: "2" must be a whole number of 1 or more without quotes, such as 2; for a single piece leave it out` |
+| `addedOn` wrong | stops | `blue-rakhi: addedOn: "1/12/2026" must be a real date written year-month-day in quotes, such as "2026-12-01"` |
+| `includes` not a list | stops | `diwali-set: includes: must be a list of slugs, such as ["first-piece", "second-piece"]` |
+| Unknown piece in a set | stops | `diwali-set: includes: "abc" is not a product; check the spelling against the "slug" of the piece` |
+| Misspelt piece in a set | stops | `diwali-set: includes: "blue-rakh" is not a product; did you mean "blue-rakhi"?` |
+| Piece listed twice | stops | `diwali-set: includes: "blue-rakhi" is listed twice; list it once` |
+| Set includes itself | stops | `diwali-set: includes: a product cannot include itself; remove "diwali-set" from the list` |
+| Sets include each other | stops | `diwali-set: includes: cycle diwali-set -> b -> diwali-set; a set cannot contain itself, so take one of these out of "includes"` |
+| Hidden or sold-out piece in a set | warns | `diwali-set: includes: "blue-rakhi" is hidden, but customers still see "diwali-set" on sale; mark the set "sold-out" or take the piece out of "includes"` |
+| Set piece count wrong | warns | `diwali-set: pieces: the set includes 2 pieces but says 1; write "pieces": 2` |
+| `personalisation` not a list | stops | `blue-rakhi: personalisation: must be a list of fields between [ and ]` |
+| Field not in braces | stops | `blue-rakhi: personalisation: field 1 must be written between { and }` |
+| More than 5 fields | stops | `blue-rakhi: personalisation: has 6 fields; keep at most 5` |
+| Field with no good id | stops | `blue-rakhi: personalisation: field 1 needs an "id" in small letters, numbers and hyphens (at most 40), such as "initials"` |
+| Same id twice | stops | `blue-rakhi: personalisation: two fields use the id "initials"; give each its own` |
+| Field with no label | stops | `blue-rakhi: personalisation: field "initials" needs a "label", the question the customer reads, such as "Initials"` |
+| Misspelt name inside a field | stops | `blue-rakhi: personalisation: field "initials": "maxlength" is not a field name; use "id", "label", "type", "options" or "maxLength"` |
+| Wrong type | stops | `blue-rakhi: personalisation: field "initials": "type" must be "text" or "choice"` |
+| Choice with fewer than 2 options | stops | `blue-rakhi: personalisation: field "colour" needs "options" with 2 or more different choices, such as ["Red", "Blue"]` |
+| Choice longer than 60 | stops | `blue-rakhi: personalisation: field "colour": each choice must be at most 60 characters` |
+| Text limit over 60 | stops | `blue-rakhi: personalisation: field "initials": "maxLength" must be a whole number from 1 to 60 without quotes, or leave it out for 20` |
+| Options on a text field | stops | `blue-rakhi: personalisation: field "initials" is "text", so remove "options", or write "type": "choice"` |
+| `%` or `₹` on a number | stops | `products.json, line 4, in product "blue-rakhi": write only the number, without quotes, % or ₹` |
+| Comma inside a number | stops | `products.json, line 4, in product "blue-rakhi": a number is written without commas: 1000, not 1,000` |
+| Text without quotes | stops | `products.json, line 4, in product "blue-rakhi": text needs straight double quotes around it: "available"` |
+| Curly quotes | stops | `products.json, line 4, in product "blue-rakhi": curly quotes (“ ”) do not work; type straight quotes (")` |
+| Single quotes | stops | `products.json, line 4, in product "blue-rakhi": use double quotes ("), not single quotes` |
+| Field name without quotes | stops | `products.json, line 4, in product "blue-rakhi": put straight double quotes around the field name: "status"` |
+| Closing quote missing | stops | `products.json, line 4, in product "blue-rakhi": a closing double quote (") is missing on this line` |
+| Comma after the last entry | stops | `products.json, line 4, in product "blue-rakhi": remove the comma after the last entry, before }` |
+| Comment | stops | `products.json, line 4, in product "blue-rakhi": notes and comments are not allowed in this file; remove it` |
+| Quote inside text | stops | `products.json, line 4, in product "blue-rakhi": a comma is missing, or there is a " inside the text (write it as \")` |
+| Colon missing | stops | `products.json, line 4, in product "blue-rakhi": a colon (:) is missing after "price"` |
+| Value missing | stops | `products.json, line 4, in product "blue-rakhi": a value is missing` |
+| Field written twice | stops | `products.json, line 4, in product "blue-rakhi": "price" is written twice; keep one` |
+| Comma missing between lines | stops | `products.json, line 4, in product "blue-rakhi": a comma is missing at the end of this line` |
+| Two commas | stops | `products.json, line 4, in product "blue-rakhi": there are two commas in a row; remove one` |
+| Backslash in text | stops | `products.json, line 4, in product "blue-rakhi": a \ inside the text must be written \\` |
+| Tab in text | stops | `products.json, line 4, in product "blue-rakhi": there is a tab inside the text; use a space` |
+| File ends early | stops | `products.json, line 2: the file ends too early; a } or ] is missing at the end` |
+| Text after the list | stops | `products.json, line 1: there is extra text after the end of the list; remove it` |
+| Saved with a byte-order mark | stops | `products.json, line 1: the file starts with an invisible mark; save it as "UTF-8", not "UTF-8 with BOM"` |
+
+## Later
+- The warning for a hidden or sold-out piece in a set says customers still see the set on sale. That is
+  true of the pages today. F-6 will make the order script refuse such an order; recheck the wording then.
+- `/pricing.json` does not send `includes`, `pieces` or `personalisation` yet (LLD-05 §9a). Not this task.
+- Campaign checks are not connected: the lead does that in `scripts/validate-content.mjs`.
+
+## Lesson for the lead
+- Concept: a check that rejects bad data also has to say what good data looks like, and it should be
+  tested with the sentence the owner reads, not only with "it failed".
+- What to check: add a slip to a copy of `products.json`, run `npm run check:content`, read the last line.
+- Mistakes made: I skipped `npm ci`, so the first run borrowed the parent checkout's packages and one
+  UAT test failed for that reason alone. I also called `python3`, which hung until I stopped it.

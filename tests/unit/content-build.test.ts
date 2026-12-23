@@ -20,16 +20,16 @@ const entry = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function checkContent(catalogue: unknown[]) {
+function checkContent(catalogue: unknown[] | string) {
   const root = mkdtempSync(join(tmpdir(), 'content-check-'));
   made.push(root);
   const at = (file: string) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     return join(root, file);
   };
-  for (const f of ['scripts/validate-content.mjs', 'src/lib/content.ts', 'src/config/taxonomy.mjs']) copyFileSync(f, at(f));
+  for (const f of ['scripts/validate-content.mjs', 'src/lib/content.ts', 'src/lib/content-json.ts', 'src/config/taxonomy.mjs']) copyFileSync(f, at(f));
   writeFileSync(at('package.json'), '{"type":"module"}');
-  writeFileSync(at('src/data/products.json'), JSON.stringify(catalogue));
+  writeFileSync(at('src/data/products.json'), typeof catalogue === 'string' ? catalogue : JSON.stringify(catalogue));
   writeFileSync(at('public/images/products/fixture.jpg'), '');
   return spawnSync(process.execPath, [join(root, 'scripts/validate-content.mjs')], { encoding: 'utf8', timeout: 60000 });
 }
@@ -45,6 +45,19 @@ describe('the content step of the build', () => {
     const r = checkContent([entry({ price: 0 })]);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain('fixture-thing: price: 0 must be a whole number of rupees above 0, such as 149, or null');
+  });
+
+  test('a broken file gives the line and a plain hint, not a stack trace', () => {
+    const r = checkContent('[\n  { "slug": "fixture-thing", "discountPercent": 20% }\n]');
+    expect(r.status).toBe(1);
+    expect(r.stderr).toContain('line 2, in product "fixture-thing": write only the number');
+    expect(r.stderr).not.toContain('SyntaxError');
+  });
+
+  test('prints the errors last, after the warnings', () => {
+    const r = checkContent([entry({ price: 0 })]);
+    expect(r.stdout.indexOf('## Errors')).toBeGreaterThan(r.stdout.indexOf('## Audit warnings'));
+    expect(r.stdout.trimEnd().split('\n').at(-1)).toContain('fixture-thing: price:');
   });
 
   // Today's behaviour, pinned as it is (R2-HARDEN item 4): the build refuses a missing status.
