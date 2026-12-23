@@ -120,6 +120,11 @@ describe('sending', () => {
 });
 
 describe('the queue', () => {
+  it('takes null for the extra fields', () => {
+    expect(() => api.logEvent('checkout_start', null as any)).not.toThrow();
+    expect(saved()).toHaveLength(1);
+  });
+
   it('holds 20 and drops the oldest', async () => {
     for (let i = 0; i < 25; i++) api.logEvent('filter_dead_end', { filters: [`type:n${i}`] });
     await callOnce();

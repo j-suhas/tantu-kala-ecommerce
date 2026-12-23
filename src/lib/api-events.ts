@@ -65,7 +65,7 @@ function write(events: ApiEvent[]): void {
 
 /** Notes an event. Never throws, and sends nothing by itself. `page` is the current path when left out. */
 export function logEvent(name: ApiEventName, more: Omit<ApiEvent, 'name' | 'at' | 'buildId'> = {}): void {
-  const path: unknown = more.page ?? globalThis.location?.pathname;
+  const path: unknown = more?.page ?? globalThis.location?.pathname;
   const page = typeof path === 'string' ? path.split(/[?#]/)[0] : undefined;
   const event = tidy({ ...more, name, page, at: new Date().toISOString(), buildId: buildId() });
   if (event.length) write([...read(), ...event].slice(-MAX));

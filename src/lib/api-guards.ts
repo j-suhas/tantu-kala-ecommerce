@@ -11,6 +11,9 @@ type Check = (v: any) => unknown;
 const HIDDEN =
   /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u061C\u115F\u1160\u200B\u200E\u200F\u2028-\u202E\u2060-\u206F\u2800\u3164\uFEFF\uFFA0\u{E0000}-\u{E007F}\u{E0100}-\u{E01EF}]/gu;
 
+/** Takes out the hidden characters of the contract's cleaning rule (LLD-05 §4a, 1). */
+export const unhide = (v: string): string => v.replace(HIDDEN, '');
+
 const text =
   (rule: RegExp, max = 99): Check =>
   (v) =>
@@ -19,7 +22,7 @@ const line =
   (max: number): Check =>
   (v) => {
     if (typeof v !== 'string') return;
-    const clean = v.replace(/\r\n?|[\t\n]/g, ' ').replace(HIDDEN, '').trim();
+    const clean = unhide(v.replace(/\r\n?|[\t\n]/g, ' ')).trim();
     return clean.length <= max && /[\p{L}\p{N}\p{P}\p{S}]/u.test(clean) ? clean : undefined;
   };
 const whole =

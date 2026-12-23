@@ -8,6 +8,8 @@ import { inr } from './format';
 interface Line {
   name: string;
   qty: number;
+  /** What the customer chose, such as thread colour or initials. Never a phone, address or email. */
+  choices?: string;
 }
 interface Sender {
   name: string;
@@ -17,7 +19,7 @@ interface Sender {
 }
 export interface OrderMessage extends Sender {
   items: Line[];
-  /** `null` while the order still needs a quote. */
+  /** `null` (or no number at all) while the order still needs a quote. */
   total: number | null;
 }
 export interface RequestMessage extends Sender {
@@ -63,7 +65,8 @@ function build(top: string[], items: Line[], bottom: string[]): string {
   const lines: string[] = [];
   let room = MAX - rest;
   for (const [i, item] of items.entries()) {
-    const line = `${item.qty} x ${short(item.name, 80)}`;
+    const choices = short(item.choices, 80);
+    const line = `${item.qty} x ${short(item.name, 80)}${choices && ` (${choices})`}`;
     const last = i === items.length - 1;
     if (line.length + 1 + (last ? 0 : MORE) > room) {
       const left = items.length - i;
@@ -80,7 +83,7 @@ export function orderMessage(m: OrderMessage): string {
   return build(
     ['Hello, I tried to place an order on your site, but I did not get a confirmation.'],
     m.items,
-    [...labelled([['Total shown', m.total === null ? '' : inr(m.total)]]), ...sender(m)],
+    [...labelled([['Total shown', Number.isFinite(m.total) ? inr(m.total as number) : '']]), ...sender(m)],
   );
 }
 
@@ -94,7 +97,7 @@ export function requestMessage(m: RequestMessage): string {
         ['Pieces', m.quantity?.toString()],
         ['Budget', short(m.budget, 60)],
         ['Occasion', short(m.occasion, 60)],
-        ['Needed by', m.neededBy],
+        ['Needed by', short(m.neededBy, 20)],
       ]),
       ...sender(m),
       ...(m.photoCount > 0 ? ["I'll send the reference photos here."] : []),

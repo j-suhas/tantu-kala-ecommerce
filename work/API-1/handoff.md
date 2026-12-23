@@ -7,34 +7,43 @@ the built site is the same as before, file for file.
 
 **Placing an order (L3-1, L3-3)**
 
-1. On entering the details step: `const key = newKey()`. Keep it in `sessionStorage`. `null` means the browser
-   cannot make one: show WhatsApp.
-2. Before the first `createOrder` with this key, save the phone's time next to the key.
+1. On entering the details step: **one** `newKey()` per checkout, saved in `sessionStorage` before anything is
+   sent. A second key for the same checkout can make a second order. `null` means the browser cannot make one:
+   show WhatsApp.
+2. Before the first `createOrder` with this key, save the phone's time and the payload next to the key.
 3. `const r = await createOrder(payload, key, { hp: hiddenField.value })`. This can take 32 seconds; show that
    it is working and keep the button off. It never throws.
 4. `r.ok`: copy `ref`, `total`, `claimToken` and the first send time to the last-order record, drop the key, clear
-   the bag, and show the screen for `r.data.status` (LLD-04 §4a). Only `Placed` may show payment, and the amount
-   is `r.data.total`, not the page's own number.
+   the bag, and show the screen for `r.data.status` (LLD-04 §4a). **ok does not mean "show payment"**: the order
+   can be paid, cancelled or expired. Only `Placed` shows payment, of `r.data.total`.
 5. Not `r.ok`: show no payment details. **Keep the key**, also when the customer edits the form.
-   `savedNothing(r)` true: forget the first send time; the next send starts it again.
-6. `HONEYPOT`, `SERVER` with `retryable: false`, and `INVALID_FIELD` with `field: "key"`: WhatsApp only.
-   `OFFLINE`, `TIMEOUT`, `BAD_REPLY`, `RATE_LIMITED`: Retry and WhatsApp. Retry sends the same payload and key.
+   `savedNothing(r)` true (`PRICE_CHANGED`, `UNAVAILABLE`, `QUOTE_REQUIRED`, `RATE_LIMITED`): forget the first send
+   time; the next send starts it again. It stays after every `INVALID_FIELD`, because the server checks the
+   fields before it looks up the key, so an earlier order can exist.
+6. `error.retryable` true (`OFFLINE`, `TIMEOUT`, `BAD_REPLY`, `RATE_LIMITED`, and `SERVER` when it says so): Retry and
+   WhatsApp. **Retry sends the saved payload**, not one built again from the form or the bag: with one changed
+   character the server answers "same key, other message". WhatsApp only: `HONEYPOT`, `SERVER` with
+   `retryable: false`, and `INVALID_FIELD` with `field: "key"`. Any other `INVALID_FIELD`: a message at the field.
 7. After `PRICE_CHANGED` show `error.detail.totals` and wait for a new press.
 
-**I've paid:** `claimPaid({ ref, claimToken })`. `Placed` in the reply counts as "could not save".
+**I've paid:** `claimPaid({ ref, claimToken })`. `Placed` in the reply counts as "could not save"; `Expired`
+and `Cancelled` get their own text and no thank-you.
 **Status:** `orderStatus({ ref, phone })`, as typed. **Pay link:** `payInfo({ ref, payToken })`, amount only.
 **Request or review:** `createRequest` / `createReview` with a key, then `uploadPhoto` for each token, one by one.
+First compare the number of tokens with the number of photos. A photo answered `NOT_FOUND` goes to WhatsApp, without Retry.
 **Campaign:** `campaignRemaining({ campaignId })`; leave the line out on any error.
 **Events:** `logEvent('place_failed', { action: 'order.create', code })`. The path is added by itself. Sending is automatic.
-**WhatsApp:** `whatsappLink(orderMessage({ items, total, name, city, key }))`, or `requestMessage(...)`.
+**WhatsApp:** `whatsappLink(orderMessage({ items, total, name, city, key }))`, or `requestMessage(...)`. Each item is
+`{ name, qty, choices }`; `choices` is one text such as "Red, AB", never a phone, address or email.
 
 A server `message` is plain text: `textContent` or a JSX child, never HTML. Send only the fields of the type: a
 bag line also has a name and a price, which do not belong in `items`.
 
 ## Measured (23 Dec, this laptop)
 
-- 6 new test files. Unit: 1,312 pass, 2 skipped. `npm run test:uat`: 67 pass, 0 fail, 10 marked "todo" from before.
-- Size, minified and gzipped: 4,372 bytes for everything, 3,564 without WhatsApp. Aim was 4 KB (ruling 16).
+- After fix round 1. Unit: 1,366 pass, 2 skipped. `npm run test:uat`: 71 pass, 0 fail, 10 marked "todo" from before.
+- 48 limits, codes and characters of the reply check broken one at a time: a test failed for each.
+- Size, minified and gzipped: 4,428 bytes for everything, 3,591 without WhatsApp. Aim was 4 KB (ruling 16).
 - Build, types of the new files and all eight checks pass.
 
 ## Not verified
@@ -51,6 +60,9 @@ bag line also has a name and a price, which do not belong in `items`.
   address nothing is sent and every page shows WhatsApp.
 - `later`: nothing turns script errors into `client_error` events yet. The form checks of LLD-05 §4a have no
   shared helper yet. The checkout page still uses `src/lib/order.ts`.
+
+- Tailwind reads comments too: the word for "cannot be seen" in one of mine added an unused CSS class to every
+  page. A comparison of `dist` before and after showed it.
 
 ## Lesson for the lead
 

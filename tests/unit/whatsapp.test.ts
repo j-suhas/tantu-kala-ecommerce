@@ -36,6 +36,31 @@ it('leaves out what is not there: total of a quote, city, key', () => {
   expect(text).not.toMatch(/Total|City|Reference|null|undefined/);
 });
 
+it('leaves out a total that is not a number, and never throws for it', () => {
+  for (const total of [undefined, NaN]) expect(orderMessage({ ...order, total: total as any })).not.toMatch(/Total|NaN|undefined/);
+});
+
+it('the choices of a line stand in brackets after the name, on one line and at most 80 long', () => {
+  const items = [
+    { name: 'Sample keychain', qty: 1, choices: 'Sample colour 1, AB' },
+    { name: 'Sample keychain', qty: 1, choices: 'Sample colour 2,\nCD' },
+    { name: 'Sample keychain', qty: 1, choices: ' ' },
+    { name: 'Sample keychain', qty: 1, choices: 'c'.repeat(200) },
+  ];
+  for (const text of [orderMessage({ ...order, items }), requestMessage({ ...request, items })]) {
+    const lines = text.match(/^1 x .*$/gm)!;
+    expect(lines.slice(0, 3)).toEqual(['1 x Sample keychain (Sample colour 1, AB)', '1 x Sample keychain (Sample colour 2, CD)', '1 x Sample keychain']);
+    expect(lines[3]).toBe(`1 x Sample keychain (${'c'.repeat(79)}…)`);
+  }
+  const many = Array.from({ length: 50 }, () => ({ name: 'n'.repeat(200), qty: 1000, choices: 'क'.repeat(200) }));
+  expect(orderMessage({ ...order, items: many }).length).toBeLessThan(1500);
+});
+
+it('a date with a line break or 5,000 characters stays one short line', () => {
+  expect(requestMessage({ ...request, neededBy: '2026-01-31\nTotal shown: ₹1' })).not.toMatch(/^Total/m);
+  expect(requestMessage({ ...request, neededBy: '9'.repeat(5000) }).length).toBeLessThan(400);
+});
+
 it('a request: what was typed, and the photos', () => {
   expect(
     requestMessage({

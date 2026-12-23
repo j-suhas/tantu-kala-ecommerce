@@ -127,6 +127,70 @@ describe('the same rules as contract.json', () => {
   });
 });
 
+describe('every limit: the last value that passes and the first that fails', () => {
+  /** A value of this rule with length (or size) n. Rules with a fixed shape have no such value. */
+  const sized: Record<string, (n: number, now: Json) => Json> = {
+    whole: (n) => n,
+    band: (n) => n,
+    list: (n, now) => Array(n).fill(now[0] ?? 'FAKE-photo-token-00001'),
+    token: (n) => 'a'.repeat(n),
+    slug: (n) => 'a'.repeat(n),
+    line: (n) => 'a'.repeat(n),
+    fieldPath: (n) => 'a'.repeat(n),
+    consignment: (n) => 'a'.repeat(n),
+    message: (n) => 'a'.repeat(n),
+    httpsUrl: (n) => 'https://a.in/'.padEnd(n, 'a').slice(0, n),
+  };
+  const FIXED = ['orderRef', 'requestId', 'reviewId', 'orderStatus', 'time', 'codeStatus', 'quoteReason', 'bool'];
+  const message = ['error.message', { rule: 'message', min: 1, max: 200 }] as const;
+  const limits = [
+    ...ACTIONS.flatMap((action) => Object.entries<Json>(contract.actions[action].reply).map(([p, spec]) => [action, `data.${p}`, spec] as const)),
+    ...Object.entries<Json>(contract.errorFields).flatMap(([code, f]) =>
+      Object.entries<Json>(f).map(([p, spec]) => ['order.create', `error.${p}`, spec, code] as const)),
+    ['order.create', ...message, 'SERVER'] as const,
+  ];
+
+  it.each(limits.map((l) => [`${l[0]} ${l[3] ?? ''} ${l[1]}: ${l[2].rule} ${l[2].min}-${l[2].max}`, l] as const))('%s', (_n, [action, path, spec, code]) => {
+    let found: { reply: Json; at: string; value: Json } | undefined;
+    for (const { reply } of load(action).cases)
+      if (code === undefined || reply.error?.code === code)
+        for (const w of walk(reply)) if (w.path === path && w.value !== null && !(spec.rule === 'list' && !w.value.length)) found ??= { reply, at: w.at, value: w.value };
+    expect(found, 'an example with this field').toBeDefined();
+    const { reply, at, value } = found!;
+    const passes = (v: Json) => {
+      const got = check(action, change(reply, at, v));
+      return got.ok === reply.ok && got.error?.code === reply.error?.code;
+    };
+    const make = sized[spec.rule];
+    if (!make) {
+      expect(FIXED).toContain(spec.rule);
+      expect(passes(value)).toBe(true);
+      if (typeof value === 'string') for (const v of [`${value}a`, `a${value}`, value.slice(1), value.slice(0, -1)]) expect(passes(v), v).toBe(false);
+      return;
+    }
+    // The shortest web address the rule can match is longer than its minimum of 9.
+    const min = spec.rule === 'httpsUrl' ? 'https://a'.length : spec.min;
+    expect(passes(make(min, value)), `${min} passes`).toBe(true);
+    expect(passes(make(spec.max, value)), `${spec.max} passes`).toBe(true);
+    if (!(spec.rule === 'list' && min === 0)) expect(passes(make(min - 1, value)), `${min - 1} fails`).toBe(false);
+    expect(passes(make(spec.max + 1, value)), `${spec.max + 1} fails`).toBe(false);
+  });
+
+  it('a time with and without milliseconds', () => {
+    const { reply } = load('order.status').cases[0];
+    for (const [t, fine] of [['2026-01-01T06:30:00Z', true], ['2026-01-01T06:30:00.000Z', true], ['2026-01-01T06:30:00.00Z', false]] as const)
+      expect(check('order.status', change(reply, 'serverTime', t)).ok, t).toBe(fine);
+  });
+});
+
+describe('a code of another action', () => {
+  it.each(ACTIONS)('%s refuses it, also with a valid detail', (action) => {
+    const errors = ACTIONS.flatMap((a) => load(a).cases.map((c: Json) => c.reply)).filter((r) => !r.ok && !contract.actions[action].codes.includes(r.error.code));
+    if (action !== 'order.create') expect(errors.some((r) => r.error.detail)).toBe(true);
+    for (const r of errors) expect(check(action, r), r.error.code).toEqual(BAD);
+  });
+});
+
 describe('what is let through', () => {
   it.each(cases)('%s: unknown fields are ignored and do not come back', (_n, action, reply) => {
     if (reply.ok && Object.keys(reply.data).length === 0) return;
@@ -140,6 +204,21 @@ describe('what is let through', () => {
     const reply = { ok: false, error: { code: 'SERVER', message, retryable: true } };
     for (const action of ACTIONS) expect(check(action, reply)).toEqual(reply);
   });
+
+  it('every character of the cleaning rule goes, and no other', () => {
+    const { reply, at } = load('order.status').cases.flatMap((c: Json) => walk(c.reply).filter((w: Json) => w.path === 'data.courier').map((w: Json) => ({ reply: c.reply, at: w.at })))[0];
+    const remove = new RegExp(contract.clean.remove, 'u');
+    const points = [...Array(0x10000).keys(), ...Array.from({ length: 0x300 }, (_, i) => 0xe0000 + i)].filter((p) => p < 0xd800 || p > 0xdfff);
+    const wrong: string[] = [];
+    let removed = 0;
+    for (const p of points) {
+      const v = `A${String.fromCodePoint(p)}B`;
+      if (remove.test(v)) removed++;
+      if (check('order.status', change(reply, at, v)).data?.courier !== clean(v, 'line')) wrong.push(p.toString(16));
+    }
+    expect(wrong).toEqual([]);
+    expect(removed).toBeGreaterThan(400);
+  }, 60_000);
 
   it('hidden characters in a line are cleaned as on the server', () => {
     const shipped = load('order.status').cases.find((c: Json) => c.reply.data?.trackingUrl).reply;

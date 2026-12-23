@@ -5,15 +5,18 @@
  *
  * Money rule: only `ok: true` means the order is saved. On anything else show no payment details.
  *
- *   const key = newKey();                          // once per checkout; keep it with the form draft
+ *   const key = newKey();                          // once per checkout; save it before sending
+ *   // save the first-send time before the first createOrder with this key (LLD-04 §4a)
  *   const r = await createOrder(payload, key);     // can take 15 + 2 + 15 seconds
- *   if (r.ok) { drop the key; show the screen for r.data.status and pay r.data.total }
+ *   if (r.ok) { drop the key; show the screen for r.data.status }
+ *     // only status `Placed` may show payment, of r.data.total
  *   else keep the key, also when the customer edits the form
+ *     // Retry shows only when error.retryable is true, and sends the same payload and key again
  *
  * An error `message` is plain text: show it with textContent or as a JSX child, never as HTML (R-34).
  */
 import { flushEvents } from './api-events.ts';
-import { checkReply, noReply, type BrowserAction } from './api-guards.ts';
+import { checkReply, noReply, unhide, type BrowserAction } from './api-guards.ts';
 import { apiUrl, envelope, post, type SendOptions } from './api-send.ts';
 import type { ApiActions, ApiResult } from './types.ts';
 
@@ -49,9 +52,9 @@ export function newKey(): Key {
 
 /** Ten digits, whatever stood in front or between. Anything else goes as typed, and is refused. */
 const tidyPhone = (v: string): string =>
-  /^(?:\+?91|0)?([6-9]\d{9})$/.exec(v.replace(/[\s-]/g, ''))?.[1] ?? v;
+  /^(?:\+?91|0)?([6-9]\d{9})$/.exec(unhide(v).replace(/[\s-]/g, ''))?.[1] ?? v;
 const tidyRef = (v: string): string => {
-  const ref = v.trim().toUpperCase();
+  const ref = unhide(v).trim().toUpperCase();
   return /^TK-\d{4,6}-[\dA-Z]{4}$/.test(ref) ? ref : v;
 };
 
@@ -82,9 +85,23 @@ async function call<A extends BrowserAction>(
 }
 
 /** `ok: true` can be an order the server already had: `status` says which screen to show (LLD-04 §4a). */
-export const createOrder = (payload: Payload<'order.create'>, key: Key, opts?: SendOptions) =>
-  call('order.create', () => ({ ...payload, customer: { ...payload.customer, phone: tidyPhone(payload.customer.phone) } }), opts, key);
+export async function createOrder(
+  payload: Payload<'order.create'>,
+  key: Key,
+  opts?: SendOptions,
+): Promise<ApiResult<'order.create'>> {
+  const shown = payload?.clientTotals?.total;
+  const result = await call(
+    'order.create',
+    () => ({ ...payload, customer: { ...payload.customer, phone: tidyPhone(payload.customer.phone) } }),
+    opts,
+    key,
+  );
+  // The customer pays the total they saw, or nothing.
+  return result.ok && result.data.total !== shown ? noReply('BAD_REPLY') : result;
+}
 
+/** An answer `Placed` means the claim was not saved. `Expired` and `Cancelled` get no thank-you (LLD-04 §4a). */
 export const claimPaid = (payload: Payload<'order.claimPaid'>, opts?: SendOptions) =>
   call('order.claimPaid', () => payload, opts);
 
@@ -98,7 +115,10 @@ export const payInfo = (payload: Payload<'order.payInfo'>, opts?: SendOptions) =
 export const createRequest = (payload: Payload<'request.create'>, key: Key, opts?: SendOptions) =>
   call('request.create', () => ({ ...payload, contact: { ...payload.contact, phone: tidyPhone(payload.contact.phone) } }), opts, key);
 
-/** One photo of a request or a review. Send them one after the other. */
+/**
+ * One photo of a request or a review. Send them one after the other, and first compare the number of
+ * `uploadTokens` with the number of photos. `NOT_FOUND`: that photo goes to WhatsApp, without Retry.
+ */
 export const uploadPhoto = (payload: Payload<'request.uploadPhoto'>, opts?: SendOptions) =>
   call('request.uploadPhoto', () => payload, opts);
 
@@ -111,11 +131,12 @@ export const campaignRemaining = (payload: Payload<'campaign.remaining'>, opts?:
 
 /**
  * Did the server refuse in a way that proves nothing was saved? Then the page forgets when it first sent
- * the order with this key (LLD-04 §4a). The key itself stays until `ok: true`.
+ * the order with this key (LLD-04 §4a). The key itself stays until `ok: true`. `INVALID_FIELD` proves
+ * nothing: the server checks the fields before it looks up the key, so an earlier order can exist.
  */
-export function savedNothing(result: ApiResult): boolean {
-  if (result.ok) return false;
-  const { error } = result;
-  if (error.code === 'INVALID_FIELD') return error.field !== 'key';
-  return !['SERVER', 'OFFLINE', 'TIMEOUT', 'BAD_REPLY', 'HONEYPOT'].includes(error.code);
+export function savedNothing(result: ApiResult<'order.create'>): boolean {
+  return (
+    !result.ok &&
+    ['PRICE_CHANGED', 'UNAVAILABLE', 'QUOTE_REQUIRED', 'RATE_LIMITED'].includes(result.error.code)
+  );
 }

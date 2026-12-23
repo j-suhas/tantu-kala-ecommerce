@@ -105,6 +105,27 @@ describe.each(ACTIONS)('%s: retries', (a) => {
   });
 });
 
+describe('an order saved with another total is not a success (hard rule 5)', () => {
+  const c = first('order.create');
+  const withTotal = (total: number) => JSON.stringify({ ...c.reply, data: { ...c.reply.data, total } });
+
+  it.each([c.reply.data.total + 1, c.reply.data.total - 1, 1])('BAD_REPLY for %s, sent once', async (total) => {
+    answer(withTotal(total));
+    const got = await settle(run(c.request));
+    expect(got).toEqual({ ok: false, error: { code: 'BAD_REPLY', retryable: true } });
+    expect(api.savedNothing(got)).toBe(false);
+    expect(sent).toHaveLength(1);
+  });
+
+  it('compares with the total that was sent, not with what the page made of it since', async () => {
+    const payload = structuredClone(c.request.payload);
+    answer(JSON.stringify(c.reply));
+    const p = api.createOrder(payload, c.request.key, { url: URL_ });
+    payload.clientTotals.total = 1;
+    expect(await settle(p)).toEqual(c.reply);
+  });
+});
+
 describe('phone and reference as people type them (LLD-05 §4a, 4)', () => {
   const D = PHONE;
   const typed = [`+91 ${D.slice(0, 5)} ${D.slice(5)}`, `+91${D}`, `0${D}`, ` ${D.slice(0, 5)}-${D.slice(5)} `, `91${D}`];
@@ -131,6 +152,14 @@ describe('phone and reference as people type them (LLD-05 §4a, 4)', () => {
     expect(await payloadSent('order.status', { ref: ' my order', phone: '12 34' })).toEqual({ ref: ' my order', phone: '12 34' });
   });
 
+  it('hidden characters that come along with a pasted number or reference go', async () => {
+    const spots = [(c: string) => `${c}+91 ${D}${c}`, (c: string) => `${D.slice(0, 5)}${c}${D.slice(5)}`];
+    for (const c of ['\u202A', '\u202C', '\u200B', '\u200E', '\u2066', '\uFEFF', '\u00AD'])
+      for (const at of spots) {
+        expect(await payloadSent('order.status', { ref: `${c}tk-0000${c}00-faka${c}`, phone: at(c) })).toEqual({ ref: 'TK-000000-FAKA', phone: D });
+      }
+  });
+
   it('does not touch an engraved text with the same name, or the object of the page', async () => {
     const o = structuredClone(first('order.create').request.payload);
     o.items[0].personalisation = { phone: `0${D}`, ref: 'tk-000000-faka' };
@@ -142,16 +171,15 @@ describe('phone and reference as people type them (LLD-05 §4a, 4)', () => {
 
 describe('savedNothing: may the page forget when it first sent the order? (LLD-04 §4a)', () => {
   it.each([
-    ['PRICE_CHANGED', true], ['UNAVAILABLE', true], ['QUOTE_REQUIRED', true], ['RATE_LIMITED', true], ['NOT_FOUND', true],
+    ['PRICE_CHANGED', true], ['UNAVAILABLE', true], ['QUOTE_REQUIRED', true], ['RATE_LIMITED', true],
     ['SERVER', false], ['OFFLINE', false], ['TIMEOUT', false], ['BAD_REPLY', false], ['HONEYPOT', false],
   ])('%s: %s', (code, yes) => {
     expect(api.savedNothing({ ok: false, error: { code, message: 'x', retryable: false } } as Json)).toBe(yes);
   });
 
-  it('INVALID_FIELD: yes, but not for the key; and never after a success', () => {
+  it('never after INVALID_FIELD: fields are checked before the key, so an earlier order may exist', () => {
     const e = (field: string) => ({ ok: false, error: { code: 'INVALID_FIELD', message: 'x', retryable: false, field } }) as Json;
-    expect(api.savedNothing(e('customer.pincode'))).toBe(true);
-    expect(api.savedNothing(e('key'))).toBe(false);
+    for (const field of ['customer.pincode', 'items', 'key']) expect(api.savedNothing(e(field))).toBe(false);
     expect(api.savedNothing(first('order.create').reply)).toBe(false);
   });
 });

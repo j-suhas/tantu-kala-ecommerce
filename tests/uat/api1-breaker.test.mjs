@@ -1,6 +1,6 @@
 // API-1, tk-test-breaker: what the client does with a server that drips, stalls or loops, and with a phone
-// number pasted with invisible marks. Real sockets on 127.0.0.1 only. A "todo" test is a finding that is
-// still open: it fails today and does not turn the suite red (work/API-1/tests/breaker.md).
+// number pasted with invisible marks. Real sockets on 127.0.0.1 only. B1 is finding B1 of
+// work/API-1/tests/breaker.md, fixed in round 1.
 //   node --test tests/uat/api1-breaker.test.mjs
 import { test, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
@@ -61,7 +61,7 @@ async function phoneSent(phone) {
   return JSON.parse(posts.at(-1).body).payload.customer.phone;
 }
 
-test('B1: a phone pasted with invisible direction marks is sent as ten digits', { todo: 'Minor, API-1 breaker B1' }, async () => {
+test('B1: a phone pasted with invisible direction marks is sent as ten digits', async () => {
   const digits = request.payload.customer.phone;
   for (const [left, right] of [['\u202a', '\u202c'], ['\u200e', ''], ['', '\u200b'], ['\u2066', '\u2069']]) {
     assert.equal(await phoneSent(`${left}+91 ${digits.slice(0, 5)} ${digits.slice(5)}${right}`), digits);
