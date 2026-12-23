@@ -60,3 +60,10 @@ details and sends the same bytes again.
 **Mistakes made:** commit `2f6fa41` went in with one red test. My check script ended in `grep`, whose success hid
 the failed test run. The next commit repairs the test, and the script now stops on a failure (`set -eo pipefail`).
 The test itself was weak: it hit the "1 more item" case only by luck of the text length.
+
+### Observation
+kind: check-caught
+skill/agent: tk-data
+what happened: a check script piped `npx vitest run` into `grep`; the pipe gave 0 although one test failed, so `&& git commit` went on.
+what should change: start any script that guards a commit with `set -eo pipefail`.
+evidence: commit `2f6fa41`; `tests/unit/whatsapp.test.ts`, "one left out is 1 more item"
