@@ -92,6 +92,11 @@ describe('building the payload', () => {
     expect(build([KEYCHAIN, RAKHI], { offerCode: ' sampleship ' }).payload.offerCode).toBe('SAMPLESHIP');
     for (const offerCode of ['SAMPLE10', 'nope!', 'x']) expect(build([RAKHI], { offerCode }).payload).not.toHaveProperty('offerCode');
   });
+  it('an applied code that breaks the contract gives a message at the code, not a lost discount (F9)', () => {
+    const odd = { ...settings, offers: { auto: [], codes: [{ code: 'NEW', percentOff: 10 }] } };
+    const r: Json = o.buildOrder({ lines: [KEYCHAIN], products, form: FORM, totals: totalsOf([KEYCHAIN], { settings: odd, code: 'NEW' }) });
+    expect(Object.keys(r.errors)).toEqual(['offerCode']);
+  });
   it('names every problem with the path of the contract', () => {
     const r = build([{ ...KEYCHAIN, personalisation: { initials: 'ABCD' } }], { name: '', phone: '1', address: '', pincode: '', note: 'a'.repeat(501) });
     expect(r.ok).toBe(false);

@@ -280,6 +280,20 @@ describe('one key for the whole browser (F2, F3)', () => {
     await reload();
     expect(s.pending()).toBe(null);
   });
+  it('a first send time that cannot be stored still ends the key after 24 hours on this page', () => {
+    const key = s.checkoutKey(NOW);
+    vi.stubGlobal('localStorage', area(local, { setItem: boom }));
+    s.startSending(payload, NOW);
+    expect(s.checkoutKey(NOW + DAY)).toBe(key);
+    expect(s.checkoutKey(NOW + DAY + 1)).not.toBe(key);
+  });
+  it('a page whose write failed still sees the key of another tab', () => {
+    s.checkoutKey(NOW);
+    vi.stubGlobal('localStorage', area(local, { setItem: boom }));
+    s.startSending(payload, NOW);
+    local.set(KEYS, JSON.stringify({ key: 'n'.repeat(22), done: [] }));
+    expect(s.checkoutKey(NOW)).toBe('n'.repeat(22));
+  });
   it('rubbish next to the key does no harm', () => {
     local.set(KEYS, JSON.stringify({ key: 'x'.repeat(22), firstSent: 'soon', done: 5 }));
     expect(s.checkoutKey(NOW)).toBe('x'.repeat(22));
@@ -303,6 +317,13 @@ describe('one key for the whole browser (F2, F3)', () => {
       s.startSending(order, NOW);
       done();
       expect(bag.getBag()).toEqual([]);
+    });
+    it('no more than was ordered, when two lines come to the same', () => {
+      bag.addLine({ slug: 'a', qty: 2, personalisation: { x: 'AB' } });
+      bag.addLine({ slug: 'a', qty: 2, personalisation: { x: 'AB ' } });
+      s.startSending(order, NOW);
+      done();
+      expect(bag.countPieces()).toBe(2);
     });
     it('only once: the same order answered in a second tab, an hour and one more order later', async () => {
       s.startSending(order, NOW);
