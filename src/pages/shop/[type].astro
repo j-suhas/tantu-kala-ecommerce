@@ -3,6 +3,9 @@ import StoreLayout from '../../layouts/StoreLayout.astro';
 import ShopList from '../../components/shop/ShopList.astro';
 import { applyFilters } from '../../lib/filters';
 import { catalog, emptyBase, pageTypes } from '../../components/shop/shopData';
+import { SITE } from '../../config/site.mjs';
+import { breadcrumbLd, itemListLd } from '../../lib/seo-jsonld';
+import { product as productPath, typePage } from '../../lib/urls';
 
 // One page per type with at least one visible piece (LLD-03 section 5).
 export function getStaticPaths() {
@@ -12,12 +15,18 @@ const { type } = Astro.params;
 const { label } = Astro.props;
 const base = { ...emptyBase, types: [type!] };
 const main = applyFilters(catalog, base);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Shop', href: '/shop/' }, { label }];
+const jsonLd = [
+  breadcrumbLd({ siteUrl: SITE.url, crumbs, path: typePage(type!) }),
+  itemListLd({ siteUrl: SITE.url, items: main.map((p) => ({ name: p.name, path: productPath(p.slug) })) }),
+].filter((block) => block !== null);
 ---
 
 <StoreLayout
   title={label}
   description={`${label} from Tantu Kala, handmade to order. ${main.length} ${main.length === 1 ? 'piece' : 'pieces'} to browse.`}
-  crumbs={[{ label: 'Home', href: '/' }, { label: 'Shop', href: '/shop/' }, { label }]}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
 >
   <ShopList heading={label} base={base} main={main} />
 </StoreLayout>
