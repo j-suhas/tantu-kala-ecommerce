@@ -21,6 +21,8 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83)
+
 ## Test Apps Script
 - not pushed yet this sprint
 
