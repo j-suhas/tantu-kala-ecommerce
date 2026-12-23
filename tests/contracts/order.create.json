@@ -183,6 +183,126 @@
       }
     },
     {
+      "id": "same key, same message, order expired since",
+      "given": "The case \"full order\" is saved and expired. The page shows the closed-order text, never a pay button (LLD-04 section 4a).",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Expired",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "same key, same message, ordering switched off since",
+      "given": "The case \"full order\" is saved, then ORDERS_OPEN was switched off. The key is looked up before the switch.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-0000001",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "giftWrap": true,
+          "giftMessage": "Sample gift message.\nSecond line.",
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001",
+            "city": "Sample City",
+            "state": "Sample State"
+          },
+          "note": "Sample note.",
+          "clientTotals": {
+            "itemsSubtotal": 500,
+            "discount": 100,
+            "delivery": 89,
+            "wrapFee": 30,
+            "total": 519
+          },
+          "source": {
+            "utmSource": "instagram",
+            "utmMedium": "post",
+            "utmCampaign": "sample-festival",
+            "referrerHost": "www.instagram.com",
+            "landingPath": "/products/sample-keychain/"
+          }
+        }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "ref": "TK-000000-FAKA",
+          "total": 519,
+          "status": "Placed",
+          "claimToken": "FAKE-claim-token-00001"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
       "id": "same key, other phone",
       "given": "The case \"full order\" is saved. Nothing of it is in the reply (R-10).",
       "request": {
@@ -240,6 +360,37 @@
           "field": "key"
         }
       }
+    },
+    {
+      "id": "key too short",
+      "given": "The key breaks its rule. A missing key gets the same reply.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-short-key",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "INVALID_FIELD",
+          "message": "We may already have this with other details. Please message us on WhatsApp.",
+          "retryable": false,
+          "field": "key"
+        }
+      },
+      "breaksLimit": true
     },
     {
       "id": "smallest order",
@@ -720,8 +871,92 @@
           "retryable": false,
           "detail": {
             "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
-            "lines": [{ "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
             "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "same total, other parts",
+      "given": "The page has an old price and an old limit for free delivery. Its total is right by chance, its parts are not.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-PARTS01",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [{ "slug": "sample-rakhi-red", "qty": 1 }],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 269, "discount": 0, "delivery": 0, "wrapFee": 0, "total": 269 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 180, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 269 },
+            "lines": [{ "index": 0, "slug": "sample-rakhi-red", "unitPrice": 180, "lineTotal": 180 }],
+            "offerLabel": null,
+            "codeStatus": null
+          }
+        }
+      }
+    },
+    {
+      "id": "price went up, one piece on two lines",
+      "given": "The page still shows 240 for the piece. Both lines have the same slug; index says which is which.",
+      "request": {
+        "v": 1,
+        "action": "order.create",
+        "key": "FAKE-order-key-TWICE01",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "items": [
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "AB", "colour": "Sample colour 1" }
+            },
+            {
+              "slug": "sample-keychain",
+              "qty": 1,
+              "personalisation": { "initials": "CD", "colour": "Sample colour 1" }
+            }
+          ],
+          "customer": {
+            "name": "Sample Customer",
+            "phone": "{{PHONE}}",
+            "address": "1 Sample Street, Sample Area",
+            "pincode": "110001"
+          },
+          "clientTotals": { "itemsSubtotal": 480, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 569 }
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "PRICE_CHANGED",
+          "message": "Prices were updated. Please check your new total.",
+          "retryable": false,
+          "detail": {
+            "totals": { "itemsSubtotal": 500, "discount": 100, "delivery": 89, "wrapFee": 0, "total": 489 },
+            "lines": [
+              { "index": 0, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 },
+              { "index": 1, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 }
+            ],
+            "offerLabel": "20% off full-price pieces, on orders of ₹500 or more",
             "codeStatus": null
           }
         }
@@ -768,7 +1003,7 @@
           "retryable": false,
           "detail": {
             "totals": { "itemsSubtotal": 250, "discount": 0, "delivery": 89, "wrapFee": 0, "total": 339 },
-            "lines": [{ "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 }],
+            "lines": [{ "index": 0, "slug": "sample-keychain", "unitPrice": 250, "lineTotal": 250 }],
             "offerLabel": null,
             "codeStatus": "expired"
           }

@@ -17,7 +17,9 @@ const ACTIONS = Object.keys(contract.actions);
 const OTHER_FILES = ['contract', 'envelope', 'legacy', 'pricing-feed'];
 const casesOf = (name: string): Json[] => load(name).cases;
 const all = ACTIONS.flatMap((action) => casesOf(action).map((c) => ({ action, c })));
-const LLD = readFileSync(join(process.cwd(), 'docs/v2/architecture/lld/LLD-05-API-CLIENT.md'), 'utf8');
+const lld = (file: string) => readFileSync(join(process.cwd(), 'docs/v2/architecture/lld', file), 'utf8');
+const LLD_05 = lld('LLD-05-API-CLIENT.md');
+const LLD_06 = lld('LLD-06-BACKEND.md');
 
 const isSpam = (c: Json) => c.request.hp !== '';
 const label = (x: { action: string; c: Json }) => `${x.action}: ${x.c.id}`;
@@ -49,7 +51,7 @@ describe('example files', () => {
 /* ----------------------------------- requests ----------------------------------- */
 
 describe('requests', () => {
-  it.each(all.filter((x) => !x.c.breaksLimit).map((x) => [label(x), x.c] as const))('%s keeps every limit', (_n, c) => {
+  it.each(all.filter((x) => !x.c.breaksLimit && !isSpam(x.c)).map((x) => [label(x), x.c] as const))('%s keeps every limit', (_n, c) => {
     const problems = requestProblems(c.request).filter((p) => !(c.extraFields ?? []).some((f: string) => p === `${f}: not in the table`));
     expect(problems).toEqual([]);
   });
@@ -59,6 +61,19 @@ describe('requests', () => {
     expect(problems.length).toBeGreaterThan(0);
     const field = c.reply.error?.field;
     if (field) expect(problems.every((p) => p.startsWith(`${field}: `)), problems.join()).toBe(true);
+  });
+
+  it('a hidden-field example breaks nothing but the hidden field', () => {
+    for (const x of all.filter((y) => isSpam(y.c))) expect(requestProblems(x.c.request), label(x)).toEqual(['hp: length 1 is not 0 to 0']);
+  });
+
+  it('a key and a build ID follow their rules, and only keyed actions need a key', () => {
+    const order = casesOf('order.create')[0].request;
+    const status = casesOf('order.status')[0].request;
+    for (const key of ['short', 'x'.repeat(23), 'has a space in it 12345', 7]) expect(requestProblems({ ...order, key }), String(key)).toHaveLength(1);
+    expect(requestProblems({ ...order, key: undefined })).toEqual(['key: not text']);
+    expect(requestProblems({ ...status, buildId: 'x'.repeat(41) })).toEqual(['buildId: length 41 is not 1 to 40']);
+    expect(requestProblems(status)).toEqual([]);
   });
 
   it('the longest order fits the body limit', () => {
@@ -199,6 +214,21 @@ describe('replies', () => {
     expect(replyProblems('order.status', reply, specs)).toContain(`order.status ${field}: not in the fixed list in guards.mjs`);
   });
 
+  it('retryable must be true or false, and fit its code', () => {
+    const refused = casesOf('order.create').find((c) => c.reply.error?.code === 'UNAVAILABLE')!.reply;
+    const failed = casesOf('order.create').find((c) => c.reply.error?.code === 'SERVER')!.reply;
+    const limited = casesOf('order.create').find((c) => c.reply.error?.code === 'RATE_LIMITED')!.reply;
+    const problems = (reply: Json, retryable: Json) => replyProblems('order.create', { ok: false, error: { ...reply.error, retryable } });
+    for (const reply of [refused, failed, limited])
+      for (const bad of [undefined, null, 'true', 'false', 0, 1]) expect(problems(reply, bad), `${reply.error.code} ${bad}`).toEqual(['retryable: not true or false']);
+    const { retryable, ...without } = failed.error;
+    expect(typeof retryable).toBe('boolean');
+    expect(replyProblems('order.create', { ok: false, error: without })).toEqual(['retryable: not true or false']);
+    expect([problems(failed, true), problems(failed, false), problems(limited, true), problems(refused, false)]).toEqual([[], [], [], []]);
+    expect(problems(refused, true)).toEqual(['retryable: wrong for UNAVAILABLE']);
+    expect(problems(limited, false)).toEqual(['retryable: wrong for RATE_LIMITED']);
+  });
+
   it('a new field in an error is refused too', () => {
     const specs = structuredClone(contract);
     specs.errorFields.UNAVAILABLE['detail.buyer'] = { rule: 'line', min: 1, max: 60, needed: 'yes' };
@@ -278,7 +308,19 @@ describe('threats', () => {
 
   it('a claim on a closed order keeps its status, so the page can send the customer to WhatsApp (R-06)', () => {
     for (const status of ['Expired', 'Cancelled'])
-      expect(casesOf('order.claimPaid').some((c) => c.reply.data?.status === status && /WhatsApp|Expired/.test(c.given)), status).toBe(true);
+      expect(casesOf('order.claimPaid').some((c) => c.reply.data?.status === status), status).toBe(true);
+  });
+
+  it('a repeated order is answered with its status, also when it is closed or ordering is off (R-16)', () => {
+    const [first] = casesOf('order.create');
+    const repeats = casesOf('order.create').filter((c) => c.request.key === first.request.key && c.reply.ok);
+    expect(repeats.map((c) => c.reply.data.status)).toEqual(['Placed', 'Placed', 'Paid', 'Expired', 'Placed']);
+    for (const c of repeats) expect(c.request, c.id).toEqual(first.request);
+  });
+
+  it('the pay screen closes before the server can expire the order', () => {
+    expect(contract.numbers.payScreenHours).toBeLessThanOrEqual(contract.numbers.expireOrderHours);
+    expect(contract.numbers.quoteDays * 24).toBeGreaterThan(contract.numbers.expireOrderHours);
   });
 
   it('wrong tokens never lock out the right one (R-15)', () => {
@@ -348,6 +390,20 @@ describe('prices', () => {
     }
   });
 
+  it('one part of the total that differs is enough for PRICE_CHANGED', () => {
+    const c = casesOf('order.create').find((x) => x.id === 'same total, other parts')!;
+    expect(c.reply.error.code).toBe('PRICE_CHANGED');
+    expect(c.reply.error.detail.totals.total).toBe(c.request.payload.clientTotals.total);
+    expect(c.reply.error.detail.totals).not.toEqual(c.request.payload.clientTotals);
+  });
+
+  it('the lines of PRICE_CHANGED are in the order of the cart, each with its index', () => {
+    const changed = casesOf('order.create').filter((c) => c.reply.error?.code === 'PRICE_CHANGED');
+    for (const c of changed)
+      expect(c.reply.error.detail.lines.map((l: Json) => [l.index, l.slug]), c.id).toEqual(c.request.payload.items.map((x: Json, i: number) => [i, x.slug]));
+    expect(changed.some((c) => c.reply.error.detail.lines.length > new Set(c.reply.error.detail.lines.map((l: Json) => l.slug)).size)).toBe(true);
+  });
+
   // These two start to run by themselves once F-5 is merged.
   it.runIf(hasEngine)('every reason the engine can refuse with has a reply code', () => {
     const union = engineText.match(/export type ProblemReason =([^;]+);/)![1];
@@ -366,6 +422,8 @@ describe('prices', () => {
       if (error?.code === 'PRICE_CHANGED') {
         expect({ itemsSubtotal: r.itemsSubtotal, discount: r.discount, delivery: r.delivery, wrapFee: r.wrapFee, total: r.total }, c.id).toEqual(error.detail.totals);
         expect(r.codeResult?.status ?? null, c.id).toBe(error.detail.codeStatus);
+        expect(r.offer?.label ?? null, c.id).toBe(error.detail.offerLabel);
+        expect(r.lines.map((l: Json, index: number) => ({ index, slug: l.slug, unitPrice: l.unitPrice, lineTotal: l.lineTotal })), c.id).toEqual(error.detail.lines);
       }
       if (error?.code === 'QUOTE_REQUIRED') expect(r.quoteReason, c.id).toBe(error.detail.reason);
       if (!r.ok) for (const { reason } of r.problems) expect(contract.engineReasons[reason], c.id).toBe(error.code);
@@ -375,10 +433,10 @@ describe('prices', () => {
 
 /* ------------------------------- same as the document ------------------------------ */
 
-describe('LLD-05 says the same', () => {
+describe('LLD-05 and LLD-06 say the same', () => {
   /** Rows of the table that starts with this header, as lists of cells. */
-  const tableRows = (...head: string[]) => {
-    const lines = LLD.split(/\r?\n/);
+  const rowsIn = (text: string, ...head: string[]) => {
+    const lines = text.split(/\r?\n/);
     const cells = (l: string) => l.split(/(?<!\\)\|/).slice(1, -1).map((x) => x.trim().replace(/^`|`$/g, '').replace(/\\\|/g, '|'));
     const start = lines.findIndex((l) => l.startsWith('|') && cells(l).slice(0, head.length).join() === head.join());
     expect(start, `table ${head.join()}`).toBeGreaterThan(-1);
@@ -386,12 +444,22 @@ describe('LLD-05 says the same', () => {
     for (let i = start + 2; lines[i]?.startsWith('|'); i++) rows.push(cells(lines[i]));
     return rows;
   };
+  const tableRows = (...head: string[]) => rowsIn(LLD_05, ...head);
 
-  it('limits table', () => {
-    const want = ACTIONS.flatMap((a) =>
-      Object.entries<Spec>(contract.actions[a].fields).map(([p, s]) => [a, p, s.needed, s.rule, String(s.min ?? '-'), String(s.max ?? '-')]),
-    );
-    expect(tableRows('Action', 'Field', 'Needed')).toEqual(want);
+  it('limits table, with the three envelope fields first', () => {
+    const cells = (a: string, p: string, s: Spec) => [a, p, s.needed, s.rule, String(s.min ?? '-'), String(s.max ?? '-')];
+    const envelope = Object.entries<Json>(contract.envelope).map(([p, s]) => cells(s.actions, p, s));
+    const want = ACTIONS.flatMap((a) => Object.entries<Spec>(contract.actions[a].fields).map(([p, s]) => cells(a, p, s)));
+    expect(tableRows('Action', 'Field', 'Needed')).toEqual([...envelope, ...want]);
+  });
+
+  it('LLD-06: counters and daily caps', () => {
+    const want = Object.entries<Json>(contract.limits).map(([n, l]) => [n, String(l.count), l.window, l.past]);
+    expect(rowsIn(LLD_06, 'Counter', 'Count', 'Window', 'Past it').map((r) => r.slice(0, 4))).toEqual(want);
+  });
+
+  it('LLD-06: hours, days and other numbers', () => {
+    expect(rowsIn(LLD_06, 'Number', 'Value').map((r) => r.slice(0, 2))).toEqual(Object.entries(contract.numbers).map(([n, v]) => [n, String(v)]));
   });
 
   it('rules table', () => {

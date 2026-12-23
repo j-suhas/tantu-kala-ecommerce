@@ -39,6 +39,24 @@
       "reply": { "ok": true, "data": { "ok": true }, "serverTime": "2026-01-01T06:30:00.000Z" }
     },
     {
+      "id": "same photo again, first try broke off",
+      "given": "The Uploads row is there with this photo hash and an empty fileId: the first try stopped before the file was noted. This try finishes it.",
+      "request": {
+        "v": 1,
+        "action": "request.uploadPhoto",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "requestId": "RQ-000000-FAKA",
+          "uploadToken": "FAKE-photo-token-00001",
+          "index": 0,
+          "mime": "image/jpeg",
+          "base64": "/9j/4AAQSkZJRgABAQAAAQ=="
+        }
+      },
+      "reply": { "ok": true, "data": { "ok": true }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
       "id": "photo of a review",
       "given": "The ID and token come from review.create.",
       "request": {

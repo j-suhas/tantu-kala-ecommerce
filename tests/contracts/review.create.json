@@ -244,6 +244,35 @@
       }
     },
     {
+      "id": "key too short",
+      "given": "The key breaks its rule. Same reply as for every other refusal.",
+      "request": {
+        "v": 1,
+        "action": "review.create",
+        "key": "FAKE-short-key",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "ref": "TK-000000-FAKA",
+          "phone": "{{PHONE}}",
+          "rating": 5,
+          "text": "Other sample text.",
+          "displayName": "Sample reviewer",
+          "consent": true,
+          "photoCount": 1
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not take a review for those details.",
+          "retryable": false
+        }
+      },
+      "breaksLimit": true
+    },
+    {
       "id": "rating out of range",
       "given": "A bad field gets the same answer. The page checks fields before it sends.",
       "breaksLimit": true,

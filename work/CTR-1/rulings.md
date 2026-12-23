@@ -165,3 +165,10 @@ I did not change that file.
 - **`work/R2/L2-1/brief.md` lines 15 and 21:** `capacityUnits` and `revenueTarget` are not in the type any more.
 - **`src/config/settings.mjs` (F-5):** the comment says automatic offers go to 99; publishing will allow 50.
 - **The build** must set `PUBLIC_BUILD_ID` and write the same value in `/pricing.json` (lead, then PB-1).
+
+## Lead's answers to fix round 2, 23 Dec
+
+- Confirmed: 66, 70, 75, 80. The rest of 64 to 82 stands.
+- 70: the engine keeps accepting up to 99, so an odd setting can never stop orders. Publishing refuses more than 50 (PB-1). PB-1 also corrects the comment in `settings.mjs`.
+- R-16 and R-38 in THREATS.md are updated on this branch.
+- `PUBLIC_BUILD_ID`: the lead adds it with the LLD-05 §9a fields after F-5 merges.

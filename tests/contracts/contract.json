@@ -1,5 +1,5 @@
 {
-  "about": "Limits, codes and reply fields for every action. LLD-05 sections 4 and 4a show the same tables; contracts.test.ts compares them. Both sides may read this file in their tests.",
+  "about": "Limits, codes and reply fields for every action, and the numbers of the server. LLD-05 sections 4 and 4a and LLD-06 section 2a show the same tables; contracts.test.ts compares them. Both sides may read this file in their tests.",
   "clean": {
     "about": "Done to every line, text and name value before its length is checked, on both sides: tab becomes a space; CR LF and CR become LF; in a line or name value LF becomes a space; the characters in remove go; outer spaces go; a value with no character that matches visible becomes empty. An optional value that is then empty counts as left out. Length is JavaScript .length.",
     "remove": "[\\u0000-\\u0008\\u000B\\u000C\\u000E-\\u001F\\u007F-\\u009F\\u00AD\\u061C\\u115F\\u1160\\u200B\\u200E\\u200F\\u2028-\\u202E\\u2060-\\u206F\\u2800\\u3164\\uFEFF\\uFFA0\\u{E0000}-\\u{E007F}\\u{E0100}-\\u{E01EF}]",
@@ -17,7 +17,9 @@
     "slug": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
     "facet": "^[a-z0-9]+(?:[:-][a-z0-9]+)*$",
     "offerCode": "^[A-Za-z0-9]+$",
+    "savedCode": "^[A-Z0-9]+$",
     "token": "^[A-Za-z0-9_-]{22}$",
+    "empty": "^$",
     "buildToken": "^[A-Za-z0-9_-]+$",
     "buildId": "^[A-Za-z0-9][A-Za-z0-9._-]*$",
     "orderRef": "^TK-(?:[0-9]{6}-[A-HJ-NP-Z2-9]{4}|[0-9]{4}-[0-9A-F]{4})$",
@@ -52,6 +54,11 @@
     "empty-cart": "INVALID_FIELD",
     "bad-settings": "SERVER",
     "bad-time": "SERVER"
+  },
+  "envelope": {
+    "key": { "actions": "keyed actions", "needed": "yes", "rule": "token", "min": 22, "max": 22 },
+    "buildId": { "actions": "every action", "needed": "yes", "rule": "buildId", "min": 1, "max": 40 },
+    "hp": { "actions": "every action", "needed": "yes", "rule": "empty", "min": 0, "max": 0 }
   },
   "actions": {
     "order.create": {
@@ -228,7 +235,7 @@
         "settings.offers.auto[].percentOff": { "rule": "whole", "min": 1, "max": 50, "needed": "yes" },
         "settings.offers.auto[].label": { "rule": "line", "min": 1, "max": 80, "needed": "yes" },
         "settings.offers.codes": { "rule": "list", "min": 0, "max": 50, "needed": "yes" },
-        "settings.offers.codes[].code": { "rule": "offerCode", "min": 4, "max": 16, "needed": "yes" },
+        "settings.offers.codes[].code": { "rule": "savedCode", "min": 4, "max": 16, "needed": "yes" },
         "settings.offers.codes[].percentOff": { "rule": "whole", "min": 1, "max": 99, "needed": "no" },
         "settings.offers.codes[].freeDelivery": { "rule": "bool", "needed": "no" },
         "settings.offers.codes[].minGoods": { "rule": "whole", "min": 0, "max": 9999999, "needed": "no" },
@@ -252,6 +259,7 @@
       "detail.totals.wrapFee": { "rule": "whole", "min": 0, "max": 9999999, "needed": "yes" },
       "detail.totals.total": { "rule": "whole", "min": 0, "max": 9999999, "needed": "yes" },
       "detail.lines": { "rule": "list", "min": 1, "max": 50, "needed": "yes" },
+      "detail.lines[].index": { "rule": "whole", "min": 0, "max": 49, "needed": "yes" },
       "detail.lines[].slug": { "rule": "slug", "min": 1, "max": 60, "needed": "yes" },
       "detail.lines[].unitPrice": { "rule": "whole", "min": 1, "max": 9999999, "needed": "yes" },
       "detail.lines[].lineTotal": { "rule": "whole", "min": 1, "max": 9999999, "needed": "yes" },
@@ -263,5 +271,40 @@
       "detail.slugs[]": { "rule": "slug", "min": 1, "max": 60, "needed": "yes" }
     },
     "QUOTE_REQUIRED": { "detail.reason": { "rule": "quoteReason", "min": 8, "max": 10, "needed": "yes" } }
+  },
+  "limits": {
+    "order.phone": { "count": 3, "window": "1 hour", "past": "mark" },
+    "order.all": { "count": 30, "window": "1 hour", "past": "mark" },
+    "order.day": { "count": 300, "window": "1 day", "past": "refuse" },
+    "request.phone": { "count": 3, "window": "1 hour", "past": "mark" },
+    "request.all": { "count": 20, "window": "1 hour", "past": "mark" },
+    "request.day": { "count": 100, "window": "1 day", "past": "refuse" },
+    "lookup.ref": { "count": 5, "window": "10 minutes", "past": "refuse" },
+    "lookup.phone": { "count": 5, "window": "10 minutes", "past": "refuse" },
+    "review.day": { "count": 50, "window": "1 day", "past": "refuse" },
+    "token.wrong": { "count": 30, "window": "10 minutes", "past": "refuse" },
+    "photo.day": { "count": 200, "window": "1 day", "past": "refuse" },
+    "campaign.all": { "count": 300, "window": "10 minutes", "past": "refuse" },
+    "event.day": { "count": 2000, "window": "1 day", "past": "refuse" },
+    "log.refused": { "count": 200, "window": "1 day", "past": "count only" },
+    "log.other": { "count": 1000, "window": "1 day", "past": "count only" }
+  },
+  "numbers": {
+    "expireOrderHours": 72,
+    "payScreenHours": 72,
+    "clockSetBackHours": 1,
+    "lastOrderDays": 7,
+    "remindOrderHours": 24,
+    "quoteDays": 10,
+    "remindQuoteDays": 1,
+    "lateClaimDays": 7,
+    "uploadTokenHours": 1,
+    "priceListMinutes": 5,
+    "priceListRefetchMinutes": 1,
+    "keyCacheHours": 6,
+    "lockWaitSeconds": 10,
+    "secretMinLength": 32,
+    "emailReserve": 20,
+    "logKeepDays": 90
   }
 }

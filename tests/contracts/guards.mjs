@@ -55,6 +55,7 @@ export const ERROR_FIELDS = {
     'detail.totals.wrapFee',
     'detail.totals.total',
     'detail.lines',
+    'detail.lines[].index',
     'detail.lines[].slug',
     'detail.lines[].unitPrice',
     'detail.lines[].lineTotal',
@@ -147,8 +148,10 @@ export function requestProblems(request) {
   const keys = ['v', 'action', ...(spec.key ? ['key'] : []), 'buildId', 'hp', 'payload'].sort().join();
   if (Object.keys(request).sort().join() !== keys) problems.push(`envelope: fields are not ${keys}`);
   if (request.v !== 1) problems.push('v: not 1');
-  if (spec.key && !new RegExp(contract.rules.token).test(request.key)) problems.push('key: breaks the token rule');
-  if (!new RegExp(contract.rules.buildId).test(request.buildId) || request.buildId.length > 40) problems.push('buildId: bad');
+  for (const field of ['key', 'buildId', 'hp']) {
+    const p = (field !== 'key' || spec.key) && valueProblem(request[field], contract.envelope[field]);
+    if (p) problems.push(`${field}: ${p}`);
+  }
   const max = contract.maxBody[request.action] ?? contract.maxBody.other;
   if (JSON.stringify(request).length > max) problems.push('body: too long');
   return [...problems, ...tableProblems(request.payload, spec.fields)];
@@ -178,7 +181,9 @@ export function replyProblems(action, reply, specs = contract) {
   const { code, message, retryable, ...extra } = reply.error;
   if (!spec.codes.includes(code)) problems.push(`code: ${code} is not for ${action}`);
   if (typeof message !== 'string' || message.length < 5 || message.length > 200 || /[<>{}]/.test(message)) problems.push('message: bad');
-  if (retryable !== (code === 'RATE_LIMITED' || (code === 'SERVER' && retryable))) problems.push('retryable: bad');
+  // Always a real true or false: SERVER can be either, RATE_LIMITED is true, every other code false.
+  if (typeof retryable !== 'boolean') problems.push('retryable: not true or false');
+  else if (code !== 'SERVER' && retryable !== (code === 'RATE_LIMITED')) problems.push(`retryable: wrong for ${code}`);
   sameList(code, Object.keys(specs.errorFields[code] ?? {}), ERROR_FIELDS[code] ?? []);
   return [...problems, ...tableProblems(extra, specs.errorFields[code] ?? {})];
 }
