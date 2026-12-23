@@ -1,5 +1,6 @@
-// Serves a built site folder for phone testing (THREATS R-60). Unlike the development server it can
-// only read files inside that folder: no /@fs/, no image endpoint, no source files. Test-only.
+// Serves a built site folder for phone testing (THREATS R-60) and for browser tests in CI. Unlike the
+// development server it can only read files inside that folder: no /@fs/, no image endpoint, no source
+// files. Test-only.
 import { createServer } from 'node:http';
 import { readFileSync, realpathSync, statSync } from 'node:fs';
 import { extname, join, sep } from 'node:path';

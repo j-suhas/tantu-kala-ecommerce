@@ -2,7 +2,8 @@
 // Starts the site + local fake Apps Script itself via scripts/uat/uat.mjs.
 //
 // Full list, for the release pass: `npm run test:e2e` with CI unset. All four projects, one worker.
-// Pull request (CI set): `CI=1 npm run test:e2e`. Several workers, a shorter project list (below).
+// Pull request (CI set): `CI=1 npm run test:e2e`. Several workers, a shorter project list (below),
+// and the built site instead of the development server (uat.mjs).
 //
 // Slots: slot n uses site port 4321+10n and fake port 8787+10n. Parallel test agents set
 // TK_UAT_SLOT=1..49 (anything else is an error). In CI each worker gets its own slot (TK_UAT_SLOT + its parallel index), so its
@@ -27,7 +28,7 @@ const server = (n) => ({
   command: 'node scripts/uat/uat.mjs --ci --offline',
   url: siteOf(n),
   reuseExistingServer: false, // never test another worktree's server by accident
-  timeout: 90_000,
+  timeout: 180_000, // in CI each server builds the site first
   env: { TK_UAT_SLOT: String(n) },
 });
 
@@ -64,7 +65,9 @@ const ciProjects = Object.entries(CI_SPECS).map(([name, specs]) => ({
 export default defineConfig({
   testDir: 'e2e',
   outputDir: 'test-results',
-  timeout: 45_000,
+  // A hang guard, not a check. With several workers on a busy machine the slowest tests (every page
+  // of the build under the CSP) pass alone in 30 s and need more than 45.
+  timeout: CI ? 90_000 : 45_000,
   workers,
   retries: 0, // a flaky test is a finding, not something to retry away
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],

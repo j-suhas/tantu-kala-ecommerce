@@ -14,6 +14,8 @@
 //                            the built files (THREATS R-60), with the same local fake sheet. Run it
 //                            again to see a change. Not available with the Google Sheet backend.
 //                            TK_UAT_LAN=<address> picks the network address.
+//   CI=1 (browser tests)     serves the built site too: no compiling while tests run, and it is
+//                            what ships. Without CI and --phone: the development server.
 //
 // Test-only tooling: nothing here is imported by src/, so it never ships (rule 4).
 import { spawn, spawnSync } from 'node:child_process';
@@ -90,11 +92,12 @@ if (!existsSync(astro)) {
   process.exit(1);
 }
 
-// Phone testing opens the site to the whole network, so it gets built files only, never `astro dev`.
-// The build goes to uat/ (git-ignored), not dist/, so a local test address can never be deployed.
+// Built files instead of `astro dev`: phone testing opens the site to the whole network (R-60), and CI
+// runs several sites at once. The build goes to uat/ (git-ignored), not dist/, so a local test address
+// can never be deployed.
 async function serveBuiltSite() {
   const out = `uat/${slot ? `site-${slot}` : 'site'}`;
-  if (!ci) console.log('Building the site for your phone...');
+  if (!ci) console.log('Building the site...');
   const build = spawnSync(process.execPath, [astro, 'build', '--outDir', out], {
     env,
     stdio: ci ? ['ignore', 'ignore', 'inherit'] : 'inherit',
@@ -121,10 +124,10 @@ async function serveBuiltSite() {
 
 let child = null;
 let built = null;
-if (phone) built = await serveBuiltSite();
+if (phone || (process.env.CI && backend === 'local')) built = await serveBuiltSite();
 else {
-  // A slot other than the default, or CI (several servers at once): its own Vite cache.
-  const ownCache = slot > 0 || Boolean(process.env.CI);
+  // A slot other than the default gets its own Vite cache: two servers may share this folder.
+  const ownCache = slot > 0;
   child = spawn(
     process.execPath,
     [astro, 'dev', '--port', String(sitePort), ...(ownCache ? ['--config', 'scripts/uat/astro.slot.config.mjs'] : [])],
