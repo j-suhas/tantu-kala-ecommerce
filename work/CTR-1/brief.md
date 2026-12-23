@@ -39,3 +39,14 @@ R-06, R-10, R-21, R-23, R-27, R-47. Read those rows in full. Each needs an examp
 ## From F-5 (pricing engine)
 
 `/pricing.json` and `src/data/products.ts` drop `shippingClass`, and the feed carries no settings. Both must be in the contract, or a large item is priced as a normal order. Result shape: `work/F-5/handoff.md`.
+
+Since fix round 1 the engine can also refuse with `bad-settings` and `bad-time`. Map every refusal reason to a reply code; these two are our fault, so the customer sees `SERVER` and the WhatsApp route, never "check your details".
+
+## From the mockups (DES-R3 part B, lead rulings, 23 Dec)
+
+- `order.status` also returns the courier's tracking number, only when reference and phone both match (R-22: nothing else is added).
+- `order.payInfo` gets two more replies, "already paid" and "closed", only for a correct token (R-09, R-23). A wrong or unknown token always gets `NOT_FOUND`.
+- The pay page has no "I've paid"; `order.claimPaid` keeps needing the claim token.
+- `review.create`: display name (optional, 40 characters), consent (true or false, stored), up to 3 photos through the same upload rules as requests, 500 characters of text. Every refusal is the same `NOT_FOUND` (R-30).
+- `request.create`: 1,000 characters of description, up to 5 photos.
+- A combo that includes a sold-out piece is `UNAVAILABLE`.

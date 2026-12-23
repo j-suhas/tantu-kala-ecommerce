@@ -27,4 +27,9 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 20 | Free-delivery codes | They also work when every piece is on sale | F-5 ruling 4; it favours the customer | `src/lib/pricing.ts` | one line |
 | 21 | After a festival cutoff | Ordering stays open, with the line "they may reach you after the festival" | DES-R3 mockup, approved by the lead | festival page, checkout | tell the lead |
 | 22 | Embox payment sentence | "Payments are received by embox on behalf of Tantu Kala" shows only when the payee name and UPI ID are confirmed in config (row 14) | CX-10; it may be untrue for the UPI ID now on the site | checkout, order placed | fill in row 14 |
-| 23 | Checkout, order placed and festival mockups | Approved by the lead for the build | Sprint rule 9 | `docs/design/mockups/` | tell the lead |
+| 23 | All 11 new mockups (checkout, orders, requests, status, pay link, policies, reviews, combos, festival) | Approved by the lead for the build | Sprint rule 9 | `docs/design/mockups/` | tell the lead |
+| 24 | Limits on forms | 1,000 characters for a request, 500 for a review, 5 request photos, 3 review photos | DES-R3; nothing decided | Apps Script and forms | one number each |
+| 25 | Combo with a sold-out piece | The whole combo shows as sold out | DES-R3; we cannot send an incomplete combo | product page, order script | tell the lead |
+| 26 | Full festival | A full festival warns the customer and still takes the order | DES-R3; same rule as row 21 | festival page | tell the lead |
+| 27 | Review without a name | Shown as "Tantu Kala customer"; nothing is published without the customer's consent and your approval | DES-R3, PST-2 | product page | one line |
+| 28 | Policy facts | Visible [OWNER] markers: where you do not ship, damaged or wrong parcels, cancelling before making starts, complaint times, backups | PG-2, PG-4; never invented | policy pages | **Suhas must supply before launch** |

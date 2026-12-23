@@ -7,12 +7,13 @@ Release branch: release/launch   Wave: 1
 - SEC-TM: `THREATS.md`, 58 rows, 5 closed today (R-13, R-31, R-52, R-55, R-56), rest assigned to tasks
 
 ## In progress
-- DES-R3 part B (tk-design): custom, bulk, status, pay link, policies, review, combo and shared states, branch `task/DES-R3-b-requests`
+- DES-R3 part B: approved by the lead, PR 84 open into `release/launch`
+- DEP-1 (tk-data): the two Dependabot bumps, branch `task/DEP-1-bumps`
 - R2-TESTISO (tk-qa): fix committed, full browser runs under way. The old code already fails some fix1-*, sd1-*, cart-r and r1-pages specs, so "0 failed" in its plan means "no new failure", branch `task/R2-TESTISO-late-orders`
-- F-5 (tk-data, Opus): built, branch `task/F-5-pricing-engine` @ 24e98d9; lead re-ran build and 484 unit tests, and recalculated the 75 payable and quote fixture cases with separate code (the 10 refusal cases were not recalculated). Data tester: 0 Blocker, 0 Major, 2 Minor. Breaker: 0 Blocker, 4 Major, none reachable on the site today. Fix round 1 running with the builder; built pages are identical to release/launch except the bag's rounding code. Then journey, device, look, tk-qa, tk-security and review
+- F-5 (tk-data, Opus): branch `task/F-5-pricing-engine` @ 1b94448. Breaker found 4 Major, data tester 2 Minor; fix round 1 done and re-checked by the lead (build, 700 unit tests, 40 built pages identical to release/launch). One tester is covering journey, device and look together, because nothing visible changed (ruling: sized by risk). Then tk-qa, tk-security, tk-reviewer, PR
 
 ## Next (briefs and approved plans are in `work/<ID>/`)
-- DEP-1, CTR-1 (after F-5 and SEC-TM), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
+- CTR-1 (after F-5), CONTENT-FW, L7-1 (after DEP-1), CI-E2E (after R2-TESTISO)
 - Then wave 2: R2-HARDEN, L2-1, F-6, API-1
 
 ## Blocked
@@ -21,7 +22,7 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84)
 
 ## Test Apps Script
 - not pushed yet this sprint
