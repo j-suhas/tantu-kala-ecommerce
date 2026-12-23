@@ -19,7 +19,7 @@ requests and replies, so they agree before they meet.
 
 ## Acceptance criteria
 - [ ] `src/lib/types.ts` covers every action; plain types, no imports, no runtime code. Existing uses still compile.
-- [ ] `tests/contracts/<action>.json`: at least one good request and reply and every error an action can return, with obviously fake data (phone 90000 00000).
+- [ ] `tests/contracts/<action>.json`: at least one good request and reply and every error an action can return, with obviously fake data (a phone value the PII check allows; see `scripts/ci/check-pii.mjs`).
 - [ ] `tests/unit/contracts.test.ts` checks each example against hand-written guards: known action, required fields, no personal field in any reply, size limits.
 - [ ] Every field has a maximum length and an allowed-character rule in one table in LLD-05, used by both sides.
 - [ ] LLD-05 and LLD-06 say the same as the types. Differences from the approved LLDs are listed as rulings with the reason.

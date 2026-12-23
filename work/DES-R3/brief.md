@@ -44,7 +44,7 @@ CX-10: customers see the payee is not named Tantu Kala, so checkout says so plai
 
 ## Acceptance criteria
 
-- [ ] Every state above is drawn and labelled. Sample data is clearly a sample: "Sample piece A", `TK-000000-XXXX`, 90000 00000. No invented reviews, delivery times, addresses or counts; owner facts are [OWNER: …] markers.
+- [ ] Every state above is drawn and labelled. Sample data is clearly a sample: "Sample piece A", `TK-000000-XXXX`, and "Sample phone" in place of a number. No invented reviews, delivery times, addresses or counts; owner facts are [OWNER: …] markers.
 - [ ] 360 px wide: no sideways scroll, targets at least 44 px, inputs 16 px. Contrast AA. Errors use Umber, an icon and words, not red (IN-37 default).
 - [ ] `node .claude/scripts/ui-lint.mjs <file> --fonts "Fraunces,Karla"` and `node .claude/scripts/prose-lint.mjs <file> --extra docs/truth/VOICE-never.txt` are clean or each hit has a reason.
 - [ ] `design-gates` answered in `work/DES-R3/gates-a.md` / `gates-b.md`, with screenshots looked at, not only produced.
