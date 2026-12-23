@@ -36,7 +36,7 @@ describe('robots.txt (D-57)', () => {
   ])('lets %s in', (bot) => expect(rulesFor(bot)).toEqual(['allow /']));
 
   test('names the sitemap once, with the full address', () => {
-    const lines = text.match(/^\s*sitemap:.*$/gim);
+    const lines = text.match(/^[ \t]*sitemap:.*$/gim);
     expect(lines).toEqual([`Sitemap: ${new URL('/sitemap-index.xml', SITE.url).href}`]);
   });
 });
