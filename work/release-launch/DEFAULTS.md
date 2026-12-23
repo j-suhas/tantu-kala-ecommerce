@@ -23,3 +23,5 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 16 | Data retention | Nothing is deleted automatically; the owner can erase one customer's data on request | IN-17, LLD-06 B-7 | Sheet menu, privacy page | **needs a professional's answer** |
 | 17 | Promo bar and sale prices | The bar shows only when at least one piece can get the offer. Today every priced piece is on a 10% sale, and offers never add to a sale price, so the bar would be hidden | D-49, D-64 K-3, D-139; a bar nobody can use would mislead | L2-1 | **Suhas decides before launch:** drop the 10% sale, or drop the 20% offer |
 | 18 | Threat model numbers | Starting limits marked "(suggested)" in THREATS.md, such as 30 unmarked orders an hour and 300 a day | R-14, R-15, R-19, R-20, R-21, R-38 | Apps Script settings, F-6 onward | one number each |
+| 19 | What counts as a piece | A set of 3 counts as one piece towards the bulk limits | F-5 ruling 3 (CHK-12 says cart quantity) | `src/lib/pricing.ts` | one line |
+| 20 | Free-delivery codes | They also work when every piece is on sale | F-5 ruling 4; it favours the customer | `src/lib/pricing.ts` | one line |
