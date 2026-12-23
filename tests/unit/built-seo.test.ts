@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { products } from '../../src/data/products';
+import { SITE } from '../../src/config/site.mjs';
 import { payablePrice } from '../../src/lib/pricing';
 
 const DIST = join(process.cwd(), 'dist');
@@ -64,6 +65,13 @@ describe.skipIf(!built)('every built page', () => {
     }
   });
 
+  it('never describes the same thing twice', () => {
+    for (const f of htmlFiles) {
+      const types = jsonLd(read(f)).map((n) => n['@type']);
+      expect(new Set(types).size, `${f}: ${types}`).toBe(types.length);
+    }
+  });
+
   it('claims no rating, review, shipping or return data', () => {
     for (const f of htmlFiles) {
       expect(JSON.stringify(jsonLd(read(f))), f).not.toMatch(/aggregateRating|"review"|shippingDetails|ReturnPolicy|deliveryTime/i);
@@ -101,16 +109,17 @@ describe.skipIf(!built)('product pages', () => {
         expect(ld.name, p.slug).toBe(p.name);
         expect(ld.image, p.slug).toBe(metas(html, 'og:image')[0]);
         const shown = `₹${price.toLocaleString('en-IN')}`;
-        expect(metas(html, 'og:price:amount'), p.slug).toEqual([String(price)]);
-        expect(metas(html, 'og:price:currency'), p.slug).toEqual(['INR']);
+        for (const ns of ['og', 'product']) {
+          expect(metas(html, `${ns}:price:amount`), p.slug).toEqual([String(price)]);
+          expect(metas(html, `${ns}:price:currency`), p.slug).toEqual(['INR']);
+        }
         expect(metas(html, 'og:description')[0].startsWith(`${shown}. `), p.slug).toBe(true);
         expect(metas(html, 'twitter:description')[0], p.slug).toBe(metas(html, 'og:description')[0]);
         expect(ld.offers.price, p.slug).toBe(price);
         expect(ld.offers.priceCurrency, p.slug).toBe('INR');
         expect(html, p.slug).toMatch(new RegExp(`class="now"[^>]*>${shown}<`));
       } else {
-        expect(metas(html, 'og:price:amount'), p.slug).toEqual([]);
-        expect(metas(html, 'og:price:currency'), p.slug).toEqual([]);
+        expect(html, p.slug).not.toMatch(/(?:og|product):price:/);
         expect(ld, p.slug).toBeUndefined();
       }
     }
@@ -141,7 +150,7 @@ describe.skipIf(!built)('home and landing pages', () => {
   it('describe the organisation on the home page', () => {
     const [org] = ofType(read('index.html'), 'Organization');
     expect(org.url).toBe(canonicals(read('index.html'))[0]);
-    expect(org.name).toBeTruthy();
+    expect(org.name).toBe(SITE.name);
   });
 
   it('list the same pieces in ItemList as the page shows, in order', () => {
@@ -157,7 +166,7 @@ describe.skipIf(!built)('home and landing pages', () => {
   });
 
   it('give type and occasion pages a breadcrumb that ends at the page', () => {
-    const pages = htmlFiles.filter((f) => /^(shop\/[^/]+|occasions\/[^/]+)\/index\.html$/.test(f));
+    const pages = htmlFiles.filter((f) => /^(shop|shop\/[^/]+|occasions\/[^/]+)\/index\.html$/.test(f));
     expect(pages.length).toBeGreaterThan(0);
     for (const f of pages) {
       const html = read(f);

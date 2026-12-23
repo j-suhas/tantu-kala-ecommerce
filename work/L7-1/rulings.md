@@ -25,3 +25,10 @@ Format: Ruling: what — why — cost if wrong.
 - Ruling: `check:seo` also runs the checks on the built pages, because CI runs `npm test` before the build. This changes a script line in `package.json`, no dependency.
 - Ruling: no brutal-test tester. Reason: price tags are compared with the engine's price for every product, stored values are tested with hostile input on three devices, and no page or order changes. The order script must clean the values again (F-6).
 - `format:check` cannot run: Prettier is not installed in this project. The same holds for every task this sprint.
+
+## Sourcery on PR 87, 7 comments
+
+- Fixed: `product:price:*` tags next to `og:price:*` (the brief named only the second pair; both cost two lines); breadcrumb data on `/shop/`; the organisation name is compared with the config; no page may carry two blocks of one type.
+- Later: `utm_content` is stored but not sent with an order (STATE.md, carry list).
+- Later: shipping and return data. The brief allows only approved policy wording, and the policies still wait for the owner.
+- Rejected: old stored values sent uncleaned. They live in `sessionStorage`, so they end with the tab, and today's live site already sends such values. The new script cleans them (F-6).

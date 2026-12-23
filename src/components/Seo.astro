@@ -49,6 +49,8 @@ const shareDescription = priced ? `${inr(price)}. ${description}` : description;
 <meta property="og:image:height" content="630" />
 {priced && <meta property="og:price:amount" content={String(price)} />}
 {priced && <meta property="og:price:currency" content={SITE.currency} />}
+{priced && <meta property="product:price:amount" content={String(price)} />}
+{priced && <meta property="product:price:currency" content={SITE.currency} />}
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
