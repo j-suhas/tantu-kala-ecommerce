@@ -50,3 +50,8 @@ Since fix round 1 the engine can also refuse with `bad-settings` and `bad-time`.
 - `review.create`: display name (optional, 40 characters), consent (true or false, stored), up to 3 photos through the same upload rules as requests, 500 characters of text. Every refusal is the same `NOT_FOUND` (R-30).
 - `request.create`: 1,000 characters of description, up to 5 photos.
 - A combo that includes a sold-out piece is `UNAVAILABLE`.
+- `request.uploadPhoto`: the same token with the same photo again returns the stored result, so a lost reply can be retried. A different photo on a used token is refused.
+- `request.create`: a retry with the same key finishes what is missing (for example the photo folder) before it answers ok.
+- `order.create` checks the pieces inside a combo, not only the combo itself.
+- `request.create` has an optional occasion (60 characters).
+- Reviews belong to an order. The Sheet row lists the order's products and has a `productSlug` column: filled in when there is one product, chosen by the owner at approval when there are more. No slug means not published. The form does not list the order's products, because that would show what someone bought (R-30).

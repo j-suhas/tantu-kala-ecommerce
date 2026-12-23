@@ -33,3 +33,5 @@ grouped into must-answer, fine as is and cosmetic at the release PR.
 | 26 | Full festival | A full festival warns the customer and still takes the order | DES-R3; same rule as row 21 | festival page | tell the lead |
 | 27 | Review without a name | Shown as "Tantu Kala customer"; nothing is published without the customer's consent and your approval | DES-R3, PST-2 | product page | one line |
 | 28 | Policy facts | Visible [OWNER] markers: where you do not ship, damaged or wrong parcels, cancelling before making starts, complaint times, backups | PG-2, PG-4; never invented | policy pages | **Suhas must supply before launch** |
+| 29 | Quotes for custom orders | Hold for 10 days, the same as bulk quotes | D-07 says it for bulk; LLD-06 uses it for every request | custom order page, terms, Sheet | one number |
+| 30 | Reviews of orders with several products | You choose which product the review is for when you approve it | DES-R3 | Reviews tab | tell the lead |
