@@ -45,21 +45,24 @@ describe('limits', () => {
 // A new address here means customers' browsers trust it: ask for a security review first.
 describe('what the real headers file allows', () => {
   const lines = readFileSync('public/_headers', 'utf8').split(/\r?\n/).filter((l) => /content-security-policy/i.test(l) && !/^\s*#/.test(l));
-  const rules = new Map((lines[0] ?? '').replace(/^[^:]*:/, '').split(';').map((r) => r.trim()).filter(Boolean)
-    .map((r) => [r.split(/\s+/)[0], r.split(/\s+/).slice(1).join(' ')] as const));
+  const rules = (lines[0] ?? '').replace(/^[^:]*:/, '').split(';').map((r) => r.trim()).filter(Boolean);
 
   test('one policy for the whole site', () => expect(lines).toHaveLength(1));
-  test('scripts run only from the site and Cloudflare analytics', () => {
-    expect(rules.get('default-src')).toBe("'self'");
-    expect(rules.get('script-src')).toBe("'self' https://static.cloudflareinsights.com");
-    expect(rules.get('object-src')).toBe("'none'");
-    expect([...rules.keys()].filter((k) => /^script-src-/.test(k))).toEqual([]);
-  });
-  test('data goes only to the order script and the pincode lookup', () => {
-    expect(rules.get('connect-src')).toBe(
-      "'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in",
-    );
-    expect(rules.get('form-action')).toBe("'self'");
+  // The complete list, so a doubled rule (browsers use the first one) or a new one shows up too.
+  test('exactly these rules and addresses', () => {
+    expect(rules).toEqual([
+      "default-src 'self'",
+      "script-src 'self' https://static.cloudflareinsights.com",
+      "style-src 'self' 'unsafe-inline'",
+      "font-src 'self'",
+      "img-src 'self' data:",
+      "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in",
+      "frame-ancestors 'none'",
+      "base-uri 'self'",
+      "form-action 'self'",
+      "object-src 'none'",
+      'upgrade-insecure-requests',
+    ]);
   });
 });
 

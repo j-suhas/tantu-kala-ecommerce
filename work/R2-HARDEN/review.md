@@ -13,4 +13,15 @@ Not seen by the count: a one-for-one swap of the inline script (review must catc
 
 The guards run only if Cloudflare runs `npm run build` (owner ticket #55).
 
+## Sourcery on PR #89, 23 Dec: 6 comments
+
+| Comment | Lead |
+| --- | --- |
+| Duplicate CSP rules evade the check | Fixed: the whole policy is compared, in order |
+| `img-src` is not checked | Fixed by the same change |
+| Two orders with one reference are both marked as paid | Real, in today's script. F-6 makes the reference inside the lock and checks it is unused (LLD-06 §5) |
+| "I've paid" can be lost on a slow connection when the customer leaves after 0.7 s | Real, in today's page: the request has no `keepalive`. Goes to L3-3, which rebuilds this step; the owner checks every payment by hand anyway |
+| A changed inline script passes the count | Rejected: the script comes from Astro, so a fixed hash would fail at each Astro update. Review sees such a change, as noted above |
+| No five-tester pass | Rejected: only tests and the build line change. The order path gets all five testers in F-6, L3-1 and L3-3 |
+
 Verdict: approve

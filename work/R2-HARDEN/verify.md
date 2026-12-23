@@ -5,7 +5,7 @@ Run by the lead on `task/R2-HARDEN-guards` after the review fixes. `release/laun
 | Check | Result |
 | --- | --- |
 | `npm run build` (now ends with the CSP check) | exit 0 |
-| `npx vitest run` | 439 passed |
+| `npx vitest run` | 438 passed (two header tests became one after the Sourcery comments; seen failing with a doubled `script-src *` rule) |
 | `npm run test:uat` | 56 pass, 0 fail, 10 todo |
 | All 8 `check:*` | exit 0 |
 | Browser: `r2-harden` on android-small, iphone, desktop, three times each | 9 passed |
