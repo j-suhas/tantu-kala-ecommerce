@@ -74,8 +74,10 @@ describe('every character: what passes here passes there, unchanged but for the 
     const [spec] = specs(f);
     const wrong: Json[] = [];
     for (const c of chars)
-      for (const v of [`${c}aaaaaaaaaa`, `aaaaa${c}aaaaaa`, `11111${c}`, `9${c}00000000`]) {
-        const mine = checkField(f, v);
+      for (const typed of [`${c}aaaaaaaaaa`, `aaaaa${c}aaaaaa`, `11111${c}`, `9${c}00000000`]) {
+        const mine = checkField(f, typed);
+        // A name with a wide space goes out with a normal one (F7).
+        const v = f === 'name' ? typed.replace(/[\u00A0\u1680\u2000-\u200A\u202F\u205F\u3000]/g, ' ') : typed;
         const theirs = valueProblem(v, spec) === null;
         const cleaned = ['line', 'text', 'name'].includes(spec.rule);
         if (cleaned) {
@@ -178,6 +180,16 @@ describe('personalisation', () => {
     const r: Json = checkPersonalisation([], { initials: 'AB' });
     expect(r.errors['']).toMatch(/changed/);
   });
+  it('compares with the options as the order script does, and sends the clean one (F8)', () => {
+    const f: Json[] = [{ id: 'c', label: 'C', type: 'choice', options: ['Red ', ' \u200b', 'Sky\tblue'] }];
+    expect(checkPersonalisation(f, { c: 'Red ' })).toEqual({ ok: true, value: { c: 'Red' } });
+    expect(checkPersonalisation(f, { c: 'Sky\tblue' })).toEqual({ ok: true, value: { c: 'Sky blue' } });
+    expect(checkPersonalisation(f, { c: ' ' }).ok).toBe(false);
+  });
+  it('a length of 0 or no number counts as none', () => {
+    for (const maxLength of [0, -1, 2.5, '3'] as Json[])
+      expect(checkPersonalisation([{ id: 'x', label: 'X', type: 'text', maxLength }], { x: 'a'.repeat(20) }).ok).toBe(true);
+  });
   it('a field called constructor finds nothing', () => {
     const f: Json[] = [{ id: 'constructor', label: 'C', type: 'text' }];
     expect(checkPersonalisation(f, {}).ok).toBe(false);
@@ -204,5 +216,15 @@ describe('the messages', () => {
   });
   it('never throw on what is no text', () => {
     for (const v of [undefined, null, 5, {}, []]) expect(() => checkField('name', v as Json)).not.toThrow();
+  });
+});
+
+describe('the codes in the shop settings (F9)', () => {
+  it('fit the contract: 4 to 16 capitals and digits', async () => {
+    const { SETTINGS } = await import('../../src/config/settings.mjs');
+    const [min, max] = [order.offerCode.min, order.offerCode.max];
+    const fits = (code: string) => new RegExp(contract.rules.savedCode).test(code) && code.length >= min && code.length <= max;
+    expect(['SAMPLE10', 'NEW', 'RAKHI-10', 'sample10', 'A'.repeat(17)].map(fits)).toEqual([true, false, false, false, false]);
+    for (const { code } of SETTINGS.offers.codes as Json[]) expect([code, fits(code)]).toEqual([code, true]);
   });
 });

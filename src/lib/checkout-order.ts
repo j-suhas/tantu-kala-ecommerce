@@ -2,6 +2,7 @@
  * From the bag and the form to a saved order (LLD-04 §5): builds the message, sends it, and says what the
  * page does with the answer. Payment may show only after the event `placed`.
  *
+ *   const totals = orderTotals({ lines, products, settings, code, giftWrap, now });  // show these
  *   const built = buildOrder({ lines, products, form, totals });
  *   if (built.ok) step = await sendOrder(built.payload, { hp });  // Retry: sendOrder(undefined, { hp })
  *   state = next(state, step.event);
@@ -12,7 +13,7 @@ import type { CheckoutEvent } from './checkout-machine.ts';
 import { forget, orderEvent, orderSaved, startSending, type Draft, type LastOrder } from './checkout-store.ts';
 import { checkField, checkPersonalisation, type FormField } from './form-checks.ts';
 import { computeTotals, type PricedProduct, type Totals, type TotalsFailure, type TotalsInput } from './pricing.ts';
-import type { ApiActions, ApiResult, CartLine, PersonalisationField, PriceChangedDetail } from './types.ts';
+import type { ApiActions, ApiResult, CartLine, OrderTotals, PersonalisationField, PriceChangedDetail } from './types.ts';
 import type { OrderMessage } from './whatsapp.ts';
 
 export type OrderPayload = ApiActions['order.create']['payload'];
@@ -66,16 +67,18 @@ export function buildOrder(input: {
     if (!checked.ok) errors[path] = checked.message;
     else if (checked.value) clean[field] = checked.value;
   }
+  // A code changes nothing unless it is applied, so any other code stays out and cannot stop the order.
+  const code = totals.codeResult?.status === 'applied' ? checkField('offerCode', totals.codeResult.code) : null;
+  if (code && !code.ok) errors.offerCode = code.message;
   if (Object.keys(errors).length) return { ok: false, errors };
 
-  const { itemsSubtotal, discount, delivery, wrapFee, total, codeResult } = totals;
+  const { itemsSubtotal, discount, delivery, wrapFee, total } = totals;
   const { note, giftMessage, name, phone, address, pincode, city, state } = clean;
   return {
     ok: true,
     payload: {
       items,
-      // A code that changes nothing stays out, so it can never stand in the way of the order.
-      ...(codeResult?.status === 'applied' && { offerCode: codeResult.code }),
+      ...(code?.ok && { offerCode: code.value }),
       ...(form.giftWrap && { giftWrap: true }),
       ...(giftMessage && { giftMessage }),
       customer: {
@@ -92,20 +95,78 @@ export function buildOrder(input: {
   };
 }
 
+/**
+ * New prices from the server, for the bag they were given for. `shown` are the numbers this page works out
+ * by itself, `detail` those of the server.
+ */
+let correction: { shown: OrderTotals; items: string; detail: PriceChangedDetail } | null = null;
+
+const amounts = ({ itemsSubtotal, discount, delivery, wrapFee, total }: OrderTotals): string =>
+  [itemsSubtotal, discount, delivery, wrapFee, total].join();
+const pieces = (lines: { slug: string; qty: number }[]): string =>
+  JSON.stringify(lines.map(({ slug, qty }) => [slug, qty]));
+const isCorrected = (totals: Totals): boolean =>
+  totals.total !== null &&
+  correction?.items === pieces(totals.lines) &&
+  amounts(correction.shown) === amounts(totals as OrderTotals);
+
+function correct({ clientTotals, items }: OrderPayload, detail: PriceChangedDetail): void {
+  const bag = pieces(items);
+  const again = correction?.items === bag && amounts(correction.detail.totals) === amounts(clientTotals);
+  correction = { shown: again ? correction!.shown : clientTotals, items: bag, detail };
+}
+
+/**
+ * `computeTotals`, or the numbers of the server after it said that prices changed for this very bag. Use it for
+ * every total on the page and give the same object to `buildOrder`: the customer then always orders for what
+ * she sees, and the next press goes through.
+ */
+export function orderTotals(input: TotalsInput): Totals | TotalsFailure {
+  const totals = computeTotals(input);
+  if (!totals.ok || !isCorrected(totals)) return totals;
+  const { totals: now, lines, offerLabel, codeStatus } = correction!.detail;
+  const { offer, codeResult } = totals;
+  const byCode = codeStatus === 'applied';
+  return {
+    ...totals,
+    ...now,
+    goods: now.itemsSubtotal - now.discount,
+    lines: totals.lines.map((l, i) => {
+      const { unitPrice, lineTotal } = lines.find(({ index }) => index === i) ?? l;
+      return { ...l, unitPrice, lineTotal };
+    }),
+    offer:
+      offerLabel === null
+        ? null
+        : offerLabel === offer?.label
+        ? offer
+        : { source: byCode ? 'code' : 'auto', label: offerLabel, percentOff: 0, freeDelivery: byCode && !now.discount },
+    freeDelivery: { reached: now.delivery === 0, missing: null },
+    codeResult: codeResult && codeStatus ? { ...codeResult, status: codeStatus } : codeResult,
+  };
+}
+
 /** What the page does next. Every text is plain text. WhatsApp is offered with every `failed`. */
 export type Step = { event: CheckoutEvent } & (
   | { kind: 'saved'; order: LastOrder }
   /** A message at `field`, a path as in `buildOrder`. */
   | { kind: 'field'; field: string; message: string }
-  /** Show these totals and wait for a new press. */
+  /** Show `orderTotals()` again, which now has the new prices, and wait for a new press. */
   | { kind: 'prices'; detail: PriceChangedDetail }
   /** Offer to remove every line with one of these slugs. */
   | { kind: 'gone'; slugs: string[] }
   | { kind: 'quote'; reason: 'large-item' | 'quantity' }
-  | { kind: 'failed'; retry: boolean; message: string }
+  /** `known`: we may already have it. Ask "Is this another order?"; on yes `freshCheckout()` and `back`. */
+  | { kind: 'failed'; retry: boolean; message: string; known?: true }
 );
 
-const failed = (retry: boolean, message: string): Step => ({ kind: 'failed', event: 'failed', retry, message });
+const failed = (retry: boolean, message: string, known?: true): Step => ({
+  kind: 'failed',
+  event: 'failed',
+  retry,
+  message,
+  ...(known && { known }),
+});
 
 const NOT_NOW =
   "We can't take this order on the site just now. Your bag and details are still here. Please send the order on WhatsApp.";
@@ -125,7 +186,7 @@ function refusal({ error }: Extract<ApiResult<'order.create'>, { ok: false }>): 
       return { kind: 'quote', event: 'needsQuote', reason: error.detail.reason };
     case 'INVALID_FIELD': {
       const { field } = error;
-      if (field === 'key') return failed(false, KNOWN);
+      if (field === 'key') return failed(false, KNOWN, true);
       const message = 'Please check this detail and try again.';
       if (field.startsWith('items[')) return { kind: 'field', event: 'fixBag', field, message };
       // Any other field is one that the customer cannot see or change.
@@ -150,9 +211,10 @@ async function send(payload: OrderPayload | undefined, opts?: SendOptions): Prom
     return { kind: 'saved', event: orderEvent(order, now), order };
   }
   if (savedNothing(result)) forget('firstSent');
+  if (result.error.code === 'PRICE_CHANGED') correct(out.payload, result.error.detail);
   const step = refusal(result);
-  // The server refused these very details: the next press builds the message again.
-  if (step.kind !== 'failed') forget('payload');
+  // Sending the same again cannot help, so there is no Retry after a reload either.
+  if (step.kind !== 'failed' || !step.retry) forget('payload');
   return step;
 }
 
@@ -187,12 +249,13 @@ const MOST = 2_000;
 
 /**
  * "Add ₹X more for free delivery": the smallest amount of full-price goods, as one more piece, that gives
- * free delivery after the offer is worked out again. `null` when there is nothing to promise: it is free
- * already or never, the order needs a quote, or an amount above X would lose it again.
+ * free delivery after the offer is worked out again. `null` when there is nothing to promise: delivery costs
+ * nothing already or is never free, the order needs a quote, the server has other prices than this page, an
+ * amount above X would lose it again, or there are more than 25 lines (too slow on a phone).
  */
 export function addForFreeDelivery(input: TotalsInput): number | null {
   const now = computeTotals(input);
-  if (!now.ok || now.quoteOnly || now.freeDelivery.reached) return null;
+  if (!now.ok || now.delivery === 0 || isCorrected(now) || now.lines.length > 25) return null;
   const { shipping, offers } = input.settings;
   const code = offers.codes.find((c) => c.code === now.codeResult?.code);
   const percent = Math.max(code?.percentOff ?? 0, 0, ...offers.auto.map((t) => t.percentOff));

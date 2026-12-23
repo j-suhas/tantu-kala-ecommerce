@@ -127,8 +127,8 @@ describe('every example reply leads to the right action', () => {
     'same key, same message, order paid since': { event: 'claimed' },
     'same key, same message, order expired since': { event: 'expired' },
     'same key, same message, ordering switched off since': { event: 'placed' },
-    'same key, other phone': { event: 'failed', retry: false },
-    'key too short': { event: 'failed', retry: false },
+    'same key, other phone': { event: 'failed', retry: false, known: true },
+    'key too short': { event: 'failed', retry: false, known: true },
     'smallest order': { event: 'placed' },
     'fourth order from one phone in an hour': { event: 'placed' },
     'free-delivery code': { event: 'placed' },
@@ -171,7 +171,8 @@ describe('every example reply leads to the right action', () => {
     const screen = next('placing', step.event);
     if (c.reply.ok && c.reply.data.ref) {
       expect(step.order.ref).toBe(c.reply.data.ref);
-      expect(bag.getBag()).toEqual([]);
+      const ordered = c.request.payload.items.some((i: Json) => i.slug === RAKHI.slug);
+      expect(bag.getBag()).toEqual(ordered ? [] : [RAKHI]);
       expect(store.readDraft()).toEqual({});
     } else {
       expect(['placed', 'paymentClaimed']).not.toContain(screen);
@@ -235,13 +236,16 @@ describe('one order, one key, one payload (R-12)', () => {
     ['too many orders', null, 'again'],
     ['bad pincode', null, 'first'],
     ['try again', 'kept', 'first'],
-    ['our fault, or ordering is off', 'kept', 'first'],
+    ['our fault, or ordering is off', null, 'first'],
+    ['hidden field filled', null, 'first'],
+    ['same key, other phone', null, 'first'],
   ])('%s: pending %s, the first send time is the %s one', async (id, pending, time) => {
     answer(cases.find((c) => c.id === id).reply);
     const payload = build([RAKHI]).payload;
     await send(payload);
     expect(store.pending()).toEqual(pending && payload);
     vi.setSystemTime(NOW + 3_600_000);
+    if (id === 'too many orders') expect(store.startSending(undefined, NOW + 3_600_000)).not.toBe(null);
     answer(cases.find((c) => c.id === 'smallest order').reply);
     const step: Json = await send(payload);
     expect(step.order.firstSent - NOW < 3_600_000).toBe(time === 'first');
@@ -270,6 +274,148 @@ describe('one order, one key, one payload (R-12)', () => {
     answer(cases[0].reply);
     expect(await send()).toMatchObject({ event: 'failed', retry: false });
     expect(raw).toEqual([]);
+  });
+});
+
+describe('new prices (F12)', () => {
+  const old = products.map((p: Json) => (p.slug === RAKHI.slug ? { ...p, price: 160, discountPercent: 0 } : p));
+  const page = (more: Json = {}): Json => ({ lines: [RAKHI], products: old, settings, now: NOW, ...more });
+  /** What a page does at each press: it works the totals out again, shows them, and sends them. */
+  const press = (totals: Json) =>
+    send((o.buildOrder({ lines: [RAKHI], products: old, form: FORM, totals }) as Json).payload);
+  const up = () => structuredClone(cases.find((c) => c.id === 'price went up').reply);
+
+  it('after the answer the page shows the new totals by itself, and the next press sends those', async () => {
+    expect(o.orderTotals(page())).toEqual(computeTotals(page()));
+    answer(up());
+    const seen: Json = o.orderTotals(page());
+    expect(seen.total).toBe(249);
+    expect((await press(seen)).kind).toBe('prices');
+    const now: Json = o.orderTotals(page());
+    expect(now).toMatchObject({ ...up().error.detail.totals, goods: 180, offer: null });
+    expect(now.lines).toMatchObject([{ slug: RAKHI.slug, qty: 1, unitPrice: 180, lineTotal: 180 }]);
+    expect(o.addForFreeDelivery(page())).toBe(null);
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    expect((await press(now)).event).toBe('placed');
+    expect(bodies.at(-1).payload.clientTotals).toEqual(up().error.detail.totals);
+  });
+  it('totals from before the change are never replaced behind her back', async () => {
+    answer(up());
+    const seen = o.orderTotals(page());
+    await press(seen);
+    await press(seen);
+    expect(bodies.map((b) => b.payload.clientTotals.total)).toEqual([249, 249]);
+  });
+  it('a second change follows the first', async () => {
+    answer(up());
+    await press(o.orderTotals(page()));
+    const again = up();
+    Object.assign(again.error.detail.totals, { itemsSubtotal: 190, total: 279 });
+    answer(again);
+    await press(o.orderTotals(page()));
+    expect((o.orderTotals(page()) as Json).total).toBe(279);
+  });
+  it('another bag is worked out as always', async () => {
+    answer(up());
+    await press(o.orderTotals(page()));
+    for (const more of [{ lines: [{ ...RAKHI, qty: 2 }] }, { giftWrap: true }, { lines: [RAKHI, KEYCHAIN] }, { lines: [] }])
+      expect(o.orderTotals(page(more))).toEqual(computeTotals(page(more)));
+  });
+  it('a code that has ended is said and not sent again', async () => {
+    const live = { ...settings, offers: { auto: [], codes: [{ code: 'SAMPLE10', percentOff: 10 }] } };
+    const input = { lines: [KEYCHAIN], products, settings: live, now: NOW, code: 'sample10' };
+    answer(cases.find((c) => c.id === 'code expired').reply);
+    const go = (totals: Json) => send((o.buildOrder({ lines: [KEYCHAIN], products, form: FORM, totals }) as Json).payload);
+    await go(o.orderTotals(input));
+    expect(bodies[0].payload.offerCode).toBe('SAMPLE10');
+    const now: Json = o.orderTotals(input);
+    expect(now).toMatchObject({ total: 339, discount: 0, offer: null, codeResult: { code: 'SAMPLE10', status: 'expired' } });
+    await go(now);
+    expect(bodies[1].payload).not.toHaveProperty('offerCode');
+  });
+  it('an offer the page did not know has its label', async () => {
+    const other = up();
+    other.error.detail.offerLabel = 'Sample offer';
+    answer(other);
+    await press(o.orderTotals(page()));
+    expect((o.orderTotals(page()) as Json).offer).toMatchObject({ source: 'auto', label: 'Sample offer' });
+  });
+});
+
+describe('several tabs, one browser (F3)', () => {
+  /** Another tab: its own page, the same localStorage. */
+  const tab = async () => {
+    vi.resetModules();
+    vi.stubGlobal('sessionStorage', area());
+    return { o: await import('../../src/lib/checkout-order'), store: await import('../../src/lib/checkout-store'), bag: await import('../../src/lib/bag') };
+  };
+  const run = async <T,>(p: Promise<T>) => (await vi.runAllTimersAsync(), p);
+  /** One row for each key; the same key with other details is refused. */
+  const shop = () => {
+    const rows = new Map<string, string>();
+    const handle = ({ key, payload }: Json) => {
+      const text = JSON.stringify(payload);
+      if (rows.has(key) && rows.get(key) !== text) return cases.find((c) => c.id === 'same key, other phone').reply;
+      rows.set(key, text);
+      const n = [...rows.keys()].indexOf(key);
+      return { ok: true, data: { ref: `TK-000000-FAK${'ABCDE'[n]}`, total: payload.clientTotals.total, status: 'Placed', claimToken: key }, serverTime: '2026-01-01T06:30:00.000Z' };
+    };
+    return { rows, handle };
+  };
+  const talk = (f: (b: Json) => Json) =>
+    vi.stubGlobal('fetch', async (_u: string, { body }: Json) => {
+      const r = f(JSON.parse(body));
+      if (r instanceof Error) throw r;
+      return new Response(JSON.stringify(r));
+    });
+
+  it('both press together: one order, both see it, the bag is emptied once', async () => {
+    const { rows, handle } = shop();
+    const [one, two] = [await tab(), await tab()];
+    one.bag.addLine({ ...RAKHI, qty: 1 });
+    talk(handle);
+    const { payload } = build([RAKHI]);
+    const [a, b]: Json[] = await run(Promise.all([one.o.sendOrder(payload), two.o.sendOrder(payload)]));
+    expect([a.event, b.event, a.order.ref]).toEqual(['placed', 'placed', b.order.ref]);
+    expect(rows.size).toBe(1);
+    expect(one.bag.getBag()).toEqual([]);
+  });
+  it('both press together with other details: one order, the other is told', async () => {
+    const { rows, handle } = shop();
+    const [one, two] = [await tab(), await tab()];
+    talk(handle);
+    const steps: Json[] = await run(Promise.all([one.o.sendOrder(build([RAKHI]).payload), two.o.sendOrder(build([RAKHI], { note: 'x' }).payload)]));
+    expect(steps[0].event).toBe('placed');
+    expect(steps[1]).toMatchObject({ event: 'failed', retry: false, known: true });
+    expect(rows.size).toBe(1);
+  });
+  it('two real orders one after the other: two orders, without a question', async () => {
+    const { rows, handle } = shop();
+    talk(handle);
+    for (const note of ['one', 'two']) expect((await send(build([RAKHI], { note }).payload)).event).toBe('placed');
+    expect(rows.size).toBe(2);
+  });
+  it.each([[20, true], [25, false]])('a shared phone, %s hours after an answer that was lost: asked first is %s, and both orders exist', async (hours, asked) => {
+    const { rows, handle } = shop();
+    talk((b) => (handle(b), new Error('lost')));
+    await send(build([RAKHI]).payload);
+    vi.setSystemTime(NOW + hours * 3_600_000);
+    const two = await tab();
+    talk(handle);
+    const { payload } = build([KEYCHAIN], { name: 'Other Person' });
+    let step: Json = await run(two.o.sendOrder(payload));
+    expect(step.known === true).toBe(asked);
+    if (asked) {
+      expect(rows.size).toBe(1);
+      two.store.freshCheckout(); // she says: this is another order
+      step = await run(two.o.sendOrder(payload));
+    }
+    expect(step.event).toBe('placed');
+    expect(rows.size).toBe(2);
+    // The first tab wakes up and presses Retry: her own order, not a third one.
+    const late: Json = await send();
+    expect(late.order.ref).toBe('TK-000000-FAKA');
+    expect(rows.size).toBe(2);
   });
 });
 
@@ -338,6 +484,13 @@ describe('add X more for free delivery', () => {
     expect(o.addForFreeDelivery(i)).toBe(null);
   });
 
+  it('is null when delivery costs nothing anyway, and for more than 25 lines (F6, F13)', () => {
+    expect(o.addForFreeDelivery(input([full('a', 100)], shop({ shipping: { standard: 0, freeAbove: 599 } })))).toBe(null);
+    const roomy = shop({ cart: { bulkPitchQty: 90, quoteAboveQty: 100 } });
+    const many = (n: number) => input(Array.from({ length: n }, (_, k) => full(`m-${k}`, 1)), roomy);
+    expect(o.addForFreeDelivery(many(25))).toBe(723);
+    expect(o.addForFreeDelivery(many(26))).toBe(null);
+  });
   it('looks at few amounts: this runs on a phone at every change of the bag', () => {
     let priced = 0;
     const i = input([full('a', 300)]);
@@ -368,7 +521,7 @@ describe('add X more for free delivery', () => {
       const x = o.addForFreeDelivery(i);
       const base = computeTotals(i) as Totals;
       if (x === null) {
-        if (base.freeDelivery.reached) continue;
+        if (base.delivery === 0) continue;
         hidden++;
         // Nothing is shown only because an amount that gives it is followed by one that loses it.
         const line = Array.from({ length: 2500 }, (_, k) => reaches(i, k + 1));

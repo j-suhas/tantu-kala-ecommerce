@@ -29,14 +29,15 @@ export function slot(area: 'localStorage' | 'sessionStorage', key: string) {
         return undefined;
       }
     },
-    /** True when it is really stored. */
-    set(value: unknown): boolean {
+    /** True when it is really stored. If not, `orRemove` takes the old value away (that works in a full storage). */
+    set(value: unknown, orRemove = false): boolean {
       const text = JSON.stringify(value);
       try {
         globalThis[area].setItem(key, text);
         memory = undefined;
         return true;
       } catch {
+        if (orRemove) this.clear();
         memory = text;
         return false;
       }
@@ -129,6 +130,13 @@ export function clearBag(): void {
   stored.clear();
   v1.clear();
   announce([], 'clear');
+}
+
+/** What is left after an order. A bag that cannot be stored may not come back with the ordered pieces. */
+export function keepInBag(lines: CartLine[]): void {
+  if (!lines.length) return clearBag();
+  stored.set(lines, true);
+  announce(lines, 'remove');
 }
 
 /** For the number in the header. */

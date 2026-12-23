@@ -1,5 +1,5 @@
-// L3-1 part A, tk-test-breaker: attacks on the checkout logic. `it.fails` marks a known fault; the number is
-// the finding in work/L3-1/tests/breaker.md. After a repair, change `it.fails` to `it`.
+// L3-1 part A, tk-test-breaker: attacks on the checkout logic. the F numbers are the findings in
+// work/L3-1/tests/breaker.md, all repaired in fix round 1.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { PHONE, OTHER_PHONE, contract, load } from '../contracts/load.mjs';
 import { requestProblems } from '../contracts/guards.mjs';
@@ -233,23 +233,23 @@ describe('outcome 1: payment without a confirmed order, or for another amount', 
     t = await open(t.session);
     return { t, a, b };
   };
-  it.fails('F1 a second order in a full storage: after a reload the pay screen is not the one of the order before', async () => {
+  it('F1 a second order in a full storage: after a reload the pay screen is not the one of the order before', async () => {
     const { t, b } = await secondOrderInFullStorage();
     const back = t.store.lastOrder(Date.now());
     expect(back?.ref ?? b.order.ref).toBe(b.order.ref);
   });
-  it.fails('F1 "I have paid" when nothing can be written: after a reload nobody is asked to pay again', async () => {
+  it('F1 "I have paid" when nothing can be written: after a reload nobody is asked to pay again', async () => {
     let t = await open();
     answer(server().handle);
-    await send(t, build(t, [RAKHI]).payload);
+    const { order } = await send(t, build(t, [RAKHI]).payload);
     local.readonly = true;
-    t.store.saveStatus('Payment claimed');
+    t.store.saveStatus(order.ref, 'Payment claimed');
     expect(t.store.lastOrder(Date.now())!.status).toBe('Payment claimed');
     t = await open(t.session);
     const back = t.store.lastOrder(Date.now());
     expect(back && t.store.orderEvent(back, Date.now())).not.toBe('placed');
   });
-  it.fails('F5 "I have paid" for the order of one tab leaves the order of the other tab unpaid', async () => {
+  it('F5 "I have paid" for the order of one tab leaves the order of the other tab unpaid', async () => {
     const s = server();
     answer(s.handle);
     const one = await open();
@@ -258,7 +258,7 @@ describe('outcome 1: payment without a confirmed order, or for another amount', 
     const second = await send(two, build(two, [KEYCHAIN]).payload);
     expect(second.order.ref).not.toBe(first.order.ref);
     use(one);
-    one.store.saveStatus('Payment claimed'); // the answer to the claim of the first order
+    one.store.saveStatus(first.order.ref, 'Payment claimed'); // the answer to the claim of the first order
     const next1 = await open();
     const back = next1.store.lastOrder(Date.now())!;
     expect([back.ref, back.status]).not.toEqual([second.order.ref, 'Payment claimed']);
@@ -341,7 +341,8 @@ describe('outcome 2: two orders from one checkout', () => {
     expect(await send(t, build(t, [RAKHI]).payload)).toMatchObject({ event: 'placed' });
     expect(s.rows).toHaveLength(1);
   });
-  it.fails('F2 storage gets blocked between two tries: still one order', async () => {
+  // Two cases since the repair: Retry now ends the checkout, so a press after it would be a second real order.
+  it.each(['Retry', 'back, and "Place order" again'])('F2 storage gets blocked between two tries: still one order (%s)', async (how) => {
     const s = server();
     const t = await open();
     t.store.checkoutKey();
@@ -349,11 +350,10 @@ describe('outcome 2: two orders from one checkout', () => {
     await send(t, build(t, [RAKHI]).payload);
     t.session.blocked = true;
     answer(s.handle);
-    await send(t); // Retry
-    await send(t, build(t, [RAKHI]).payload); // or back, and "Place order" again
+    expect((await send(t, how === 'Retry' ? undefined : build(t, [RAKHI]).payload)).event).toBe('placed');
     expect(s.rows).toHaveLength(1);
   });
-  it.fails('F2 storage is cleared while the page is open: still one order', async () => {
+  it('F2 storage is cleared while the page is open: still one order', async () => {
     const s = server();
     const t = await open();
     t.store.checkoutKey();
@@ -364,7 +364,7 @@ describe('outcome 2: two orders from one checkout', () => {
     await send(t, build(t, [RAKHI]).payload);
     expect(s.rows).toHaveLength(1);
   });
-  it.fails('F3 a tab that cannot store its key, loaded again: one order', async () => {
+  it('F3 a tab that cannot store its key, loaded again: one order', async () => {
     const s = server();
     const session = area();
     session.readonly = true;
@@ -377,19 +377,21 @@ describe('outcome 2: two orders from one checkout', () => {
     await send(t, build(t, [RAKHI]).payload);
     expect(s.rows).toHaveLength(1);
   });
+  // The answer is lost first since the repair of F3: a saved order now gives every tab a new key.
   it('a copy of the tab has the same key: the same order twice is one order', async () => {
     const s = server();
     const one = await open();
-    one.store.checkoutKey();
+    answer((b: Json) => (s.handle(b), new Error('down')));
+    await send(one, build(one, [RAKHI]).payload);
     const copy = area();
     for (const [k, v] of one.session.map) copy.map.set(k, v);
     answer(s.handle);
-    await send(one, build(one, [RAKHI]).payload);
+    await send(one);
     const two = await open(copy);
-    expect(await send(two, build(two, [RAKHI]).payload)).toMatchObject({ event: 'placed' });
+    expect(await send(two)).toMatchObject({ event: 'placed' });
     expect(s.rows).toHaveLength(1);
   });
-  it.fails('F3 no answer in one tab, then the same bag in a new tab: one order', async () => {
+  it('F3 no answer in one tab, then the same bag in a new tab: one order', async () => {
     const s = server();
     const one = await open();
     one.bag.addLine(RAKHI);
@@ -400,7 +402,7 @@ describe('outcome 2: two orders from one checkout', () => {
     expect(await send(two, build(two, two.bag.getBag()).payload)).toMatchObject({ event: 'placed' });
     expect(s.rows).toHaveLength(1);
   });
-  it.fails('F3 Retry in the first tab after the second tab placed the same bag: one order', async () => {
+  it('F3 Retry in the first tab after the second tab placed the same bag: one order', async () => {
     const s = server();
     const one = await open();
     one.bag.addLine(RAKHI);
@@ -462,7 +464,7 @@ describe('outcome 2: two orders from one checkout', () => {
 });
 
 describe('outcome 3: the order is not what the customer sees', () => {
-  it.fails('F4 a piece added after the order was sent is still in the bag when that order is saved', async () => {
+  it('F4 a piece added after the order was sent is still in the bag when that order is saved', async () => {
     const s = server();
     let t = await open();
     t.bag.addLine(RAKHI);
@@ -525,7 +527,7 @@ describe('outcome 3: the order is not what the customer sees', () => {
     const r: Json = t.o.buildOrder({ lines: [KEYCHAIN], products: now, form: FORM, totals: totalsOf([KEYCHAIN]) });
     expect(r.errors['items[0].personalisation']).toMatch(/remove it and add it again/);
   });
-  it.fails('F10 two long engraved texts reach WhatsApp whole', async () => {
+  it('F10 two long engraved texts reach WhatsApp whole', async () => {
     const t = await open();
     const list = [['front', 'Front'], ['back', 'Back']].map(([id, label]) => ({ id, label, type: 'text' as const, maxLength: 60 }));
     const line = { slug: 'x', qty: 1, personalisation: { front: 'A'.repeat(60), back: 'B'.repeat(60) } };
@@ -544,7 +546,7 @@ describe('outcome 4: a real customer who cannot order', () => {
     expect(r).toMatchObject({ ok: true });
     expect(r.value).toMatch(new RegExp(contract.rules.name, 'u'));
   });
-  it.fails.each(['Asha\u00a0Sample', 'Asha\u202fSample', 'Asha\u2009Sample'])('F7 takes a pasted name with a space that only looks different: %j', (name) => {
+  it.each(['Asha\u00a0Sample', 'Asha\u202fSample', 'Asha\u2009Sample'])('F7 takes a pasted name with a space that only looks different: %j', (name) => {
     expect(checkField('name', name)).toMatchObject({ ok: true });
   });
   it.each([
@@ -567,11 +569,11 @@ describe('outcome 4: a real customer who cannot order', () => {
       }
   });
 
-  it.fails('F8 a choice with a space behind it in the product file can be ordered', () => {
+  it('F8 a choice with a space behind it in the product file can be ordered', () => {
     const list = [{ id: 'colour', label: 'Colour', type: 'choice' as const, options: ['Red ', 'Blue'] }];
     expect(checkPersonalisation(list, { colour: 'Red ' })).toMatchObject({ ok: true });
   });
-  it.fails.each(['NEW', 'RAKHI-10', 'WELCOME TO THE SHOP'])('F9 a code the shop settings allow does not send every order to WhatsApp: %s', async (code) => {
+  it.each(['NEW', 'RAKHI-10', 'WELCOME TO THE SHOP'])('F9 a code the shop settings allow does not send every order to WhatsApp: %s', async (code) => {
     const t = await open();
     const s = { ...settings, offers: { auto: [], codes: [{ code, percentOff: 10 }] } };
     const totals: Json = computeTotals({ lines: [KEYCHAIN], products, settings: s, now: NOW, code });
@@ -618,7 +620,7 @@ describe('outcome 4: a real customer who cannot order', () => {
     ['a list', { payload: [] }], ['text', { payload: 'x' }], ['a customer with a number as phone', { payload: { customer: { phone: 5 } } }],
   ])('a stored order of rubbish (%s) never throws, never pays, and a new order still goes through', async (_n, v) => {
     const t = await open();
-    t.session.map.set('tk_checkout_v2', JSON.stringify({ ...v, firstSent: NOW }));
+    t.session.map.set('tk_checkout_v2', JSON.stringify({ sent: { ...v, key: 'FAKE-order-key-0000009', firstSent: NOW } }));
     const s = server();
     answer(({ key, payload }: Json) => (payload.items?.length ? s.handle({ key, payload }) : reply('empty bag')));
     expect((await send(t)).event).toBe('failed');
@@ -702,7 +704,7 @@ describe('outcome 6: add X more for free delivery', () => {
     }
     expect(shown).toBeGreaterThan(250);
   });
-  it.fails('F6 says nothing when delivery already costs 0', async () => {
+  it('F6 says nothing when delivery already costs 0', async () => {
     const { o } = await open();
     const i: Json = { products, lines: [KEYCHAIN], settings: shop({ shipping: { standard: 0, freeAbove: 599 } }), now: NOW };
     expect((computeTotals(i) as Json).delivery).toBe(0);

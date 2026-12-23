@@ -43,7 +43,9 @@ function clean(v: unknown, lines = false): string {
 const tooLong = (what: string, v: string, max: number) =>
   bad(`Please keep ${what} to ${max} characters. It has ${v.length} now.`);
 
-function checkName(v: string): Checked {
+function checkName(typed: string): Checked {
+  // A pasted name can have spaces that only look like normal ones.
+  const v = typed.replace(/\s/g, ' ');
   if (!v) return bad('Please enter your name.');
   if (v.length < LIMITS.name[0]) return bad('Please enter your name with at least 2 letters.');
   if (v.length > LIMITS.name[1]) return tooLong('the name', v, LIMITS.name[1]);
@@ -117,24 +119,29 @@ export type CheckedChoices =
   /** A message for each field `id`. The name '' is about the whole piece. */
   | { ok: false; errors: Record<string, string> };
 
+/** The choices as they are sent. */
+export const cleanChoices = (values: Record<string, string> = {}): Record<string, string> =>
+  Object.fromEntries(Object.entries(values).map(([id, v]) => [id, clean(v)]));
+
 /** What was chosen for one piece, against the `personalisation` list of the product. Every field is needed. */
 export function checkPersonalisation(
   fields: PersonalisationField[] = [],
   values: Record<string, string> = {},
 ): CheckedChoices {
-  const typed = new Map(Object.entries(values));
+  const typed = new Map(Object.entries(cleanChoices(values)));
   const value: [string, string][] = [];
   const errors: [string, string][] = [];
   for (const { id, label, type, options, maxLength } of fields) {
-    const v = clean(typed.get(id));
+    const v = typed.get(id);
     typed.delete(id);
-    const max = Math.min(ENGRAVED, maxLength ?? ENGRAVED_DEFAULT);
+    const max = Math.min(ENGRAVED, Number.isInteger(maxLength) && maxLength! > 0 ? maxLength! : ENGRAVED_DEFAULT);
     if (type === 'choice') {
-      if (!options?.includes(v)) errors.push([id, `Please choose an option for "${label}".`]);
+      // Options are cleaned too, as the order script does.
+      if (!v || !options?.some((o) => clean(o) === v)) errors.push([id, `Please choose an option for "${label}".`]);
     } else if (!v) errors.push([id, `Please fill in "${label}".`]);
     else if (v.length > max)
       errors.push([id, `Please keep "${label}" to ${max} characters. It has ${v.length} now.`]);
-    value.push([id, v]);
+    value.push([id, v ?? '']);
   }
   // Never drop what somebody chose: the piece they get would not be the one they asked for.
   if (typed.size)
