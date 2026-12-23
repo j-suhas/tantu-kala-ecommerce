@@ -4,7 +4,7 @@ Rounds: core; journey (flows, explorer); device; look; retest of fix round 1; wi
 
 Tested: `task/F-5-pricing-engine` at 1b94448, local fake only, slot 7.
 
-**Result: 0 Blocker, 0 Major, 3 Minor, 0 Nit**
+**Result: 0 Blocker, 0 Major, 4 Minor, 0 Nit.** J4 was found in the follow-up and becomes Major when free delivery goes live.
 
 ## Path map
 
@@ -19,12 +19,14 @@ No customer can meet J1 on a site built with `npm run build`: the content check 
 | F5-J1 | Minor (behind the build check) | A piece with a refused discount can still be ordered, for ₹0 | Made-up ₹100 piece with discount 150, 100 or 13.6, built without the content check: product page, Add, bag, Place order | "never offered at 0 rupees" (`catalog.ts`); "treat it as sold out (so nothing tries to sell it at ₹0)" (`products.ts`). Ruling 19 says "nothing wrong is shown" and names only the product page button | The bag says "₹0 each" and To pay ₹0. The pay screen opens at ₹0 with `am=0.00`. An old bag says "now costs ₹0 each (it was ₹90)". The search-engine price is 0 | Table below | none (Minor) |
 | F5-J2 | Minor, older than F-5 | 20% typed without quotes gives a program error, not our message | Product entry with `"discountPercent": 20%,` then `npm run check:content` | Messages "say what to write" (ruling 16) | The build stops, but with `SyntaxError: Expected ',' or '}' after property value in JSON` and a stack trace. It gives the line number and shows the line, but not the piece or what to write | Output below | none |
 | F5-J3 | Minor, older than F-5 | The reason for a failed check is not where the owner looks | `npm run build` with a discount of 150 | A non-technical owner can follow it (this brief) | The last line is "Content check FAILED: 1 error(s)." The reason is line 7 of 22, above the tag warnings and "Report saved to" | Output below | none |
+| F5-J4 | Minor today, **Major once delivery is charged**; older than F-5 | At 200% text the free-delivery note runs off the screen | Delivery 89, free from 599, a bag of ₹900, 360 px, 200% text | No sideways scroll (design-gates Floor) | "₹79 FREE over ₹599" sticks out of its card and the page is 429 px wide on a 360 px screen. 100%, 130% and 150% are fine at 360 px | Follow-up section | `f5-journey` "never cut off" (passes today, goes red with those settings) |
 
 Possible fixes, for the lead to decide:
 
 - **J1:** mark a piece sold out when `priceInfo` gives 0, where `products.ts` and `catalog.ts` already do it for a bad price.
 - **J2:** catch the parse error and name the line and the likely slip.
 - **J3:** print the errors again after "FAILED".
+- **J4:** let the amount in `.ct-line` wrap; `flex: none` in `cart.astro` stops it.
 
 ## Fix round 1 from the customer's side
 
@@ -86,7 +88,29 @@ No two-piece bag (up to 6 of each) costs from ₹496 to ₹503, so exactly ₹50
 - New: `e2e/f5-journey.spec.mjs`. android-small 6 passed; iPhone 4 and desktop 4 passed. The two wildcards run on android-small only.
 - `core-order` passed on the same three. `vitest run`: 700 of 700.
 - My first run failed on a false alarm: I counted hidden up and down arrows as part of the quantity box. The screenshot showed 1000 fits, so I corrected the measure.
-- The new spec is not Prettier-formatted (checked, not fixed).
+- The new spec was not Prettier-formatted when checked.
+- The large-amount test now uses up to ₹2,00,000 a line (see the follow-up); the ₹4,32,000 above is from the first version.
+
+## Follow-up: no real piece or price in the F-5 specs
+
+- `e2e/f5-shop.mjs` (new) reads `/pricing.json`, picks pieces by rule and works out unit price, offer, delivery and total. All three F-5 specs use it. It leaves out pieces with a stock number, because the feed doesn't show that limit.
+- `f5-data` has three bags: the cheapest piece; two different pieces just under the offer; enough of one piece to reach it. With no offer in the feed, the last two are skipped with a reason.
+- F1 (expected to fail) uses the live offer and delivery rules. The mark now sits just before the last check, so a broken setup turns it red.
+- Its ₹100, 45% and ₹55 belong to a made-up piece.
+
+Proof on android-small. The changed feeds were served by a temporary site that altered the price list and `site.mjs` in memory, so page, bag, feed and order script all saw the same change. No data or config file was edited.
+
+| Feed | Passed | Skipped | Failed |
+| --- | --- | --- | --- |
+| Today | 13 | 0 | 0 |
+| One price 217, delivery 89, free from 599 | 11 | 0 | 2, both J4 |
+| One price 1,499, same delivery, no offer | 9 | 2 (no offer) | 2, both J4 |
+
+- Every money check passed on all three. With delivery on: ₹495 + 89 = ₹584, and ₹504 less 20% + 89 = ₹493, the same in the bag, pay screen, sheet and email.
+- The third feed also showed that 1,000 of the dearest piece made ₹16,38,000, too wide for the pay screen at 320 px and 200% text. That came from my test, so the large bag is now capped by value.
+- The reworked specs were not rerun on iPhone or desktop.
+- The specs follow today's rules: the offer applies to every piece, and free delivery is judged before the offer. When L3-1 switches to the new engine, `cost` in `f5-shop.mjs` must change with it.
+- An offer percentage where the old and new rounding differ (18%, for example) would turn them red by ₹1.
 
 ## Not covered
 
