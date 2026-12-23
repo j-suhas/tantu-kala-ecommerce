@@ -26,12 +26,12 @@ and the seller details on /contact/. No Blocker, no Major.
 ## Ran
 - `e2e/l8-2-device.spec.mjs` on android-small, iphone, desktop: 54 passed, 12 skipped (keyboard and
   forced colours are desktop only). The 3 expected failures for D-1 count among the passes.
-- Long values (120-character address, 80-character email): no sideways scroll at 320x640, 360x800,
+- Long values (120-character address, 84-character email): no sideways scroll at 320x640, 360x800,
   800x360, 768x1024, also at 200% text, on all four pages. Put into the built page's `dd` cells by
   the test; `legal.mjs` was not edited (outside tester write scope).
 - Landscape 800x360 and 915x412, 768x1024: no sideways scroll, only the 64 px header is sticky.
 - Keyboard (desktop Chromium): skip link, then page links, WhatsApp button, footer; 3 px ring; in view.
-- Accessibility tree (`ariaSnapshot`, all four pages read for contact and privacy): markers are read
+- Accessibility tree (`ariaSnapshot`; output read for contact and privacy): markers are read
   as text, each seller label is a `term` followed by its `definition`, nav is named "Policies".
 - Contrast: "Last updated" 5.48:1 at 14 px, markers 13.49:1, chosen page link 10.68:1. All pass AA.
 - Dark mode: no dark theme, computed colours of the page links unchanged.
