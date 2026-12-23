@@ -11,7 +11,8 @@ export const badStatus: Product = { ...ok, status: 'gone' };
 export const missing: Product = { slug: 'a' };
 
 export const req: ApiRequest<'order.claimPaid'> = {
-  v: 1, action: 'order.claimPaid', buildId: 'x', hp: '', payload: { ref: 'TK-261023-ABCD' },
+  v: 1, action: 'order.claimPaid', buildId: 'x', hp: '',
+  payload: { ref: 'TK-261023-ABCD', claimToken: 'FAKE-claim-token-00001' },
 };
 // @ts-expect-error payload must match the action
 export const badReq: ApiRequest<'order.claimPaid'> = { ...req, payload: { phone: '1' } };
@@ -22,5 +23,5 @@ export const res: ApiResponse<'campaign.remaining'> = {
 export const fail: ApiResponse = { ok: false, error: { code: 'SERVER', message: 'm', retryable: true } };
 export const actions: ApiAction[] = [
   'order.create', 'order.claimPaid', 'order.status', 'order.payInfo', 'request.create',
-  'request.uploadPhoto', 'review.create', 'campaign.remaining', 'event.log',
+  'request.uploadPhoto', 'review.create', 'campaign.remaining', 'event.log', 'site.export',
 ];
