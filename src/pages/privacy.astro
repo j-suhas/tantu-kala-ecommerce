@@ -1,0 +1,37 @@
+---
+// Privacy (PG-2). Says only what the site and the order script do today: see src/scripts/checkout.ts,
+// src/scripts/site.ts, src/lib/cart.ts and apps-script/Code.gs before changing a sentence.
+import PolicyPage from '../components/policy/PolicyPage.astro';
+import LegalFact from '../components/policy/LegalFact.astro';
+import { LEGAL } from '../config/legal.mjs';
+import { SITE } from '../config/site.mjs';
+---
+<PolicyPage
+  heading="Privacy"
+  path="/privacy/"
+  description="What Tantu Kala collects when you order, why, where it is kept and how to have it deleted."
+>
+  <p>What we collect, why, and how to have it deleted.</p>
+
+  <h2>What we collect</h2>
+  <p>For an order: your name, phone number, address, pincode, city, state and any note you add.</p>
+  <p>With an order we also receive your browser and screen size, language, time zone, how long the form took to fill, and the site or link that brought you here.</p>
+  <p>If you message us on WhatsApp, Instagram or email, for example about a custom order, we see what you send there.</p>
+
+  <h2>Why</h2>
+  <p>To check, make and send your order, and to reply to you. We use your phone number to reach you on WhatsApp about your order.</p>
+
+  <h2>Where it goes</h2>
+  <p>Your order is kept in a private Google Sheet and emailed to us. Your pincode is sent to a public pincode service to fill in and check your city and state. The courier gets your name, address and phone number.</p>
+  <p>We never ask for your UPI PIN, card number or bank password.</p>
+  {(LEGAL.analytics || SITE.showOwnerMarkers) && (
+    <p><LegalFact value={LEGAL.analytics} marker="[OWNER: confirm whether site analytics is switched on, and name it]" /></p>
+  )}
+
+  <h2>On your device</h2>
+  <p>Your bag is saved in your browser, and so are your last order's number and amount, so the payment screen can open again. The link that brought you here is kept while the tab is open. This site does not save what you type in the order form.</p>
+
+  <h2>How long, and deleting</h2>
+  <p>We do not delete records automatically. Ask us and we delete your personal details. We keep the order reference, pieces and total.</p>
+  <p>A deleted record can stay in our weekly backups for up to 8 weeks.</p>
+</PolicyPage>

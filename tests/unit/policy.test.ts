@@ -9,7 +9,7 @@ const EMPTY = {
 };
 const FILLED = {
   ...EMPTY,
-  sellerName: 'Fixture Seller', sellerAddress: '1 Fixture Road', careEmail: 'care@example.test',
+  sellerName: 'Fixture Seller', sellerAddress: '1 Fixture Road', careEmail: 'fixture-care-address',
   carePhone: '+91 00000 00000', grievanceContact: 'Fixture Person', grievanceTimes: 'Fixture times',
 };
 
@@ -44,7 +44,7 @@ describe('seller rows', () => {
   });
   it('drops empty rows when markers are off', () => {
     expect(sellerRows(EMPTY, false)).toEqual([]);
-    expect(sellerRows({ ...EMPTY, careEmail: 'care@example.test' }, false).map((r) => r.label)).toEqual(['Email']);
+    expect(sellerRows({ ...EMPTY, careEmail: 'fixture-care-address' }, false).map((r) => r.label)).toEqual(['Email']);
   });
   it('knows every seller field in legal.mjs', () => {
     for (const k of Object.keys(EMPTY)) expect(LEGAL, k).toHaveProperty(k);

@@ -37,7 +37,7 @@ describe.skipIf(!built)('built policy pages', () => {
     for (const s of ['within 48 hours of delivery with a photo', 'replace it or refund you in full', '5 to 7 working days', 'within 2 working days', '5 to 9 days']) {
       expect(t).toContain(s);
     }
-    expect(t).not.toMatch(/Raksha|order by/i);
+    expect(t).not.toMatch(/Raksha|please order by/i);
   });
 
   it('terms say how the photos are made (D-107)', () => {

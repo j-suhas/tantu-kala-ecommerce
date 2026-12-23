@@ -1,58 +1,33 @@
 ---
-import Base from '../layouts/Base.astro';
+// Shipping and returns (PG-2). Amounts come from settings, facts not yet given from legal.mjs.
+// The delivery times and the damaged-parcel promise were on the v1 page and stay.
+import PolicyPage from '../components/policy/PolicyPage.astro';
+import DeliveryTerms from '../components/policy/DeliveryTerms.astro';
+import LegalFact from '../components/policy/LegalFact.astro';
+import { LEGAL } from '../config/legal.mjs';
 import { SITE } from '../config/site.mjs';
-
-const cutoffLabel = new Date(SITE.orderCutoffISO).toLocaleDateString('en-IN', {
-  day: 'numeric',
-  month: 'long',
-});
 ---
-<Base title="Shipping & Returns" description="How Tantu Kala ships handmade orders, and our returns & refund policy.">
-  <div class="wrap py-10"><div class="max-w-2xl">
-    <h1 class="text-4xl">Shipping & Returns</h1>
-    <p class="mt-2 text-sm text-ink/75">Everything you need to know before you order.</p>
+<PolicyPage
+  heading="Shipping and returns"
+  path="/shipping-returns/"
+  description="How Tantu Kala makes and sends handmade orders, what delivery costs, and what happens if a parcel arrives damaged."
+>
+  <h2>Making and sending</h2>
+  <p>Every piece is made to order by hand, after payment.</p>
+  <p>Orders are usually sent within 2 working days, and most arrive in about 5 to 9 days, depending on where you are.</p>
+  <p>
+    We send parcels across India by India Post Speed Post. If that cannot reach you, we use another courier.
+    <LegalFact value={LEGAL.notShippedTo} marker="[OWNER: anywhere you do not ship, for example outside India]" />
+  </p>
 
-    <h2 class="text-2xl mt-8">Payment</h2>
-    <p class="mt-2 text-ink/80">
-      We accept secure <strong>UPI</strong> payment on this website. After you place an order
-      you'll get an order number and a UPI payment option: tap to pay on mobile, scan a QR code on
-      desktop. We verify your payment against your order number before we dispatch.
-    </p>
+  <h2>Delivery charge</h2>
+  <DeliveryTerms flat={SITE.shipping.flat} freeAbove={SITE.shipping.freeAbove} />
 
-    <h2 class="text-2xl mt-8">Shipping</h2>
-    <p class="mt-2 text-ink/80">
-      We ship across India. Orders are usually <strong>dispatched within 2 working days</strong>,
-      and most reach you in about <strong>5–9 days</strong> depending on your location. We'll keep
-      you posted on WhatsApp once your order is on its way. For Raksha Bandhan, please order by
-      <strong>{cutoffLabel}</strong> to receive it in time.
-    </p>
+  <h2>Tracking</h2>
+  <p>Once your parcel is on its way, we tell you on WhatsApp.</p>
 
-    <h2 class="text-2xl mt-8">Returns & Refunds</h2>
-    <p class="mt-2 text-ink/80">
-      Every piece is <strong>handmade to order</strong>, so we're unable to accept returns for a
-      change of mind. If your order arrives <strong>damaged or incorrect</strong>, message us
-      within <strong>48 hours</strong> of delivery with a photo and we'll make it right with a
-      replacement or a full refund. Refunds go back to your original UPI account, usually within
-      <strong>5–7 working days</strong>.
-    </p>
-
-    <h2 class="text-2xl mt-8">Handmade note</h2>
-    <p class="mt-2 text-ink/80">
-      Because each rakhi is crocheted by hand, small variations in colour, size, and finish are
-      natural. They aren't considered defects.
-    </p>
-
-    <h2 class="text-2xl mt-8">Privacy</h2>
-    <p class="mt-2 text-ink/80">
-      This site takes no card/payment data and stores nothing on your device except your cart.
-      The delivery details you enter at checkout are used only to process and ship your order.
-    </p>
-
-    <div class="mt-8 card p-5 bg-sand">
-      <p class="text-sm text-ink/70">
-        Questions? Message us on
-        <a href={`https://wa.me/${SITE.whatsapp}`} class="text-henna font-semibold underline inline-flex items-center min-h-[44px]">WhatsApp</a>.
-      </p>
-    </div>
-  </div></div>
-</Base>
+  <h2>Returns and refunds</h2>
+  <p>You pay in full in advance. Every piece is made to order, so we do not take returns for a change of mind, and there is no refund once we start making your order.</p>
+  <p>A damaged or wrong parcel is different, and our promise for it still holds: message us within 48 hours of delivery with a photo, and we will replace it or refund you in full.</p>
+  <p>Refunds go back to your original UPI account, usually within 5 to 7 working days.</p>
+</PolicyPage>
