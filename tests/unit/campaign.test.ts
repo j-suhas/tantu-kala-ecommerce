@@ -306,3 +306,91 @@ describe('the build step', () => {
     expect(run.stdout).toBe('function');
   });
 });
+
+describe('anyPieceGetsOffer and stock', () => {
+  const full = (extra: Record<string, unknown> = {}) => ({ slug: 'full', price: 300, status: 'available', ...extra });
+  const offered = (list: Parameters<typeof anyPieceGetsOffer>[0], settings = SETTINGS) => anyPieceGetsOffer(list, settings, START);
+
+  it('is false when the only full-price piece cannot reach the minimum from stock', () => {
+    expect(offered([full({ stock: 1 })])).toBe(false);
+    expect(offered([full({ stock: 2 })])).toBe(true);
+  });
+
+  it('fills the order with other pieces, each within its own stock', () => {
+    expect(offered([full({ stock: 1 }), full({ slug: 'second', stock: 1 })])).toBe(true);
+    expect(offered([full({ stock: 1 }), full({ slug: 'cut', stock: 1, discountPercent: 10 })])).toBe(true);
+    expect(offered([full({ price: 100, stock: 1 }), full({ slug: 'cut', price: 300, stock: 1, discountPercent: 10 })])).toBe(false);
+  });
+
+  it('never sells a piece with stock 0', () => {
+    expect(offered([full({ stock: 0 })])).toBe(false);
+    expect(offered([full({ price: 10 }), full({ slug: 'dear', price: 900, discountPercent: 10, stock: 0 })])).toBe(false);
+  });
+
+  it.each(['made_to_order', 'made-to-order'])('has no stock limit for %s', (status) => {
+    expect(offered([full({ status, stock: 1 })])).toBe(true);
+  });
+
+  it.each([' Available ', '', undefined])('limits a piece with status %j, which the shop reads as available', (status) => {
+    expect(offered([full({ status, stock: 1 })])).toBe(false);
+  });
+
+  it('also tries smaller orders, where a bigger one would lose free delivery and so the offer', () => {
+    const list = [
+      full({ price: 100, stock: 1 }),
+      full({ slug: 'a', price: 444, discountPercent: 10, stock: 1 }), // 400
+      full({ slug: 'b', price: 111, discountPercent: 10, stock: 1 }), // 100
+    ];
+    expect(offered(list)).toBe(true);
+  });
+
+  it('keeps to the engine limit for one line when an order may hold more', () => {
+    const huge = { ...SETTINGS, cart: { bulkPitchQty: 10, quoteAboveQty: 5000 } } as typeof SETTINGS;
+    expect(offered([full()], huge)).toBe(true);
+    expect(offered([full({ price: 10 }), full({ slug: 'cut', price: 10, discountPercent: 10 })], huge)).toBe(true);
+  });
+
+  it('does not count a large piece towards the minimum', () => {
+    expect(offered([full({ price: 10 }), full({ slug: 'large', price: 900, discountPercent: 10, shippingClass: 'large' })])).toBe(false);
+  });
+});
+
+describe('campaignProblems, the list itself', () => {
+  const problems = (list: unknown) => campaignProblems(list, { occasions: taxonomy.occasions });
+  const next: Campaign = {
+    ...fest,
+    id: 'diwali-2028',
+    startISO: '2028-10-01T00:00+05:30',
+    cutoffISO: '2028-10-20T23:59+05:30',
+    endISO: '2028-10-29T23:59+05:30',
+  };
+
+  it('accepts the newest campaign written first', () => {
+    expect(problems([next, fest])).toEqual([]);
+  });
+
+  it('reports the hole a doubled comma leaves', () => {
+    // eslint-disable-next-line no-sparse-arrays
+    expect(problems([fest, , next]).join()).toMatch(/number 2.*two commas/);
+    // eslint-disable-next-line no-sparse-arrays
+    expect(problems([fest, ,]).join()).toMatch(/number 2.*two commas/);
+  });
+
+  it('starts every message with the file', () => {
+    const all = [...problems(undefined), ...problems([null, { revenueTarget: 1 }, fest, fest])];
+    expect(all.length).toBeGreaterThan(5);
+    for (const message of all) expect(message.startsWith('src/config/campaigns.mjs: ')).toBe(true);
+  });
+});
+
+describe('the example in campaigns.mjs', () => {
+  const source = readFileSync(new URL('../../src/config/campaigns.mjs', import.meta.url), 'utf8').replace(/\r\n/g, '\n');
+
+  it('is a valid entry when copied as the file says', () => {
+    expect(source).toContain('without the * at the start of each line');
+    const example = source.split(' * Example:\n')[1].split(' *\n')[0].replace(/^ \*/gm, '');
+    const list = new Function(`return [${example}];`)();
+    expect(list).toHaveLength(1);
+    expect(campaignProblems(list, { occasions: taxonomy.occasions })).toEqual([]);
+  });
+});

@@ -77,41 +77,63 @@ export function arrivesAfterEnd(campaign: Pick<Campaign, 'endISO'>, days: number
   return end === null || !(Number(now) + days * DAY_MS < end);
 }
 
+/** A product, with the stock the cart holds an `available` piece to (`src/scripts/checkout.ts`). */
+export type OfferProduct = PricedProduct & { stock?: number | null };
+
+/** The engine's limit for one line. */
+const MAX_LINE_QTY = 1000;
+
+/** How many of a piece one order can hold. Made-to-order pieces are not counted from stock. */
+function mostOf(product: OfferProduct): number {
+  const status = String(product.status ?? '').trim().toLowerCase();
+  const counted = (status === '' || status === 'available') && typeof product.stock === 'number';
+  return counted ? Math.min(MAX_LINE_QTY, Math.max(0, Math.floor(product.stock!))) : MAX_LINE_QTY;
+}
+
 /**
  * Can any piece get the automatic offer in an order that is paid at checkout? The pricing engine
- * decides: each full-price piece is tried as the largest paid order, alone and beside the dearest
- * piece in the shop (the offer's minimum counts every piece).
+ * decides. Each full-price piece is tried in growing orders, filled with other pieces dearest first
+ * (the offer's minimum counts every piece), within stock and the largest paid order.
  */
-export function anyPieceGetsOffer(products: PricedProduct[], settings: PricingSettings, now: Now): boolean {
+export function anyPieceGetsOffer(products: OfferProduct[], settings: PricingSettings, now: Now): boolean {
   const price = (lines: { slug: string; qty: number }[]) => computeTotals({ lines, products, settings, now });
 
-  const payable: { slug: string; unitPrice: number; fullPrice: boolean }[] = [];
+  const payable: { slug: string; unitPrice: number; fullPrice: boolean; limit: number }[] = [];
   for (const product of products) {
+    const limit = mostOf(product);
     const one = price([{ slug: product.slug, qty: 1 }]);
-    if (one.ok && !one.quoteOnly) payable.push(one.lines[0]);
+    if (limit > 0 && one.ok && !one.quoteOnly) payable.push({ ...one.lines[0], limit });
   }
-  if (payable.length === 0) return false;
-  const dearest = payable.reduce((a, b) => (b.unitPrice > a.unitPrice ? b : a));
+  const dearestFirst = [...payable].sort((a, b) => b.unitPrice - a.unitPrice);
   const most = settings.cart.quoteAboveQty;
 
-  return payable.some((piece) => {
-    if (!piece.fullPrice) return false;
-    const carts = [[{ slug: piece.slug, qty: most }]];
-    if (most > 1) {
-      carts.push([
-        { slug: piece.slug, qty: 1 },
-        { slug: dearest.slug, qty: most - 1 },
-      ]);
+  const offered = (lines: { slug: string; qty: number }[]) => {
+    const total = price(lines);
+    return total.ok && total.offer?.source === 'auto' && total.discount > 0;
+  };
+
+  /** Starts with `first` of the piece, then adds one line at a time: a smaller order may qualify. */
+  const fills = (piece: (typeof payable)[number], first: number) => {
+    const lines = [{ slug: piece.slug, qty: first }];
+    if (offered(lines)) return true;
+    let room = most - first;
+    for (const other of dearestFirst) {
+      const qty = Math.min(other.limit - (other === piece ? first : 0), room);
+      if (qty <= 0) continue;
+      room -= qty;
+      if (other === piece) lines[0].qty += qty;
+      else lines.push({ slug: other.slug, qty });
+      if (offered(lines)) return true;
     }
-    return carts.some((lines) => {
-      const total = price(lines);
-      return total.ok && total.offer?.source === 'auto' && total.discount > 0;
-    });
-  });
+    return false;
+  };
+
+  return payable.some((piece) => piece.fullPrice && (fills(piece, Math.min(piece.limit, most)) || fills(piece, 1)));
 }
 
 /* ------------------------------- Build check ------------------------------- */
 
+const FILE = 'src/config/campaigns.mjs';
 const FIELDS = ['id', 'name', 'occasionTag', 'startISO', 'endISO', 'cutoffISO', 'bannerText'];
 /** A sales goal under any spelling. The file is public (THREATS R-21). */
 const PRIVATE_KEY = /revenue[\s_-]*target/i;
@@ -134,15 +156,20 @@ function privateKeys(value: unknown): string[] {
  */
 export function campaignProblems(campaigns: unknown, { occasions }: { occasions: { slug: string }[] }): string[] {
   if (!Array.isArray(campaigns)) {
-    return ['The campaign list is not a list. Write it between square brackets: [] for none.'];
+    return [`${FILE}: the campaign list is not a list. Write it between square brackets: [] for none.`];
   }
   const known = occasions.map((o) => `occasion:${o.slug}`);
   const problems: string[] = [];
   const ids = new Set<string>();
   const periods: { who: string; tag: string; start: number; end: number }[] = [];
 
-  campaigns.forEach((entry: unknown, index) => {
+  // Array.from, not forEach on the list: forEach skips the hole that a doubled comma leaves.
+  Array.from(campaigns as unknown[]).forEach((entry, index) => {
     const number = `campaign number ${index + 1}`;
+    if (!(index in campaigns)) {
+      problems.push(`${number}: is empty. Look for two commas in a row and remove one.`);
+      return;
+    }
     if (!isGroup(entry)) {
       problems.push(`${number}: is not a campaign. Write it as { id: ..., name: ..., ... }.`);
       return;
@@ -194,5 +221,5 @@ export function campaignProblems(campaigns: unknown, { occasions }: { occasions:
     }
   });
 
-  return problems;
+  return problems.map((problem) => `${FILE}: ${problem}`);
 }

@@ -1,8 +1,9 @@
 /**
  * Festivals. The list is empty, so the site shows no festival banner, countdown or colours.
  *
- * To run a festival, copy the example below into the square brackets, without the // marks, and
- * change every value. Separate two festivals with a comma.
+ * To run a festival, copy the lines of the example below, from { to }, into the square brackets at
+ * the bottom of this file, without the * at the start of each line. Then change every value.
+ * Separate two festivals with one comma.
  *
  *   id          your own name for this one run: small letters, numbers and hyphens. Never reuse it.
  *   name        what you call it.
