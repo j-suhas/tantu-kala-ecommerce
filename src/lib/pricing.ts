@@ -17,17 +17,44 @@ function afterPercentOff(amount: number, percent: number): number {
   return Math.ceil((amount * (100 - percent)) / 100);
 }
 
+/** A real whole number from `min` to `max`. Text, lists, true, fractions and NaN are not. */
+function isWhole(value: unknown, min: number, max = Number.MAX_SAFE_INTEGER): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= min && (value as number) <= max;
+}
+
+/** True when a field is left empty: missing or null. */
+function isEmpty(value: unknown): boolean {
+  return value === undefined || value === null;
+}
+
+/**
+ * What one piece costs, or null when the product can't be priced: the price must be a whole
+ * number above 0, and the discount empty, 0, or a whole number from 1 to 99.
+ */
+function unitPriceOf(price: unknown, discountPercent: unknown): number | null {
+  if (!isWhole(price, 1)) return null;
+  if (isEmpty(discountPercent)) return price;
+  if (!isWhole(discountPercent, 0, 99)) return null;
+  return afterPercentOff(price, discountPercent);
+}
+
 /**
  * Compute the payable price. Discount is a percentage off `price`, rounded
  * UP to the nearest rupee (ceil) — so we never undercharge on rounding.
+ *
+ * A product the engine would refuse gives `final: 0`, which the cards leave blank, so no page
+ * shows a price that can't be charged. The content check stops such a product at build time.
  *
  * The same ceil-discount math is intentionally re-implemented server-side in
  * apps-script/Code.gs (expectedTotal_) for independent tamper detection — the two
  * must stay in sync. Rules (prices/discounts) are shared via /pricing.json.
  */
 export function priceInfo(p: Product): PriceInfo {
-  const d = typeof p.discountPercent === 'number' && p.discountPercent > 0 ? p.discountPercent : 0;
-  const final = d ? afterPercentOff(p.price, d) : p.price;
+  const final = unitPriceOf(p.price, p.discountPercent);
+  if (final === null) {
+    return { original: p.price, final: 0, discountPercent: 0, hasDiscount: false, saving: 0 };
+  }
+  const d = p.discountPercent || 0;
   return {
     original: p.price,
     final,
@@ -140,7 +167,9 @@ export type ProblemReason =
   | 'sold-out'
   | 'unpriced'
   | 'bad-quantity'
-  | 'empty-cart';
+  | 'empty-cart'
+  | 'bad-time'
+  | 'bad-settings';
 
 export interface TotalsFailure {
   ok: false;
@@ -156,11 +185,48 @@ function lineProblem(product: PricedProduct | undefined, qty: number): ProblemRe
   if (!product) return 'unknown';
   if (product.status === 'hidden') return 'hidden';
   if (product.status && BUYABLE.indexOf(product.status) === -1) return 'sold-out';
-  const price = product.price;
-  if (typeof price !== 'number' || !Number.isInteger(price) || price <= 0) return 'unpriced';
-  if (afterPercentOff(price, product.discountPercent || 0) <= 0) return 'unpriced';
-  if (!Number.isInteger(qty) || qty < 1 || qty > MAX_LINE_QTY) return 'bad-quantity';
+  if (unitPriceOf(product.price, product.discountPercent) === null) return 'unpriced';
+  if (!isWhole(qty, 1, MAX_LINE_QTY)) return 'bad-quantity';
   return null;
+}
+
+/** Today in India as YYYY-MM-DD, or null when `now` is not a time. Text needs a time zone. */
+function indiaDay(now: unknown): string | null {
+  const isText = typeof now === 'string' && /^\d{4}-\d\d-\d\dT.*(Z|[+-]\d\d:\d\d)$/.test(now);
+  if (!isText && typeof now !== 'number' && !(now instanceof Date)) return null;
+  const inIndia = new Date(new Date(now as string | number | Date).getTime() + INDIA_OFFSET_MS);
+  return Number.isNaN(inIndia.getTime()) ? null : inIndia.toISOString().slice(0, 10);
+}
+
+/** Empty, or a day that exists, written YYYY-MM-DD. */
+function isDayOrEmpty(value: unknown): boolean {
+  if (isEmpty(value)) return true;
+  if (typeof value !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(value)) return false;
+  const day = new Date(`${value}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === value;
+}
+
+/** Can the total be trusted to these settings? One bad value anywhere refuses the order. */
+function settingsAreGood(s: any): boolean {
+  if (!s || !s.shipping || !s.giftWrap || !s.cart || !s.offers) return false;
+  if (!isWhole(s.shipping.standard, 0) || !isWhole(s.shipping.freeAbove, 0)) return false;
+  if (!isWhole(s.giftWrap.fee, 0)) return false;
+  if (!isWhole(s.cart.bulkPitchQty, 1) || !isWhole(s.cart.quoteAboveQty, 1)) return false;
+  if (!Array.isArray(s.offers.auto) || !Array.isArray(s.offers.codes)) return false;
+  for (const t of s.offers.auto) {
+    if (!t || !isWhole(t.minGoods, 0) || !isWhole(t.percentOff, 1, 99)) return false;
+  }
+  for (const c of s.offers.codes) {
+    if (!c || typeof c.code !== 'string' || !c.code) return false;
+    if (c.code !== c.code.trim().toUpperCase()) return false; // could never be matched
+    if (!isEmpty(c.minGoods) && !isWhole(c.minGoods, 0)) return false;
+    if (!isDayOrEmpty(c.validFrom) || !isDayOrEmpty(c.validUntil)) return false;
+    // Exactly one benefit: a percentage or free delivery.
+    if (!isEmpty(c.freeDelivery) && typeof c.freeDelivery !== 'boolean') return false;
+    if (!isEmpty(c.percentOff) && !isWhole(c.percentOff, 1, 99)) return false;
+    if (isEmpty(c.percentOff) !== (c.freeDelivery === true)) return false;
+  }
+  return true;
 }
 
 /** Why a code can't be used on this cart, or null when it can. */
@@ -185,9 +251,19 @@ function codeProblem(
  *
  * At most one offer is used, the one with the lowest total to pay. On a tie: no offer, then
  * the automatic offer, then the code. So an offer never makes an order cost more.
+ *
+ * Bad input is refused with a reason, never guessed at and never thrown: settings first, then the
+ * time, then the lines.
  */
 export function computeTotals(input: TotalsInput): Totals | TotalsFailure {
-  const { products, settings } = input;
+  const { settings } = input;
+  if (!settingsAreGood(settings)) {
+    return { ok: false, problems: [{ slug: '', reason: 'bad-settings' }] };
+  }
+  const today = indiaDay(input.now);
+  if (today === null) return { ok: false, problems: [{ slug: '', reason: 'bad-time' }] };
+  const products = Array.isArray(input.products) ? input.products : [];
+  const cartLines = Array.isArray(input.lines) ? input.lines : [];
 
   // 1. Lines
   const lines: TotalsLine[] = [];
@@ -197,16 +273,16 @@ export function computeTotals(input: TotalsInput): Totals | TotalsFailure {
   let pieces = 0;
   let hasLarge = false;
 
-  for (const { slug, qty } of input.lines) {
-    const product = products.find((p) => p.slug === slug);
+  for (const line of cartLines) {
+    const { slug, qty } = line || { slug: '', qty: 0 };
+    const product = products.find((p) => p && p.slug === slug);
     const reason = lineProblem(product, qty);
     if (reason) {
       problems.push({ slug, reason });
       continue;
     }
-    const percent = Math.max(product!.discountPercent || 0, 0);
-    const unitPrice = afterPercentOff(product!.price!, percent);
-    const fullPrice = percent === 0;
+    const unitPrice = unitPriceOf(product!.price, product!.discountPercent)!;
+    const fullPrice = !product!.discountPercent;
     const lineTotal = unitPrice * qty;
     lines.push({ slug, qty, unitPrice, fullPrice, lineTotal });
     itemsSubtotal += lineTotal;
@@ -214,7 +290,7 @@ export function computeTotals(input: TotalsInput): Totals | TotalsFailure {
     pieces += qty;
     if (product!.shippingClass === 'large') hasLarge = true;
   }
-  if (input.lines.length === 0) problems.push({ slug: '', reason: 'empty-cart' });
+  if (cartLines.length === 0) problems.push({ slug: '', reason: 'empty-cart' });
   if (problems.length > 0) return { ok: false, problems };
 
   // 2. Quote or payment
@@ -258,9 +334,6 @@ export function computeTotals(input: TotalsInput): Totals | TotalsFailure {
   let codeResult: Totals['codeResult'] = null;
   if (code) {
     const rule = settings.offers.codes.find((c) => c.code === code);
-    const today = new Date(new Date(input.now).getTime() + INDIA_OFFSET_MS)
-      .toISOString()
-      .slice(0, 10);
     let status = codeProblem(rule, today, itemsSubtotal, fullPriceSubtotal);
     if (!status) {
       const withCode = priceWith({

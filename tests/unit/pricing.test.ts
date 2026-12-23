@@ -69,18 +69,94 @@ describe('computeTotals inputs', () => {
   });
 });
 
-describe('settings defaults', () => {
-  it('hold the values from DEFAULTS rows 8 to 13 and no UPI details', () => {
-    expect(SETTINGS).toEqual({
-      shipping: { standard: 89, freeAbove: 599 },
-      giftWrap: { fee: 30 },
-      giftMessage: { maxLength: 500 },
-      cart: { bulkPitchQty: 10, quoteAboveQty: 25 },
-      offers: {
-        auto: [{ minGoods: 500, percentOff: 20, label: '20% off orders of ₹500 or more' }],
-        codes: [],
-      },
+/** What the engine refused with, or "ok". */
+const reasonOf = (over: Record<string, unknown>) => {
+  const r = run(over);
+  return r.ok ? 'ok' : r.problems.map((p: any) => p.reason).join();
+};
+
+describe('bad input is refused and never throws', () => {
+  it('a time that is not a time, with and without a code', () => {
+    const bad = ['', 'garbage', '2026-12-23', '2026-13-45T00:00:00Z', NaN, Infinity, 8.64e15, null, undefined, true, {}, new Date(NaN)];
+    for (const now of bad) {
+      for (const code of ['', 'TEST10', 'NOPE1']) expect(reasonOf({ now, code }), String(now)).toBe('bad-time');
+    }
+  });
+
+  it('missing lines, products or settings', () => {
+    for (const lines of [null, undefined, 'x', {}]) expect(reasonOf({ lines })).toBe('empty-cart');
+    for (const line of [null, undefined, 5, 'x']) expect(reasonOf({ lines: [line] })).toBe('unknown');
+    for (const list of [null, undefined, {}, [], [null]]) expect(reasonOf({ products: list })).toBe('unknown');
+    expect(run({ products: [null, { slug: 'test-a', price: 100 }] }).total).toBe(189);
+    for (const settings of [null, undefined, {}, [], 'x']) expect(reasonOf({ settings })).toBe('bad-settings');
+  });
+
+  const good = settingsSets.default;
+  const wholeNumbers: [string, (v: unknown) => object, number][] = [
+    ['shipping.standard', (v) => ({ ...good, shipping: { ...good.shipping, standard: v } }), 0],
+    ['shipping.freeAbove', (v) => ({ ...good, shipping: { ...good.shipping, freeAbove: v } }), 0],
+    ['giftWrap.fee', (v) => ({ ...good, giftWrap: { fee: v } }), 0],
+    ['cart.bulkPitchQty', (v) => ({ ...good, cart: { ...good.cart, bulkPitchQty: v } }), 1],
+    ['cart.quoteAboveQty', (v) => ({ ...good, cart: { ...good.cart, quoteAboveQty: v } }), 1],
+    ['offers.auto minGoods', (v) => ({ ...good, offers: { auto: [{ minGoods: v, percentOff: 20, label: 'x' }], codes: [] } }), 0],
+    ['offers.auto percentOff', (v) => ({ ...good, offers: { auto: [{ minGoods: 9999, percentOff: v, label: 'x' }], codes: [] } }), 1],
+    ['offers.codes percentOff', (v) => ({ ...good, offers: { auto: [], codes: [{ code: 'X', percentOff: v }] } }), 1],
+  ];
+  for (const [name, withValue, lowest] of wholeNumbers) {
+    it(`settings: ${name} must be a whole number of ${lowest} or more`, () => {
+      expect(reasonOf({ settings: withValue(lowest) })).toBe('ok');
+      for (const v of [lowest - 1, 1.5, NaN, Infinity, '1', '', null, undefined, true, [1], {}]) {
+        expect(reasonOf({ settings: withValue(v) }), String(v)).toBe('bad-settings');
+      }
     });
+  }
+
+  it('settings: percentages stop at 99', () => {
+    for (const [name, withValue] of wholeNumbers.filter(([n]) => n.endsWith('percentOff'))) {
+      expect(reasonOf({ settings: withValue(99) }), name).toBe('ok');
+      expect(reasonOf({ settings: withValue(100) }), name).toBe('bad-settings');
+    }
+  });
+
+  it('settings: a code needs capitals, one benefit and real dates', () => {
+    const withCode = (c: unknown) => reasonOf({ settings: { ...good, offers: { auto: [], codes: [c] } } });
+    const ten = { code: 'TEN', percentOff: 10 };
+    for (const c of [ten, { code: 'S', freeDelivery: true }, { ...ten, freeDelivery: false }, { ...ten, minGoods: null }, { ...ten, validFrom: '2028-02-29' }]) {
+      expect(withCode(c), JSON.stringify(c)).toBe('ok');
+    }
+    const bad = [
+      null, 'TEN', {}, { percentOff: 10 }, { code: '', percentOff: 10 }, { code: 'ten', percentOff: 10 }, { code: ' TEN', percentOff: 10 }, { code: 10, percentOff: 10 },
+      { code: 'TEN' }, { ...ten, freeDelivery: true }, { code: 'S', freeDelivery: false }, { code: 'S', freeDelivery: 'yes' }, { ...ten, freeDelivery: 'no' },
+      { ...ten, minGoods: -1 }, { ...ten, minGoods: '300' },
+      { ...ten, validUntil: '2026-12-5' }, { ...ten, validUntil: '31-12-2026' }, { ...ten, validUntil: '2026-02-30' }, { ...ten, validFrom: 20261231 }, { ...ten, validFrom: '' },
+    ];
+    for (const c of bad) expect(withCode(c), JSON.stringify(c)).toBe('bad-settings');
+  });
+});
+
+describe('priceInfo and the engine refuse the same prices', () => {
+  it('shows ₹0, which the cards leave blank, whenever the engine would refuse', () => {
+    for (const price of [null, undefined, 0, -5, 99.5, '100', NaN, Infinity, 100]) {
+      for (const discountPercent of [undefined, null, 0, 1, 10, 99, 100, 150, -10, 13.6, NaN, '20', '20%', '', [20], true, false, {}]) {
+        const p = { slug: 'x', price, discountPercent } as any;
+        const shown = priceInfo(p);
+        const charged = run({ products: [p], lines: [{ slug: 'x', qty: 1 }] });
+        const label = `${String(price)} less ${JSON.stringify(discountPercent)}`;
+        expect(shown.final, label).toBe(charged.ok ? charged.lines[0].unitPrice : 0);
+        expect(payablePrice(p), label).toBe(shown.final);
+        if (!charged.ok) expect(shown, label).toMatchObject({ discountPercent: 0, hasDiscount: false, saving: 0 });
+      }
+    }
+  });
+});
+
+describe('settings file', () => {
+  // Shape only: the owner can change a number without touching a test.
+  it('has the shape the engine accepts, and no UPI details', () => {
+    expect(Object.keys(SETTINGS).sort()).toEqual(['cart', 'giftMessage', 'giftWrap', 'offers', 'shipping']);
+    expect(reasonOf({ settings: SETTINGS })).toBe('ok');
+    expect(Number.isInteger(SETTINGS.giftMessage.maxLength) && SETTINGS.giftMessage.maxLength > 0).toBe(true);
+    expect(SETTINGS.cart.bulkPitchQty).toBeLessThan(SETTINGS.cart.quoteAboveQty);
     expect(JSON.stringify(SETTINGS)).not.toMatch(/vpa|payee|upi/i);
   });
 
