@@ -6,7 +6,7 @@
 import { createHash, createHmac, randomUUID } from 'node:crypto';
 import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
-import { load } from '../contracts/load.mjs';
+import { contract, load } from '../contracts/load.mjs';
 import { replyProblems } from '../contracts/guards.mjs';
 
 const GS_DIR = new URL('../../apps-script/', import.meta.url);
@@ -28,6 +28,18 @@ export const SETUP = {
   PAY_TOKEN_SECRET: 'fake secret for tests only, long',
   BUILD_TOKEN: 'FAKE-build-token-00001',
 };
+
+/** The contract guard on every v2 reply of every test. The empty ok of a hidden field is no real reply. */
+function checkReply(contents, reply, v1Enabled) {
+  let sent = null;
+  try { sent = JSON.parse(contents); } catch { /* not JSON: a v2 refusal */ }
+  const isMessage = sent !== null && typeof sent === 'object' && !Array.isArray(sent);
+  if (v1Enabled && isMessage && !Object.hasOwn(sent, 'v') && contents.length <= 600000) return;
+  if (reply.ok === true && Object.keys(reply.data).length === 0) return;
+  const action = isMessage && typeof sent.action === 'string' && Object.hasOwn(contract.actions, sent.action) ? sent.action : 'order.create';
+  const problems = replyProblems(action, reply);
+  if (problems.length) throw new Error(`harness: the reply breaks the contract: ${problems.join(', ')}`);
+}
 
 const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
 
@@ -273,7 +285,9 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       const contents = typeof request === 'string' ? request : JSON.stringify(request);
       const out = ctx.doPost({ postData: { contents } });
       if (out.type !== 'application/json') throw new Error('harness: the reply is not JSON');
-      return JSON.parse(out.text);
+      const reply = JSON.parse(out.text);
+      checkReply(contents, reply, ctx.V1_ENABLED);
+      return reply;
     },
     /** The rows of a tab as objects, by the names in its first row. */
     rows(name) {
