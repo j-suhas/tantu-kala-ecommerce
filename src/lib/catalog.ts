@@ -73,12 +73,12 @@ export function buildCatalog(products: Record<string, any>[], taxonomy: CatalogT
     if (!slug || !name) return;
     let status = statusOf(raw.status);
     if (status === 'hidden') return;
-    const price = typeof raw.price === 'number' && raw.price > 0 ? raw.price : 0;
-    if (price <= 0) status = 'sold-out'; // never offered at 0 rupees (same rule as products.ts)
+    // 0 when pricing.ts refuses the price or the discount: never offered (same rule as products.ts)
+    const payable = payablePrice(raw as any);
+    if (payable === 0) status = 'sold-out';
+    const price = payable > 0 ? raw.price : 0;
+    const discountPercent = payable > 0 && raw.discountPercent ? raw.discountPercent : undefined;
     const tags: string[] = Array.isArray(raw.tags) ? raw.tags.filter((t: unknown) => typeof t === 'string') : [];
-    const discountPercent =
-      typeof raw.discountPercent === 'number' && raw.discountPercent > 0 ? raw.discountPercent : undefined;
-    const payable = price > 0 ? payablePrice({ price, discountPercent } as any) : 0;
     out.push({
       slug,
       name,
