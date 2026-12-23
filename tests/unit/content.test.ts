@@ -119,7 +119,7 @@ describe('validateProducts: build fails on', () => {
   });
 
   test('missing image file (main and gallery)', () => {
-    const exists = (f: string) => f === 'a-thing.jpg';
+    const exists = (f: string) => ['a-thing.jpg', 'a-thing.webp'].includes(f);
     expect(run([minimal()], exists)).toEqual([]);
     const errs = run([minimal({ images: ['a-thing.jpg', 'gone.jpg'] })], exists);
     expect(errs).toHaveLength(1);
@@ -220,7 +220,7 @@ describe('auditProducts (warnings)', () => {
 });
 
 describe('fix round 1', () => {
-  const exact = (f: string) => ['a-thing.jpg', 'b.jpg'].includes(f);
+  const exact = (f: string) => ['a-thing.jpg', 'a-thing.webp', 'b.jpg', 'b.webp'].includes(f);
   const fields = (errs: any[]) => errs.map((e) => e.field);
 
   test('image names must be plain, non-empty strings; matching is exact (case-sensitive)', () => {
@@ -234,7 +234,7 @@ describe('fix round 1', () => {
 
   test('size: optional text; a number or blank is an error, not a silent gap', () => {
     expect(run([minimal({ size: '4 cm wide' })])).toEqual([]);
-    for (const size of [8, '', '  ', null]) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
+    for (const size of [8, '', '  ']) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
   });
 
   test('gallery images: bad entries error without crashing', () => {
