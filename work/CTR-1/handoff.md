@@ -3,7 +3,7 @@
 Branch `task/CTR-1-contracts`. The contract is in `src/lib/types.ts`, LLD-05 §2 to §4a and §9a, LLD-06 §2 to
 §5, and the examples. Choices and differences: `rulings.md`.
 
-## For the lead: move the test files first
+## For the lead: move the test files first (done by the lead, 23 Dec: 647 unit tests pass, 2 wait for F-5)
 
 The scope hook refused `tests/`. Until these commands are run, 2 old tests are red: they were marked
 "expected to fail" for gaps that this task closes.

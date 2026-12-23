@@ -73,3 +73,10 @@ decided it. Rows marked **confirm** go further than the brief.
   redirect. I dropped the copy and read the file in memory instead.
 - The first change to `src/lib/types.ts` was made by a small script in the session's scratch folder, before
   I knew that the role may not write outside the repository. After the hook said so I kept to `work/CTR-1/`.
+
+## Lead's answers, 23 Dec
+
+- Confirmed: 2, 3, 4, 8, 17, 23, 24. The rest stands as written.
+- 3: the page text must also help someone who tapped "I've paid" too early: "We have this order as paid, or we are checking it. Please do not pay again. If you have not paid yet, message us on WhatsApp." It replaces the sentence in LLD-05 §4 for `ALREADY_PAID`.
+- 9: every product has an empty `stock` today, so nothing is lost. The note "check stock" for L3-2 in STATE.md is dropped. If Suhas starts to fill in stock, the server needs a rule for it: DEFAULTS row 33.
+- 29: L5-2 decides how review photos reach the build and edits this contract first.
