@@ -1,0 +1,51 @@
+---
+// The frame of the three policy pages (mockup policies.html): one column, links to the three on top,
+// every word in the page (no script, no accordion), seller details and a WhatsApp button at the end.
+import StoreLayout from '../../layouts/StoreLayout.astro';
+import { LEGAL } from '../../config/legal.mjs';
+import { SITE } from '../../config/site.mjs';
+import LegalFact from './LegalFact.astro';
+import SellerDetails from './SellerDetails.astro';
+import { policyDate } from './policy';
+
+interface Props { heading: string; description: string; path: string; }
+const { heading, description, path } = Astro.props;
+const PAGES = [
+  { label: 'Shipping and returns', href: '/shipping-returns/' },
+  { label: 'Privacy', href: '/privacy/' },
+  { label: 'Terms', href: '/terms/' },
+];
+---
+<StoreLayout title={heading} description={description}>
+  <div class="wrap page">
+    <div class="prose">
+      <nav aria-label="Policies" data-testid="policy-nav">
+        <ul class="pnav">
+          {PAGES.map((p) => <li><a href={p.href} aria-current={p.href === path ? 'page' : undefined}>{p.label}</a></li>)}
+        </ul>
+      </nav>
+      <h1>{heading}</h1>
+      {(LEGAL.updatedOn || SITE.showOwnerMarkers) && (
+        <p class="updated">Last updated: <LegalFact value={policyDate(LEGAL.updatedOn)} marker="[OWNER: date]" /></p>
+      )}
+      <slot />
+      <SellerDetails />
+      <a class="ask" href={`https://wa.me/${SITE.whatsapp}`}>Ask us on WhatsApp</a>
+    </div>
+  </div>
+</StoreLayout>
+
+<style>
+  .page { padding-top: var(--s4); padding-bottom: var(--s7); }
+  .prose { max-width: 65ch; margin-inline: auto; overflow-wrap: break-word; }
+  h1 { margin-top: var(--s5); }
+  .updated { margin-top: var(--s2); font-size: var(--text-small); color: var(--muted); }
+  .prose :global(> h2) { margin-top: var(--s6); }
+  .prose :global(> p) { margin-top: var(--s3); }
+  .pnav { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
+  .pnav a { display: flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); border: 1.5px solid var(--umber); border-radius: var(--radius-pill); color: var(--umber); font-weight: 600; text-decoration: none; }
+  .pnav a[aria-current] { background: var(--umber); color: var(--ivory); }
+  .pnav a:active { background: var(--sand); color: var(--umber); }
+  .ask { display: flex; align-items: center; justify-content: center; min-height: 3rem; margin-top: var(--s5); padding: var(--s2) var(--s4); font-weight: 600; text-align: center; text-decoration: none; color: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); }
+  .ask:active { background: var(--sand); }
+</style>

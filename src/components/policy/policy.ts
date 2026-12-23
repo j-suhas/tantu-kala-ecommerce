@@ -1,0 +1,44 @@
+// What the policy pages say from settings (L8-2). Pure, so tests can feed it fixtures.
+import { inr } from '../../lib/format';
+
+/** A fact from legal.mjs: its value, its "[OWNER: …]" marker while empty, or nothing when markers are off. */
+export function fact(value: string, marker: string, markers: boolean): { text: string; owner: boolean } | null {
+  const text = (value ?? '').trim();
+  if (text) return { text, owner: false };
+  return markers ? { text: marker, owner: true } : null;
+}
+
+const SELLER_FIELDS = [
+  ['sellerName', 'Legal name of the seller', '[OWNER: legal name]'],
+  ['sellerAddress', 'Address', '[OWNER: contact address]'],
+  ['careEmail', 'Email', '[OWNER: customer care email]'],
+  ['carePhone', 'Phone', '[OWNER: customer care phone]'],
+  ['grievanceContact', 'Complaints contact', '[OWNER: grievance contact name and how to reach them]'],
+  ['grievanceTimes', 'Complaint timelines', '[OWNER: time to acknowledge and to resolve]'],
+] as const;
+
+export function sellerRows(legal: Record<(typeof SELLER_FIELDS)[number][0], string>, markers: boolean) {
+  return SELLER_FIELDS.flatMap(([key, label, marker]) => {
+    const f = fact(legal[key], marker, markers);
+    return f ? [{ label, ...f }] : [];
+  });
+}
+
+/** '2026-12-26' -> '26 December 2026'. Anything else is shown as the owner typed it. */
+export function policyDate(value: string): string {
+  const d = /^\d{4}-\d{2}-\d{2}$/.test(value) ? new Date(`${value}T00:00:00Z`) : null;
+  if (!d || Number.isNaN(d.getTime())) return value;
+  return d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+}
+
+export interface DeliveryAmounts { flat: number; freeAbove: number; wrap?: number }
+
+export function deliveryLines({ flat, freeAbove, wrap }: DeliveryAmounts): string[] {
+  const lines = [
+    flat
+      ? `Delivery and packing is ${inr(flat)} for each order.${freeAbove ? ` It is free when your pieces come to ${inr(freeAbove)} or more.` : ''}`
+      : 'Delivery is free on every order.',
+  ];
+  if (wrap) lines.push(`Gift wrap is ${inr(wrap)} once for each order.`);
+  return lines;
+}

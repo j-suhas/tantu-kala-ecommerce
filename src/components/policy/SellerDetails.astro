@@ -1,0 +1,33 @@
+---
+// Seller details for the contact page and the three policy pages, from src/config/legal.mjs (PG-4).
+import { LEGAL } from '../../config/legal.mjs';
+import { SITE } from '../../config/site.mjs';
+import OwnerNote from './OwnerNote.astro';
+import { sellerRows } from './policy';
+
+/** `place` is off where the page already says where we deliver from (contact). */
+interface Props { place?: boolean; }
+const { place = true } = Astro.props;
+const rows = sellerRows(LEGAL, SITE.showOwnerMarkers);
+---
+{(rows.length > 0 || place) && (
+  <div class="seller" data-testid="seller-details">
+    {rows.length > 0 && (
+      <Fragment>
+        <h2>Seller details</h2>
+        <dl>
+          {rows.map((r) => <div><dt>{r.label}</dt><dd>{r.owner ? <OwnerNote>{r.text}</OwnerNote> : r.text}</dd></div>)}
+        </dl>
+      </Fragment>
+    )}
+    {place && <p>Pieces are handmade in Delhi and Pune. We deliver from Delhi and Pune. There is no shop to visit.</p>}
+  </div>
+)}
+
+<style>
+  .seller { background: var(--sand); border-radius: var(--radius); padding: var(--s4); margin-top: var(--s7); display: grid; gap: var(--s3); overflow-wrap: anywhere; }
+  h2 { font-size: 1.375rem; line-height: var(--lh-h3); }
+  dl { margin: 0; display: grid; gap: var(--s2); }
+  dt { font-weight: 700; color: var(--umber); }
+  dd { margin: 0; }
+</style>
