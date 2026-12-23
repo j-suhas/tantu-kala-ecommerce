@@ -190,13 +190,20 @@ export function validateProducts(
         const fixed = slugFrom(slug);
         fail('slug', `must be small letters, numbers and hyphens, at most ${SLUG_MAX} characters${fixed ? `; write "${fixed}"` : ''}`);
       }
-      if (seen.has(slug)) fail('slug', `two products use it (${show(seen.get(slug))} and ${show(p.name)}); give one of them a different slug`);
+      if (seen.has(slug)) fail('slug', `two products use it (${show(seen.get(slug))} and ${show(p.name)}); give the newer one a different slug, or delete it only if it is the same piece pasted twice`);
       else seen.set(slug, p.name);
     }
 
     for (const key of Object.keys(p)) {
       const meant = FIELDS.includes(key) ? undefined : nearest(key, FIELDS);
-      if (meant) fail(key, `is not a field name; did you mean "${meant}"?`);
+      if (!meant) continue;
+      // Renaming onto a field that exists would leave it written twice, and one of the two would go.
+      fail(
+        key,
+        p[meant] !== undefined
+          ? `is not a field name, and "${meant}" is already there; check which field you meant before changing it`
+          : `is not a field name; did you mean "${meant}"?`,
+      );
     }
 
     if (!isText(p.name)) fail('name', 'missing; write the name customers will read, in quotes');
@@ -268,7 +275,7 @@ export function validateProducts(
       return meant ? `; did you mean "${prefix}${meant}"?` : `; use one of ${[...known].map((k) => `"${prefix}${k}"`).join(', ')}`;
     };
     const types = slugsWithPrefix(p, 'type:');
-    if (types.length === 0) fail('tags', 'needs at least one type: tag (for example type:rakhis)', legacy);
+    if (types.length === 0) fail('tags', `needs at least one type: tag; add the one that fits: ${[...typeSlugs].map((t) => `"type:${t}"`).join(', ')}`, legacy);
     for (const t of types) if (!typeSlugs.has(t)) fail('tags', `unknown type "type:${t}"${suggest('type:', t, typeSlugs)}`);
     for (const o of slugsWithPrefix(p, 'occasion:')) {
       if (!occasionSlugs.has(o)) fail('tags', `unknown occasion "occasion:${o}"${suggest('occasion:', o, occasionSlugs)}`);
@@ -288,7 +295,7 @@ export function validateProducts(
           if (inc === p.slug) fail('includes', `a product cannot include itself; remove "${inc}" from the list`);
           else if (!allSlugs.has(inc)) {
             const meant = nearest(inc, [...allSlugs].filter((s) => typeof s === 'string' && s !== p.slug));
-            const fix = meant ? `did you mean "${meant}"?` : 'check the spelling against the "slug" of the piece';
+            const fix = meant ? `did you mean "${meant}"? Check that it is the piece you want` : 'check the spelling against the "slug" of the piece';
             fail('includes', `"${inc}" is not a product; ${fix}`);
           }
         }
@@ -371,7 +378,7 @@ export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig):
         for (const part of parts) {
           const why = part && unsellable(part);
           if (why) {
-            warn('combo-unavailable', 'includes', `"${part!.slug}" is ${why}, but customers still see "${p.slug}" on sale; mark the set "sold-out" or take the piece out of "includes"`);
+            warn('combo-unavailable', 'includes', `"${part!.slug}" is ${why}, but customers still see "${p.slug}" on sale; mark the set "sold-out"; take the piece out of "includes" only if the set is now sold without it, and check the price`);
           }
         }
       }

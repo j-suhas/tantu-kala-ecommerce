@@ -1,13 +1,14 @@
 /**
  * Image pipeline (run: `npm run optimize`).
  *
- * WORKFLOW: keep your original photo in `image-masters/<slug>.<ext>` — any common
+ * WORKFLOW: keep your original photo in `image-masters/<name>.<ext>` (named like the file listed
+ * in `image` or `images`) — any common
  * image format sharp can read (JPG, PNG, WebP, AVIF, TIFF, GIF; not HEIC) — outside
  * `public/`, kept local & git-ignored. Then run this. For every product in
- * products.json it regenerates, from the master, into public/images/products/:
- *   - <slug>.jpg  — compressed JPG fallback (~100–250 KB), even if the master is a PNG
- *   - <slug>.webp — what modern browsers actually load (via <picture>)
- * and public/og/<slug>.jpg (1200×630) for WhatsApp/Facebook link previews.
+ * products.json it regenerates, from the master of each listed photo, into public/images/products/:
+ *   - <name>.jpg  — compressed JPG fallback (~100–250 KB), even if the master is a PNG
+ *   - <name>.webp — what modern browsers actually load (via <picture>)
+ * and, from `image` only, public/og/<slug>.jpg (1200×630) for WhatsApp/Facebook link previews.
  *
  * It never ships PNGs and prunes stale files from BOTH public/images/products and
  * public/og so they stay in sync with the catalog. Idempotent: derived from masters.
@@ -17,6 +18,7 @@ import { readFile, readdir, mkdir, rm } from 'node:fs/promises';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { isStaleImage, planImages } from './image-plan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const SRC = path.join(ROOT, 'public', 'images', 'products'); // generated output (committed)
@@ -41,18 +43,12 @@ async function main() {
   const findMaster = (base) => masterByBase.get(base.toLowerCase()) ?? null;
 
   const products = JSON.parse(await readFile(path.join(ROOT, 'src', 'data', 'products.json'), 'utf8'));
-  const keepBase = new Set(); // <base> that should stay in public/images/products
-  const keepOg = new Set(); // <slug>.jpg that should stay in public/og
+  const plan = planImages(products);
 
-  for (const p of products) {
-    const base = String(p.image || '').replace(/\.[^.]+$/, '');
-    if (!base || !p.slug) continue;
-    keepBase.add(base);
-    keepOg.add(`${p.slug}.jpg`);
-
+  for (const { slug, base, share } of plan.jobs) {
     const master = findMaster(base);
     if (!master) {
-      console.warn(`! no master in image-masters/ for "${base}" (product ${p.slug}) — skipped`);
+      console.warn(`! no master in image-masters/ for "${base}" (product ${slug}) — skipped`);
       continue;
     }
 
@@ -64,12 +60,14 @@ async function main() {
       await img.clone()
         .resize({ width: MAX_WEBP, withoutEnlargement: true })
         .webp({ quality: 78 }).toFile(path.join(SRC, `${base}.webp`));
-      await img.clone()
-        .resize(1200, 630, { fit: 'cover' })
-        .jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(OG, `${p.slug}.jpg`));
-      console.log(`optimized: ${base} (jpg + webp + og)`);
+      if (share) {
+        await img.clone()
+          .resize(1200, 630, { fit: 'cover' })
+          .jpeg({ quality: 82, mozjpeg: true }).toFile(path.join(OG, `${slug}.jpg`));
+      }
+      console.log(`optimized: ${base} (jpg + webp${share ? ' + og' : ''})`);
     } catch (err) {
-      console.warn(`! failed to process master for "${p.slug}" (${path.basename(master)}): ${err.message}`);
+      console.warn(`! failed to process master for "${slug}" (${path.basename(master)}): ${err.message}`);
     }
   }
 
@@ -77,9 +75,7 @@ async function main() {
   for (const ent of await readdir(SRC, { withFileTypes: true })) {
     if (ent.isDirectory()) continue;
     const f = ent.name;
-    const ext = f.split('.').pop().toLowerCase();
-    const base = f.replace(/\.[^.]+$/, '');
-    if (ext === 'png' || (['jpg', 'jpeg', 'webp'].includes(ext) && !keepBase.has(base))) {
+    if (isStaleImage(f, plan)) {
       await rm(path.join(SRC, f));
       console.log(`removed stale image: ${f}`);
     }
@@ -89,7 +85,7 @@ async function main() {
   for (const ent of await readdir(OG, { withFileTypes: true })) {
     if (ent.isDirectory()) continue;
     const f = ent.name;
-    if (f !== 'default.jpg' && !keepOg.has(f)) {
+    if (f !== 'default.jpg' && !plan.keepOg.has(f)) {
       await rm(path.join(OG, f));
       console.log(`removed stale og: ${f}`);
     }

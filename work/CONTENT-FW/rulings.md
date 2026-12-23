@@ -9,3 +9,5 @@
 - Ruling: the broken-file reader is its own module, `src/lib/content-json.ts`. Why: it reads text, `content.ts` reads products. A key written twice stops the build, because JSON silently keeps the last.
 - Ruling (fix round 1): `null` on an optional product field is left out. Checked readers (`products.ts`, `catalog.ts`, `[slug].astro`, `pricing.ts`): each tests the type or uses `??`. `shortDescription` is required, so `null` there still stops. `options` and `maxLength` inside personalisation keep their checks, as the order service that reads them is not built.
 - Ruling (fix round 1): a set's `pieces` warns only when below the number of slugs' pieces, since two identical pieces list one slug.
+- Ruling (fix round 2): a message names a fix only when the cause is certain; otherwise it says what is there ("the brackets do not match here"). Why: an owner does what the message says, and a wrong fix can drop a product. Cost if wrong: a vaguer message than needed.
+- Ruling (fix round 2): `npm run optimize` never deletes a listed file, also when the product has no slug or `images` is typed as text. Cost if wrong: an extra picture stays in the folder.

@@ -40,7 +40,7 @@ describe('the file as a whole', () => {
 
 describe('unknown field names', () => {
   test('a slip in a known name stops the check and names the nearest one', () => {
-    expect(one({ shortDescripton: 'x' })).toEqual(['a-thing: shortDescripton: is not a field name; did you mean "shortDescription"?']);
+    expect(one({ shortDescripton: 'x', shortDescription: undefined })).toEqual(['a-thing: shortDescripton: is not a field name; did you mean "shortDescription"?']);
     expect(one({ discount_percent: 10 })).toEqual(['a-thing: discount_percent: is not a field name; did you mean "discountPercent"?']);
     expect(one({ Stock: 1 })).toEqual(['a-thing: Stock: is not a field name; did you mean "stock"?']);
   });
@@ -63,7 +63,7 @@ describe('names, slugs and pictures', () => {
     expect(one({ slug: ' Blue Rakhi ' })).toEqual(['" Blue Rakhi ": slug: must be small letters, numbers and hyphens, at most 60 characters; write "blue-rakhi"']);
   });
   test('two pieces with one slug', () => {
-    expect(errors([minimal(), minimal({ name: 'Other' })])).toEqual(['a-thing: slug: two products use it ("A thing" and "Other"); give one of them a different slug']);
+    expect(errors([minimal(), minimal({ name: 'Other' })])).toEqual(['a-thing: slug: two products use it ("A thing" and "Other"); give the newer one a different slug, or delete it only if it is the same piece pasted twice']);
   });
   test('a picture that is not there', () => {
     const exists = (f: string) => f === 'a-thing.jpg';
@@ -119,7 +119,7 @@ describe('includes and combos', () => {
   const combo = (over: Record<string, unknown> = {}) => minimal({ slug: 'diwali-set', includes: ['a-thing'], ...over });
   test('a piece that does not exist', () => {
     expect(errors([minimal(), combo({ includes: ['abc'] })])).toEqual(['diwali-set: includes: "abc" is not a product; check the spelling against the "slug" of the piece']);
-    expect(errors([minimal(), combo({ includes: ['a-thin'] })])).toEqual(['diwali-set: includes: "a-thin" is not a product; did you mean "a-thing"?']);
+    expect(errors([minimal(), combo({ includes: ['a-thin'] })])).toEqual(['diwali-set: includes: "a-thin" is not a product; did you mean "a-thing"? Check that it is the piece you want']);
   });
   test('other slips', () => {
     expect(errors([combo({ includes: 'a-thing' }), minimal()])).toEqual(['diwali-set: includes: must be a list of slugs, such as ["first-piece", "second-piece"]']);
@@ -129,7 +129,7 @@ describe('includes and combos', () => {
   test('a hidden or sold-out piece warns what the customer sees', () => {
     for (const [over, state] of [[{ status: 'hidden' }, 'hidden'], [{ status: 'sold_out' }, 'sold out'], [{ price: null }, 'without a price']] as const) {
       expect(warnings([minimal(over), combo()], 'combo-unavailable')).toEqual([
-        `diwali-set: includes: "a-thing" is ${state}, but customers still see "diwali-set" on sale; mark the set "sold-out" or take the piece out of "includes"`,
+        `diwali-set: includes: "a-thing" is ${state}, but customers still see "diwali-set" on sale; mark the set "sold-out"; take the piece out of "includes" only if the set is now sold without it, and check the price`,
       ]);
     }
     expect(warnings([minimal({ status: 'hidden' }), combo({ status: 'sold-out' })], 'combo-unavailable')).toEqual([]);
@@ -212,10 +212,10 @@ describe('broken JSON: line, product and a plain hint', () => {
     ['"status": "available\u201d', 'curly quotes (\u201c \u201d) do not work; type straight quotes (")'],
     ["\"status\": 'available'", 'use double quotes ("), not single quotes'],
     ['status: "available"', 'put straight double quotes around the field name: "status"'],
-    ['"status": "available', 'a closing double quote (") is missing on this line'],
+    ['"status": "available', 'a closing double quote (") is missing on this line; text must stay on one line'],
     ['"price": 100,', 'remove the comma after the last entry, before }'],
     ['"tags": ["a",]', 'remove the comma after the last entry, before ]'],
-    ['"price": 100 // old', 'notes and comments are not allowed in this file; remove it'],
+    ['"price": 100 // old', 'notes and comments are not allowed in this file; remove the note (to hide a product, write "status": "hidden")'],
     ['"size": "4" wide"', 'a comma is missing, or there is a " inside the text (write it as \\")'],
     ['"price" 100', 'a colon (:) is missing after "price"'],
     ['"price": ,', 'a value is missing'],
@@ -231,17 +231,17 @@ describe('broken JSON: line, product and a plain hint', () => {
     expect(findJsonProblem('[\n {\n  "price": 20%,\n  "slug": "late"\n }\n]')).toContain('line 3, in product "late": ');
   });
   test('a file that stops early, or has text after the list', () => {
-    expect(findJsonProblem('[\n  { "slug": "a" }\n')).toBe('products.json, line 2: the file ends too early; a } or ] is missing at the end');
+    expect(findJsonProblem('[\n  { "slug": "a" }\n')).toBe('products.json, line 2: the file ends too early, so its end is missing; check that no product was lost, then close it with } and ]');
     expect(findJsonProblem('[] ]')).toBe('products.json, line 1: there is extra text after the end of the list; remove it');
   });
-  test('it agrees with JSON.parse on the real file with any one character removed or doubled', () => {
+  test('on a made-up product with any one character removed or doubled, it agrees with JSON.parse and gives a line', () => {
     const good = JSON.stringify([minimal({ n: -1.5, ok: true, no: null })], null, 2);
     for (let i = 0; i < good.length; i++) {
       for (const bad of [good.slice(0, i) + good.slice(i + 1), good.slice(0, i) + good[i] + good.slice(i)]) {
         let parses = true;
         try { JSON.parse(bad); } catch { parses = false; }
         const found = findJsonProblem(bad);
-        if (!parses) expect(found, bad).not.toBeNull();
+        if (!parses) expect(found, bad).toMatch(/^products\.json, line \d+\b/);
         else if (found) expect(found, bad).toContain('twice');
       }
     }
@@ -319,7 +319,7 @@ describe('fix round 1: broken brackets and invisible slips', () => {
     expect(found(['[', '{"slug":"a","tags":["x",', '}]'])).toBe(at(3, inA, 'a ] is missing before this }'));
   });
   test('a missing } is named', () => {
-    expect(found(['[{"slug":"a","x":{"y":1]}]'])).toBe(at(1, inA, 'a } is missing before this ]'));
+    expect(found(['[{"slug":"a","x":{"y":1]}]'])).toBe(at(1, inA, 'the brackets do not match here; compare with another product that works'));
   });
   test('a product pasted without its {', () => {
     expect(found(['[', '{"slug":"a"},', '"slug":"b",', '"name":"B"}', ']'])).toBe(at(3, ', in product "b"', 'a { is missing before "slug"'));
@@ -359,5 +359,96 @@ describe('fix round 1: broken brackets and invisible slips', () => {
   });
   test('a product with no slug and no name is named by its place in the list', () => {
     expect(found(['[', '{"price":1},', '{"price":2%}', ']'])).toBe(at(3, ', in entry 2', 'write only the number, without quotes, % or ₹'));
+  });
+});
+
+describe('fix round 2: no hint may cost the owner a product', () => {
+  const found = (...lines: string[]) => findJsonProblem(lines.join('\n'));
+  const at = (line: number, who: string, cause: string) => `products.json, line ${line}${who}: ${cause}`;
+  const inA = ', in product "a"';
+  const inB = ', in product "b"';
+  const a = '{"slug":"a","name":"A"}';
+  const b = '{"slug":"b","name":"B"}';
+  const outside = 'there are products after the ] that ends the list; do not delete them: move them above the closing ], or remove the ] that comes too early';
+  const mismatch = 'the brackets do not match here; compare with another product that works';
+
+  test('products after the final ] are to be moved, not removed', () => {
+    expect(found(`[${a}]`, `,${b}`)).toBe(at(2, '', outside));
+    expect(found(`[${a}],${b}]`)).toBe(at(1, '', outside));
+    expect(found(`[${a}]`, b)).toBe(at(2, '', outside));
+    expect(found('[]', '"slug":"b"}')).toBe(at(2, '', outside));
+    expect(found(`${a},`, b)).toBe(at(1, '', 'the list of products must start with [ before the first one and end with ] after the last'));
+    for (const junk of ['[] ]', '[] }', '[],', '[] x']) expect(findJsonProblem(junk)).toBe(at(1, '', 'there is extra text after the end of the list; remove it'));
+  });
+  test('a bracket slip whose cause is not certain is not guessed at', () => {
+    expect(found('[{"slug":"a",', '"tags":["x"]],', '"price":1}]')).toBe(at(2, inA, mismatch));
+    expect(found('[{"slug":"a",', '"tags":"x"],', '"price":1}]')).toBe(at(2, inA, mismatch));
+    // one } too many in the middle of a product
+    expect(found('[{"slug":"a","price":1},', '"pieces":2}]')).toBe(at(2, ', in entry 2', mismatch));
+    expect(found('[{"slug":"a",', '"x":1, {"y":2}}]')).toBe(at(2, inA, mismatch));
+    expect(found('[{"slug":"a","tags":["x"},', '"price":1}]')).toBe(at(1, inA, mismatch));
+  });
+  test('causes that are certain are still named', () => {
+    expect(found('[{', `${a}]`)).toBe(at(2, inA, 'there is a { too many here; remove it'));
+    expect(found('[{"slug":"a","personalisation":[{"id":"x"},', '"pieces":2}]')).toBe(at(2, inA, 'a ] is missing before "pieces"'));
+    expect(found('[{"slug":"a","tags":["type":"rakhis"]}]')).toBe(at(1, inA, '"type" is followed by a : inside a list; compare with another product that works'));
+  });
+  test('a list without its [', () => {
+    expect(found('[{"slug":"a",', '"tags":"x","y"}]')).toBe(at(2, inA, '"y" stands alone here: a field needs a colon (:) and a value, and a list needs [ before its first word'));
+  });
+  test('two products run together are not told to delete lines', () => {
+    expect(found('[{"slug":"a","name":"A",', '"slug":"b"}]')).toBe(
+      at(2, inA, '"slug" is written twice in one product; if two products have run together, put }, { between them, if not, keep one'),
+    );
+  });
+  test('a number after a comma is only read as thousands when it looks like one', () => {
+    const lone = 'there is a number here with no field name; a field takes one number';
+    expect(found('[{"slug":"a",', '"price":149, 179}]')).toBe(at(2, inA, lone));
+    expect(found('[{"slug":"a",', '"price":1, 5}]')).toBe(at(2, inA, lone));
+    expect(found('[{"slug":"a",', '"price":1,00,000}]')).toBe(at(2, inA, 'a number is written without commas: 1000, not 1,000'));
+  });
+  test('a / that is not a comment, and an apostrophe in unclosed text', () => {
+    expect(found('[{"slug":"a",', '"price":1/2}]')).toBe(at(2, inA, 'a / does not belong here'));
+    expect(found('[{"slug":"a",', '"name":"Mom\u2019s', '}]')).toBe(at(2, inA, 'a closing double quote (") is missing on this line; text must stay on one line'));
+  });
+  test('a field name slip when the right field is already there', () => {
+    expect(one({ imags: ['b.jpg'] })).toEqual(['a-thing: imags: is not a field name, and "image" is already there; check which field you meant before changing it']);
+  });
+  test('a missing type tag does not offer one example to copy', () => {
+    expect(one({ tags: [] })[0]).toBe(
+      'a-thing: tags: needs at least one type: tag; add the one that fits: "type:rakhis", "type:jewellery", "type:home-decor", "type:car-decor", "type:office-decor", "type:gifts-combos"',
+    );
+  });
+});
+
+describe('fix round 2: randomly damaged files', () => {
+  test('a problem is found exactly when JSON.parse fails, always with a line', () => {
+    let seed = 20261224;
+    const random = (n: number) => {
+      seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+      return Math.floor((seed / 4294967296) * n);
+    };
+    const made = [1, 2, 3].map((i) =>
+      minimal({ slug: `p${i}`, price: 149.5, pieces: null, tags: ['type:rakhis', 'a"b'], personalisation: [{ id: 'x', ok: true }] }),
+    );
+    const good = JSON.stringify(made, null, 2);
+    const extra = '{}[],:"\\ \n\t/0123456789.-+eEx\u00a0\u201d\'';
+    let failures = 0;
+    for (let n = 0; n < 500; n++) {
+      let bad = good;
+      for (let k = random(3); k >= 0; k--) {
+        const i = random(bad.length);
+        const c = extra[random(extra.length)];
+        bad = [bad.slice(0, i) + bad.slice(i + 1), bad.slice(0, i) + c + bad.slice(i), bad.slice(0, i) + c + bad.slice(i + 1), bad.slice(0, i)][random(4)];
+      }
+      let parses = true;
+      try { JSON.parse(bad); } catch { parses = false; }
+      const problem = findJsonProblem(bad);
+      if (!parses) {
+        failures++;
+        expect(problem, bad).toMatch(/^products\.json, line \d+\b/);
+      } else if (problem) expect(problem, bad).toContain('twice');
+    }
+    expect(failures).toBeGreaterThan(300);
   });
 });
