@@ -1,7 +1,7 @@
 // Mark paid (OPS-MENU, R-07, R-29): the only way to `Paid` with a number, and the only change to Customers.
 import { describe, expect, test } from 'vitest';
 import { during, HOUR, MINUTE, NOON, probe } from './harness.mjs';
-import { all, at, customer, drop, flip, ME, NEXT, put, row, select, shop, start, UTR } from './owner-kit.mjs';
+import { all, at, customer, drop, flip, ME, NEXT, put, row, select, shop, start, OTHER, UTR } from './owner-kit.mjs';
 
 const pay = (s, ref, ...answers) => start(s, 'markPaid', ref, ...answers);
 const MOVED = ['status', 'statusAt', 'claimedAt', 'paidAt', 'paymentRef'];
@@ -9,7 +9,7 @@ const MOVED = ['status', 'statusAt', 'claimedAt', 'paidAt', 'paymentRef'];
 describe('what it shows and writes', () => {
   for (const status of ['Placed', 'Payment claimed', 'Expired', 'Cancelled']) {
     test(`from ${status}: one row changes, and only its payment cells`, () => {
-      const s = put(put(shop(), NEXT, { phone: '+919000000002' }), ME, { status, claimedAt: at(-MINUTE) });
+      const s = put(put(shop(), NEXT, { phone: OTHER }), ME, { status, claimedAt: at(-MINUTE) });
       const [before, other] = [row(s, ME), row(s, NEXT)];
       const text = pay(s, ME, UTR);
       expect(s.g.dialogs[0].text).toMatch(new RegExp(`${ME}[\\s\\S]*Sample Customer[\\s\\S]*\u20b9519`));
@@ -175,7 +175,7 @@ describe('a quote', () => {
 });
 
 describe('the row moves at the moment of the write', () => {
-  const pair = () => put(put(shop(), ME), NEXT, { phone: '+919000000002' });
+  const pair = () => put(put(shop(), ME), NEXT, { phone: OTHER });
   test('sorted or deleted before the last look: the right row, or nothing', () => {
     const s = pair();
     during(s, 'Orders.setValues', 'after', () => flip(s));

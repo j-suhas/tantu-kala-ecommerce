@@ -1,7 +1,7 @@
 // Rules of OPS-MENU that no other test noticed when they were broken on purpose.
 import { expect, test } from 'vitest';
 import { during } from './harness.mjs';
-import { at, customer, ME, NEXT, put, row, shop, start, UTR } from './owner-kit.mjs';
+import { at, customer, ME, NEXT, put, row, shop, start, OTHER, UTR } from './owner-kit.mjs';
 
 const pay = (s, ...answers) => start(s, 'markPaid', ME, ...answers);
 const flipTab = (s, tab) => { const { rows } = s.sheet(tab); rows.push(...rows.splice(1).reverse()); };
@@ -25,7 +25,7 @@ test('a paid order whose row was copied with its reference counts once', () => {
 });
 test('Customers or Requests sorted in the moment of the write: the text names what to put back', () => {
   const s = put(shop(), ME);
-  for (const phone of ['+919000000001', '+919000000002']) s.seed('Customers', { phone, name: phone, paidOrders: 0 });
+  for (const phone of ['+919000000001', OTHER]) s.seed('Customers', { phone, name: phone, paidOrders: 0 });
   during(s, 'Customers.setValues', 'before', () => flipTab(s, 'Customers'));
   const text = pay(s, UTR);
   for (const c of ['is Paid', 'Version history', 'name', 'firstOrderAt', 'paidOrders', 'netRevenue', 'lastOrderAt']) expect(text).toContain(c);

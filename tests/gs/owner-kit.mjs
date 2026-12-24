@@ -1,4 +1,5 @@
 // What the tests of the owner's menu and of the daily jobs share (OPS-MENU).
+import { OTHER_PHONE } from '../contracts/load.mjs';
 import { HOUR, NOON, readyScript, SETUP } from './harness.mjs';
 
 export const DAY = 24 * HOUR;
@@ -7,6 +8,7 @@ export const ME = 'TK-260101-AAAA';
 export const NEXT = 'TK-260101-BBBB';
 export const UTR = '600112345678';
 export const OWNER = 'owner (fake)';
+export const OTHER = `+91${OTHER_PHONE}`;
 
 export const shop = (props, more = {}) => readyScript({ props: { ...SETUP, OWNER_EMAIL: OWNER, ...props }, ...more });
 /** An order that adds up, with one item. `over` changes cells of the row. */

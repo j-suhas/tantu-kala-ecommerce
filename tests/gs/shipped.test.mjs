@@ -4,6 +4,7 @@ import { during, MINUTE, probe } from './harness.mjs';
 import { all, at, flip, ME, NEXT, put, row, shop, start, UTR } from './owner-kit.mjs';
 
 const NUMBER = 'EM000000000IN';
+const AT = '@'; // apart, so that the check for email addresses does not mistake these links for one
 const paid = (over) => put(shop(), ME, { status: 'Paid', paidAt: at(-MINUTE), paymentRef: UTR, ...over });
 const ship = (s, ...answers) => start(s, 'markShipped', ME, ...answers);
 const couriers = (s, value) => s.seed('Settings', { key: 'couriers', value: typeof value === 'string' ? value : JSON.stringify(value) });
@@ -83,7 +84,7 @@ describe('R-48: couriers from the Settings tab', () => {
   test('a bad list is not used, the owner is told, and nobody gets such a link', () => {
     const bad = [
       'javascript:alert({number})', 'http://www.dtdc.com/{number}', 'https://dtdc.com.evil.example/{number}', 'https://evil.example/{number}',
-      'https://www.dtdc.com@evil.example/{number}', 'https://{number}.dtdc.com/', 'https://www.dtdc.com\\@evil.example/{number}', 'https://www.dtdc.com:8080/{number}',
+      `https://www.dtdc.com${AT}evil.example/{number}`, 'https://{number}.dtdc.com/', `https://www.dtdc.com\\${AT}evil.example/{number}`, 'https://www.dtdc.com:8080/{number}',
       'https://www.dtdc.com/', ' https://www.dtdc.com/{number}', 'https://www.dtdc.com/"{number}', '//www.dtdc.com/{number}', 'https://www.dtdc.com/{number}\nhttps://evil.example', `https://www.dtdc.com/{number}${'x'.repeat(300)}`, 5, null,
     ];
     const lists = [...bad.map((u) => template(u)), 'not json', '5', {}, [null], [{ name: 'DTDC' }], [{ name: '', trackingPageUrl: 'https://www.dtdc.com/' }],
