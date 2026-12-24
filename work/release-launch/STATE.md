@@ -29,7 +29,7 @@ Release branch: release/launch   Wave: 1
   3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, 9a23d85, pushed): built, 3227 unit and 88 order tests and all checks pass. Attack test runs (`agent-a6e5807606e810880`, Opus). Then tk-security and tk-reviewer (Opus), PR, merge. After the merge the checkout and policy pages read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. (free)
   5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 0 Blocker, 2 Major, 4 Minor (`work/L3-1/tests/b/breaker.md`). Fix round 1 with the builder (`agent-ae04ea345d35cef23`); tk-test-device runs on 11f872f (`agent-a676033c62e7e672f`, Sonnet). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
-  6. L3-2 (`order.claimPaid`, owner email): both reviews approve, PR #101 waits for CI. Then merge (lead, locally), push to the test copy, 14 steps in `work/L3-2/handoff.md`
+  6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6). Next: push to the test copy, then the 14 steps in `work/L3-2/handoff.md`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
@@ -41,6 +41,7 @@ Release branch: release/launch   Wave: 1
 ## Blocked
 - 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
 - 24 Dec, about 12:21: a hook refused a search because its text named the environment object of Node. Dropped, read the diffs instead
+- 24 Dec, 14:12: a hook refused a merge command because it also read the test push script. Nothing ran; merged without that part
 - 24 Dec, about 09:00: a hook refused two shell edits of ordinary files because their text named the product file and an environment file. Neither file was touched. I made the same edits to the ordinary files (`site.mjs`, `whatsapp.ts`, `uat.mjs`, tests) with the Edit tool, which the hook checks by file path
 - `npm run uat` and `uat:sheet` started in the main folder on 24 Dec answered nothing; the same command in a worktree works. Guess: the server watches the 74 agent folders in `.claude/worktrees`. Check and fix before Suhas tests (`vite.server.watch.ignored` in `astro.config.mjs`), and clean up finished worktrees
 - 24 Dec, 08:33: auto mode refused tk-qa a bulk rewrite of expected values in eight browser specs (`e2e/shop.mjs`, core-order, f4-device, r2-harden, five cart-r*). Not done another way. Effect: those specs, and about 20 older ones, still expect today's prices, offer and pieces, so a price or offer change can turn them red though the shop is right. Suhas may allow it, or they go with the old cart in L3-3
