@@ -109,6 +109,7 @@
   :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s7); align-items: start; }
 }
 @media (max-width: 339px) {
+  :global(.co-notice .co-link) { margin-left: calc(-1.25rem - var(--s3)); } /* under the icon: room for a long word in large text */
   :global(.co-logo) { font-size: 1.375rem; }
   :global(.co-line) { grid-template-columns: 56px minmax(0, 1fr); }
 }
