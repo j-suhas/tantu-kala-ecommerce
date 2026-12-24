@@ -4,7 +4,6 @@
  * Rules: LLD-03 section 6.
  */
 import { SLUG_MAX, SLUG_RE } from '../config/taxonomy.mjs';
-import type { Collection } from './types';
 
 export interface TaxonomyConfig {
   types: { slug: string; label: string }[];
@@ -328,28 +327,6 @@ export function validateProducts(
     state.set(node, 2);
   };
   for (const node of graph.keys()) if (!state.has(node)) visit(node, [node]);
-  return errors;
-}
-
-const matchesQuery = (p: RawProduct, q: Collection['query']): boolean => {
-  const has = (prefix: string, wanted?: string[]) =>
-    !wanted || wanted.length === 0 || slugsWithPrefix(p, prefix).some((s) => wanted.includes(s));
-  const tags = tagsOf(p);
-  return has('type:', q.types) && has('occasion:', q.occasions) && (!q.tags || q.tags.length === 0 || q.tags.some((t) => tags.includes(t)));
-};
-
-export function validateCollections(collections: Collection[], products: RawProduct[]): ContentError[] {
-  const errors: ContentError[] = [];
-  const visible = products.filter((p) => isObject(p) && !isHidden(p));
-  const seen = new Set<string>();
-  for (const c of collections) {
-    const slug = c.slug || '(no slug)';
-    if (seen.has(slug)) errors.push({ slug, field: 'slug', message: `${slug}: slug: duplicate collection slug`, legacy: false });
-    seen.add(slug);
-    if (!visible.some((p) => matchesQuery(p, c.query ?? {}))) {
-      errors.push({ slug, field: 'query', message: `${slug}: query: matches no visible product`, legacy: false });
-    }
-  }
   return errors;
 }
 

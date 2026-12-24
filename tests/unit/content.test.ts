@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SLUG_MAX, SLUG_RE, taxonomy } from '../../src/config/taxonomy.mjs';
-import { auditProducts, validateCollections, validateProducts } from '../../src/lib/content';
+import { auditProducts, validateProducts } from '../../src/lib/content';
 
 const always = () => true;
 
@@ -146,24 +146,6 @@ describe('validateProducts: build fails on', () => {
   test('required fields and status', () => {
     const errs = run([minimal({ name: '', status: 'weird' })]);
     expect(errs.map((e) => e.field).sort()).toEqual(['name', 'status']);
-  });
-});
-
-describe('validateCollections', () => {
-  const products = [minimal({ tags: ['type:rakhis', 'occasion:diwali'] })];
-  test('a matching query passes', () => {
-    const c = [{ slug: 'diwali', title: 'D', blurb: '', query: { occasions: ['diwali'] } }];
-    expect(validateCollections(c as any, products)).toEqual([]);
-  });
-  test('a query with no match fails, naming the collection', () => {
-    const c = [{ slug: 'empty', title: 'E', blurb: '', query: { types: ['car-decor'] } }];
-    const errs = validateCollections(c as any, products);
-    expect(errs).toHaveLength(1);
-    expect(errs[0]).toMatchObject({ slug: 'empty', field: 'query' });
-  });
-  test('hidden products do not count as a match', () => {
-    const c = [{ slug: 'r', title: 'R', blurb: '', query: { types: ['rakhis'] } }];
-    expect(validateCollections(c as any, [minimal({ status: 'hidden' })])).toHaveLength(1);
   });
 });
 

@@ -1,6 +1,6 @@
 // L1-4 (CAT-8): collections are saved tag queries. Every product here is made up.
 import { describe, expect, test } from 'vitest';
-import { collectionPages, matchesCollection } from '../../src/lib/collections';
+import { collectionPages, collectionProblems, matchesCollection } from '../../src/lib/collections';
 import { buildCatalog } from '../../src/lib/catalog';
 import type { Collection } from '../../src/lib/types';
 
@@ -78,5 +78,85 @@ describe('the collections that have a page', () => {
   });
   test('an empty list gives no page', () => {
     expect(pages([])).toEqual([]);
+  });
+});
+
+describe('the build check of the collection file', () => {
+  const products = [piece('a', ['type:hats', 'occasion:spring-fair', 'blue']), piece('gone', ['type:mats', 'secret'], { status: ' Hidden ' })];
+  const check = (list: unknown) => collectionProblems(list, { taxonomy, products });
+  const good = made('blue-things', { tags: ['blue'] });
+  /** The one problem a list gives. */
+  const problem = (list: unknown) => {
+    const { problems } = check(list);
+    expect(problems).toHaveLength(1);
+    expect(problems[0]).toContain('src/config/collections.mjs');
+    return problems[0];
+  };
+  const withQuery = (query: unknown) => [{ ...good, query }];
+
+  test('an empty list and a good list pass without a word', () => {
+    expect(check([])).toEqual({ problems: [], warnings: [] });
+    expect(check([good, made('two', { types: ['hats', 'mats'] }), made('three', { types: ['hats'], tags: ['blue'] })])).toEqual({
+      problems: [],
+      warnings: [],
+    });
+  });
+  test('the list itself is missing or not a list', () => {
+    for (const list of [undefined, {}, 'x']) expect(problem(list)).toContain('export const COLLECTIONS = [];');
+  });
+  test('an entry that is not a group, also the hole of a doubled comma', () => {
+    expect(problem(['x'])).toContain('collection number 1');
+    expect(problem([good, , made('two', { tags: ['blue'] })])).toContain('collection number 2');
+  });
+  test('slug: missing, badly written, used twice', () => {
+    expect(problem([{ ...good, slug: undefined }])).toContain('collection number 1: slug is missing');
+    for (const slug of ['Blue Things', 'a/b', 'x'.repeat(61)]) expect(problem([{ ...good, slug }])).toContain('small letters, numbers and hyphens');
+    expect(problem([good, good])).toContain('collection "blue-things": another collection already has this slug');
+  });
+  test('title and blurb must be there', () => {
+    expect(problem([{ ...good, title: '  ' }])).toContain('title is missing');
+    expect(problem([{ ...good, blurb: undefined }])).toContain('blurb is missing');
+  });
+  test('a field with a typing slip is an error, in the entry and in the query', () => {
+    expect(problem([{ ...good, subtitle: 'x' }])).toContain('remove "subtitle". An entry has only slug, title, blurb, query');
+    expect(problem(withQuery({ tags: ['blue'], type: ['mats'] }))).toContain('remove "type" from query. A query has only types, occasions, tags');
+  });
+  test('query: missing, or with nothing in it', () => {
+    for (const query of [undefined, 'blue', []]) expect(problem(withQuery(query))).toContain('query is missing');
+    expect(problem(withQuery({}))).toContain('the query is empty');
+  });
+  test('each query field is a list of texts in quotes', () => {
+    for (const tags of ['blue', [], ['blue', 7], ['blue', ' '], ['blue', , 'blue']]) {
+      expect(problem(withQuery({ tags })), JSON.stringify(tags)).toContain('tags must be a list');
+    }
+  });
+  test('unknown type and occasion', () => {
+    expect(problem(withQuery({ types: ['hat'], tags: ['blue'] }))).toContain('"hat" is not a type. Write one of "hats", "mats"');
+    expect(problem(withQuery({ occasions: ['any'] }))).toContain('"any" is not an occasion. Write one of "spring-fair", "lamp-week"');
+  });
+  test('a type or occasion written among the tags is sent to its own field', () => {
+    expect(problem(withQuery({ tags: ['type:hats'] }))).toContain("write types: ['hats'] instead of the tag \"type:hats\"");
+    expect(problem(withQuery({ tags: ['occasion:spring-fair'] }))).toContain("write occasions: ['spring-fair']");
+  });
+  test('tags that no product has', () => {
+    expect(problem(withQuery({ tags: ['bleu'] }))).toContain('no product has the tag "bleu"');
+    const some = check(withQuery({ tags: ['blue', 'bleu'] }));
+    expect(some.problems).toEqual([]);
+    expect(some.warnings).toHaveLength(1);
+    expect(some.warnings[0]).toContain('no product has the tag "bleu"');
+  });
+  test('one type and nothing else is the type page again', () => {
+    for (const types of [['hats'], ['hats', 'hats']]) {
+      const text = problem(withQuery({ types }));
+      expect(text).toContain('/shop/hats/');
+    }
+  });
+  test('no visible match is a warning, not an error', () => {
+    for (const query of [{ tags: ['secret'] }, { types: ['hats'], occasions: ['lamp-week'] }]) {
+      const { problems, warnings } = check(withQuery(query));
+      expect(problems).toEqual([]);
+      expect(warnings).toHaveLength(1);
+      expect(warnings[0]).toContain('collection "blue-things" matches no piece the shop shows, so it has no page');
+    }
   });
 });
