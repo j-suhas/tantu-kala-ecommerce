@@ -1,15 +1,16 @@
 ---
 // Size, Delivery and Shipping rows (mockup product-detail.html; D-114: "Made to order", no day count).
 // Size comes from an optional `size` text in products.json. What the owner has not told us yet shows as a
-// visible [OWNER] marker, as D-114 asks, unless SITE.showOwnerMarkers is off; the shipping line follows the rule in site.mjs.
+// visible [OWNER] marker, as D-114 asks, unless SITE.showOwnerMarkers is off; the shipping line follows the cart that is switched on.
 import { SITE } from '../../config/site.mjs';
 import { inr } from '../../lib/format';
+import { AMOUNTS } from '../policy/amounts';
 
 interface Props { size?: string; buyable: boolean; }
 const { size = '', buyable } = Astro.props;
 const markers = SITE.showOwnerMarkers;
-const { flat, freeAbove } = SITE.shipping;
-const shipping = flat === 0 ? 'Free across India' : `${inr(flat)} standard${freeAbove ? `, free above ${inr(freeAbove)}` : ''}`;
+const { flat, freeAbove } = AMOUNTS;
+const shipping = flat === 0 ? 'Free across India' : `${inr(flat)} for each order${freeAbove ? `, free when your pieces come to ${inr(freeAbove)} or more after any offer` : ''}`;
 ---
 <dl class="facts" data-testid="facts">
   {(size || markers) && <div><dt>Size</dt><dd>{size || <span class="owner">[OWNER: size]</span>}</dd></div>}

@@ -43,7 +43,7 @@ export interface DeliveryAmounts { flat: number; freeAbove: number; wrap?: numbe
 export function deliveryLines({ flat, freeAbove, wrap }: DeliveryAmounts): string[] {
   const lines = [
     flat
-      ? `Delivery and packing is ${inr(flat)} for each order.${freeAbove ? ` It is free when your pieces come to ${inr(freeAbove)} or more.` : ''}`
+      ? `Delivery and packing is ${inr(flat)} for each order.${freeAbove ? ` It is free when your pieces come to ${inr(freeAbove)} or more after any offer.` : ''}`
       : 'Delivery is free on every order.',
   ];
   if (wrap) lines.push(`Gift wrap is ${inr(wrap)} once for each order.`);

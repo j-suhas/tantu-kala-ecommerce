@@ -25,6 +25,7 @@ export const SETUP = {
   TEST_SHEET_ID: TEST_SHEET,
   SITE_URL: 'https://shop.example',
   ORDERS_OPEN: 'true',
+  REQUESTS_OPEN: 'true',
   PAY_TOKEN_SECRET: 'fake secret for tests only, long',
   BUILD_TOKEN: 'FAKE-build-token-00001',
 };
@@ -69,10 +70,17 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     fetches: [],
     ops: [], // everything that changes something, in order
     site: { code: 200, text: JSON.stringify(load('pricing-feed').feed) }, // or null: cannot be reached
+    protections: [], // { tab, from, to, rows, warningOnly }
+    triggers: [], // time triggers of this account
+    answers: [], // what the owner does in the next dialogs: text for OK, null for Cancel
+    dialogs: [], // { kind, title, text, buttons } of every dialog that opened
+    active: null, // what is selected: { tab, row, column, rows, columns }
     refuseLock: 0,
     locked: false,
     fail: {}, // name -> function called before the service does its work; it may throw
     html: 0,
+    drive: [], // files and folders that this script made: { id, name, mimeType, parents, trashed, bytes }
+    driveSaves: 0, // every file and folder ever made, also those that are gone
     timeZone: 'Etc/GMT',
   };
   const op = (name, detail) => {
@@ -127,6 +135,18 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     const range = (r, c, nr = 1, nc = 1) => {
       inside(r, c, nr, nc);
       const api = {
+        getRow: () => r,
+        getColumn: () => c,
+        getNumRows: () => nr,
+        getNumColumns: () => nc,
+        getSheet: () => sheetApi(s),
+        protect: () => {
+          op('protect', s.name);
+          const p = { tab: s.name, from: c, to: c + nc - 1, rows: nr, warningOnly: false };
+          g.protections.push(p);
+          const protection = { setDescription: () => protection, setWarningOnly: (is) => ((p.warningOnly = is), protection) };
+          return protection;
+        },
         getValues: () => {
           op('read', s.name);
           return Array.from({ length: nr }, (_, i) =>
@@ -176,6 +196,19 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         });
       },
       getRange: range,
+      deleteRows: (from, n) => {
+        if (!(from >= 1 && n >= 1) || from + n - 1 > s.maxRows) throw new Error('harness: rows outside the sheet');
+        // Row 1 is frozen in every tab. Google refuses to delete all rows that are not.
+        if (from <= 2 && n >= s.maxRows - 1) throw new Error('harness: not possible to delete all non-frozen rows');
+        op('delete', s.name);
+        s.rows.splice(from - 1, n);
+        memory?.get(s)?.splice(from - 1, n);
+        s.maxRows -= n;
+      },
+      getActiveRange: () => {
+        const a = g.active;
+        return a && a.tab === s.name ? range(a.row, a.column ?? 1, a.rows ?? 1, a.columns ?? 1) : null;
+      },
       clearContents: () => (op('clear', s.name), void ((s.rows = []), memory?.delete(s))),
       hideSheet: () => (op('format', s.name), void (s.hidden = true)),
       setFrozenRows: () => op('format', s.name),
@@ -194,6 +227,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       const s = g.sheets.find((x) => x.name === n);
       return s ? sheetApi(s) : null;
     },
+    getActiveSheet: () => sheetApi(g.sheets.find((x) => x.name === g.active?.tab) ?? g.sheets[0]),
     getSheets: () => g.sheets.map(sheetApi),
     insertSheet: (n) => {
       if (g.sheets.some((x) => x.name === n)) throw new Error('harness: tab exists');
@@ -210,6 +244,13 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       getScriptProperties: () => ({
         getProperty: (k) => (Object.hasOwn(g.props, k) ? g.props[k] : null),
         setProperty: (k, v) => (op('property', k), void (g.props[k] = String(v))),
+        setProperties: (all) => {
+          op('property', Object.keys(all).join(' '));
+          for (const [k, v] of Object.entries(all)) {
+            if (Buffer.byteLength(String(v)) > 9 * 1024) throw new Error('harness: a property holds 9 KB');
+            g.props[k] = String(v);
+          }
+        },
       }),
     },
     SpreadsheetApp: {
@@ -221,7 +262,60 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       },
       getUi: () => {
         const menu = { items: [], addItem: (t, f) => (menu.items.push([t, f]), menu), addSeparator: () => menu, addToUi: () => void (g.menu = menu.items) };
-        return { createMenu: () => menu };
+        // A dialog waits for the owner. Google lets go of a lock meanwhile, so holding one is a mistake.
+        const open = (kind, a) => {
+          notInLock('dialog');
+          if (!g.canAsk) throw new Error('harness: no dialogs in a run that nobody started in the Sheet');
+          g.fail.dialog?.(kind);
+          const buttons = Object.values(ButtonSet).includes(a.at(-1)) ? a.at(-1) : null;
+          const [title, text] = buttons ? a.slice(0, -1) : a;
+          g.dialogs.push({ kind, title: text === undefined ? '' : title, text: text ?? title, buttons });
+        };
+        const ButtonSet = { OK: 'set OK', OK_CANCEL: 'set OK_CANCEL', YES_NO: 'set YES_NO' };
+        const Button = { OK: 'OK', CANCEL: 'CANCEL', CLOSE: 'CLOSE', YES: 'YES', NO: 'NO' };
+        return {
+          createMenu: () => menu,
+          Button,
+          ButtonSet,
+          alert: (...a) => {
+            open('alert', a);
+            if (a.at(-1) !== ButtonSet.YES_NO) return Button.OK;
+            const next = g.answers.shift() ?? null;
+            const answer = typeof next === 'function' ? next() : next;
+            return Button[answer] ?? Button.CLOSE;
+          },
+          prompt: (...a) => {
+            open('prompt', a);
+            const next = g.answers.shift() ?? null;
+            const text = typeof next === 'function' ? next() : next; // a function: something happens meanwhile
+            return { getSelectedButton: () => (text === null ? Button.CLOSE : Button.OK), getResponseText: () => text ?? '' };
+          },
+        };
+      },
+    },
+    ScriptApp: {
+      getProjectTriggers: () => (op('triggers'), g.triggers.map((t) => t.api)),
+      deleteTrigger: (api) => {
+        op('delete trigger');
+        g.triggers = g.triggers.filter((t) => t.api !== api);
+      },
+      newTrigger: (name) => {
+        const t = { name };
+        const b = {
+          timeBased: () => ((t.timed = true), b),
+          atHour: (h) => ((t.hour = h), b),
+          nearMinute: (m) => ((t.minute = m), b),
+          everyDays: (n) => ((t.days = n), b),
+          inTimezone: (z) => ((t.zone = z), b),
+          create: () => {
+            op('new trigger', name);
+            if (!t.timed || !t.days) throw new Error('harness: a trigger without a frequency');
+            t.api = { getHandlerFunction: () => name };
+            g.triggers.push(t);
+            return t.api;
+          },
+        };
+        return b;
       },
     },
     LockService: {
@@ -284,6 +378,43 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         return { getResponseCode: () => code, getContentText: () => text };
       },
     },
+    // The Drive service with the scope drive.file: it sees only what this script made.
+    Drive: {
+      Files: {
+        list: ({ q, orderBy, pageSize, fields }) => {
+          notInLock('Drive');
+          op('drive list');
+          if (orderBy !== 'createdTime' || !fields.startsWith('files(')) throw new Error('harness: Drive.list with other options');
+          const tests = q.split(' and ').map((part) => {
+            const [, name, value] = /^(name|mimeType) = '([^']*)'$/.exec(part) ?? [];
+            if (name) return (f) => f[name] === value;
+            const [, parent] = /^'([\w-]+)' in parents$/.exec(part) ?? [];
+            if (parent) return (f) => f.parents.includes(parent);
+            if (part === "'me' in owners") return (f) => f.owner === 'me';
+            if (part === 'trashed = false') return (f) => !f.trashed;
+            throw new Error(`harness: Drive cannot read the search ${part}`);
+          });
+          return { files: g.drive.filter((f) => tests.every((t) => t(f))).slice(0, pageSize).map((f) => ({ id: f.id })) };
+        },
+        create: (item, blob, options) => {
+          notInLock('Drive');
+          if (options?.ignoreDefaultVisibility !== true) throw new Error('harness: the default of a domain can show this file to others');
+          op('drive create', item.name);
+          for (const p of item.parents ?? []) if (!g.drive.some((f) => f.id === p)) throw new Error(`harness: File not found: ${p}`);
+          if (blob && blob.type !== item.mimeType) throw new Error('harness: two types for one file');
+          const f = { id: `fakeDriveId${String(++g.driveSaves).padStart(6, '0')}`, trashed: false, owner: 'me', ...item, parents: [...(item.parents ?? ['root'])], bytes: blob ? Buffer.from(blob.bytes.map((b) => b & 255)) : null };
+          g.drive.push(f);
+          return { id: f.id, name: f.name, mimeType: f.mimeType };
+        },
+        remove: (id) => {
+          notInLock('Drive');
+          op('drive remove', id);
+          const n = g.drive.findIndex((x) => x.id === id);
+          if (n === -1) throw new Error(`harness: File not found: ${id}`);
+          g.drive.splice(n, 1);
+        },
+      },
+    },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (text) => ({ text, type: null, setMimeType(t) { this.type = t; return this; } }),
@@ -291,7 +422,13 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
-      computeDigest: (_, text) => signed(createHash('sha256').update(text, 'utf8').digest()),
+      // Text with a charset, or bytes.
+      computeDigest: (_, v) => signed(createHash('sha256').update(Array.isArray(v) ? Buffer.from(v.map((b) => b & 255)) : Buffer.from(v, 'utf8')).digest()),
+      base64Decode: (text) => {
+        if (text.length % 4 !== 0 && !/[^=]$/.test(text)) throw new Error('harness: Could not decode string.');
+        return vm.runInContext('(a) => Array.from(a)', ctx)(signed(Buffer.from(text, 'base64')));
+      },
+      newBlob: (bytes, type, name) => ({ bytes, type, name }),
       computeHmacSha256Signature: (text, key) => signed(createHmac('sha256', key).update(text, 'utf8').digest()),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
       getUuid: () => randomUUID(),
@@ -311,13 +448,38 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
 
   // Each of these is started by Google as a run of its own.
-  for (const f of ['doPost', 'doGet', 'onOpen', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet'])
-    if (ctx[f]) ctx[f] = ownRun(ctx[f]);
+  const byOwner = ['openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs'];
+  for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
+    if (!ctx[f]) continue;
+    const work = ownRun(ctx[f]);
+    ctx[f] = (...a) => {
+      const before = g.canAsk;
+      g.canAsk = byOwner.includes(f);
+      try { return work(...a); } finally { g.canAsk = before; }
+    };
+  }
 
   const sheet = (name) => g.sheets.find((s) => s.name === name);
   return {
     g,
     ctx,
+    /**
+     * The owner types or pastes in the Sheet: `values` is a block of rows. Google then starts onEdit. Only one cell
+     * that is typed or chosen gives value and oldValue; `more.paste`: one cell that is pasted gives neither.
+     */
+    edit(name, row, column, values, more = {}) {
+      const s = sheet(name);
+      const c = s.rows[0].indexOf(column);
+      const old = s.rows[row - 1]?.[c];
+      values.forEach((line, i) => line.forEach((v, j) => {
+        while (s.rows.length < row + i) s.rows.push([]);
+        s.rows[row - 1 + i][c + j] = v;
+      }));
+      more.meanwhile?.();
+      const e = { range: sheetApi(s).getRange(row, c + 1, values.length, values[0].length) };
+      if (!more.paste && values.length === 1 && values[0].length === 1) Object.assign(e, { value: values[0][0] === '' ? undefined : String(values[0][0]), oldValue: old === '' ? undefined : old });
+      return ctx.onEdit(e);
+    },
     /** Sends a request object, or a body as it is, through the real doPost. Returns the parsed reply. */
     post(request) {
       const contents = typeof request === 'string' ? request : JSON.stringify(request);
@@ -379,7 +541,7 @@ export function probe(s) {
   const wrap = (target, label) =>
     new Proxy(target, {
       get(t, k) {
-        if (typeof t[k] !== 'function') return t[k];
+        if (typeof t[k] !== 'function') return isService(t[k]) ? wrap(t[k], `${label}.${String(k)}`) : t[k];
         return (...a) => {
           const name = `${label}.${String(k)}`;
           const n = ++p.n;
@@ -392,7 +554,7 @@ export function probe(s) {
         };
       },
     });
-  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp', 'MailApp']) s.ctx[n] = wrap(s.ctx[n], n);
+  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp', 'MailApp', 'Drive']) s.ctx[n] = wrap(s.ctx[n], n);
   return p;
 }
 /** Runs `act` once, right before or after the n-th call with this name. */

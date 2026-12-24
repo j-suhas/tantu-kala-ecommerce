@@ -50,7 +50,7 @@ test('R-13: a filled hidden field of any type gets ok with empty data, for every
 });
 
 describe('R-41: owner functions cannot be reached from the web', () => {
-  const names = ['publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}];
+  const names = ['markPaid', 'undoMarkPaid', 'markShipped', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}];
   test('each of those names gets the same reply and changes nothing', () => {
     for (const action of names) {
       const s = readyScript();
@@ -59,7 +59,7 @@ describe('R-41: owner functions cannot be reached from the web', () => {
     }
   });
   test('functions without _ at the end are on this list, and no other', () => {
-    const approved = ['doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders'];
+    const approved = ['doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs'];
     const found = gsFiles().flatMap((f) => [...gsSource(f).matchAll(/^(?:async )?function\s*\*?\s*([\w$]+)/gm)].map((m) => m[1]));
     expect(found.filter((n) => !n.endsWith('_')).sort()).toEqual([...approved].sort());
     // Also functions kept in a variable, seen by running the files.
@@ -112,9 +112,8 @@ describe('R-17: large messages', () => {
       const body = (n) => msg({ action, payload: { campaignId: 'x', pad: 'x'.repeat(n - empty) } });
       const lastError = () => s.rows('Log').at(-1).error;
       const reply = s.post(body(limit));
-      // request.uploadPhoto is not built yet (L4-1): the same reply, for another reason.
-      if (action === 'request.uploadPhoto') expect(lastError()).toBe('NOT_BUILT');
-      else expect(reply).not.toEqual(REFUSED);
+      expect(reply).not.toEqual(REFUSED);
+      expect(lastError()).not.toBe('TOO_LONG');
       expect(s.ctx.V1_ENABLED).toBe(true);
       const over = s.post(body(limit + 1));
       expect(over).toEqual(REFUSED);
