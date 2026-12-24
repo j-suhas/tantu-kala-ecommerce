@@ -7,33 +7,35 @@ function createOrder_(message, run) {
   const hash = payloadHash_(message.payload);
   const tab = openTab_('Orders');
   const items = openTab_('OrderItems');
+  // now: the one time of this order, for the price, the reference and its row.
+  const work = { key: key, hash: hash, order: order, tab: tab, items: items, now: new Date(run.startedAt) };
 
   // First of all the key: a repeat gets its order, whatever has changed since.
-  const saved = findSaved_(tab, key, hash);
+  const saved = findSaved_(work);
   if (saved) return saved;
 
-  let priced;
   try {
     if (PropertiesService.getScriptProperties().getProperty('ORDERS_OPEN') !== 'true') {
       stop_(serverError_(false), 'CLOSED');
     }
     if (soft_(isOrderDayFull_, false)) stop_(error_('RATE_LIMITED'), 'ORDER_DAY');
-    priced = priceOrder_(order, run);
+    work.priced = priceOrder_(work, run);
   } catch (err) {
     // The site takes a refusal as proof that this key saved nothing. Another copy of this message can
-    // have been saved while this one waited for the price list, so look again.
-    const meanwhile = err && err.reply ? findSaved_(tab, key, hash) : null;
+    // have been saved while this one waited for the price list, so look again. flush() makes sure that
+    // the Sheet is read, not what this run remembers of it.
+    if (!err || !err.reply) throw err;
+    SpreadsheetApp.flush();
+    const meanwhile = findSaved_(work);
     if (meanwhile) return meanwhile;
     throw err;
   }
 
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(NUMBERS_.lockWaitSeconds * 1000)) stop_(serverError_(true), 'LOCK');
-  try {
-    return saveOrder_({ key: key, hash: hash, order: order, priced: priced, tab: tab, items: items }, run);
-  } finally {
-    lock.releaseLock();
-  }
+  const reply = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+    return saveOrder_(work, run);
+  });
+  if (!reply) stop_(serverError_(true), 'LOCK');
+  return reply;
 }
 
 function isOrderDayFull_() {
@@ -43,20 +45,50 @@ function isOrderDayFull_() {
 /* ------------------------------ Known key ------------------------------ */
 
 /** The reply for a key that is saved, null for a new key. Another message with the key: INVALID_FIELD. */
-function findSaved_(tab, key, hash) {
+function findSaved_(work) {
   const hint = soft_(function () {
-    return Number(cache_().get(cacheName_('order.key', key)));
-  }, 0);
-  const isRow = function (row) {
-    return row.key === key;
-  };
+    return JSON.parse(cache_().get(cacheName_('order.key', work.key)));
+  }, null);
   // The cache only says where to look: the owner can have sorted the tab since.
-  const found = (hint && readRowAt_(tab, hint).filter(isRow)[0]) || readRows_(tab, ['key']).filter(isRow)[0];
-  return found ? savedReply_(readRowAt_(tab, found.row)[0], hash) : null;
+  const row = hint && readRowAt_(work.tab, hint.row)[0];
+  if (row && row.key === work.key && row.ref === hint.ref) return savedReply_(row, work);
+  return savedAmong_(readRows_(work.tab, ['key']), work);
 }
 
-function savedReply_(row, hash) {
-  if (row.payloadHash !== hash) stop_(badKey_(), 'KEY_REUSED');
+/** The same, from rows of the tab that have at least `row` and `key`. */
+function savedAmong_(rows, work) {
+  const places = rows.filter(function (row) {
+    return row.key === work.key;
+  });
+  if (places.length === 0) return null;
+  const found = places.map(function (place) {
+    const row = readRowAt_(work.tab, place.row)[0];
+    if (!row || row.key !== work.key) stop_(serverError_(true), 'ROW_MOVED'); // sorted between the two reads
+    return row;
+  });
+  if (found.length === 1) return savedReply_(found[0], work);
+  // The owner copied a row to write down another order, and the key went with it.
+  const mine = found.filter(function (row) {
+    return row.payloadHash === work.hash && hasSameDetails_(row, work.order);
+  });
+  const isOneOrder = mine.every(function (row) {
+    return row.ref === mine[0].ref;
+  });
+  if (mine.length === 0 || !isOneOrder) stop_(badKey_(), 'KEY_TWICE');
+  return savedReply_(mine[0], work);
+}
+
+function hasSameDetails_(row, order) {
+  const c = order.customer;
+  const wanted = { name: c.name, phone: '+91' + c.phone, address: c.address, pincode: c.pincode };
+  wanted.total = order.clientTotals.total;
+  return Object.keys(wanted).every(function (name) {
+    return String(row[name]) === String(wanted[name]);
+  });
+}
+
+function savedReply_(row, work) {
+  if (row.payloadHash !== work.hash) stop_(badKey_(), 'KEY_REUSED');
   // A status or total that somebody typed wrong is our fault, and never a pay screen.
   if (STATUSES_.Orders.indexOf(row.status) === -1 || !isWhole_(row.total, 1) || !matches_('orderRef', row.ref)) {
     stop_(serverError_(false), 'BAD_ROW');
@@ -70,16 +102,27 @@ function orderReply_(row) {
 
 /* ------------------------------ Price ------------------------------ */
 
+/** Gives { amounts, offerLabel, lines }. An order that does not fit gets one more look at the site's list. */
+function priceOrder_(work, run) {
+  let prices = priceList_(run, false);
+  let priced = priceWith_(prices.list, work);
+  if (priced.reply && prices.mayFetchAgain) {
+    prices = priceList_(run, true);
+    priced = priceWith_(prices.list, work);
+  }
+  if (!priced.reply) return priced;
+  if (prices.isOld) stop_(serverError_(true), 'OLD_PRICE_LIST');
+  return stop_(priced.reply, priced.name);
+}
+
 /**
- * Checks the order against the price list and gives { totals, lines }. The first of these that applies
- * is the reply: a bad detail, a piece that cannot be sold, a quote, another total (LLD-05 section 4).
+ * Checks the order against one price list. When it does not fit, gives { reply, name } with the first of
+ * these: a bad detail, a piece that cannot be sold, a quote, another total (LLD-05 section 4).
  */
-function priceOrder_(order, run) {
-  const prices = priceList_(run);
-  const list = prices.list;
-  const refuse = function (reply, name) {
-    if (prices.isOld) stop_(serverError_(true), 'OLD_PRICE_LIST');
-    stop_(reply, name);
+function priceWith_(list, work) {
+  const order = work.order;
+  const refusal = function (reply, name) {
+    return { reply: reply, name: name };
   };
   const lines = order.items.map(function (item) {
     return { item: item, product: findProduct_(list.products, item.slug) };
@@ -90,15 +133,16 @@ function priceOrder_(order, run) {
     settings: list.settings,
     code: order.offerCode,
     giftWrap: order.giftWrap,
-    now: Date.now(),
+    now: work.now.getTime(),
   });
 
-  lines.forEach(function (line, i) {
-    const field = line.product ? choiceProblem_(line.product, line.item.personalisation || {}) : null;
-    if (field !== null) {
-      refuse(error_('INVALID_FIELD', { field: 'items[' + i + '].personalisation' + field }), 'CHOICE');
-    }
-  });
+  const badChoices = lines
+    .map(function (line, i) {
+      const field = line.product ? choiceProblem_(line.product, line.item.personalisation || {}) : null;
+      return field === null ? '' : 'items[' + i + '].personalisation' + field;
+    })
+    .filter(Boolean);
+  if (badChoices.length > 0) return refusal(error_('INVALID_FIELD', { field: badChoices[0] }), 'CHOICE');
 
   const missing = lines
     .filter(function (line) {
@@ -111,10 +155,12 @@ function priceOrder_(order, run) {
     const slugs = missing.filter(function (slug, i) {
       return missing.indexOf(slug) === i;
     });
-    refuse(error_('UNAVAILABLE', { detail: { slugs: slugs } }), 'UNAVAILABLE');
+    return refusal(error_('UNAVAILABLE', { detail: { slugs: slugs } }), 'UNAVAILABLE');
   }
   if (!totals.ok) stop_(serverError_(false), 'ENGINE'); // bad settings or a bad clock: always our fault
-  if (totals.quoteOnly) refuse(error_('QUOTE_REQUIRED', { detail: { reason: totals.quoteReason } }), 'QUOTE');
+  if (totals.quoteOnly) {
+    return refusal(error_('QUOTE_REQUIRED', { detail: { reason: totals.quoteReason } }), 'QUOTE');
+  }
 
   const amounts = {
     itemsSubtotal: totals.itemsSubtotal,
@@ -136,7 +182,7 @@ function priceOrder_(order, run) {
       offerLabel: label,
       codeStatus: totals.codeResult ? totals.codeResult.status : null,
     };
-    refuse(error_('PRICE_CHANGED', { detail: detail }), 'PRICE');
+    return refusal(error_('PRICE_CHANGED', { detail: detail }), 'PRICE');
   }
   return {
     amounts: amounts,
@@ -185,18 +231,16 @@ function choiceProblem_(product, given) {
 /** Inside the lock: short, and no fetch, mail or Drive. `work` holds what createOrder_ prepared. */
 function saveOrder_(work, run) {
   const rows = readRows_(work.tab, ['ref', 'key', 'createdAt', 'channel']);
-  const known = rows.filter(function (row) {
-    return row.key === work.key;
-  })[0];
-  if (known) return savedReply_(readRowAt_(work.tab, known.row)[0], work.hash);
+  const known = savedAmong_(rows, work);
+  if (known) return known;
 
-  const now = new Date();
+  const now = work.now;
   const today = indiaDay_(now);
   const savedToday = rows.filter(function (row) {
     return row.channel === 'website' && isDate_(row.createdAt) && indiaDay_(row.createdAt) === today;
   }).length;
   const rememberFull = function () {
-    markDayFull_('order.day');
+    markDayFull_('order.day', now);
   };
   if (savedToday >= LIMITS_['order.day'].count) {
     soft_(rememberFull);
@@ -207,10 +251,10 @@ function saveOrder_(work, run) {
   const taken = rows.concat(readRows_(work.items, ['ref'])).map(function (row) {
     return row.ref;
   });
-  const row = orderRow_(work, newRef_('TK', taken), now);
+  const row = orderRow_(work, newRef_('TK', taken, now), now);
   addRows_(work.items, itemRows_(work.priced, row.ref));
   // The key is on this row, so a key that is found means that the order is complete.
-  const place = addRows_(work.tab, [row]);
+  addRows_(work.tab, [row]);
   SpreadsheetApp.flush();
   run.kind = 'saved';
 
@@ -225,7 +269,8 @@ function saveOrder_(work, run) {
     },
     function () {
       const until = Date.now() + NUMBERS_.keyCacheHours * 60 * 60 * 1000;
-      remember_(cacheName_('order.key', work.key), String(place), until);
+      const hint = { row: work.tab.sheet.getLastRow(), ref: row.ref }; // only a hint, see findSaved_
+      remember_(cacheName_('order.key', work.key), JSON.stringify(hint), until);
       if (savedToday + 1 >= LIMITS_['order.day'].count) rememberFull();
     },
   ];

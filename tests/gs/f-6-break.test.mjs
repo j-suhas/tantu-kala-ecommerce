@@ -1,7 +1,5 @@
 // The breaker's tests for F-6: random orders, a fault at every call to Google, copies that arrive together,
-// an owner who edits, and hostile messages. Report: work/F-6/tests/breaker.md. `test.fails` marks a fault
-// that is known and open, by its number in the report: when it is mended, that test turns red, so take
-// the ".fails" off.
+// an owner who edits, and hostile messages. Report: work/F-6/tests/breaker.md. B1 to B7 are its numbers.
 import { describe, expect, test } from 'vitest';
 import { checkReply } from '../../src/lib/api-guards';
 import { envelope } from '../../src/lib/api-send';
@@ -71,11 +69,14 @@ function probe(s) {
 function during(s, name, when, act, nth = 1) {
   const p = probe(s);
   let seen = 0;
+  const done = { yet: false };
   p.hook = (c) => {
     if (c.name !== name || c.when !== when || ++seen !== nth) return;
     p.hook = null;
+    done.yet = true;
     act();
   };
+  return done;
 }
 
 /* ------------------------------ Money ------------------------------ */
@@ -219,90 +220,51 @@ describe('one order for one key, whatever happens in between', () => {
 
   test('an owner who sorts between finding the free row and writing it loses nothing', () => {
     const s = started();
-    during(s, 'Orders.setValues', 'before', () => orders(s).splice(1, 3, ...orders(s).slice(1).reverse()));
+    const done = during(s, 'Orders.appendRow', 'before', () => orders(s).splice(1, 3, ...orders(s).slice(1).reverse()));
     expect(send(s, order(4)).ok).toBe(true);
+    expect(done.yet).toBe(true);
     expect(names(s).sort()).toEqual(['Sample B', 'Sample C', 'Sample D', 'Sample E']);
   });
 
-  // The place of a new row is read first and written after. Whatever moves a row there in between is lost.
-  test.fails('B1: the owner puts a row in the middle at that moment: the last order is not overwritten', () => {
+  test('B1: the owner puts a row in the middle at that moment: the last order is not overwritten', () => {
     const s = started();
-    during(s, 'Orders.setValues', 'before', () => orders(s).splice(2, 0, blank(35)));
+    const done = during(s, 'Orders.appendRow', 'before', () => orders(s).splice(2, 0, blank(35)));
     expect(send(s, order(4)).ok).toBe(true);
+    expect(done.yet).toBe(true);
     expect(names(s)).toContain('Sample D'); // saved and answered with ok before
   });
-  test.fails('B1: the owner writes down an order of his own at that moment: it is not overwritten', () => {
+  test('B1: the owner writes down an order of his own at that moment: it is not overwritten', () => {
     const s = started();
-    during(s, 'Orders.setValues', 'before', () => orders(s).push(['OWN-1', '', '', '', 'whatsapp', '', '', 'Sample Owner']));
+    const done = during(s, 'Orders.appendRow', 'before', () => orders(s).push(['OWN-1', '', '', '', 'whatsapp', '', '', 'Sample Owner']));
     expect(send(s, order(4)).ok).toBe(true);
+    expect(done.yet).toBe(true);
     expect(names(s)).toContain('Sample Owner');
   });
 
-  // B2 is a model, not a fact about Google: a script that remembers what it read until the next flush().
-  const remembers = (s) => {
-    const app = s.ctx.SpreadsheetApp;
-    let memo = new Map();
-    const keep = (key, read) => (memo.has(key) || memo.set(key, read()), memo.get(key));
-    const bound = (t, k) => (typeof t[k] === 'function' ? t[k].bind(t) : t[k]);
-    const range = (r, tab, a) =>
-      new Proxy(r, {
-        get: (t, k) => {
-          if (k === 'getValues') return () => keep(`${tab} ${a}`, () => t.getValues());
-          if (k !== 'setValues') return bound(t, k);
-          return (v) => {
-            for (const key of [...memo.keys()]) if (key.startsWith(`${tab} `)) memo.delete(key);
-            return t.setValues(v);
-          };
-        },
-      });
-    const tab = (sheet, n) =>
-      new Proxy(sheet, {
-        get: (t, k) => {
-          if (k === 'getLastRow') return () => keep(`${n} last`, () => t.getLastRow());
-          return k === 'getRange' ? (...a) => range(t.getRange(...a), n, a) : bound(t, k);
-        },
-      });
-    const book = () =>
-      new Proxy(app.getActiveSpreadsheet(), {
-        get: (t, k) => (k === 'getSheetByName' ? (n) => (t.getSheetByName(n) ? tab(t.getSheetByName(n), n) : null) : bound(t, k)),
-      });
-    s.ctx.SpreadsheetApp = new Proxy(app, {
-      get: (t, k) => {
-        if (k === 'getActiveSpreadsheet') return book;
-        return k === 'flush' ? () => (memo.clear(), t.flush()) : bound(t, k);
-      },
-    });
-    /** Runs another message as a script of its own, with nothing remembered. */
-    return (work) => {
-      const own = memo;
-      memo = new Map();
-      try { return work(); } finally { memo = own; }
-    };
-  };
+  // B2: nobody showed that Google does this. The harness has a memory for each run until its next flush().
   const whileWaiting = (message) => {
     const s = started();
-    const apart = remembers(s);
     const getLock = s.ctx.LockService.getScriptLock;
     let first;
     s.ctx.LockService.getScriptLock = () => {
       s.ctx.LockService.getScriptLock = getLock;
-      first = apart(() => send(s, message)); // gets the lock first and is saved
+      first = send(s, message); // gets the lock first and is saved
       return getLock();
     };
     const second = send(s, order(4));
     return { s, first, second };
   };
-  test.fails('B2 (model): another customer is saved while this one waits for the lock: both orders are there', () => {
+  test('B2 (model): another customer is saved while this one waits for the lock: both orders are there', () => {
     const { s, first, second } = whileWaiting(order(5));
     expect([first.ok, second.ok]).toEqual([true, true]);
     expect(names(s)).toEqual(['Sample B', 'Sample C', 'Sample D', 'Sample F', 'Sample E']);
   });
-  test.fails('B2 (model): a copy is saved while this one waits for the lock: both get the same order', () => {
+  test('B2 (model): a copy is saved while this one waits for the lock: both get the same order', () => {
     const { first, second } = whileWaiting(order(4));
     expect(second.data).toEqual(first.data);
   });
 
-  test.fails('B4: the owner copies a row to write down another order: a repeat never gives that other reference', () => {
+  test('B4: the owner copies a row to write down another order: a repeat never gives that other reference', () => {
     const s = started();
     const own = s.rows('Orders')[2].ref;
     const copy = [...orders(s)[3]];
@@ -312,11 +274,12 @@ describe('one order for one key, whatever happens in between', () => {
     s.clearCache();
     expect(send(s, order(3)).data?.ref ?? own).toBe(own);
   });
-  test.fails('B5: the owner sorts between the two reads of a known key: the saved order is still found', () => {
+  test('B5: the owner sorts between the two reads of a known key: the saved order is still found', () => {
     const s = started();
     // reads of Orders: the first row, the key by its remembered place, then the row again
-    during(s, 'Orders.getValues', 'after', () => orders(s).splice(1, 3, ...orders(s).slice(1).reverse()), 2);
+    const done = during(s, 'Orders.getValues', 'after', () => orders(s).splice(1, 3, ...orders(s).slice(1).reverse()), 2);
     expect(code(send(s, order(3)))).toBe('OK');
+    expect(done.yet).toBe(true);
   });
 });
 
@@ -356,7 +319,7 @@ test('1,500 good orders as the site sends them, at midnight, on 31 December and 
   }
 });
 
-test.fails('B3: 30 seconds after a fetch the site is rebuilt with a new piece: the order for it is not refused as gone', () => {
+test('B3: 30 seconds after a fetch the site is rebuilt with a new piece: the order for it is not refused as gone', () => {
   const s = readyScript();
   send(s, order(1)); // the script fetches the list
   const feed = JSON.parse(s.g.site.text);
@@ -418,7 +381,7 @@ describe('hostile messages', () => {
       expect(check(body).ok, body.slice(0, 60)).toBe(false);
     for (const e of [undefined, null, {}, { postData: null }, { postData: { contents: {} } }]) expect(code(checkReply('order.create', s.ctx.doPost(e).text))).toBe('SERVER');
   });
-  test.fails('B6: a message that is too deep for the script never gets better: not "try again"', () => {
+  test('B6: a message that is too deep for the script never gets better: not "try again"', () => {
     const body = JSON.stringify(order(9, (p) => (p.zz = '@@'))).replace('"@@"', () => deep(45_000));
     expect(check(body)).toMatchObject({ ok: false, error: { code: 'SERVER', retryable: false } });
   });
@@ -445,7 +408,8 @@ test('one order needs the same number of calls with 100 and with 5,000 saved ord
   });
   expect(calls[1]).toEqual(calls[0]);
   const count = (re) => calls[1].filter((c) => re.test(c)).length;
-  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([8, 4, 2]);
+  // writes: two items, the order, the customer, the Log
+  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([8, 5, 3]);
 });
 
 test('v1 messages of every shape never throw, with and without the v2 tabs', () => {

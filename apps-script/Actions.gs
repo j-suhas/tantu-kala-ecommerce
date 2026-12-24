@@ -9,7 +9,7 @@ function logEvents_(message, run) {
   const max = ACTIONS_['event.log'].fields.events.max;
   const rows = (Array.isArray(given) ? given.slice(0, max) : [])
     .map(function (event) {
-      return eventRow_(event, run.buildId);
+      return eventRow_(event, run);
     })
     .filter(Boolean);
   if (rows.length > 0) {
@@ -21,12 +21,14 @@ function logEvents_(message, run) {
 }
 
 /** A Log row, or null for an event that is not on the list or has no real time. */
-function eventRow_(event, buildId) {
+function eventRow_(event, run) {
   if (!isObject_(event)) return null;
   const specs = ACTIONS_['event.log'].fields;
   const read = function (value, field) {
     const v = cleanValue_(value, specs['events[].' + field]);
     const ownRuleOnly = field === 'at' || field === 'buildId';
+    // A page or filter has no long numbers: eight digits, also with signs between them, may be a phone.
+    if (v && (field === 'page' || field === 'filters[]') && /(\d[^A-Za-z0-9]*){8}/.test(v)) return '';
     return v && (ownRuleOnly || !looksPersonal_(v)) ? v : '';
   };
   const get = function (field) {
@@ -35,6 +37,9 @@ function eventRow_(event, buildId) {
   const name = get('name');
   const at = get('at');
   if (!name || !at) return null;
+  // A phone with a wrong clock: more than an hour ahead, or more than 7 days old.
+  const age = run.startedAt - Date.parse(at);
+  const isNear = age >= -60 * 60 * 1000 && age <= 7 * 24 * 60 * 60 * 1000;
   const given = own_(event, 'filters');
   const filters = Array.isArray(given) && given.length <= specs['events[].filters'].max ? given : [];
   const details = [get('page'), get('action'), get('browser')].concat(
@@ -43,10 +48,10 @@ function eventRow_(event, buildId) {
     }),
   );
   return {
-    time: new Date(at),
+    time: new Date(isNear ? at : run.startedAt),
     action: name,
     code: get('code'),
-    buildId: get('buildId') || buildId,
+    buildId: get('buildId') || run.buildId,
     error: details.filter(Boolean).join(' '),
   };
 }

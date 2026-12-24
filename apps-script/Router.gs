@@ -116,6 +116,7 @@ function readEnvelope_(body, run) {
     refuse('NOT_JSON');
   }
   if (!isObject_(message)) refuse('NOT_A_MESSAGE');
+  if (isTooDeep_(message)) refuse('TOO_DEEP');
   if (own_(message, 'v') === undefined) {
     run.action = 'legacy';
     refuse('OLD_FORMAT');
@@ -126,6 +127,22 @@ function readEnvelope_(body, run) {
   if (body.length > (own_(MAX_BODY_, action) || MAX_BODY_.other)) refuse('TOO_LONG');
   if (message.v !== 1 || !isObject_(own_(message, 'payload'))) refuse('NOT_A_MESSAGE');
   return { key: own_(message, 'key'), hp: own_(message, 'hp'), buildId: own_(message, 'buildId'), payload: message.payload };
+}
+
+/** More than 20 levels: no action has more than 6, and a function that calls itself would break off. */
+function isTooDeep_(message) {
+  let level = [message];
+  for (let depth = 0; level.length > 0; depth++) {
+    if (depth === 20) return true;
+    const next = [];
+    level.forEach(function (value) {
+      Object.keys(value).forEach(function (k) {
+        if (value[k] !== null && typeof value[k] === 'object') next.push(value[k]);
+      });
+    });
+    level = next;
+  }
+  return false;
 }
 
 /** The idempotency key, or a stop with the reply for a bad one. */

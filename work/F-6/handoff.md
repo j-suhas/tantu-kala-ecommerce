@@ -57,9 +57,22 @@ Do steps 1 and 2 first: they also show whether the smallest spreadsheet permissi
 (`spreadsheets.currentonly`) is enough for a web app. If Google refuses, `appsscript.json` needs
 `spreadsheets`, and the scope test with it.
 
+### Added in fix round 1
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 15 | Five **different** orders at once: `const five = [1, 2, 3, 4, 5].map((i) => order('five ' + i, 'x')); five.forEach((m) => (m.payload.clientTotals = m1.payload.clientTotals)); await Promise.all(five.map(send));` | Five times `ok: true` with five references. **Orders has 5 new rows, `five 1` to `five 5`, each whole, and OrderItems has one row for each of the five references.** Fewer rows means that one overwrote another: stop and tell me |
+| 16 | Five copies of one order at once: `const same = order('same', 'x'); same.payload.clientTotals = m1.payload.clientTotals; await Promise.all([1, 2, 3, 4, 5].map(() => send(same)));` | One new row in Orders, one in OrderItems, five times the same `ref` |
+| 17 | `await place("'=1+1", '3-4'); await place('+1', '2026-01-01')`, then click each cell | Text as typed, on the left, no formula in the bar. `createdAt` is a date on the right, in the form `2026-12-24 09:30:00` |
+| 18 | Delete all empty rows below the last order, place one more | The new row is there. **Does its `status` still have the dropdown and `createdAt` the date form?** If not, tell me: `appendRow` then makes bare rows after row 1,000 |
+| 19 | While step 15 runs, type rows of your own at the bottom of Orders and insert one in the middle | Your rows and all five orders are there |
+| 20 | Menu "Take orders" with `PAY_TOKEN_SECRET` set to `fake secret for the local test sheet` | Refused, with a message. Put your own back |
+
+Steps 4 and 6 mark orders with `phone`, step 15 too: they all use one number. That is right.
+
 ## Patch outside my scope
 
-`work/F-6/fake-apps-script.patch` for `scripts/uat/fake-apps-script.mjs` (`git apply` takes it): the local fake
+(Applied by the lead in fix round 1.) `work/F-6/fake-apps-script.patch` for `scripts/uat/fake-apps-script.mjs` (`git apply` takes it): the local fake
 loads all `.gs` files and gets the cache, hash and Sheet functions they need. "Orders" stays the v1 tab until the
 first v2 message, so today's tests need no change. `/api/state` gets `v2` with the rows of each tab. L3-1
 needs it. Until it is applied, the fake answers a v2 message with an error 500.
@@ -86,6 +99,25 @@ needs it. Until it is applied, the fake answers a v2 message with an error 500.
   `tests/gs/sheet.test.mjs`.
 - Protected columns (B-5) and ticks for `consent` and `approved`: OPS-MENU, L5-2.
 
+## Fix round 1
+
+| Point | Done |
+| --- | --- |
+| B2, security 1 | One helper, `inLock_`, takes the lock and calls `flush()` before anything is read. v1 does the same. A third place had the same gap: the second look at the key before a refusal. The stand-in now remembers what a run has read until `flush()` |
+| B1 | Every new row goes through `appendRow`. No place is worked out before, except in the hidden PriceList tab, which the script replaces from row 2 on |
+| Security 3 | The real inboxes are used only when `ENV` and `TEST_SHEET_ID` are both not set |
+| Security 2, B3 | The time of a try is kept before the fetch. After a mismatch one more fetch, when the last try is 15 s old |
+| B4 | See ruling 20 |
+| Security 4 to 7, B6, B7 | Done. For security 4, "Take orders" refuses, see ruling 22 |
+| B5 | It went away with B4, because the row is now read once |
+
+Not closed:
+- B3 for 15 seconds after a fetch: a page that is newer than the list can still get the old price.
+- v1 writes "CLAIMED PAID" to a row it looked up just before. When the owner sorts at that moment, the wrong
+  order gets it. The live script does this today; it goes with L3-3.
+- `appendRow` is safe against a row that arrives at the same moment according to Google's documentation as I
+  remember it. I did not look it up. Steps 15 and 19 test it.
+
 ## Lesson for the lead
 
 - Concept: a stand-in that is as strict as the real thing. A new Google tab has 26 columns and Orders needs 35;
@@ -96,3 +128,6 @@ needs it. Until it is applied, the fake answers a v2 message with an error 500.
 - Mistakes made: that fault. When the cache lost a new price list before it was in the tab, the script told customers to
   try again for up to 5 minutes instead of 1. One of my commands also named the push script and a hook
   stopped it; I left the file alone.
+- Fix round 1: my first stand-in was strict about edges and dates, and friendly about memory: every read was fresh. So
+  382 green tests said nothing about the one fault that could lose an order. Ask of every stand-in: "what does the real
+  thing do that this one does not?"

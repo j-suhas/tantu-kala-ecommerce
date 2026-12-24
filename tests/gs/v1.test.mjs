@@ -1,6 +1,6 @@
 // The v1 path of Code.gs, through the loader that holds every .gs file (F-6).
 import { expect, test } from 'vitest';
-import { createScript, SETUP } from './harness.mjs';
+import { TEST_SHEET, createScript, SETUP } from './harness.mjs';
 
 const v1Order = (over = {}) => ({
   ref: 'TK-0101-FA4E',
@@ -54,7 +54,15 @@ test('R-44: a test copy without NOTIFY_EMAIL sends no email; the live copy keeps
   test.post(v1Order());
   expect(test.rows('Orders')).toHaveLength(1);
   expect(test.g.mail).toEqual([]);
-  const live = createScript({ props: {} });
-  live.post(v1Order());
-  expect(live.g.mail).toHaveLength(1);
+  const mails = (props) => {
+    const s = createScript({ props });
+    s.post(v1Order());
+    expect(s.rows('Orders')).toHaveLength(1);
+    return s.g.mail.length;
+  };
+  expect(mails({})).toBe(1);
+  // Only a copy with neither of the two is the live one. A slip in either must not reach the real inboxes.
+  for (const ENV of ['test', 'Test', ' TEST ', 'tset', 'production', '']) expect(mails({ ENV }), ENV).toBe(0);
+  for (const TEST_SHEET_ID of [TEST_SHEET, '']) expect(mails({ TEST_SHEET_ID })).toBe(0);
+  expect(mails({ ENV: 'tset', NOTIFY_EMAIL: 'owner (fake)' })).toBe(1);
 });

@@ -17,3 +17,15 @@
 15. Ruling: the menu also has "Take orders" and "Stop orders". Why: R-16 names the menu item and is on this brief's list. OPS-MENU can move it. Cost if wrong: two small functions.
 16. Ruling: no Drive permission in `appsscript.json` yet. Why: nothing uses Drive before L4-1 (R-42). Cost if wrong: L4-1 adds one line, to the test as well, and the owner confirms permissions again.
 17. Ruling: `docs/` is outside my scope, so LLD-06 is not edited. Nothing here contradicts it except points 10 and 6, which make it more precise.
+
+Fix round 1:
+
+18. Ruling: `flush()` also comes before the second look at the key ahead of a refusal (ruling 5), where there is no lock. Why: that read has the same memory problem, and the site takes the refusal as proof. Cost if wrong: one call for each refused order.
+19. Ruling: `appendRow` for every row, so an order with many lines makes one call for each line inside the lock. LLD-06 §3 says "in one write". If the script stops halfway, items without an order stay behind, as before. Cost if wrong: a slower lock for large orders.
+20. Ruling: with one row for a key, only the saved hash decides, so an address the owner corrected does not matter. With more rows, hash, name, phone, address, pincode and total must match the message. When two rows with different references match, the answer is the one for a key with other details. Why: a reference is never a guess. Cost if wrong: a customer who sends again after a perfect copy was made is sent to WhatsApp.
+21. Ruling: "mismatch" is all four refusals that come from the list, also a refused personalisation and a quote. A list is current for 15 seconds instead of a minute. The 15 stands in `PriceList.gs`; `contract.json` is the lead's file. Why: after those 15 seconds the script can look, so it should not call a newer page wrong. Cost if wrong: up to four fetches a minute from hostile messages, about 5,800 a day.
+22. Ruling: "Setup refuses example secrets" is done in the menu item "Take orders", not at each message or in "make missing tabs". Why: the local fake and the tests use those secrets and make the tabs. Setting `ORDERS_OPEN` by hand goes around it; the README says so. Cost if wrong: one check in `tokenSecret_`, and a random secret in the fake.
+23. Ruling: `ENV` with a capital or a space also counts as `test` for the two "Test Sheet" items and for http, as the lead asked. The brief said "exactly". `TEST_SHEET_ID` must still be exact. Cost if wrong: one function.
+24. Ruling: an order that waits past midnight keeps the day it arrived, and counts for that day. Why: one time for the whole order (B7). Cost if wrong: nothing a customer sees.
+25. Ruling: the limit for nesting is 20 levels, for all v2 messages. The deepest real one has 6. Cost if wrong: one number.
+26. Ruling: the test's own model of Google's memory in `f-6-break.test.mjs` is gone, because the harness now has one for all tests. The two hooks on `setValues` now hang on `appendRow`, and check that they fired.

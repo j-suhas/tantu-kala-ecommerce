@@ -18,13 +18,13 @@ function remember_(name, value, endsAt) {
   if (seconds > 0) cache_().put(name, value, Math.min(seconds, 21600));
 }
 
-/** Midnight in India at the end of today. */
-function endOfDay_() {
-  return Date.parse(indiaDay_(Date.now()) + 'T00:00:00+05:30') + 24 * 60 * 60 * 1000;
+/** Midnight in India at the end of the day of `now`. */
+function endOfDay_(now) {
+  return Date.parse(indiaDay_(now) + 'T00:00:00+05:30') + 24 * 60 * 60 * 1000;
 }
 
 function endOfWindow_(window) {
-  if (window === '1 day') return endOfDay_();
+  if (window === '1 day') return endOfDay_(Date.now());
   return Date.now() + (window === '1 hour' ? 60 : 10) * 60 * 1000;
 }
 
@@ -65,9 +65,9 @@ function soft_(work, otherwise) {
   }
 }
 
-/** After a daily total is reached: refuse later messages without reading the Sheet or taking the lock. */
-function markDayFull_(limit) {
-  remember_(cacheName_('full', limit), indiaDay_(Date.now()), endOfDay_());
+/** After a daily total is reached: refuse later messages of the day of `now` without the Sheet or the lock. */
+function markDayFull_(limit, now) {
+  remember_(cacheName_('full', limit), indiaDay_(now), endOfDay_(now));
 }
 
 function isDayFull_(limit) {

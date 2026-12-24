@@ -15,13 +15,24 @@ function onOpen() {
 }
 
 function openOrders() {
-  PropertiesService.getScriptProperties().setProperty('ORDERS_OPEN', 'true');
+  const props = PropertiesService.getScriptProperties();
+  const secret = props.getProperty('PAY_TOKEN_SECRET') || '';
+  // Every example secret in the repository starts with "fake": anybody can read those.
+  const isExample = /^fake/i;
+  if (secret.length < NUMBERS_.secretMinLength || isExample.test(secret)) {
+    throw new Error('Refused: put a random secret of your own in PAY_TOKEN_SECRET first. See the README.');
+  }
+  if (isExample.test(props.getProperty('BUILD_TOKEN') || '')) {
+    throw new Error('Refused: put a random token of your own in BUILD_TOKEN first. See the README.');
+  }
+  props.setProperty('ORDERS_OPEN', 'true');
   tell_('The order script takes orders now.');
 }
 
 function closeOrders() {
   PropertiesService.getScriptProperties().setProperty('ORDERS_OPEN', 'false');
-  tell_('The order script takes no orders now. Orders that are saved keep working.');
+  const old = V1_ENABLED ? ' The old checkout still takes orders: V1_ENABLED is true in Code.gs.' : '';
+  tell_('The new checkout takes no orders now. Orders that are saved keep working.' + old);
 }
 
 /** Makes the tabs of LLD-06 section 4 on the test Sheet. A tab with other columns becomes an archive tab. */
@@ -36,24 +47,28 @@ function resetTestSheet() {
   tell_('All tabs are empty. The old rows are in the archive tabs.');
 }
 
-/** Only with ENV exactly "test" and only on the Sheet named in TEST_SHEET_ID (R-44). */
+/** Only with ENV "test" and only on the Sheet named in TEST_SHEET_ID (R-44). */
 function changeTestSheet_(empty) {
   const props = PropertiesService.getScriptProperties();
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const wanted = props.getProperty('TEST_SHEET_ID');
-  if (props.getProperty('ENV') !== 'test' || !wanted || book.getId() !== wanted) {
+  if (!isTestCopy_() || !wanted || book.getId() !== wanted) {
     throw new Error('Refused: this runs only on the test Sheet, with ENV and TEST_SHEET_ID set for it.');
   }
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(NUMBERS_.lockWaitSeconds * 1000)) throw new Error('The Sheet is busy. Try again in a minute.');
-  try {
+  const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     if (book.getSpreadsheetTimeZone() !== 'Asia/Kolkata') book.setSpreadsheetTimeZone('Asia/Kolkata');
     makeTabs_(book, empty);
     if (empty) forgetTotals_();
     SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+    return true;
+  });
+  if (!done) throw new Error('The Sheet is busy. Try again in a minute.');
+}
+
+/** ENV is "test". A space or a capital that slipped in does not matter. */
+function isTestCopy_() {
+  const env = PropertiesService.getScriptProperties().getProperty('ENV') || '';
+  return env.trim().toLowerCase() === 'test';
 }
 
 function tell_(text) {

@@ -69,7 +69,7 @@ describe('adding rows', () => {
 describe('references (B-1)', () => {
   test('TK-YYMMDD-XXXX with the day in India, from the safe letters', () => {
     const s = createScript({ now: Date.parse('2026-01-01T18:30:00Z') }); // 2 January in India
-    const refs = Array.from({ length: 500 }, () => s.ctx.newRef_('TK', []));
+    const refs = Array.from({ length: 500 }, () => s.ctx.newRef_('TK', [], s.g.now));
     for (const r of refs) expect(r).toMatch(/^TK-260102-[A-HJ-NP-Z2-9]{4}$/);
     expect(new Set(refs.map((r) => r.slice(-4)).join('')).size).toBe(32);
   });
@@ -78,9 +78,9 @@ describe('references (B-1)', () => {
     const wanted = ['TK-260101-AAAA', 'TK-260101-BBBB'];
     let n = 0;
     s.ctx.randomLetters_ = () => ['AAAA', 'AAAA', 'BBBB'][n++];
-    expect(s.ctx.newRef_('TK', [wanted[0]])).toBe(wanted[1]);
+    expect(s.ctx.newRef_('TK', [wanted[0]], s.g.now)).toBe(wanted[1]);
     s.ctx.randomLetters_ = () => 'AAAA';
-    expect(() => s.ctx.newRef_('TK', [wanted[0]])).toThrow();
+    expect(() => s.ctx.newRef_('TK', [wanted[0]], s.g.now)).toThrow();
   });
 });
 
@@ -137,9 +137,9 @@ describe('migrate and reset on the test Sheet', () => {
     expect(s.g.sheets.filter((t) => TABS.includes(t.name))).toHaveLength(TABS.length);
     expect(s.g.sheets.some((t) => t.name.startsWith('Reviews archive '))).toBe(false); // nothing in it
   });
-  test('R-44: refused on anything but the test Sheet with ENV exactly test, and nothing changes', () => {
+  test('R-44: refused on anything but the test Sheet with ENV test, and nothing changes', () => {
     const bad = [
-      { ENV: undefined }, { ENV: 'production' }, { ENV: 'Test' }, { ENV: 'test ' }, { ENV: '' },
+      { ENV: undefined }, { ENV: 'production' }, { ENV: 'testing' }, { ENV: 'te st' }, { ENV: '' },
       { TEST_SHEET_ID: undefined }, { TEST_SHEET_ID: '' }, { TEST_SHEET_ID: `${TEST_SHEET} ` }, { TEST_SHEET_ID: 'other' },
     ];
     for (const change of bad) {
@@ -152,10 +152,41 @@ describe('migrate and reset on the test Sheet', () => {
         expect(s.g.ops.filter((o) => !o.startsWith('read'))).toEqual([]);
       }
     }
+    for (const ENV of ['Test', ' test ', 'TEST']) expect(() => createScript({ props: { ...SETUP, ENV } }).ctx.migrateTestSheet()).not.toThrow();
     const other = createScript({ sheetId: 'real-sheet' });
     expect(() => other.ctx.migrateTestSheet()).toThrow(/test Sheet/);
     expect(other.g.sheets).toEqual([]);
   });
+});
+
+test('"Take orders" refuses a short secret and every example secret of this repository', () => {
+  const good = { PAY_TOKEN_SECRET: 'k'.repeat(43), BUILD_TOKEN: 'b'.repeat(43) };
+  const read = (f) => readFileSync(f, 'utf8');
+  const fake = read('scripts/uat/fake-apps-script.mjs');
+  const inFake = ['PAY_TOKEN_SECRET', 'BUILD_TOKEN'].map((n) => [n, fake.match(new RegExp(`${n}: '([^']+)'`))[1]]);
+  const inExamples = [...read('tests/contracts/site.export.json').matchAll(/"buildToken": "([^"]+)"/g)].map((m) => ['BUILD_TOKEN', m[1]]);
+  expect(inExamples.length).toBeGreaterThan(1);
+  const bad = [...inFake, ...inExamples, ['PAY_TOKEN_SECRET', SETUP.PAY_TOKEN_SECRET], ['BUILD_TOKEN', SETUP.BUILD_TOKEN], ['PAY_TOKEN_SECRET', 'k'.repeat(31)], ['PAY_TOKEN_SECRET', '']];
+  for (const [name, value] of bad) {
+    const s = createScript({ props: { ...SETUP, ...good, ORDERS_OPEN: 'false', [name]: value } });
+    expect(() => s.ctx.openOrders(), `${name} ${value}`).toThrow(name);
+    expect(s.g.props.ORDERS_OPEN).toBe('false');
+  }
+  const s = createScript({ props: { ...SETUP, ...good, ORDERS_OPEN: 'false' } });
+  s.ctx.openOrders();
+  expect(s.g.props.ORDERS_OPEN).toBe('true');
+});
+
+test('one place takes the lock, and flushes before anything is read', () => {
+  // Code.gs has the v1 path until L3-3, with a lock and a flush of its own.
+  expect(gsFiles().filter((f) => gsSource(f).includes('LockService'))).toEqual(['Code.gs', 'Sheet.gs']);
+  const s = readyScript();
+  const reads = [];
+  s.ctx.migrateTestSheet();
+  expect(s.g.ops.slice(0, 2)).toEqual(['lock', 'flush']);
+  s.g.fail.flush = () => { throw new Error('Google is away'); };
+  expect(() => s.ctx.inLock_(1000, () => reads.push('work'))).toThrow();
+  expect([reads, s.g.locked]).toEqual([[], false]);
 });
 
 test('R-42: the script asks for these permissions and no other', () => {
@@ -173,6 +204,12 @@ test('R-16: the menu switches ORDERS_OPEN, exactly to true or false', () => {
   for (const f of names) expect(typeof s.ctx[f]).toBe('function');
   s.ctx.closeOrders();
   expect(s.g.props.ORDERS_OPEN).toBe('false');
+  expect(s.g.toasts.at(-1)).toMatch(/old checkout still takes orders.*V1_ENABLED/);
+  s.ctx.V1_ENABLED = false;
+  s.ctx.closeOrders();
+  expect(s.g.toasts.at(-1)).not.toMatch(/old checkout/);
+  s.g.props.PAY_TOKEN_SECRET = 'k'.repeat(43);
+  s.g.props.BUILD_TOKEN = 'k'.repeat(43);
   s.ctx.openOrders();
   expect(s.g.props.ORDERS_OPEN).toBe('true');
   expect(names).toEqual(expect.arrayContaining(['openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet']));

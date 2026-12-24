@@ -116,23 +116,40 @@ function toCells_(name, row) {
   return cells;
 }
 
-/** Adds rows at the end in one write. Only while holding the script lock: two at a time would overwrite. */
-function addRows_(tab, rows) {
-  const open = typeof tab === 'string' ? openTab_(tab) : tab;
-  const sheet = open.sheet;
-  const cells = rows.map(function (row) {
-    return toCells_(open.name, row);
-  });
-  const at = sheet.getLastRow() + 1;
-  const missing = at + cells.length - 1 - sheet.getMaxRows();
-  if (missing > 0) sheet.insertRowsAfter(sheet.getMaxRows(), missing + 100);
-  sheet.getRange(at, 1, cells.length, cells[0].length).setValues(cells);
-  return at;
+/**
+ * Runs `work` while no other run of the script writes. Gives null when the lock stays busy for `ms`.
+ * Google may answer a read from memory until flush(), so without it a run that waited for the lock could
+ * miss the rows of the run before it. The only place that takes the lock (v1 has its own until L3-3).
+ */
+function inLock_(ms, work) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(ms)) return null;
+  try {
+    SpreadsheetApp.flush();
+    return work();
+  } finally {
+    lock.releaseLock();
+  }
 }
 
-/** appendRow finds the free row by itself, so this one is safe without the lock. */
+/**
+ * Adds rows at the end, one call for each. appendRow finds the free row at the moment it writes. A place
+ * worked out before would be wrong when the owner adds a row in between, and overwrite it.
+ */
+function addRows_(tab, rows) {
+  const open = typeof tab === 'string' ? openTab_(tab) : tab;
+  rows
+    .map(function (row) {
+      return toCells_(open.name, row);
+    })
+    .forEach(function (cells) {
+      open.sheet.appendRow(cells);
+    });
+}
+
+/** The Log needs no lock: appendRow is safe when two runs write at the same time. */
 function appendLogRow_(row) {
-  openTab_('Log').sheet.appendRow(toCells_('Log', row));
+  addRows_('Log', [row]);
 }
 
 /** Replaces all rows of the PriceList tab. Only while holding the script lock. */
@@ -151,9 +168,9 @@ function replacePriceRows_(tab, rows) {
 
 /* ------------------------------ References ------------------------------ */
 
-/** PREFIX-YYMMDD-XXXX, the day in India. `taken` holds the references in use. Only inside the lock. */
-function newRef_(prefix, taken) {
-  const day = indiaDay_(Date.now()).slice(2).replace(/-/g, '');
+/** PREFIX-YYMMDD-XXXX, the day of `now` in India. `taken`: the references in use. Only inside the lock. */
+function newRef_(prefix, taken, now) {
+  const day = indiaDay_(now).slice(2).replace(/-/g, '');
   for (let i = 0; i < 20; i++) {
     const ref = prefix + '-' + day + '-' + randomLetters_();
     if (taken.indexOf(ref) === -1) return ref;

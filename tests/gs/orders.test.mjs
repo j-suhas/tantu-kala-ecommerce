@@ -233,6 +233,8 @@ describe('the key is looked up before anything that can change', () => {
     // The first try is slow, the phone sends the message again, and then prices change under the second.
     for (const refusal of ['price', 'full day']) {
       const s = readyScript();
+      post(s, order((p) => (p.customer.phone = OTHER_PHONE)));
+      s.g.now += 10 * MINUTE; // the list is there, and due for a new fetch
       const r = order();
       let first;
       const fetch = s.ctx.UrlFetchApp.fetch;
@@ -281,7 +283,7 @@ describe('R-12: the lock', () => {
     const s = readyScript();
     post(s, order());
     const inside = s.g.ops.slice(s.g.ops.indexOf('lock'), s.g.ops.indexOf('unlock')).filter((o) => !o.startsWith('read'));
-    expect(inside).toEqual(['lock', 'write OrderItems', 'write Orders', 'flush', 'write Customers', 'flush']);
+    expect(inside).toEqual(['lock', 'flush', 'write OrderItems', 'write Orders', 'flush', 'write Customers', 'flush']);
     expect(s.g.locked).toBe(false);
   });
   test('a repeat, a refusal and a closed shop never take the lock', () => {
@@ -325,6 +327,81 @@ describe('R-12: the lock', () => {
     expect(code(post(s, order()))).toBe('OK');
     expect(s.rows('Orders')).toHaveLength(1);
     expect(s.rows('Log')[0]).toMatchObject({ code: 'OK', error: 'AFTER_SAVE' });
+  });
+});
+
+describe('a key on more than one row: the owner copied a row (B4)', () => {
+  /** Saves one order, then puts changed copies of its row on top, and forgets the cache. */
+  const withCopies = (...changes) => {
+    const s = readyScript();
+    const r = order();
+    const first = post(s, r);
+    const head = s.sheet('Orders').rows[0];
+    for (const change of changes) {
+      const copy = [...s.sheet('Orders').rows.at(-1)];
+      for (const [column, value] of Object.entries(change)) copy[head.indexOf(column)] = value;
+      s.sheet('Orders').rows.splice(1, 0, copy);
+    }
+    return { s, r, first };
+  };
+  for (const change of [{ name: 'Other Name' }, { phone: `+91${OTHER_PHONE}` }, { address: '2 Other Street, Other Area' }, { total: 1 }, { payloadHash: 'x' }]) {
+    test(`the copy differs in ${Object.keys(change)}: the first order, with and without the cache`, () => {
+      const { s, r, first } = withCopies({ ref: 'TK-260101-ZZZZ', ...change });
+      expect(post(s, r).data).toEqual(first.data);
+      s.clearCache();
+      expect(post(s, r).data).toEqual(first.data);
+      expect(s.rows('Orders')).toHaveLength(2);
+    });
+  }
+  test('only the reference differs, or no row matches: the reply for other details, no reference', () => {
+    const { s, r } = withCopies({ ref: 'TK-260101-ZZZZ' });
+    s.clearCache();
+    for (const change of [() => {}, () => { for (const i of [0, 1]) s.setCell('Orders', i, 'name', `Other ${i}`); }]) {
+      change();
+      const reply = post(s, r);
+      expect(reply.error).toMatchObject({ code: 'INVALID_FIELD', field: 'key' });
+      expect(JSON.stringify(reply)).not.toContain('TK-');
+    }
+    expect(s.rows('Orders')).toHaveLength(2);
+  });
+  test('one row, and the owner corrected its address: still that order', () => {
+    const { s, r, first } = withCopies();
+    s.setCell('Orders', 0, 'address', '1 Corrected Street');
+    s.clearCache();
+    expect(post(s, r).data).toEqual(first.data);
+  });
+  test('the owner sorts between finding the key and reading its row: try again, not a wrong answer', () => {
+    const { s, r } = withCopies({ ref: 'TK-260101-ZZZZ', key: 'k'.repeat(22), name: 'Other Name' });
+    s.clearCache();
+    let n = 0;
+    const real = s.ctx.readRowAt_;
+    s.ctx.readRowAt_ = (...a) => {
+      if (n++ === 0) s.sheet('Orders').rows.splice(1, 2, ...s.sheet('Orders').rows.slice(1).reverse());
+      s.ctx.SpreadsheetApp.flush(); // this read sees the sorted tab
+      return real(...a);
+    };
+    expect(post(s, r)).toEqual(AGAIN);
+    expect(code(post(s, r))).toBe('OK');
+  });
+});
+
+describe('one time for the whole order (B7)', () => {
+  const LATE = Date.parse('2026-01-01T18:29:59.900Z');
+  test('midnight in India passes while it is saved: reference, createdAt and price are of one day', () => {
+    const s = readyScript();
+    s.g.now = LATE;
+    s.g.fail.lock = () => (s.g.now = LATE + 200);
+    const reply = post(s, order());
+    expect(reply.data.ref).toMatch(/^TK-260101-/);
+    expect(s.rows('Orders')[0].createdAt.getTime()).toBe(LATE);
+  });
+  test('the last order of a full day is saved after midnight: the new day is not closed', () => {
+    const s = readyScript();
+    seedOrders(s, 299);
+    s.g.now = LATE;
+    s.g.fail.lock = () => (s.g.now = LATE + 200);
+    expect(code(post(s, order()))).toBe('OK');
+    expect(code(post(s, order()))).toBe('OK');
   });
 });
 

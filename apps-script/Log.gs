@@ -24,7 +24,7 @@ function mayLog_(run) {
   const allowed = take_(run.kind === 'other' ? 'log.other' : 'log.refused', '', 1) === 1;
   // The first message of an old page each day always shows: those pages point at the wrong address.
   const isFirst = isLegacy && !isDayFull_('legacy');
-  if (isFirst) markDayFull_('legacy');
+  if (isFirst) markDayFull_('legacy', Date.now());
   if (allowed || isFirst) return true;
   addCount_(cacheName_('skipped', isLegacy ? 'legacy' : run.kind === 'spam' ? 'spam' : 'other'), '1 day', 1);
   return false;

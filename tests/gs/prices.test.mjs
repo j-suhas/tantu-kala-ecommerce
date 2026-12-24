@@ -207,6 +207,52 @@ describe('an old list and a page from another build: never refused, asked to try
     s.g.now += MINUTE;
     expect(code(s.post(order(270, 'sample-build-2')))).toBe('OK');
   });
+  test('messages that come while the list is fetched do not fetch it too', () => {
+    const s = readyScript();
+    s.post(order());
+    s.g.now += 6 * MINUTE;
+    const fetch = s.ctx.UrlFetchApp.fetch;
+    let during;
+    s.ctx.UrlFetchApp.fetch = (...a) => {
+      s.ctx.UrlFetchApp.fetch = fetch;
+      during = [s.post(order()), s.post(order(270, 'sample-build-2'))];
+      return fetch(...a);
+    };
+    expect(code(s.post(order()))).toBe('OK');
+    expect(during.map(code)).toEqual(['OK', 'SERVER true']); // the page of the second may be right
+    expect(s.g.fetches).toHaveLength(2);
+  });
+  test('a mismatch fetches again when the last try is 15 seconds old, not before, and only once', () => {
+    const s = readyScript();
+    s.post(order());
+    serve(s, withPrice(300, 'sample-build-2'));
+    s.g.now += 14_000;
+    expect(code(s.post(order(270, 'sample-build-2')))).toBe('PRICE_CHANGED'); // the residue of B3
+    expect(s.g.fetches).toHaveLength(1);
+    s.g.now += 1000;
+    expect(code(s.post(order(270, 'sample-build-2')))).toBe('OK');
+    expect(s.g.fetches).toHaveLength(2);
+    expect(code(s.post(order(1, 'sample-build-2')))).toBe('PRICE_CHANGED');
+    expect(s.g.fetches).toHaveLength(2);
+    s.g.now += 15_000;
+    expect(code(s.post(order(1, 'sample-build-2')))).toBe('PRICE_CHANGED');
+    expect(s.g.fetches).toHaveLength(3);
+  });
+  test('an order that fits does not fetch again after 15 seconds', () => {
+    const s = readyScript();
+    s.post(order());
+    s.g.now += 30_000;
+    expect(code(s.post(order()))).toBe('OK');
+    expect(s.g.fetches).toHaveLength(1);
+  });
+  test('the site fails at the second fetch: a page of another build is asked to try again', () => {
+    const s = readyScript();
+    s.post(order());
+    s.g.site = null;
+    s.g.now += 20_000;
+    expect(s.post(order(270, 'sample-build-2'))).toEqual(AGAIN);
+    expect(code(s.post(order(270, 'sample-build-1')))).toBe('PRICE_CHANGED');
+  });
   test('an old tab with a current list is refused as usual', () => {
     const s = readyScript();
     s.post(order());

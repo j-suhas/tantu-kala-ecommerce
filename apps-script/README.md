@@ -30,7 +30,7 @@ secret. Never put a value in this repository, a chat or a document.
 
 | Property | What to enter | When it is missing or wrong |
 | --- | --- | --- |
-| `ENV` | `test` or `production` | the two "Test Sheet" menu items refuse |
+| `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
 | `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end | no orders |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
@@ -39,7 +39,17 @@ secret. Never put a value in this repository, a chat or a document.
 | `OWNER_EMAIL` | who gets emails (from task L3-2) | no email |
 | `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
-`NOTIFY_EMAIL` below is for v1 only. With `ENV` set to `test` and no `NOTIFY_EMAIL`, v1 sends no email.
+This makes a random secret of 32 bytes. Run it once for each secret and copy:
+
+```
+node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
+```
+
+The example secrets in this repository all start with "fake". **Take orders on the site** refuses them, and
+a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that check, so use the menu.
+
+`NOTIFY_EMAIL` below is for v1 only. Without it, v1 sends email only in the live copy, which has neither
+`ENV` nor `TEST_SHEET_ID`. With either of them set, whatever is in it, no email goes out.
 
 ### Make the tabs on the test Sheet
 
@@ -57,7 +67,8 @@ in archive tabs. Both refuse on any other Sheet.
 1. Choose **Take orders on the site**.
 2. Place an order from a site that uses v2. **Orders** has one row with status `Placed`, **OrderItems** one
    row for each line, and **Log** a row with `OK`.
-3. Choose **Stop orders on the site** and order again. No new row, and Log says `SERVER` and `CLOSED`.
+3. Choose **Stop orders on the site** and order again in the new checkout. The old checkout still takes
+   orders while `V1_ENABLED` is `true` in `Code.gs`; the menu says so. No new row, and Log says `SERVER` and `CLOSED`.
 
 The last column of **Log** says why an order was refused:
 
@@ -68,12 +79,15 @@ The last column of **Log** says why an order was refused:
 | `CLOSED` | orders are switched off |
 | `NO_PRICE_LIST` | the site is down, or its price list has bad settings |
 | `OLD_PRICE_LIST` | the site is down and the customer's page is newer than the last list |
+| `KEY_TWICE` | a row was copied with its `key`, and the script cannot tell which order is meant: empty `key` in the copy |
+| `ROW_MOVED` | the tab was sorted at that moment; the customer can try again |
 | `LOCK` | too many orders at the same moment; the customer can try again |
 | `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
 | `BAD_ROW` | somebody typed another status or total in the order's row |
 | `UNEXPECTED` | a fault at Google or in the script |
 
-Do not move, rename or insert columns in these tabs. Own columns go on the right.
+Do not move, rename or insert columns in these tabs. Own columns go on the right. When you copy a row to
+write down another order, empty `key` in the copy.
 
 ### Tests
 
@@ -86,6 +100,9 @@ Do not move, rename or insert columns in these tabs. Own columns go on the right
 site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59). The steps
 below are for the test copy.
 
+**None of these files go into the live project before L3-3.** `appsscript.json` has a new permission list:
+the live script would stop until its owner agrees again.
+
 ## Two copies: live and test
 
 | | Live | Test |
@@ -94,7 +111,7 @@ below are for the test copy.
 | Script | the script bound to the live sheet | the script bound to the test sheet |
 | Site uses it when | built for release (`npm run build`) | running on your computer (`npm run dev`) |
 
-Both run the same files. Only their settings differ. Never test against the live sheet.
+The live copy runs an older `Code.gs` until the launch. Never test against the live sheet.
 
 ## Settings
 

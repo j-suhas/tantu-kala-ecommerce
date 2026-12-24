@@ -1,6 +1,6 @@
 // Runs all apps-script/*.gs files in Node with stand-ins for Google's services (F-6). It is strict where
 // Google is strict: a sheet has edges, a cell without a protecting apostrophe is read as Sheets would read
-// it ("1/2" becomes a date, "=1+1" runs), a cache value has a size and an age, and nobody may fetch or
+// it ("1/2" becomes a date, "=1+1" runs), a tab that was read is answered from memory until flush(), a cache value has a size and an age, and nobody may fetch or
 // send mail while holding the lock. What Google really does is checked on the test Sheet, see
 // work/F-6/handoff.md. Node built-ins only.
 import { createHash, createHmac, randomUUID } from 'node:crypto';
@@ -63,6 +63,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     sheets: [], // { name, rows, maxRows, maxCols, hidden }
     cache: new Map(),
     mail: [],
+    toasts: [],
     console: [],
     fetches: [],
     ops: [], // everything that changes something, in order
@@ -91,6 +92,14 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
      })(Date, __clock);`,
     Object.assign(ctx, { __clock: () => g.now }),
   );
+  // What this run has read: tab -> its rows as they were then, plus the run's own writes. Google may answer
+  // from such a memory, so what other runs wrote shows only after flush(). null: no run is going on.
+  let memory = null;
+  const ownRun = (work) => (...a) => {
+    const before = memory;
+    memory = new Map();
+    try { return work(...a); } finally { memory = before; }
+  };
   const makeDate = (v) => vm.runInContext(`new Date(${JSON.stringify(v)})`, ctx);
 
   const sheetApi = (s) => {
@@ -100,10 +109,19 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         throw new Error(`harness: range outside the sheet ${s.name}`);
     };
     const filled = (r) => r.some((v) => v !== '' && v !== undefined);
-    const lastRow = () => s.rows.findLastIndex((r) => r && filled(r)) + 1;
+    const seen = () => {
+      if (!memory) return s.rows;
+      if (!memory.has(s)) memory.set(s, s.rows.map((r) => [...r]));
+      return memory.get(s);
+    };
+    const lastRow = (rows = seen()) => rows.findLastIndex((r) => r && filled(r)) + 1;
+    const putIn = (rows, r, c, v) => {
+      while (rows.length < r) rows.push([]);
+      rows[r - 1][c - 1] = toCell(v, makeDate);
+    };
     const put = (r, c, v) => {
-      while (s.rows.length < r) s.rows.push([]);
-      s.rows[r - 1][c - 1] = toCell(v, makeDate);
+      putIn(s.rows, r, c, v);
+      if (memory?.has(s)) putIn(memory.get(s), r, c, v);
     };
     const range = (r, c, nr = 1, nc = 1) => {
       inside(r, c, nr, nc);
@@ -111,7 +129,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         getValues: () => {
           op('read', s.name);
           return Array.from({ length: nr }, (_, i) =>
-            Array.from({ length: nc }, (_, j) => s.rows[r - 1 + i]?.[c - 1 + j] ?? ''),
+            Array.from({ length: nc }, (_, j) => seen()[r - 1 + i]?.[c - 1 + j] ?? ''),
           );
         },
         getValue: () => api.getValues()[0][0],
@@ -137,21 +155,27 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         op('rename', `${s.name} -> ${n}`);
         s.name = n;
       },
-      getLastRow: lastRow,
-      getLastColumn: () => s.rows.reduce((m, r) => Math.max(m, r.findLastIndex((v) => v !== '' && v !== undefined) + 1), 0),
+      getLastRow: () => lastRow(),
+      getLastColumn: () => seen().reduce((m, r) => Math.max(m, r.findLastIndex((v) => v !== '' && v !== undefined) + 1), 0),
       getMaxRows: () => s.maxRows,
       getMaxColumns: () => s.maxCols,
       insertRowsAfter: (_, n) => (op('grow', s.name), void (s.maxRows += n)),
       insertColumnsAfter: (_, n) => (op('grow', s.name), void (s.maxCols += n)),
       appendRow: (values) => {
         op('write', s.name);
-        const r = lastRow() + 1;
+        // Google finds the free row itself, in the tab as it is now, not in what this run remembers.
+        const r = lastRow(s.rows) + 1;
         s.maxRows = Math.max(s.maxRows, r);
         s.maxCols = Math.max(s.maxCols, values.length);
-        values.forEach((v, j) => put(r, j + 1, v));
+        const mine = memory?.get(s);
+        const own = mine && lastRow(mine) + 1;
+        values.forEach((v, j) => {
+          putIn(s.rows, r, j + 1, v);
+          if (mine) putIn(mine, own, j + 1, v);
+        });
       },
       getRange: range,
-      clearContents: () => (op('clear', s.name), void (s.rows = [])),
+      clearContents: () => (op('clear', s.name), void ((s.rows = []), memory?.delete(s))),
       hideSheet: () => (op('format', s.name), void (s.hidden = true)),
       setFrozenRows: () => op('format', s.name),
     };
@@ -176,7 +200,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     },
     getSpreadsheetTimeZone: () => g.timeZone,
     setSpreadsheetTimeZone: (z) => (op('format', 'time zone'), void (g.timeZone = z)),
-    toast: () => {},
+    toast: (text) => void g.toasts.push(text),
   };
   const signed = (buf) => [...buf].map((b) => (b > 127 ? b - 256 : b));
   const services = {
@@ -188,7 +212,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => book,
-      flush: () => op('flush'),
+      flush: () => (op('flush'), memory?.clear()),
       newDataValidation: () => {
         const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) };
         return b;
@@ -275,6 +299,10 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   Object.assign(ctx, services);
   Object.defineProperty(ctx, 'HtmlService', { get: () => (g.html++, {}) });
   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
+
+  // Each of these is started by Google as a run of its own.
+  for (const f of ['doPost', 'doGet', 'onOpen', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet'])
+    if (ctx[f]) ctx[f] = ownRun(ctx[f]);
 
   const sheet = (name) => g.sheets.find((s) => s.name === name);
   return {

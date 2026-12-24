@@ -12,11 +12,14 @@
 //                  cannot reach http://localhost, so price-verify is skipped).
 var PROPS_ = PropertiesService.getScriptProperties();
 
-// The email address(es) to notify on each order (comma-separated). A test copy (ENV is "test") has no
-// default: without its own address it sends nothing, never to the real inboxes (THREATS R-44).
+// The email address(es) to notify on each order (comma-separated). The real inboxes are the default only in
+// the live v1 copy, which has neither ENV nor TEST_SHEET_ID. Any other copy without NOTIFY_EMAIL sends
+// nothing, also when ENV is misspelt (THREATS R-44).
 var NOTIFY_EMAIL =
   PROPS_.getProperty("NOTIFY_EMAIL") ||
-  (PROPS_.getProperty("ENV") === "test" ? "" : "tantu.kala@gmail.com, sushama.jaybhaye@gmail.com");
+  (PROPS_.getProperty("ENV") == null && PROPS_.getProperty("TEST_SHEET_ID") == null
+    ? "tantu.kala@gmail.com, sushama.jaybhaye@gmail.com"
+    : "");
 
 // Deployed site URL. Used to fetch the authoritative price list (/pricing.json)
 // and re-verify the order total server-side. Set to '' (in Script Properties) to
@@ -121,6 +124,7 @@ function appendToSheet_(order, expected, bad) {
   var lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
   var locked = lock ? lock.tryLock(10000) : false;
   try {
+    if (locked) SpreadsheetApp.flush(); // or a read could miss the row of the run that just had the lock
     return appendOrderRow_(order, expected, bad);
   } finally {
     if (locked) lock.releaseLock();

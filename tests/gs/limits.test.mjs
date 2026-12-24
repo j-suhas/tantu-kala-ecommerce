@@ -153,6 +153,29 @@ describe('event.log', () => {
     s.post(ask('event.log', { events: [{ ...good, filters: ['type:a', `x-${PHONE}`, 5], browser: 'netscape', page: '/?q=1' }] }));
     expect(s.rows('Log').at(-1).error).toBe('type:a');
   });
+  test('a time far from now is replaced by the time of the server', () => {
+    const s = readyScript();
+    const at = (ms) => new Date(NOON + ms).toISOString();
+    const DAY = 24 * HOUR;
+    const times = [[HOUR, HOUR], [HOUR + 1, 0], [-7 * DAY, -7 * DAY], [-7 * DAY - 1, 0], [-9000 * DAY, 0], [0, 0]];
+    s.post(ask('event.log', { events: times.map(([given]) => ({ name: 'order_placed', at: at(given) })) }));
+    expect(s.rows('Log').map((r) => r.time.getTime() - NOON)).toEqual(times.map(([, kept]) => kept));
+  });
+  test('R-27: eight digits or more in a page or filter are left out, also with signs in between', () => {
+    const s = readyScript();
+    const keep = ['type:rakhis', 'price:250-1000', '/rakhi-2026/2/', '1234567', 'a1b2c3d4e5f6g7h8i9'];
+    const drop = ['12345678', '1234-5678', '/1/2/3/4/5/6/7/8/', 'x:90-00-00-00', '9-0-0-0-0-0-0-0-1'];
+    const { fields } = contract.actions['event.log'];
+    const fits = (rule, v) => new RegExp(contract.rules[fields[`events[].${rule}`].rule], 'u').test(v);
+    for (const [list, isKept] of [[keep, true], [drop, false]]) {
+      for (const v of list) {
+        const event = { name: 'order_placed', at: new Date(NOON).toISOString(), ...(fits('page', v) ? { page: v } : { filters: [v] }) };
+        if (!event.page) expect(fits('filters[]', v), v).toBe(true);
+        s.post(ask('event.log', { events: [event] }));
+        expect(s.rows('Log').at(-1).error, v).toBe(isKept ? v : '');
+      }
+    }
+  });
   test('R-19, R-15: 2,000 rows a day, not one more, and an order is still saved', () => {
     const s = readyScript();
     const events = Array.from({ length: 19 }, () => ({ name: 'order_placed', at: '2026-01-01T06:30:00Z' }));

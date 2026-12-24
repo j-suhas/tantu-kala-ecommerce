@@ -4,17 +4,25 @@
  * cache. A list with bad settings is never kept, so it cannot replace a good one.
  */
 
+/** After a mismatch the list may be fetched again when the last try is this old. */
+var MISMATCH_REFETCH_SECONDS_ = 15;
+
 /**
- * Gives { list, isOld }. isOld: the script could not get a fresh list, and the page of this message comes
- * from another build, so the page may be right where the list says no.
+ * Gives { list, isOld, mayFetchAgain }. isOld: the script could not get a fresh list, and the page of this
+ * message comes from another build, so the page may be right where the list says no. `isMismatch`: the order
+ * does not fit the list this gave before, and mayFetchAgain was true: fetch now.
  */
-function priceList_(run) {
+function priceList_(run, isMismatch) {
   const url = siteUrl_();
   // state: what the last fetch gave. { triedAt, okAt, last: 'ok', 'down' or 'bad', hash, buildId, parts }
   let state = soft_(readPriceState_, null);
   let list = null;
   let isFresh = false;
   const fetchNow = function () {
+    // The time of the try goes first, so that messages that come during the fetch do not all fetch too.
+    soft_(function () {
+      rememberPrices_(nextState_(state, { last: state ? state.last : 'down' }));
+    });
     const fetched = fetchPrices_(url);
     state = nextState_(state, fetched);
     list = fetched.list || null;
@@ -29,7 +37,7 @@ function priceList_(run) {
       });
     }
   };
-  if (mustFetch_(state, run.buildId)) fetchNow();
+  if (isMismatch || mustFetch_(state, run.buildId)) fetchNow();
   if (!list) {
     const kept = keptPrices_(state);
     const isLatest = kept !== null && kept.hash === state.hash;
@@ -41,16 +49,21 @@ function priceList_(run) {
       isFresh = isLatest && state.last === 'ok';
     }
   }
-  const isOtherBuild = run.buildId !== list.buildId;
-  const isRecent = Date.now() - state.okAt < NUMBERS_.priceListRefetchMinutes * 60 * 1000;
-  return { list: list, isOld: isOtherBuild && !(isFresh && isRecent) };
+  const isPast = function (since) {
+    return Date.now() - since >= MISMATCH_REFETCH_SECONDS_ * 1000;
+  };
+  return {
+    list: list,
+    isOld: run.buildId !== list.buildId && !(isFresh && !isPast(state.okAt)),
+    mayFetchAgain: isPast(state.triedAt),
+  };
 }
 
 /** SITE_URL from the setup list: an address without a path. http only on the test copy. */
 function siteUrl_() {
   const props = PropertiesService.getScriptProperties();
   const url = props.getProperty('SITE_URL') || '';
-  const start = props.getProperty('ENV') === 'test' ? '^https?' : '^https';
+  const start = isTestCopy_() ? '^https?' : '^https';
   if (!new RegExp(start + '://[A-Za-z0-9.-]+(:[0-9]+)?$').test(url)) stop_(serverError_(false), 'SITE_URL');
   return url;
 }
@@ -157,15 +170,11 @@ function pricesInTab_(tab) {
 function savePrices_(text, buildId) {
   const tab = openTab_('PriceList');
   if (pricesInTab_(tab) === text) return;
-  const lock = LockService.getScriptLock();
-  if (!lock.tryLock(1000)) return;
-  try {
+  inLock_(1000, function () {
     const rows = cutText_(text).map(function (part, i) {
       return { part: i + 1, fetchedAt: new Date(), buildId: buildId, text: part };
     });
     replacePriceRows_(tab, rows);
     SpreadsheetApp.flush();
-  } finally {
-    lock.releaseLock();
-  }
+  });
 }
