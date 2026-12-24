@@ -106,3 +106,18 @@ test('"A piece sold out. Remove it": the message goes once she removed it', asyn
   await expect(id(page, 'bag-line')).toHaveCount(1);
   await expect(page.getByRole('alert')).toHaveCount(0);
 });
+
+test('the hidden field gets filled (a browser may do that): no order, WhatsApp, and the next press works', async ({ page }) => {
+  const sent = await answer(page, ({ hp, payload }) => (hp ? { ok: true, data: {} } : saved()({ payload })));
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await page.evaluate(() => { document.querySelector('[name=company]').value = 'Sample Company'; });
+  await id(page, 'place-order').click();
+  await expect(id(page, 'place-failed')).toBeVisible();
+  console.log('hidden field filled:', (await id(page, 'place-failed').innerText()).replace(/\s+/g, ' ').slice(0, 170));
+  await id(page, 'back-to-details').click();
+  await id(page, 'place-order').click();
+  await expect(id(page, 'order-screen')).toBeVisible();
+  expect(sent.map((b) => b.hp)).toEqual(['Sample Company', '']);
+});

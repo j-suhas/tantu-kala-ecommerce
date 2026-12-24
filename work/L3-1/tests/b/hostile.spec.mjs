@@ -133,3 +133,21 @@ test('the page is loaded again and she corrects the pincode, the lookup works: t
   console.log('after a load:', await id(page, 'field-pincode').inputValue(), await id(page, 'field-city').inputValue(), '| hint:', await page.locator('#co-pincode-hint').innerText());
   await expect(id(page, 'field-city')).toHaveValue('New City');
 });
+
+test('after a failure and "Back to your bag and details" she corrects the pincode: the city follows', async ({ page }) => {
+  await page.unrouteAll();
+  await page.route(/^https?:\/\/(?!localhost)/, (r) => r.fulfill({ json: [{ Status: 'Success', PostOffice: [r.request().url().endsWith('411038') ? { District: 'Old City', State: 'Old State' } : { District: 'New City', State: 'New State' }] }] }));
+  const sent = await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), saved());
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Old City');
+  await id(page, 'place-order').click();
+  await id(page, 'back-to-details').click();
+  await id(page, 'field-pincode').fill('700001');
+  await page.waitForTimeout(1200);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'order-screen')).toBeVisible();
+  const { pincode, city, state } = sent[1].payload.customer;
+  console.log('ordered to:', pincode, city, state);
+  expect(city).toBe('New City');
+});
