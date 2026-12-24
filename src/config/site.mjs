@@ -32,6 +32,14 @@ export const SITE = {
     payeeName: "Sushama Jaybhaye",
   },
 
+  // ---- HOW ORDERS ARE TAKEN ----
+  // 'old': the cart page and order script of version 1.
+  // 'site': the new bag and checkout. Do not use it before task L3-3 is merged: until then a customer
+  //   can place an order there but cannot pay for it.
+  // 'whatsapp': the bag and the totals work, and the customer sends the order on WhatsApp.
+  /** @type {'old' | 'site' | 'whatsapp'} */
+  ordering: 'old',
+
   // ---- SHIPPING ----
   // flat: rupees added to every order (0 = free / you confirm separately).
   // freeAbove: subtotal at/above which shipping is free (0 = never auto-free).
