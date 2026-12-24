@@ -284,7 +284,13 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 
 While a line in `legal.mjs` is empty (`''`), the page shows an `[OWNER: ...]` note there. Fill it only with a fact you are sure of. The payee line (`confirmPayee`) and the UPI ID decide where money is named and sent: ask a developer.
 
-`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). No page reads it today, so changing it changes nothing yet. New cart settings: Arrives with L3-1
+`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). Today only the offer bar and the price list for the new order script read it. Today's cart does not: it charges what `site.mjs` says. The new cart reads it. New cart settings: Arrives with L3-1
+
+### The Settings tab of the Google Sheet
+
+Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. This counts for the new cart. Until the new cart is switched on, customers pay what `site.mjs` says, so do not announce a new delivery charge or offer from the Sheet before that. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
+
+Anyone can read your codes: they are in a public file of the site, also before their first day. Give a code a last day and a minimum order, and do not use one for a discount meant for one person.
 
 ## The check says ...
 
