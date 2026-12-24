@@ -1,40 +1,15 @@
-# Handoff: PB-1 (steps 1 to 3 and 5 to 7; step 4 in part)
+# Handoff: PB-1
 
-Step 4 waits for L2-1 part B, which is not in `release/launch` yet. Until it is done, **pulled settings and
-reviews reach no page**: `src/data/site-data.ts` exists and is tested, but `/pricing.json` still reads the
-committed settings, and `/build.json` does not exist.
+Everything is built except three edits under `src/pages` and `src/components`. The write-scope hook refuses
+those to tk-data, so they are in `work/PB-1/step-4-pages.patch`, with their tests. **Until the patch is in,
+settings and reviews from the Sheet reach no page**, and `/build.json` does not exist.
 
-## What is left in step 4
+Apply with `git apply work/PB-1/step-4-pages.patch`. It changes `src/pages/pricing.json.ts` and
+`src/components/CutoffBanner.astro` to read `src/data/site-data`, adds `src/pages/build.json.ts` and
+`tests/unit/build-json.test.ts`, and adjusts `tests/unit/pricing-feed.test.ts`.
 
-`src/pages` and `src/components` are outside the write scope of tk-data (`.claude/hooks/policy.mjs`), so the
-lead or tk-frontend must apply these.
-
-1. `src/pages/pricing.json.ts`: import `{ settings } from '../data/site-data'` instead of `SETTINGS`, and write `settings,`.
-2. `src/components/CutoffBanner.astro` (L2-1 part B): the same import instead of `SETTINGS`.
-3. New file `src/pages/build.json.ts`:
-
-```ts
-import type { APIRoute } from 'astro';
-import { products } from '../data/products';
-import { settingsVersion, source } from '../data/site-data';
-
-/** Which build is online (LLD-07 section 3). `source` says whether the Sheet was read (R-49). */
-export const GET: APIRoute = () =>
-  new Response(
-    JSON.stringify({
-      buildId: import.meta.env.PUBLIC_BUILD_ID || 'dev',
-      builtAt: new Date().toISOString(),
-      gitSha: import.meta.env.PUBLIC_GIT_SHA || '',
-      settingsVersion,
-      source,
-      productCount: products.length,
-    }),
-    { headers: { 'content-type': 'application/json' } },
-  );
-```
-
-`PUBLIC_GIT_SHA` is one more line in `siteEnv` of `scripts/build-site.mjs` (mine). Tests to add then:
-`/pricing.json` and `/build.json` show the same ID, and settings of the Sheet arrive in `/pricing.json`.
+Tried on a copy of the branch: without variables the site is the same file for file, plus `/build.json`; with a
+stand-in for the Sheet its settings arrive in `/pricing.json`; without the Sheet the next build has none of them.
 
 ## Lines for L3-1 part B
 
