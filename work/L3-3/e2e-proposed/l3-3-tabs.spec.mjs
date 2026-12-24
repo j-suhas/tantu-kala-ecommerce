@@ -1,6 +1,6 @@
 // L3-3 part A: an open order screen stays the order it is, whatever other tabs, Back and a load do (points a to c).
 import { test, expect } from '@playwright/test';
-import { WHO, closeNetwork, fill, openBag, saved, storage } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { NO, WHO, closeNetwork, fill, openBag, saved, storage } from '../../L3-1/e2e-proposed/bag-shop.mjs';
 import { REF, TOTAL, claimed, id, noWayToPay, order, record, reopen, server, settled } from './pay-shop.mjs';
 
 const B = 'TK-000000-FAKB';
@@ -48,7 +48,7 @@ test('another tab places an order: this one keeps its order, says so, and "I\'ve
   // After a load this tab shows the last order of the phone, and does not call it "placed".
   await page.reload();
   await expect(id(page, 'order-ref')).toHaveText(B);
-  await expect(page.locator('h1')).toHaveText('An order from this phone is not paid yet');
+  await expect(page.locator('h1')).toHaveText('Your last order');
 });
 
 test('"I\'ve paid" in one tab: the other tab with the same order follows', async ({ page, context }) => {
@@ -57,7 +57,7 @@ test('"I\'ve paid" in one tab: the other tab with the same order follows', async
   const other = await newTab(context);
   await server(other, { claim: [claimed()] });
   await other.goto('/cart/');
-  await expect(other.locator('h1')).toHaveText('An order from this phone is not paid yet');
+  await expect(other.locator('h1')).toHaveText('Your last order');
   await settled(other);
   await id(other, 'ive-paid').click();
   await expect(id(other, 'order-screen')).toHaveAttribute('data-view', 'claimed');
@@ -118,7 +118,7 @@ test('a new order after the first one, in the same tab: its own number and amoun
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
   await page.reload();
   // The first order is not paid, so it comes first and says that nothing new is confirmed.
-  await expect(page.locator('h1')).toHaveText('An order from this phone is not paid yet');
+  await expect(page.locator('h1')).toHaveText('Your last order');
   await settled(page);
   await id(page, 'leave-order').click();
   await fill(page);
@@ -144,4 +144,96 @@ test('an answer to "I\'ve paid" that comes after another tab ordered touches onl
   await expect(id(page, 'order-ref')).toHaveText(REF);
   expect(JSON.parse(await other.evaluate(() => localStorage.getItem('tk_last_order_v2')))).toMatchObject({ ref: B, status: 'Placed' });
   await expect(id(other, 'ive-paid')).toBeVisible();
+});
+
+// ---- What she said about paying belongs to its order (fix round 1, point 1) ----
+const LOST = NO({ code: 'SERVER', message: 'x', retryable: true });
+const claimedIn = (tab) => tab.evaluate(() => JSON.parse(localStorage.getItem('tk_last_order_v2'))?.claimed);
+
+test('one order in two tabs: "I have not paid yet" in one asks to pay there, and never in the other', async ({ page, context }) => {
+  await server(page, { claim: [LOST] });
+  await order(page);
+  const other = await newTab(context);
+  await server(other, {});
+  await other.goto('/cart/');
+  await expect(id(other, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await id(page, 'ive-paid').click();
+  for (const tab of [page, other]) {
+    await expect(id(tab, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
+    await noWayToPay(tab);
+  }
+  await settled(other);
+  await id(other, 'not-paid').click();
+  await expect(id(other, 'ive-paid')).toBeVisible();
+  // Each looks again, also after a visit to the bag.
+  for (const tab of [page, other]) await tab.evaluate(() => window.dispatchEvent(new Event('focus')));
+  await page.waitForTimeout(300);
+  await expect(id(other, 'ive-paid')).toBeVisible();
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
+  await settled(page);
+  await id(page, 'leave-order').click();
+  await id(page, 'last-order').click();
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
+  await noWayToPay(page);
+});
+
+test('while the message of one tab waits, the other cannot take it back', async ({ page, context }) => {
+  await server(page, { claim: [{ ...LOST, wait: 7000 }] });
+  await order(page);
+  const other = await newTab(context);
+  await other.goto('/cart/');
+  await expect(id(other, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await id(page, 'ive-paid').click();
+  await expect(id(other, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
+  await expect(page.locator('h1')).toHaveText('Please wait a moment');
+  await expect(id(other, 'claim-retry')).toBeVisible();
+  await expect(id(other, 'not-paid')).toHaveCount(0);
+  await noWayToPay(other);
+  // The answer is there: now she may say it.
+  await expect(id(page, 'not-paid')).toBeVisible({ timeout: 15_000 });
+  await expect(id(other, 'not-paid')).toBeVisible();
+});
+
+for (const [name, reply, view] of [['Expired', claimed('Expired'), 'expired'], ['Cancelled', claimed('Cancelled'), 'cancelled']])
+  test(`"I've paid" is answered with ${name}: after a load WhatsApp still says that she paid`, async ({ page }) => {
+    await server(page, { claim: [reply] });
+    await order(page);
+    await id(page, 'ive-paid').click();
+    for (const load of [false, true]) {
+      if (load) await page.reload();
+      await expect(id(page, 'order-screen')).toHaveAttribute('data-view', view);
+      expect(new URL(await id(page, 'order-whatsapp').getAttribute('href')).searchParams.get('text')).toContain(`I paid ₹${TOTAL}.`);
+    }
+  });
+
+test('the claim failed and 3 days pass: the page still knows that she said it, and "I have not paid yet" leads to the closed screen', async ({ page }) => {
+  await server(page, {});
+  await reopen(page, record({ hours: 73, claimed: 0 }));
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
+  await noWayToPay(page);
+  await settled(page);
+  await id(page, 'not-paid').click();
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'late');
+  await noWayToPay(page, { amount: false });
+  expect(await claimedIn(page)).toBeUndefined();
+});
+
+test('a press that began before the order screen came does nothing on it, however late the finger goes up', async ({ page }) => {
+  await server(page, { create: [{ ...saved()({ payload: { clientTotals: { total: TOTAL } } }), wait: 1500 }] });
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await page.waitForTimeout(750);
+  await id(page, 'place-order').click();
+  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true })));
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await page.waitForTimeout(1200); // longer than the 0.7 seconds
+  const press = () => id(page, 'ive-paid').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));
+  await press();
+  await page.waitForTimeout(200);
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
+  await id(page, 'ive-paid').click(); // the next one counts
+  await expect(id(page, 'order-screen')).not.toHaveAttribute('data-view', 'pay');
 });

@@ -5,33 +5,35 @@
 import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
-import { slot } from '../../lib/bag';
 import { next } from '../../lib/checkout-machine';
-import { lastOrder, orderEvent, saveStatus, type LastOrder } from '../../lib/checkout-store';
+import { orderEvent, saveStatus } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
-import { Err, Notice, PROBLEM, WhatsApp } from './parts';
+import { Err, Notice, PROBLEM, Payee, WhatsApp } from './parts';
 import type { Own } from './CheckoutApp';
-import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Claim, type Followed } from './pay';
+import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
+import { keptOrder, onItsWay, record, setClaimed, type Order } from './record';
+import { moved, tooSoon } from './taps';
 import type { Shop } from './view';
 
-/** The order for which "I've paid" was tapped without an answer yet. After a load she must not be asked to pay again. */
-const tapped = slot('localStorage', 'tk_claim_v2');
+/** What this tab knows of `claimed`, by order number: it also counts after a visit to the bag, whatever other tabs do. */
+const said: Record<string, number | undefined> = {};
 const HEADING = 'co-title';
 const WORKING = 'co-claiming';
-/** A press that begins this soon after the screen changed was meant for what stood there before. */
-const TOO_SOON = 700;
+/** A browser can ask her first and never answer. */
+const COPY_WAIT = 2000;
+const NAMES: Record<string, string> = { upi: 'UPI ID', amount: 'Amount', note: 'Note', ref: 'Order number' };
 
 interface Props {
-  order: LastOrder;
+  order: Order;
   /** This page got the order itself, and this is what it sent. */
   own: Own | null;
   /** Another order that took the place of this one in storage, by its number. */
   newer: string | null;
   inBag: number;
-  shop: Pick<Shop, 'payee' | 'payeeKnown'>;
+  shop: Pick<Shop, 'payee' | 'payeeMarker'>;
   /** A new status, or another screen. Never another order. */
   onChange: (now: Followed) => void;
   onLeave: () => void;
@@ -41,25 +43,28 @@ interface Props {
 const whole = (text: string) => text.split(/(TK-[\dA-Z-]+[.,]?)/).map((t, i) => (i % 2 ? <span class="co-whole" key={i}>{t}</span> : t));
 
 export default function Placed(props: Props) {
-  const { order, own, newer, inBag, shop, onChange, onLeave } = props;
+  const { own, newer, inBag, shop, onChange, onLeave } = props;
+  /** The order as it is now, also for an answer that comes after other changes. All changes go through `put`. */
+  const latest = useRef<Order>();
+  const order = (latest.current ??= follow({ ...props.order, claimed: said[props.order.ref] }, keptOrder(), Date.now()).order);
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
   /** "I've paid" on its way, and whether it failed on this page. */
   const sending = useRef(false);
   const failed = useRef<{ retry: boolean } | null>(null);
-  const said = useRef(false);
-  const claimOf = (): Claim => (sending.current ? 'sending' : tapped.get()?.ref === order.ref ? 'unsaved' : 'none');
-  const viewNow = (o: LastOrder) => viewOf(o, Date.now(), claimOf());
+  const viewNow = (o: Order) => viewOf(o, Date.now(), sending.current ? 'sending' : 'none');
   const view = viewNow(order);
-  said.current ||= view === 'unsaved' || view === 'claiming';
-
-  /** Before every way to pay: may this order still be paid here? Draws the page again if not. */
-  const check = (): boolean => {
-    const now = follow(order, lastOrder(Date.now()), Date.now());
+  const put = (more: Partial<Order> = {}): Order => {
+    const now = follow({ ...latest.current!, ...more }, keptOrder(), Date.now());
+    latest.current = now.order;
+    said[now.order.ref] = now.order.claimed;
     onChange(now);
     draw(0);
-    return viewNow(now.order) === view;
+    return now.order;
   };
+
+  /** Before every way to pay: may this order still be paid here? Draws the page again if not. */
+  const check = (): boolean => viewNow(put()) === view;
   const again = useRef(check);
   again.current = check;
   useEffect(() => {
@@ -79,27 +84,19 @@ export default function Placed(props: Props) {
     };
   }, []);
 
-  // A tap that began before this screen stood still does nothing. On the whole page, because a shorter screen can put the
-  // header or nothing at all under her finger; the second half of a double tap must not take the focus away either.
-  const at = useRef(0);
-  const moved = () => void (at.current = performance.now());
+  // On the whole page, because a shorter screen can put the header or nothing at all under her finger. The second half of
+  // a double tap must not take the focus away either.
   useLayoutEffect(() => {
-    let down: number | undefined;
-    const early = () => down !== undefined && down < at.current + TOO_SOON;
-    const press = () => void (down = performance.now());
-    const cancel = () => void (down = undefined);
-    const hold = (e: Event) => void (early() && e.preventDefault());
-    const click = (e: Event) => {
-      if (early()) {
-        e.preventDefault();
-        e.stopPropagation();
-      }
-      cancel();
+    const stop = (e: MouseEvent) => {
+      if (!e.detail || !tooSoon()) return;
+      e.preventDefault();
+      if (e.type === 'click') e.stopPropagation();
     };
-    const all = Object.entries({ pointerdown: press, touchstart: press, pointercancel: cancel, mousedown: hold, click });
-    for (const [name, f] of all) document.addEventListener(name, f, true);
+    document.addEventListener('mousedown', stop, true);
+    document.addEventListener('click', stop, true);
     return () => {
-      for (const [name, f] of all) document.removeEventListener(name, f, true);
+      document.removeEventListener('mousedown', stop, true);
+      document.removeEventListener('click', stop, true);
     };
   }, []);
 
@@ -120,39 +117,54 @@ export default function Placed(props: Props) {
     const payload = { ref, claimToken };
     sending.current = true;
     failed.current = null;
-    tapped.set({ ref });
-    draw(0);
+    const claimed = Date.now();
+    setClaimed(ref, claimed);
+    put({ claimed });
     // She may close the page or go to another app right now, and that can stop the request. So the same message goes once
     // more in a way that outlives the page. The script takes a repeat (LLD-06 §3).
     let sent = false;
     const leave = () => {
       if (sent) return;
-      try {
-        sent = navigator.sendBeacon(apiUrl(), envelope('order.claimPaid', payload, {}));
-      } catch {
-        /* no sendBeacon */
-      }
+      sent = true;
+      const [url, body] = [apiUrl(), envelope('order.claimPaid', payload, {})];
+      // Without cookies, like the first one (LLD-05 §2). A beacon always takes them, so only where nothing else can do it.
+      if ('keepalive' in Request.prototype) fetch(url, { method: 'POST', body, keepalive: true, credentials: 'omit', mode: 'no-cors' }).catch(() => {});
+      else navigator.sendBeacon?.(url, body);
     };
     const hide = () => void (document.visibilityState === 'hidden' && leave());
+    const close = () => {
+      leave();
+      setClaimed(ref, 0); // nobody waits for the answer any more
+    };
     document.addEventListener('visibilitychange', hide);
-    window.addEventListener('pagehide', leave);
+    window.addEventListener('pagehide', close);
     const result = claimResult(await claimPaid(payload));
     document.removeEventListener('visibilitychange', hide);
-    window.removeEventListener('pagehide', leave);
+    window.removeEventListener('pagehide', close);
     sending.current = false;
+    setClaimed(ref, 0);
     if ('status' in result) {
       saveStatus(ref, result.status);
-      tapped.clear();
-      onChange(follow({ ...order, status: result.status }, lastOrder(Date.now()), Date.now()));
-    } else {
-      failed.current = result;
-      logEvent('client_error', { action: 'order.claimPaid', code: result.code });
+      return void put({ claimed: 0, status: result.status });
     }
-    draw(0);
+    failed.current = result;
+    put({ claimed: 0 });
+    logEvent('client_error', { action: 'order.claimPaid', code: result.code });
+  }
+
+  /** Only here is it taken back what she said, for this tab. Not while a message of another tab waits for its answer. */
+  function notPaid() {
+    const kept = keptOrder();
+    if (kept?.ref === order.ref && onItsWay(kept, Date.now())) return void put();
+    failed.current = null;
+    setClaimed(order.ref);
+    put({ claimed: undefined });
   }
 
   // One line for every copy button, and for screen readers.
   const [copied, setCopied] = useState<{ what: string; ok: boolean } | null>(null);
+  /** The same words twice are read out once, so every second time they end in a space. */
+  const times = useRef(0);
   useEffect(() => {
     if (!copied?.ok) return;
     const timer = setTimeout(() => setCopied(null), 3000);
@@ -162,22 +174,28 @@ export default function Placed(props: Props) {
     if (!check()) return;
     let ok = true;
     try {
-      await navigator.clipboard.writeText(text);
+      await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, COPY_WAIT))]);
     } catch {
       ok = false;
       const shown = root.current?.querySelector(`[data-copy="${what}"]`);
       if (shown) getSelection()?.selectAllChildren(shown);
       logEvent('client_error', { code: 'SCRIPT' });
+      moved(); // the line about it pushes the rest down
     }
+    times.current++;
     setCopied({ what, ok });
   }
-  const copyButton = (what: string, text: string, label: string, look = 'co-btn co-btn-second co-btn-small') => (
-    <button class={look} type="button" data-testid={`copy-${what}`} onClick={() => void copy(what, text)}>
-      {copied?.what === what && copied.ok ? '✓ Copied' : label}
-    </button>
-  );
+  // Both words have the same cell, so nothing moves when they change (`data-other` is the one that does not show).
+  const copyButton = (what: string, text: string, label: string, look = 'co-btn co-btn-second co-btn-small') => {
+    const done = copied?.what === what && copied.ok;
+    return (
+      <button class={`${look} co-two`} type="button" data-testid={`copy-${what}`} data-other={done ? label : '✓ Copied'} onClick={() => void copy(what, text)}>
+        <span>{done ? '✓ Copied' : label}</span>
+      </button>
+    );
+  };
   const copyError = (what: string) =>
-    copied?.what === what && !copied.ok && <Err>Copying did not work here. We marked the text for you: press and hold it to copy it.</Err>;
+    copied?.what === what && !copied.ok && <Err>Copying did not work here. We marked the text for you, so you can copy it by hand.</Err>;
 
   const { ref } = order;
   const paying = view === 'pay' || view === 'noUpi';
@@ -185,21 +203,33 @@ export default function Placed(props: Props) {
   const closed = late || view === 'expired' || view === 'cancelled';
   const rows = paying ? amounts(own?.sums, order.total) : [];
   const whatsapp = (label: string, second = true) => (
-    <WhatsApp href={whatsappLink(question(view, order, said.current))} second={second} testid="order-whatsapp">{label}</WhatsApp>
+    <WhatsApp href={whatsappLink(question(view, order))} second={second} testid="order-whatsapp">{label}</WhatsApp>
   );
   const retry = <button class={failed.current?.retry === false ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="claim-retry" onClick={() => void claim()}>Try again</button>;
 
+  const sum = !late && view !== 'claimed' && view !== 'done' && (
+    <div class="co-sum">
+      <dl>
+        {paying && !!own?.items.length && (
+          <div data-testid="order-items"><dt>{own.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dt></div>
+        )}
+        {rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
+        <div class="co-total"><dt>{paying ? 'Total to pay' : 'Total'}</dt><dd data-testid="order-total">{inr(order.total)}</dd></div>
+      </dl>
+    </div>
+  );
+
   return (
     <div ref={root}>
-      <p class="co-unseen" role="status" data-testid="copied">{copied ? (copied.ok ? 'Copied' : 'Copying did not work. We marked the text for you.') : ''}</p>
+      <p class="co-unseen" role="status" data-testid="copied">{copied ? `${copied.ok ? `${NAMES[copied.what]} copied` : 'Copying did not work. The text is marked.'}${times.current % 2 ? '' : '\u00a0'}` : ''}</p>
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
         <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
-        {paying && (own ? <p>Your order is saved. It is not paid yet.</p> : <p>If you just tried to place another order, that one is not confirmed.</p>)}
-        {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">Please keep this page open. This can take up to half a minute.</p>}
+        {paying && <p>{own ? 'Your order is saved. We have no payment noted for it yet.' : 'We have no payment noted for it yet. If you just tried to place another order, that one is not confirmed.'}</p>}
+        {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
           <Notice title={failed.current ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
-            {failed.current ? '' : "You tapped “I've paid” for this order, and no answer came. "}
+            {failed.current ? '' : "You tapped “I've paid” for this order, and we have no answer yet. "}
             {whole(`If you have paid, please don't pay again. Try again, or message us on WhatsApp with order ${ref}.`)}
           </Notice>
         )}
@@ -211,44 +241,22 @@ export default function Placed(props: Props) {
         <div class="co-ref">
           <span class="co-small">Order number</span>
           <span class="co-num" data-testid="order-ref" data-copy="ref">{ref}</span>
-          <button class="co-link" type="button" data-testid="copy-ref" onClick={() => void copy('ref', ref)}>{copied?.what === 'ref' && copied.ok ? '✓ Copied' : 'Copy order number'}</button>
+          {copyButton('ref', ref, 'Copy order number', 'co-link')}
           {copyError('ref')}
         </div>
         {closed && <p>{whole(closedText(view, ref))}</p>}
-        {!late && view !== 'claimed' && view !== 'done' && (
-          <div class="co-sum">
-            <dl>
-              {paying && !!own?.items.length && (
-                <div data-testid="order-items"><dt>{own.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dt></div>
-              )}
-              {rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
-              <div class="co-total"><dt>{paying ? 'Total to pay' : 'Total'}</dt><dd data-testid="order-total">{inr(order.total)}</dd></div>
-            </dl>
-          </div>
-        )}
-        {paying && <p class="co-small">You pay in full in advance. No refund once we start making your order.</p>}
+        {!paying && sum}
         {view === 'pay' && (
-          <UpiPay order={order} payee={shop.payee} payeeKnown={shop.payeeKnown} check={check} moved={moved} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
+          <UpiPay orderRef={ref} total={order.total} payee={<Payee {...shop} />} check={check} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
             {whatsapp('Confirm my payment on WhatsApp')}
           </UpiPay>
         )}
         {view === 'noUpi' && <><p>We can't show how to pay on this page just now. Message us and we will tell you.</p>{whatsapp('Ask how to pay on WhatsApp', false)}</>}
+        {paying && <>{sum}<p class="co-small">You pay in full in advance. No refund once we start making your order.</p></>}
         {view === 'unsaved' && (
           <>
             {failed.current?.retry === false ? <>{whatsapp('Message us on WhatsApp', false)}{retry}</> : <>{retry}{whatsapp('Message us on WhatsApp')}</>}
-            <button
-              class="co-link"
-              type="button"
-              data-testid="not-paid"
-              onClick={() => {
-                tapped.clear();
-                failed.current = null;
-                said.current = false;
-                check();
-              }}
-            >
-              I have not paid yet. Show me how to pay
-            </button>
+            {!onItsWay(order, Date.now()) && <button class="co-link" type="button" data-testid="not-paid" onClick={notPaid}>I have not paid yet</button>}
           </>
         )}
         {(view === 'claimed' || view === 'done') && <Claimed total={order.total} waiting={view === 'claimed'}>{whatsapp('Ask about this order on WhatsApp')}</Claimed>}
@@ -262,12 +270,16 @@ export default function Placed(props: Props) {
 
 /** The record of the last order does not fit the rules, so nothing of it is shown or used. */
 export function Unreadable({ onLeave }: { onLeave: () => void }) {
+  const leave = () => {
+    record.clear(); // or it would stand in front of every bag
+    onLeave();
+  };
   return (
     <div class="co-narrow" data-testid="order-unreadable">
       <h1 id={HEADING} tabIndex={-1}>We can't read your last order</h1>
       <p>This phone kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
       <WhatsApp href={whatsappLink('Hello, I placed an order on your site, but the page can no longer show it. Can you check it for me?')} testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
-      <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>Go to your bag</button>
+      <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your bag</button>
     </div>
   );
 }

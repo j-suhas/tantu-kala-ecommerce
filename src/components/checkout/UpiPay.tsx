@@ -5,11 +5,12 @@
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
 import { SITE } from '../../config/site.mjs';
-import type { LastOrder } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
 import { isMobile, upiLink } from '../../lib/upi';
 import { Notice } from './parts';
+import { moved } from './taps';
 
+const NO_APP = 'Did no UPI app open?';
 /** Four empty squares around the code, as readers expect. */
 const EDGE = 4;
 
@@ -32,33 +33,37 @@ function Qr({ text, label }: { text: string; label: string }) {
 }
 
 interface Props {
-  order: LastOrder;
-  payee: string;
-  payeeKnown: boolean;
+  /** The number of the order (Preact keeps the name `ref` for itself). */
+  orderRef: string;
+  total: number;
+  payee: ComponentChildren;
   /** May this order still be paid here? */
   check: () => boolean;
-  /** The page moved under her finger. */
-  moved: () => void;
-  onPaid: () => void;
+  /** Without it the page has no "I've paid". */
+  onPaid?: () => void;
   copyButton: (what: string, text: string, label: string) => JSX.Element;
   copyError: (what: string) => ComponentChildren;
   children: ComponentChildren;
 }
 
-export default function UpiPay({ order, payee, payeeKnown, check, moved, onPaid, copyButton, copyError, children }: Props) {
-  const { ref, total } = order;
-  const { vpa, payeeName } = SITE.upi;
-  const link = upiLink(total, ref);
+export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButton, copyError, children }: Props) {
+  const { vpa } = SITE.upi;
+  const link = upiLink(total, orderRef);
   const [phone] = useState(isMobile);
   const [open, setOpen] = useState(false);
   /** She tapped the button and is still here, so perhaps no app opened. */
   const [help, setHelp] = useState(false);
   const ways = useRef<HTMLDivElement>(null);
+  const paid = useRef<HTMLButtonElement>(null);
   const wait = useRef<ReturnType<typeof setTimeout>>();
   const stop = () => clearTimeout(wait.current);
   useEffect(() => {
     // Another app is in front now.
-    const away = () => void (document.visibilityState === 'hidden' && stop());
+    const away = () => {
+      if (document.visibilityState !== 'hidden') return;
+      stop();
+      setHelp(false); // one did open, only later
+    };
     document.addEventListener('visibilitychange', away);
     window.addEventListener('blur', stop);
     return () => {
@@ -73,6 +78,14 @@ export default function UpiPay({ order, payee, payeeKnown, check, moved, onPaid,
     ways.current?.scrollIntoView({ block: 'start' });
     ways.current?.focus({ preventScroll: true });
   }, [help]);
+
+  /** Down to the button. It does not press it: what she says there cannot be taken back by the next tap. */
+  const toPaid = () => {
+    moved();
+    paid.current?.scrollIntoView({ block: 'center' });
+    paid.current?.focus({ preventScroll: true });
+  };
+  const box = { ref: ways, tabIndex: -1, role: 'group', 'aria-label': help ? NO_APP : 'Ways to pay', 'data-testid': 'pay-ways' } as const;
 
   const openApp = (e: Event) => {
     if (!check()) return e.preventDefault();
@@ -104,32 +117,41 @@ export default function UpiPay({ order, payee, payeeKnown, check, moved, onPaid,
     <div data-testid="pay-rows">
       {row('upi', 'UPI ID', vpa, vpa, 'Copy UPI ID')}
       {row('amount', 'Amount', inr(total), String(total), 'Copy amount')}
-      {row('note', 'Payment note', ref, ref, 'Copy note')}
+      {row('note', 'Payment note', orderRef, orderRef, 'Copy note')}
     </div>
   );
   const helpNote = help && (
-    <Notice title="Did no UPI app open?">Copy the UPI ID and the amount into your UPI app, or scan the QR code from another phone.</Notice>
+    <Notice title={NO_APP}>Copy the UPI ID and the amount into your UPI app, or scan the QR code from another phone.</Notice>
   );
   const done = (
     <>
-      <button class="co-btn co-btn-second" type="button" data-testid="ive-paid" onClick={onPaid}>I've paid</button>
-      <p class="co-small">Tap this after you have paid. Then we check the payment.</p>
+      {onPaid && (
+        <>
+          <button class="co-btn co-btn-second" type="button" ref={paid} data-testid="ive-paid" onClick={onPaid}>I've paid</button>
+          <p class="co-small">Tap this after you have paid. Then we check the payment.</p>
+        </>
+      )}
       {children}
     </>
   );
 
   return (
     <section class="co-part" data-testid="pay">
-      <h2>Pay by UPI</h2>
-      <p class="co-amount" data-testid="pay-total">{inr(total)}</p>
-      <p data-testid="payee">
-        <strong>{payeeKnown ? payee : `Your UPI app shows the name ${payeeName}, not Tantu Kala.`}</strong>
-        {!payeeKnown && payee && <> <span class="co-owner">{payee}</span></>}
-      </p>
+      <div class="co-head">
+        <h2>Pay by UPI</h2>
+        <p class="co-amount" data-testid="pay-total">{inr(total)}</p>
+      </div>
+      {onPaid && (
+        <p class="co-head">
+          <span>Already paid? Don't pay again.</span>
+          <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Tap I've paid</button>
+        </p>
+      )}
       {phone ? (
         <>
           {app}
-          <div class="co-ways" ref={ways} tabIndex={-1} data-testid="pay-ways">
+          {payee}
+          <div class="co-ways" {...box}>
             {helpNote}
             {more('Pay from another phone (QR)', 'show-qr', qr)}
             {rows}
@@ -137,12 +159,13 @@ export default function UpiPay({ order, payee, payeeKnown, check, moved, onPaid,
           {done}
         </>
       ) : (
-        <div class="co-ways co-desk" ref={ways} tabIndex={-1} data-testid="pay-ways">
+        <div class="co-ways co-desk" {...box}>
           <div>
             {qr}
             <p class="co-small co-mid">Scan with any UPI app on your phone.</p>
           </div>
           <div>
+            {payee}
             {helpNote}
             {rows}
             {done}

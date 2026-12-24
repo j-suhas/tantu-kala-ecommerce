@@ -15,7 +15,8 @@ export interface Shop {
   settings: PricingSettings & { giftMessage: { maxLength: number } };
   /** The sentences about who receives the payment, or the owner's marker while that is not confirmed. */
   payee: string;
-  payeeKnown: boolean;
+  /** What the owner still has to confirm about it, or nothing. */
+  payeeMarker: string;
   /** The festivals the site shows, and the days a parcel may take: only for the warning in the bag. */
   festivals: Campaign[];
   parcelDays: number;

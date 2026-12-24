@@ -50,7 +50,7 @@ const STATES = {
     await p.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: undefined, configurable: true }));
     await pay(true)(p);
     await id(p, 'copy-upi').click();
-    await expect(p.getByText('We marked the text for you: press and hold')).toBeVisible();
+    await expect(p.getByText('We marked the text for you')).toBeVisible();
   },
   '06-no-upi-app': async (p) => {
     await pay(true)(p);

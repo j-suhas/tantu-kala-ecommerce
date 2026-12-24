@@ -4,41 +4,48 @@
  */
 import { SITE } from '../../config/site.mjs';
 import { next, type CheckoutState } from '../../lib/checkout-machine';
-import { orderAge, orderEvent, type LastOrder } from '../../lib/checkout-store';
+import { orderAge, orderEvent } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
 import type { ApiResult, ClientErrorCode, ErrorCode, OrderStatus, OrderTotals } from '../../lib/types';
+import type { Order } from './record';
 
 /** `late`: more than 72 hours old. `clock`: the clock of the phone was set back, so nobody knows. */
 export type View = 'pay' | 'noUpi' | 'claiming' | 'unsaved' | 'claimed' | 'done' | 'expired' | 'cancelled' | 'late' | 'clock';
-/** What became of "I've paid": not tapped, on its way, or tapped without an answer that counts. */
-export type Claim = 'none' | 'sending' | 'unsaved';
 
 /** Without a whole UPI ID and a name there is no way to pay on the page. */
 export const canPay = (upi = SITE.upi): boolean => /^[\w.-]{2,}@[A-Za-z][A-Za-z0-9.-]+$/.test(upi.vpa) && !!upi.payeeName.trim();
 
-/** Only `pay` holds a link, a QR code, the UPI ID or something to copy for a payment. */
-export function viewOf(order: LastOrder, now: number, claim: Claim, upi = SITE.upi): View {
+/** The one place for the name she sees (CX-10). `known`: the owner has confirmed it. */
+export const payeeText = (known: boolean, { payeeName } = SITE.upi): string =>
+  known ? `Payments are received by ${payeeName} on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.` : `Your UPI app shows the name ${payeeName}, not Tantu Kala.`;
+
+/** `sending`: "I've paid" is on its way from this page. Once she said it (`claimed`), nothing asks her to pay. Only `pay` holds a link, a QR code, the UPI ID or something to copy for a payment. */
+export function viewOf(order: Order, now: number, claim: 'none' | 'sending', upi = SITE.upi): View {
   const event = orderEvent(order, now);
   if (event === 'expired' || event === 'cancelled') return event;
   if (event === 'claimed') return order.status === 'Payment claimed' ? 'claimed' : 'done';
   if (claim === 'sending') return 'claiming';
+  if (order.claimed !== undefined) return 'unsaved';
   if (event === 'tooOld') return orderAge(order.firstSent, now) === 'clock' ? 'clock' : 'late';
-  if (claim === 'unsaved') return 'unsaved';
   return canPay(upi) ? 'pay' : 'noUpi';
 }
 
 export interface Followed {
-  order: LastOrder;
+  order: Order;
   screen: CheckoutState;
   newer: string | null;
 }
 /**
  * The order on the page stays this one. Only its own record (`kept`, the last order in storage) moves it on, and never
- * back to paying. A record of another order is only named.
+ * back to paying: neither the status nor what she said goes. A record of another order is only named.
  */
-export function follow(order: LastOrder, kept: LastOrder | null, now: number): Followed {
+export function follow(order: Order, kept: Order | null, now: number): Followed {
   const same = kept?.ref === order.ref;
-  const moved = same && kept!.status !== 'Placed' ? { ...order, status: kept!.status } : order;
+  const moved = { ...order };
+  if (same) {
+    if (kept!.status !== 'Placed') moved.status = kept!.status;
+    moved.claimed = kept!.claimed ?? order.claimed;
+  }
   return { order: moved, screen: next('empty', orderEvent(moved, now)), newer: kept && !same ? kept.ref : null };
 }
 
@@ -54,9 +61,9 @@ export function titleOf(view: View, own: boolean): string {
   switch (view) {
     case 'pay':
     case 'noUpi':
-      return own ? 'Your order is placed' : 'An order from this phone is not paid yet';
+      return own ? 'Your order is placed' : 'Your last order';
     case 'claiming':
-      return 'Telling us about your payment';
+      return 'Please wait a moment';
     case 'unsaved':
       return 'About your payment';
     case 'claimed':
@@ -82,7 +89,7 @@ export function closedText(view: View, ref: string): string {
     case 'clock':
       return `Please don't pay here now. Message us on WhatsApp with order ${ref}. We'll tell you if it is still open. If you have already paid, tell us that too.`;
     case 'expired':
-      return `We had no payment for it after 3 days. ${paid}`;
+      return `We had no payment noted for it after 3 days. ${paid}`;
     case 'cancelled':
       return paid;
     default:
@@ -90,8 +97,8 @@ export function closedText(view: View, ref: string): string {
   }
 }
 
-/** The WhatsApp message. `said`: she tapped "I've paid" for this order. */
-export function question(view: View, { ref, total }: LastOrder, said: boolean): string {
+/** The WhatsApp message. It says "I paid" for a closed order only if she said so. */
+export function question(view: View, { ref, total, claimed }: Order, said = claimed !== undefined): string {
   if (view === 'late' || view === 'clock') return `Hello, is order ${ref} still open?`;
   if (view === 'noUpi') return `Hello, how can I pay for order ${ref}?`;
   const closed = view === 'expired' || view === 'cancelled';

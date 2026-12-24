@@ -33,7 +33,7 @@ test('a real order: the amount is the same in the total, the button, the link, t
   await id(page, 'place-order').dblclick(); // the second tap must not reach the pay screen
   await expect(page.locator('h1')).toHaveText('Your order is placed');
   await expect(page.locator('h1')).toBeFocused();
-  await expect(page.locator('#checkout')).toContainText('It is not paid yet');
+  await expect(page.locator('#checkout')).toContainText('We have no payment noted for it yet');
   await expect(page.locator('#checkout')).toContainText('No refund once we start making your order');
   await expect(id(page, 'order-items')).toContainText(`2 × ${pieces[0].name}`);
   await settled(page);
@@ -223,7 +223,7 @@ for (const how of ['another app comes in front', 'the page is closed'])
     // The normal request never gets out: only a beacon can bring it. It notes what the browser was given.
     await page.evaluate(() => {
       const real = window.fetch;
-      window.fetch = (url, o) => (String(o?.body).includes('order.claimPaid') ? new Promise(() => {}) : real(url, o));
+      window.fetch = (url, o) => (!o?.keepalive && String(o?.body).includes('order.claimPaid') ? new Promise(() => {}) : real(url, o));
     });
     await id(page, 'ive-paid').click();
     await expect(id(page, 'claiming')).toBeVisible();
@@ -251,7 +251,7 @@ for (const [name, hours, view] of [
     await expect(id(page, 'order-screen')).toHaveAttribute('data-view', view);
     await expect(id(page, 'order-ref')).toHaveText(REF);
     if (view === 'pay') {
-      await expect(page.locator('h1')).toHaveText('An order from this phone is not paid yet');
+      await expect(page.locator('h1')).toHaveText('Your last order');
       await expect(page.locator('#checkout')).toContainText('If you just tried to place another order, that one is not confirmed.');
       await expect(id(page, 'order-total')).toHaveText(`₹${TOTAL}`);
       await expect(id(page, 'ive-paid')).toBeVisible();
@@ -386,10 +386,11 @@ test('copy: the text for the UPI app, "Copied" on the button and once for a scre
   await reopen(page, record({ total: 1800 }));
   await expect(id(page, 'ive-paid')).toBeVisible();
   await settled(page);
+  const NAMES = { upi: 'UPI ID', amount: 'Amount', note: 'Note', ref: 'Order number' };
   for (const what of ['upi', 'amount', 'note', 'ref']) {
     await id(page, `copy-${what}`).click();
     await expect(id(page, `copy-${what}`)).toHaveText('✓ Copied');
-    await expect(id(page, 'copied')).toHaveText('Copied');
+    await expect(id(page, 'copied')).toHaveText(`${NAMES[what]} copied`);
     await expect(page.getByText('✓ Copied')).toHaveCount(1);
   }
   const done = await page.evaluate(() => window.done);
@@ -409,7 +410,7 @@ for (const [name, clipboard] of [['no clipboard', 'none'], ['a blocked clipboard
     await settled(page);
     for (const what of ['upi', 'amount', 'note']) {
       await id(page, `copy-${what}`).click();
-      await expect(page.getByText('We marked the text for you: press and hold it to copy it.')).toHaveCount(1);
+      await expect(page.getByText('We marked the text for you, so you can copy it by hand.')).toHaveCount(1);
       expect((await page.evaluate(() => getSelection().toString())).trim()).toBe(await id(page, `pay-${what}`).innerText());
       await expect(id(page, `copy-${what}`)).not.toContainText('Copied');
     }
@@ -431,6 +432,8 @@ test(`no UPI app${small ? ' on 360 x 650, a phone with the bars of its browser' 
   await id(page, 'pay-app').click();
   await expect(id(page, 'pay-ways')).toContainText('Did no UPI app open?', { timeout: 5000 });
   await expect(id(page, 'pay-ways')).toBeFocused();
+  await expect(id(page, 'pay-ways')).toHaveAccessibleName('Did no UPI app open?');
+  expect(await id(page, 'pay-ways').evaluate((e) => getComputedStyle(e).outlineStyle)).not.toBe('none');
   await expect(id(page, 'qr')).toBeVisible();
   // On a short screen the note comes just below; the QR code, the UPI ID and the amount are what she needs.
   const short = page.viewportSize().height < 700;
@@ -452,6 +455,65 @@ test('a UPI app opens: nothing moves, and she finds the page as she left it', as
   await expect(id(page, 'ive-paid')).toBeVisible();
 });
 
+test('a copy twice within 3 seconds is read out twice, each time with what was copied', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }));
+  await reopen(page, record());
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await page.evaluate(() => {
+    window.heard = [];
+    const line = document.querySelector('[data-testid="copied"]');
+    new MutationObserver(() => window.heard.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
+  });
+  for (const what of ['upi', 'upi', 'amount']) { await id(page, `copy-${what}`).click(); await page.waitForTimeout(150); }
+  expect((await page.evaluate(() => window.heard)).map((t) => t.trim())).toEqual(['UPI ID copied', 'UPI ID copied', 'Amount copied']);
+});
+for (const text of ['100%', '200%'])
+  test(`copying moves nothing, text ${text}`, async ({ page }) => {
+    await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }));
+    await reopen(page, record());
+    await expect(id(page, 'ive-paid')).toBeVisible();
+    await settled(page);
+    await page.evaluate((t) => (document.documentElement.style.fontSize = t), text);
+    for (const width of [320, 355, 360, 390, 412, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      const top = () => id(page, 'ive-paid').evaluate((e) => e.getBoundingClientRect().top + scrollY);
+      for (const what of ['upi', 'amount', 'note', 'ref']) {
+        const before = await top();
+        await id(page, `copy-${what}`).click();
+        await expect(id(page, `copy-${what}`)).toHaveText('✓ Copied');
+        expect(await top(), `${what} at ${width} px`).toBe(before);
+      }
+    }
+  });
+test('the pay button of an opened order is on the first screen at 360 x 640, of a new one too, and the QR code at 1280 x 720', async ({ page }) => {
+  await server(page, {});
+  await order(page);
+  for (const own of [true, false]) {
+    if (!own) await page.reload();
+    await expect(id(page, 'ive-paid')).toBeVisible();
+    const phone = (await id(page, 'show-qr').count()) > 0;
+    await page.setViewportSize(phone ? { width: 360, height: 640 } : { width: 1280, height: 720 });
+    await expect(id(page, phone ? 'pay-app' : 'qr')).toBeVisible();
+    await page.evaluate(() => scrollTo(0, 0));
+    expect(await inView(page, phone ? 'pay-app' : 'qr'), own ? 'new' : 'opened again').toBe(true);
+  }
+});
+test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid" without pressing it', async ({ page }) => {
+  const sent = await server(page, { claim: [claimed()] });
+  await reopen(page, record());
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again. Tap I've paid".replace('. Tap', '.Tap'));
+  const y = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
+  const first = (await id(page, 'show-qr').count()) > 0 ? 'pay-app' : 'qr';
+  await expect(id(page, first)).toBeVisible();
+  expect(await y('already-paid')).toBeLessThan(await y(first));
+  await id(page, 'already-paid').click();
+  await expect(id(page, 'ive-paid')).toBeFocused();
+  await expect.poll(() => inView(page, 'ive-paid')).toBe(true);
+  expect(sent.claim).toEqual([]);
+});
 test('both ways to pay can be reached, whatever the page thinks of the device', async ({ browser }) => {
   for (const [userAgent, first, second] of [
     ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', 'qr', 'pay-app'], // also an iPad
@@ -498,7 +560,7 @@ test('the pay screen does not load: the order number, a new load and WhatsApp, a
   await fill(page);
   await page.waitForTimeout(750);
   await id(page, 'place-order').click();
-  await expect(id(page, 'order-loading')).toContainText('Your order is saved, but this page did not load completely.');
+  await expect(id(page, 'order-loading')).toContainText('Your order is saved. This page did not load completely.');
   await expect(page.locator('h1')).toHaveText(`Your order ${REF}`);
   await noWayToPay(page);
   await expect(id(page, 'order-whatsapp')).toBeVisible();

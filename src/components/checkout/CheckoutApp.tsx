@@ -20,7 +20,7 @@ import {
   type OrderPayload,
   type Step,
 } from '../../lib/checkout-order';
-import { checkoutKey, firstStep, freshCheckout, lastOrder, lastSent, orderEvent, readDraft, saveDraft, type Draft, type LastOrder } from '../../lib/checkout-store';
+import { checkoutKey, firstStep, freshCheckout, lastOrder, lastSent, orderEvent, readDraft, saveDraft, type Draft } from '../../lib/checkout-store';
 import { checkField, type FormField } from '../../lib/form-checks';
 import { inr } from '../../lib/format';
 import type { Totals, TotalsFailure } from '../../lib/pricing';
@@ -31,17 +31,17 @@ import Details, { LABELS, pathOf, pinOf } from './Details';
 import Failure, { SentOrder } from './Failure';
 import Offers from './Offers';
 import Summary from './Summary';
-import { Notice, PROBLEM, WhatsApp } from './parts';
+import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
+import type { Order } from './record';
 import { dropSource, orderSource } from './source';
 import { SAVED_KEY, markSaved, messageOf, outcome, storedMessage, type Sent } from './tabs';
+import { moved, tooSoon } from './taps';
 import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
 
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
 const QUOTE_THESE = 'Hello, I would like a quote for these pieces.';
 const HEADING = 'co-title';
 const PLACING = 'co-placing';
-/** A press that begins this soon after the total or the screen changed was meant for what stood there before. */
-const TOO_SOON = 700;
 const ORDER_SCREENS: CheckoutState[] = ['placed', 'paymentClaimed', 'closed', 'expired', 'cancelled'];
 /** For an order that waits for its answer where nothing can be sent again. */
 const ASK_US = "We don't know yet if your order reached us. Send it to us on WhatsApp and we'll check for you.";
@@ -63,7 +63,7 @@ export interface Own {
 interface Now {
   screen: CheckoutState;
   /** The last order of this phone. On its own screens it stays the order they opened with. */
-  order: LastOrder | null;
+  order: Order | null;
   /** The number of the order this page got an answer for, and what it sent. */
   own: Own | null;
   /** Another order that took the place of `order` in storage. */
@@ -117,7 +117,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const mine = useRef<Sent>();
 
   /** An order that this tab did not send. */
-  const anotherOrder = (order: LastOrder | null): Now['problem'] => ({
+  const anotherOrder = (order: Order | null): Now['problem'] => ({
     title: 'Another tab placed an order',
     text: `${order ? ` Its number is ${order.ref}.` : ''} Nothing was ordered in this tab. Look at that order first.${getBag().length > 0 ? ' If you want one more, check your bag and details here and place it.' : ''}`,
   });
@@ -162,10 +162,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   /** The total on the page, and the one that stood there when the press on "Place order" began. */
   const shown = useRef<number | null>(null);
   const pressed = useRef<{ total: number | null; early: boolean }>();
-  /** The kind of screen, and when it or the total last changed. */
-  const view = useRef<{ kind: string; at: number }>();
-  const press = (finger: boolean) =>
-    void (pressed.current = { total: shown.current, early: finger && performance.now() - view.current!.at < TOO_SOON });
+  const view = useRef<string>();
+  const press = (finger: boolean) => void (pressed.current = { total: shown.current, early: finger && tooSoon() });
   const set = (patch: Partial<Now>) => {
     ref.current = { ...ref.current!, ...patch };
     draw(0);
@@ -194,7 +192,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const { screen, order: old } = ref.current!;
       if (e.key === LAST_ORDER) {
         const kept = lastOrder(Date.now());
-        return kept && kept.ref === old?.ref ? set({ order: kept }) : undefined;
+        if (kept?.ref === old?.ref) set({ order: kept });
+        return;
       }
       if (e.key !== SAVED_KEY) return;
       if (outcome(mine.current) !== 'open') return set(start());
@@ -242,10 +241,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
   useLayoutEffect(() => {
     const { current: before } = view;
-    if (!before) view.current = { kind, at: -TOO_SOON };
-    else if (before.kind !== kind || shown.current !== total) view.current = { kind, at: performance.now() };
+    if (before && (before !== kind || shown.current !== total)) moved();
+    view.current = kind;
     // The button or field she used can be gone with the old screen.
-    if (before && before.kind !== kind && document.activeElement === document.body) focus.current ??= HEADING;
+    if (before && before !== kind && document.activeElement === document.body) focus.current ??= HEADING;
     shown.current = total;
     if (!focus.current) return;
     document.getElementById(focus.current)?.focus();
@@ -456,17 +455,17 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
-    if (ref.current!.unreadable) lastRecord.clear(); // or it would stand in front of every bag
     set({ lines, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: next('empty', bagEvent(totalsOf(lines, ref.current!.form))) });
   }
 
+  const payable = s.order && orderEvent(s.order, Date.now()) === 'placed';
   if (needsOrder) {
     if (!orderScreens || !drawn) {
       const number = s.order?.ref ?? '';
       return (
         <div class="co-narrow" data-testid="order-loading">
           <h1 id={HEADING} tabIndex={-1}>Your order <span class="co-whole">{number}</span></h1>
-          <p role="status">{s.stuck ? 'Your order is saved, but this page did not load completely.' : 'Getting your order ready.'}</p>
+          <p role="status">{s.stuck ? <>{payable && 'Your order is saved. '}This page did not load completely.</> : 'Getting your order ready.'}</p>
           {s.stuck && <a class="co-btn" href="/cart/">Load the page again</a>}
           <WhatsApp href={whatsappLink(`Hello, I have a question about my order ${number}`)} second testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
         </div>
@@ -531,17 +530,17 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     );
   }
 
-  const oldOrder = s.order && orderEvent(s.order, Date.now()) === 'placed' && (
+  const oldOrder = payable && (
     <button
       class="co-link"
       type="button"
       data-testid="last-order"
       onClick={() => {
         focus.current = HEADING;
-        set({ screen: next('empty', orderEvent(s.order!, Date.now())) });
+        set({ screen: 'placed' }); // that screen looks at the time itself
       }}
     >
-      See your order {s.order.ref}, not paid yet
+      See your order {s.order!.ref}
     </button>
   );
 
@@ -643,9 +642,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
             {totals.ok ? <Summary totals={totals} /> : <p>{blocked ? 'There is nothing to order in your bag now.' : "We can't work out the total just now. Please order on WhatsApp."}</p>}
             {onSite && (
               <>
-                <p>
-                  {shop.payeeKnown ? <strong>{shop.payee}</strong> : shop.payee && <span class="co-owner">{shop.payee}</span>}
-                </p>
+                <Payee {...shop} />
                 <p class="co-small">By placing this order you agree to the Terms. You pay in full in advance. No refund once we start making your order.</p>
                 <a class="co-link" href="/terms/">Read the Terms</a>
                 <button
@@ -653,10 +650,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                   type="submit"
                   data-testid="place-order"
                   disabled={!placing && (blocked || !totals.ok)}
-                  aria-disabled={placing ? 'true' : undefined}
-                  aria-busy={placing ? 'true' : undefined}
+                  aria-disabled={placing || undefined}
+                  aria-busy={placing || undefined}
                   onPointerDown={() => press(true)}
-                  onTouchStart={() => press(true)}
                   onPointerCancel={() => void (pressed.current = undefined)} // it became a scroll
                   onKeyDown={(e) => !e.repeat && press(false)}
                   onClick={(e) => e.detail > 1 && e.preventDefault()} // the second half of a double tap is not a new press

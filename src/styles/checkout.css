@@ -18,7 +18,7 @@
 :global(.co-opt) { font-weight: 400; color: var(--muted); }
 :global(.co-row) { display: flex; }
 :global(.co-owner) { padding: 0 var(--s1); background: var(--ivory); border: 1.5px dashed var(--muted); border-radius: var(--radius); font-size: var(--text-small); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
-:global(.co-narrow) { max-width: 40rem; }
+:global(.co-narrow) { max-width: 40rem; margin-inline: auto; }
 :global(.co-narrow > * + *) { margin-top: var(--s3); }
 
 :global(.co-btn) { display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; min-height: 48px; padding: var(--s2) var(--s4); font: 600 var(--text-body)/1.25 var(--font-body); text-align: center; text-decoration: none; color: var(--ivory); background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer; }
@@ -111,14 +111,21 @@
 :global(.co-ref > .co-small) { display: block; }
 :global(.co-num) { display: block; font: 700 min(1.875rem, 8.4vw)/1.2 var(--font-display); color: var(--umber); white-space: nowrap; user-select: all; }
 :global(.co-amount) { font: 700 min(2rem, 12vw)/1.2 var(--font-display); color: var(--umber); }
+/* Heading and amount, or a sentence and its link, side by side as long as there is room. */
+:global(.co-head) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); }
+:global(.co-head > *) { margin: 0; }
+/* Two words in one cell: the button keeps its size when they change. */
+:global(.co-two) { display: inline-grid; }
+:global(.co-two > span), :global(.co-two::after) { grid-area: 1 / 1; }
+:global(.co-two::after) { content: attr(data-other); visibility: hidden; }
 :global(.co-ways) { scroll-margin-top: var(--s3); }
-:global(.co-ways:focus) { outline: none; }
-:global(.co-ways > * + *), :global(.co-ways > div > * + *) { margin-top: var(--s3); }
+:global(.co-ways:focus) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+:global(.co-ways > * + *), :global(.co-desk > div > * + *) { margin-top: var(--s3); }
 :global(.co-copy) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) 0; border-bottom: 1px solid var(--sand); }
 :global(.co-copy > span) { min-width: 0; }
 :global(.co-copy b) { display: block; width: fit-content; color: var(--umber); user-select: all; }
 :global(.co-copy .co-btn) { flex: none; max-width: 100%; margin-left: auto; }
-:global(.co-qr) { display: block; width: 100%; max-width: 240px; aspect-ratio: 1 / 1; margin: 0 auto; color: var(--charcoal); background: var(--ivory); }
+:global(.co-qr) { display: block; width: 100%; max-width: 240px; aspect-ratio: 1 / 1; margin: 0 auto; color: var(--charcoal); background: var(--ivory); color-scheme: only light; } /* a code on a page that the browser darkens cannot be read */
 :global(p.co-qr) { display: grid; place-items: center; padding: var(--s4); font-weight: 600; text-align: center; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); }
 :global(.co-mid) { text-align: center; }
 :global(.co-more > summary) { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--s2); font-weight: 600; text-align: center; color: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer; list-style: none; }

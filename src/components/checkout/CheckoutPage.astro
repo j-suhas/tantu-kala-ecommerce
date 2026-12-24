@@ -8,6 +8,7 @@ import { SITE } from '../../config/site.mjs';
 import { deliveryEstimate } from '../../lib/delivery';
 import { whatsappLink } from '../../lib/whatsapp';
 import { festivals } from '../campaign/view';
+import { payeeText } from './pay';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
 
@@ -19,10 +20,8 @@ const shop: Shop = {
   mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
   products: checkoutProducts(),
   settings,
-  payeeKnown: LEGAL.confirmPayee,
-  payee: LEGAL.confirmPayee
-    ? `Payments are received by ${SITE.upi.payeeName} on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.`
-    : SITE.showOwnerMarkers ? "[OWNER: which name the customer's UPI app shows, and the UPI ID]" : '',
+  payee: payeeText(LEGAL.confirmPayee),
+  payeeMarker: !LEGAL.confirmPayee && SITE.showOwnerMarkers ? "[OWNER: which name the customer's UPI app shows, and the UPI ID]" : '',
   // Only the festivals the site shows. The browser gets this list, not the file it comes from.
   festivals,
   parcelDays: deliveryEstimate().maxDays,

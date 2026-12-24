@@ -4,27 +4,28 @@ import { describe, expect, it } from 'vitest';
 import { SITE } from '../../src/config/site.mjs';
 import { upiLink } from '../../src/lib/upi';
 import { checkReply, noReply } from '../../src/lib/api-guards';
-import { amounts, canPay, claimResult, closedText, follow, question, titleOf, viewOf, type View } from '../../src/components/checkout/pay';
+import { amounts, canPay, claimResult, closedText, follow, payeeText, question, titleOf, viewOf, type View } from '../../src/components/checkout/pay';
+import { onItsWay } from '../../src/components/checkout/record';
 
 const HOUR = 3_600_000;
 const NOW = Date.parse('2026-01-05T06:30:00.000Z');
 const UPI = { vpa: 'sample.shop@bank', payeeName: 'Sample Payee' };
-const order = (status = 'Placed', age = 0) =>
-  ({ ref: 'TK-000000-FAKA', total: 679, status, claimToken: 'FAKE-claim-token-00001', serverTime: '2026-01-05T06:30:00.000Z', firstSent: NOW - age * HOUR }) as Parameters<typeof viewOf>[0];
-const view = (status?: string, age?: number, claim: Parameters<typeof viewOf>[2] = 'none', upi = UPI) => viewOf(order(status, age), NOW, claim, upi);
+const order = (status = 'Placed', age = 0, claimed?: number) =>
+  ({ ref: 'TK-000000-FAKA', total: 679, status, claimToken: 'FAKE-claim-token-00001', serverTime: '2026-01-05T06:30:00.000Z', firstSent: NOW - age * HOUR, claimed }) as Parameters<typeof viewOf>[0];
+const view = (status?: string, age?: number, claim: Parameters<typeof viewOf>[2] = 'none', upi = UPI, claimed?: number) => viewOf(order(status, age, claimed), NOW, claim, upi);
 
 describe('the way to pay shows only for an order that is placed, and only for 72 hours on this phone', () => {
   it.each([[0, 'pay'], [71, 'pay'], [72, 'pay'], [72.01, 'late'], [73, 'late'], [-10 / 60, 'pay'], [10 / 60, 'pay'], [-1, 'pay'], [-2, 'clock']])(
     '%s hours old: %s', (age, want) => expect(view('Placed', age as number)).toBe(want));
   it.each([['Payment claimed', 'claimed'], ['Paid', 'done'], ['In making', 'done'], ['Shipped', 'done'], ['Delivered', 'done'], ['Expired', 'expired'], ['Cancelled', 'cancelled']])(
     '%s: %s, whatever its age and whatever she tapped', (status, want) => {
-      for (const age of [0, 73, -2]) for (const claim of ['none', 'sending', 'unsaved'] as const) expect(view(status, age, claim)).toBe(want);
+      for (const age of [0, 73, -2]) for (const claim of ['none', 'sending'] as const) for (const claimed of [undefined, 0, NOW]) expect(view(status, age, claim, UPI, claimed)).toBe(want);
     });
   it('while "I\'ve paid" is on its way, and after it failed, there is no way to pay', () => {
     expect(view('Placed', 1, 'sending')).toBe('claiming');
     expect(view('Placed', 73, 'sending')).toBe('claiming'); // the answer decides
-    expect(view('Placed', 1, 'unsaved')).toBe('unsaved');
-    expect(view('Placed', 73, 'unsaved')).toBe('late');
+    // What she said counts whatever the age: the late screen would forget it.
+    for (const claimed of [0, 1, NOW]) for (const age of [1, 73, -2]) expect(view('Placed', age, 'none', UPI, claimed)).toBe('unsaved');
   });
   it.each([['', 'A'], ['no-at-sign', 'A'], ['a b@bank', 'A'], ['x@', 'A'], ['[OWNER: UPI ID]', 'A'], ['shop@bank&am=1', 'A'], ['shop@bank', ' ']])(
     'UPI ID "%s" with the name "%s": WhatsApp only', (vpa, payeeName) => {
@@ -53,13 +54,37 @@ describe('the order on the page stays the same order', () => {
   });
 });
 
+describe('what she said about paying', () => {
+  it('stays, whatever the record says or lacks', () => {
+    for (const kept of [null, order(), { ...order(), ref: 'TK-000000-FAKB' }, { ...order(), ref: 'TK-000000-FAKB', claimed: undefined }, order('Expired')])
+      for (const claimed of [0, NOW]) expect(follow(order('Placed', 0, claimed), kept, NOW).order.claimed).toBe(claimed);
+  });
+  it('comes from the record of the same order only, also with a new status', () => {
+    expect(follow(order(), order('Placed', 0, 0), NOW).order.claimed).toBe(0);
+    expect(follow(order(), order('Expired', 0, 5), NOW).order).toEqual(order('Expired', 0, 5));
+    expect(follow(order('Placed', 0, 5), order('Placed', 0, 0), NOW).order.claimed).toBe(0); // the other tab got no answer
+    expect(follow(order(), { ...order('Placed', 0, 5), ref: 'TK-000000-FAKB' }, NOW).order.claimed).toBeUndefined();
+  });
+  it.each([[undefined, false], [0, false], [NOW, true], [NOW - 29_000, true], [NOW - 31_000, false], [NOW + 31_000, false]])('claimed %s: on its way %s', (claimed, want) =>
+    expect(onItsWay(order('Placed', 0, claimed as number), NOW)).toBe(want));
+});
+
 describe('the payee (R-05)', () => {
+  it('the sentence names who gets the money, and says that it is not the shop\'s name', () => {
+    for (const known of [true, false]) {
+      expect(payeeText(known)).toContain(SITE.upi.payeeName);
+      expect(payeeText(known)).toMatch(/not (show the name )?Tantu Kala/);
+    }
+  });
   it('is the UPI ID that Suhas set. A change of it must be meant', () => {
     expect(createHash('sha256').update(SITE.upi.vpa).digest('hex').slice(0, 16)).toBe('2c025c2ececf011b');
     expect(canPay()).toBe(true);
   });
   it('the link carries that ID and name, exactly the total and the number', () => {
-    const link = new URL(upiLink(1800, 'TK-000000-FAKA'));
+    const raw = upiLink(1800, 'TK-000000-FAKA');
+    expect(raw).not.toContain('+'); // some UPI apps would show it
+    expect(raw).toContain('Tantu%20Kala%20TK-000000-FAKA');
+    const link = new URL(raw);
     expect(Object.fromEntries(link.searchParams)).toEqual({ pa: SITE.upi.vpa, pn: SITE.upi.payeeName, am: '1800.00', cu: 'INR', tn: 'Tantu Kala TK-000000-FAKA' });
   });
 });
@@ -82,12 +107,13 @@ describe('the words', () => {
   const VIEWS: View[] = ['pay', 'noUpi', 'claiming', 'unsaved', 'claimed', 'done', 'expired', 'cancelled', 'late', 'clock'];
   it('"Your order is placed" only on the page that got the order itself', () => {
     expect(titleOf('pay', true)).toBe('Your order is placed');
-    expect(titleOf('pay', false)).toBe('An order from this phone is not paid yet');
+    expect(titleOf('pay', false)).toBe('Your last order');
   });
   it('"thank you" only after the server said so, and nowhere that a payment is confirmed or arrived', () => {
     for (const v of VIEWS) {
       const all = `${titleOf(v, true)} ${titleOf(v, false)} ${closedText(v, 'X')}`;
       expect(/thank/i.test(all), v).toBe(v === 'claimed' || v === 'done');
+      expect(all, v).not.toMatch(/not paid/i); // the page cannot know
       expect(all, v).not.toMatch(/confirmed|received your payment|payment (?:is|was) (?:received|complete)/i);
     }
   });
@@ -99,11 +125,11 @@ describe('the words', () => {
     }
   });
   it('WhatsApp: "I paid" only from somebody who said so', () => {
-    expect(question('late', order(), true)).toBe('Hello, is order TK-000000-FAKA still open?');
-    expect(question('expired', order('Expired'), false)).toBe('Hello, I have a question about order TK-000000-FAKA.');
-    expect(question('expired', order('Expired'), true)).toBe('Hello, I have a question about order TK-000000-FAKA. I paid ₹679.');
-    for (const v of ['pay', 'unsaved', 'claimed', 'done'] as View[]) expect(question(v, order(), false)).toContain('I paid ₹679.');
-    expect(question('noUpi', order(), false)).toBe('Hello, how can I pay for order TK-000000-FAKA?');
+    expect(question('late', order('Placed', 0, 0))).toBe('Hello, is order TK-000000-FAKA still open?');
+    expect(question('expired', order('Expired'))).toBe('Hello, I have a question about order TK-000000-FAKA.');
+    expect(question('expired', order('Expired', 0, 0))).toBe('Hello, I have a question about order TK-000000-FAKA. I paid ₹679.');
+    for (const v of ['pay', 'unsaved', 'claimed', 'done'] as View[]) expect(question(v, order())).toContain('I paid ₹679.');
+    expect(question('noUpi', order())).toBe('Hello, how can I pay for order TK-000000-FAKA?');
   });
   it('the amounts are shown only when they belong to the total of the order', () => {
     const sums = { itemsSubtotal: 700, discount: 140, delivery: 89, wrapFee: 30, total: 679 };
