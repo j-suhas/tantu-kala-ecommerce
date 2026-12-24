@@ -495,7 +495,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
           )}
           {onSite && <Details shop={shop} form={form} errors={s.errors} onChange={change} onLeave={leave} />}
           <div class="co-trap" aria-hidden="true">
-            <label>Company <input ref={hp} name="company" tabIndex={-1} autocomplete="off" /></label>
+            {/* No word that a browser fills in by itself: a filled field refuses the order. */}
+            <label>Website <input ref={hp} type="text" name="website" tabIndex={-1} autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label>
           </div>
         </fieldset>
         <div class="co-part co-side">
