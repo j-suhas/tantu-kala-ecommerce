@@ -246,24 +246,32 @@ describe('the shipped campaign file', () => {
   });
 });
 
+// Delivery, offer and cart rules written here, so the cases below do not move when the shop changes its own.
+const RULES: typeof SETTINGS = {
+  ...SETTINGS,
+  shipping: { standard: 89, freeAbove: 599 },
+  offers: { auto: [{ minGoods: 500, percentOff: 20, label: 'x' }], codes: [] },
+  cart: { bulkPitchQty: 10, quoteAboveQty: 25 },
+};
+
 describe('anyPieceGetsOffer', () => {
   const now = START;
   const piece = (extra: Record<string, unknown> = {}) => ({ slug: 'full', price: 300, status: 'available', ...extra });
-  const settings = (change: Record<string, unknown> = {}) => ({ ...SETTINGS, ...change }) as typeof SETTINGS;
+  const settings = (change: Record<string, unknown> = {}) => ({ ...RULES, ...change }) as typeof RULES;
   const offers = (auto: unknown[]) => settings({ offers: { auto, codes: [] } });
 
   it('is false when every piece has its own discount', () => {
     const discounted = (products as any[]).map((p) => ({ ...p, discountPercent: 10 }));
-    expect(anyPieceGetsOffer(discounted, SETTINGS, now)).toBe(false);
+    expect(anyPieceGetsOffer(discounted, RULES, now)).toBe(false);
   });
 
   it('is true with one full-price piece among discounted ones', () => {
-    expect(anyPieceGetsOffer([piece({ slug: 'cut', discountPercent: 10 }), piece()], SETTINGS, now)).toBe(true);
+    expect(anyPieceGetsOffer([piece({ slug: 'cut', discountPercent: 10 }), piece()], RULES, now)).toBe(true);
   });
 
   it('is false with no offers, and with nothing to sell', () => {
     expect(anyPieceGetsOffer([piece()], offers([]), now)).toBe(false);
-    expect(anyPieceGetsOffer([], SETTINGS, now)).toBe(false);
+    expect(anyPieceGetsOffer([], RULES, now)).toBe(false);
   });
 
   it.each([
@@ -272,16 +280,16 @@ describe('anyPieceGetsOffer', () => {
     ['without a price', { price: null }],
     ['quoted and never paid at checkout', { shippingClass: 'large' }],
   ])('ignores a full-price piece that is %s', (_name, extra) => {
-    expect(anyPieceGetsOffer([piece(extra)], SETTINGS, now)).toBe(false);
+    expect(anyPieceGetsOffer([piece(extra)], RULES, now)).toBe(false);
   });
 
   it('counts a cheap piece that reaches the minimum together with a dearer discounted one', () => {
     const list = [piece({ slug: 'cheap', price: 10 }), piece({ slug: 'dear', price: 900, discountPercent: 10 })];
-    expect(anyPieceGetsOffer(list, SETTINGS, now)).toBe(true);
+    expect(anyPieceGetsOffer(list, RULES, now)).toBe(true);
   });
 
   it('is false when no payable order reaches the minimum', () => {
-    expect(anyPieceGetsOffer([piece({ price: 10 })], SETTINGS, now)).toBe(false);
+    expect(anyPieceGetsOffer([piece({ price: 10 })], RULES, now)).toBe(false);
   });
 
   it('works when an order may hold only one piece', () => {
@@ -309,7 +317,7 @@ describe('the build step', () => {
 
 describe('anyPieceGetsOffer and stock', () => {
   const full = (extra: Record<string, unknown> = {}) => ({ slug: 'full', price: 300, status: 'available', ...extra });
-  const offered = (list: Parameters<typeof anyPieceGetsOffer>[0], settings = SETTINGS) => anyPieceGetsOffer(list, settings, START);
+  const offered = (list: Parameters<typeof anyPieceGetsOffer>[0], settings = RULES) => anyPieceGetsOffer(list, settings, START);
 
   it('is false when the only full-price piece cannot reach the minimum from stock', () => {
     expect(offered([full({ stock: 1 })])).toBe(false);
@@ -345,7 +353,7 @@ describe('anyPieceGetsOffer and stock', () => {
   });
 
   it('keeps to the engine limit for one line when an order may hold more', () => {
-    const huge = { ...SETTINGS, cart: { bulkPitchQty: 10, quoteAboveQty: 5000 } } as typeof SETTINGS;
+    const huge = { ...RULES, cart: { bulkPitchQty: 10, quoteAboveQty: 5000 } } as typeof RULES;
     expect(offered([full()], huge)).toBe(true);
     expect(offered([full({ price: 10 }), full({ slug: 'cut', price: 10, discountPercent: 10 })], huge)).toBe(true);
   });
