@@ -135,7 +135,8 @@ describe('an order that is saved', () => {
   };
   it('leaves nothing personal in any storage (R-26)', () => {
     save();
-    const all = [...local.values(), ...session.values()].join();
+    // Without the random keys: one in a hundred holds "AB" by chance.
+    const all = [...local.values(), ...session.values()].join().replace(/"[\w-]{22}"/g, '""');
     for (const text of [...Object.values(payload.customer), payload.note, payload.giftMessage, 'ZQX', 'AB', 'Sample'])
       expect(all).not.toContain(text as string);
     expect(Object.keys(JSON.parse(local.get('tk_last_order_v2')!)).sort()).toEqual(
@@ -419,8 +420,26 @@ describe('the first step after a load (round 2)', () => {
     save();
     s.startSending(payload, NOW);
     expect(first('bagReady')).toBe('placeFailed');
-    s.forget('payload');
+    s.forget('payload'); // refused, but the server may have it
+    expect(first('bagReady')).toBe('cart');
+    const shared = local.get('tk_checkout_key_v2')!;
+    local.set('tk_checkout_key_v2', JSON.stringify({ key: 'n'.repeat(22), done: [] })); // another tab took a new key
+    expect(first('bagReady')).toBe('cart');
+    local.set('tk_checkout_key_v2', shared);
+    s.forget('firstSent'); // proven: nothing was saved
     expect(first('bagReady')).toBe('placed');
+  });
+  it('a message without an answer in a tab that is closed: the bag first, with the way to the older order', async () => {
+    save();
+    s.startSending(payload, NOW);
+    session.clear();
+    await reload();
+    for (const [e, state] of [['bagEmpty', 'empty'], ['bagReady', 'cart'], ['bagQuote', 'quoteOnly']] as const)
+      expect(s.firstStep(e, NOW)).toMatchObject({ state, order: { ref: reply.data.ref } });
+    s.startSending(payload, NOW);
+    s.orderSaved(reply.data, reply.serverTime, NOW);
+    await reload();
+    expect(first('bagReady')).toBe('placed'); // answered
   });
   it.each([['Paid', 0, 'paymentClaimed'], ['Expired', 0, 'expired'], ['Cancelled', 0, 'cancelled'], ['Placed', 73 * HOUR, 'closed']])(
     'an order that is %s, %s ms later, waits behind a bag with pieces',
@@ -527,5 +546,65 @@ describe('reading again without an order in between', () => {
     s.reread();
     s.saveDraft({ name: 'One' });
     expect(s.readDraft()).toEqual({});
+  });
+});
+
+describe('another tab saved the order of this one (round 3, R-26)', () => {
+  const KEY = 'tk_checkout_key_v2';
+  const DONE = 'z'.repeat(22);
+  /** What the other tab leaves in the storage of the browser. */
+  const saveElsewhere = () => {
+    const { key } = JSON.parse(session.get('tk_checkout_v2')!).sent;
+    local.set(KEY, JSON.stringify({ key: DONE, done: [key] }));
+  };
+  const heard = (win: EventTarget, key: string | null) => win.dispatchEvent(Object.assign(new Event('storage'), { key }));
+  const expectGone = () => {
+    expect([...session.values()].join()).not.toMatch(new RegExp(`${PHONE}|${DRAFT.name}`));
+    expect([s.readDraft(), s.pending(), s.lastSent()]).toEqual([{}, null, null]);
+  };
+  let win: EventTarget;
+  beforeEach(async () => {
+    win = new EventTarget();
+    vi.stubGlobal('window', win);
+    await reload();
+    s.saveDraft(DRAFT);
+  });
+  it('draft and message go on the first step after a load, and a late draft stays out', async () => {
+    s.startSending(payload, NOW);
+    saveElsewhere();
+    await reload();
+    expect(s.firstStep('bagEmpty', NOW).state).toBe('empty');
+    expectGone();
+    s.saveDraft(DRAFT);
+    expectGone();
+    expect(s.checkoutKey(NOW)).toBe(DONE);
+    s.saveDraft({ name: 'Next' });
+    s.firstStep('bagEmpty', NOW);
+    expect(s.readDraft()).toEqual({ name: 'Next' });
+  });
+  it('they go at once when the key changes in an open tab', () => {
+    s.startSending(payload, NOW);
+    saveElsewhere();
+    heard(win, 'tk_cart_v2');
+    expect([...session.values()].join()).toContain(PHONE);
+    heard(win, KEY);
+    expectGone();
+  });
+  it('a refused message goes too', () => {
+    s.startSending(payload, NOW);
+    s.forget('payload');
+    saveElsewhere();
+    heard(win, KEY);
+    expectGone();
+  });
+  it('a draft that was never sent stays (K-6), and so does a message that nobody saved', () => {
+    local.set(KEY, JSON.stringify({ key: DONE, done: ['y'.repeat(22)] }));
+    heard(win, KEY);
+    s.firstStep('bagEmpty', NOW);
+    expect(s.readDraft()).toEqual(DRAFT);
+    const sent = s.startSending(payload, NOW);
+    heard(win, KEY);
+    heard(win, null);
+    expect([s.readDraft(), s.pending()]).toEqual([DRAFT, sent]);
   });
 });

@@ -44,3 +44,12 @@
 | 30 | A refusal without Retry has its own event `refused` and state `placeRefused` | The machine then cannot retry what cannot work | One state |
 | 31 | After `QUOTE_REQUIRED` the same bag, or more of it, stays a quote until the page is loaded again. With less of any piece it can be ordered | Both reasons, a large piece and too many pieces, stay true when more is added | One condition |
 | 32 | `INVALID_FIELD` on `offerCode` gives a message at the code field. Before it led to WhatsApp only | She can change the code | One word |
+
+## Fix round 3, 24 Dec
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 33 | Ruling 26 is confirmed by the lead. New: a message without an answer whose text this tab does not have (closed tab, full storage, refused as a known key) puts the bag before an order that can still be paid. The bag links to that order | She could pay the older order A for B. The lead named the closed tab; the other two cases carry the same risk | One condition in `firstStep` |
+| 34 | A stored message counts only with a list of pieces that have a slug as text and a whole quantity, a name as text, a city as text or none, and a whole total. The slug and the quantity are more than the lead asked | A number as slug still made `orderMessage` throw | One function |
+| 35 | When another tab saved the order this tab sent, draft and message go here too, on the `storage` event and in `firstStep`. Drafts then wait for `checkoutKey()`, as in 27 | R-26: the next person must not see them | A few lines |
+| 36 | Accepted by the lead: a late answer for order A can replace the record of a newer, unpaid order B on this phone | Both orders are in the Sheet; needs two orders with an answer lost for minutes | B's pay screen is gone on this phone; WhatsApp helps |

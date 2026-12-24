@@ -618,9 +618,23 @@ describe('outcome 4: a real customer who cannot order', () => {
   it.each<[string, Json]>([
     ['payload {}', { payload: {} }], ['a payload without its customer', { payload: { items: [], clientTotals: { total: 1 } } }],
     ['a list', { payload: [] }], ['text', { payload: 'x' }], ['a customer with a number as phone', { payload: { customer: { phone: 5 } } }],
+    ...([
+      ['items as text', { items: 'x' }], ['an item as text', { items: ['x'] }], ['an item null', { items: [null] }],
+      ['an item without slug', { items: [{ qty: 1 }] }], ['a number as slug', { items: [{ slug: 5, qty: 1 }] }],
+      ['a quantity as text', { items: [{ slug: 'a', qty: 'x' }] }],
+      ['a customer null', { customer: null }], ['a number as name', { customer: { name: 5 } }],
+      ['a number as city', { customer: { name: 'A', city: 5 } }], ['a total as text', { clientTotals: { total: '5' } }],
+      ['half a rupee', { clientTotals: { total: 5.5 } }], ['no totals', { clientTotals: null }],
+    ] as [string, Json][]).map(([n, more]): [string, Json] => [
+      n, { payload: { items: [RAKHI], customer: { name: 'A' }, clientTotals: { total: 1 }, ...more } },
+    ]),
   ])('a stored order of rubbish (%s) never throws, never pays, and a new order still goes through', async (_n, v) => {
     const t = await open();
     t.session.map.set('tk_checkout_v2', JSON.stringify({ sent: { ...v, key: 'FAKE-order-key-0000009', firstSent: NOW } }));
+    expect(t.store.firstStep('bagReady', NOW).state).toBe('cart');
+    const waiting = t.o.unconfirmedOrder(products);
+    if (waiting) orderMessage(waiting);
+    expect(waiting).toBe(null);
     const s = server();
     answer(({ key, payload }: Json) => (payload.items?.length ? s.handle({ key, payload }) : reply('empty bag')));
     expect(['failed', 'refused']).toContain((await send(t)).event);

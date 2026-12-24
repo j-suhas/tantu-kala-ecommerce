@@ -1,8 +1,10 @@
 /**
  * What the browser keeps during and after a checkout (LLD-04 §4a and §6). Names, phones, addresses and
- * notes stay in this tab (`sessionStorage`) and go when the order is saved. The key is one for the whole
- * browser, so that two tabs cannot order the same thing twice; it says nothing about the customer. This page also
- * holds all of it itself: storage that fails halfway changes nothing here. No storage problem ever throws.
+ * notes stay in this tab (`sessionStorage`). They go when its order is saved: at once here, or as soon as this
+ * tab hears or finds that another tab saved it. A draft that was never sent stays until the tab closes. Tabs
+ * share one key, so that they do not order the same thing twice; only a tab that waits for an answer keeps its
+ * own. This page also holds all of it itself: storage that fails halfway changes nothing here. No storage
+ * problem ever throws.
  */
 import { newKey } from './api.ts';
 import { checkReply } from './api-guards.ts';
@@ -49,6 +51,18 @@ const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null &&
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{22}$/.test(v);
 const timeOf = (v: unknown): number | undefined => (Number.isFinite(v) ? (v as number) : undefined);
 
+/** Enough for Retry and for WhatsApp; the server checks the rest. */
+function isPayload(v: any): v is Order['payload'] {
+  const { items, customer, clientTotals } = isObject(v) ? v : {};
+  return (
+    Array.isArray(items) &&
+    items.every((l) => isObject(l) && typeof l.slug === 'string' && Number.isInteger(l.qty)) &&
+    typeof customer?.name === 'string' &&
+    ['string', 'undefined'].includes(typeof customer.city) &&
+    Number.isInteger(clientTotals?.total)
+  );
+}
+
 /**
  * What this page holds. It is the truth, because storage can fail or be cleared while the page is open. But
  * two pages of one tab share `sessionStorage`, and the browser can bring an old page back with its memory (the
@@ -71,7 +85,7 @@ function read(): Checkout {
     sent: isKey(sent?.key)
       ? {
           key: sent.key,
-          payload: isObject(sent.payload) ? sent.payload : undefined,
+          payload: isPayload(sent.payload) ? sent.payload : undefined,
           firstSent: timeOf(sent.firstSent),
         }
       : undefined,
@@ -146,6 +160,22 @@ export function saveDraft(draft: Draft): void {
 
 const finished = (key: string): boolean => !!shared()?.done.includes(key);
 
+/** After an order: nothing of it stays in this tab but its key. */
+function endCheckout(key?: string): void {
+  closed = true;
+  page = { ended: key };
+  checkout.clear(); // first, so that there is room
+  checkout.set(page);
+  checkout.reread();
+}
+/** The same when another tab saved the order that this tab sent. */
+function endIfSaved(): void {
+  const { sent } = read();
+  if (sent && finished(sent.key)) endCheckout(sent.key);
+}
+if (typeof window !== 'undefined')
+  window.addEventListener('storage', (e) => e.key === 'tk_checkout_key_v2' && endIfSaved());
+
 /**
  * Call it when the customer enters the details. One key for the whole browser, until its order is saved or 24
  * hours after it was first sent. A tab that still waits for an answer keeps the key it sent. `null`: this
@@ -190,7 +220,7 @@ export function startSending(payload: Order['payload'] | undefined, now: number)
 /** A message and the key it was sent with. */
 export type Message = Pick<Sent, 'key' | 'payload'>;
 
-/** The last message without a saved order, also a refused one: for WhatsApp. After a reload as `pending`. */
+/** The last message without a saved order, also a refused one: for WhatsApp. A load forgets one that Retry cannot help. */
 export function lastSent(): Message | null {
   const { sent } = read();
   return sent?.payload && !finished(sent.key) ? { key: sent.key, payload: sent.payload } : null;
@@ -233,11 +263,7 @@ export function orderSaved(data: Order['data'], serverTime: string, now: number)
   const order = { ...data, serverTime, firstSent: sent?.firstSent ?? now };
   last.set(order, true); // never leave the amount of an older order behind
   flight = null;
-  closed = true;
-  page = { ended: sent?.key };
-  checkout.clear(); // first, so that there is room
-  checkout.set(page);
-  checkout.reread();
+  endCheckout(sent?.key);
   const s = shared();
   if (sent && s && !s.done.includes(sent.key)) {
     takeOut(sent.payload.items ?? []);
@@ -288,11 +314,15 @@ export function orderEvent(order: LastOrder, now: number): CheckoutEvent {
 /**
  * What to show after a load, or after the browser brought the page back. A message without an answer comes
  * first: with an older order on the screen she could pay that one for this one. Then an order that can still be paid,
- * whatever is in the bag. Any other last order shows only when the bag is empty; `order` lets the bag link to it.
+ * whatever is in the bag, unless a message without an answer is left whose text this tab does not have: then the
+ * bag, for the same reason. Any other last order shows only when the bag is empty; `order` lets the bag link to it.
  */
 export function firstStep(bag: BagEvent, now = Date.now()): { state: CheckoutState; order: LastOrder | null } {
+  endIfSaved();
   const order = lastOrder(now);
   const event = order && orderEvent(order, now);
-  const first = pending() ? 'unfinished' : event && (event === 'placed' || bag === 'bagEmpty') ? event : bag;
+  const waiting = (read().sent?.firstSent ?? shared()?.firstSent) !== undefined;
+  const showOrder = event === 'placed' ? !waiting : bag === 'bagEmpty';
+  const first = pending() ? 'unfinished' : event && showOrder ? event : bag;
   return { state: next('empty', first), order };
 }

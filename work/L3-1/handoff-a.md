@@ -52,13 +52,25 @@ key and takes the ordered pieces out of the bag. The page does none of that itse
   offer (`totals.offer.label`, never its percentage) from it. Pass that same object to `buildOrder`. For the notice, remember the total
   that was shown before.
 - **An empty quantity field.** `setLineQty` ignores it, so put the old number back when she leaves the field.
+- **Fields that the browser fills itself.** After Back or a reload without `persisted` it can put old text back. On every load,
+  after `firstStep`, write every field from `readDraft()`, the empty ones too, and test it.
+- **Another tab saved the order.** On the `storage` event of `tk_checkout_key_v2` the store forgets message and draft, but the
+  fields on the screen stay. Unless an order is on its way, draw again from `firstStep` and `readDraft`. A tab with only an
+  unsent draft keeps it until it closes (K-6).
+- **`placeFailed` after a load.** Show name, city and total from `unconfirmedOrder` before Retry: it may be somebody else's order.
+- **Secrets.** Never put the claim token or the whole key in the page, an address, `history.state`, an event or WhatsApp.
+- **Pay screen.** Reference and amount come only from `order`, the payee only from the shop's settings.
+- **History.** Replace the history entry on `placed` (LLD-04 §2).
+- **After "sent on WhatsApp"** offer to clear everything: `freshCheckout()`, `saveDraft({})`, `clearBag()`.
+- **A bag without end.** `bag.ts` has no limit, so cap the number of lines that are drawn. Run `checkPersonalisation` on each
+  line before `whatsappItems(lines)`, above all in the mode `'whatsapp'`.
 
 ## Rows for LLD-04 §6
 
 | Store | What | Lifetime |
 | --- | --- | --- |
 | `localStorage tk_cart_v2` | Cart lines (slug, qty, personalisation) | Ordered pieces go when their order is saved; what was added later stays. v1 `tk_cart_v1` migrated once |
-| `sessionStorage tk_checkout_v2` | Form draft (name, phone, address, pincode, city, state, note, gift message, gift wrap, offer code). The message that was sent, with its key and the time it was first sent. After an order only `ended`: the key of that order, not personal | Until the tab closes or the order is saved (K-6). After a refusal without Retry the message goes and its key stays |
+| `sessionStorage tk_checkout_v2` | Form draft (name, phone, address, pincode, city, state, note, gift message, gift wrap, offer code). The message that was sent, with its key and the time it was first sent. After an order only `ended`: the key of that order, not personal | Until the tab closes or the order is saved, also by another tab (K-6). After a refusal without Retry the message goes and its key stays |
 | `localStorage tk_checkout_key_v2` | Idempotency key for the next order, the time it was first sent, and up to five earlier keys whose order is saved. Random or a time, **no personal data** | One for all tabs. Replaced when its order is saved, 24 hours after it was first sent, or when the customer says "another order". A tab whose own message has no answer keeps the key of that message. The time goes after a refusal that proves nothing was saved |
 | `localStorage tk_last_order_v2` | Ref, total, status, server time (shown), phone time when the order was first sent (age, §4a), claim token, **no personal data** | 7 days. Removed when a newer order or its status cannot be written |
 
@@ -66,19 +78,19 @@ LLD-04 §5 steps 1 and 5 say that the key is in `sessionStorage`; that changes t
 
 ## Results
 
-- After fix round 2. Unit tests: 2,421 pass (49 files). Tests of the local fake script: exit 0. Build: exit 0, and `dist/` is the same as
-  the release build this branch was cut from and merged with in round 1 (157 files).
+- After fix round 3, with release/launch merged in (2609898). Unit tests: 2,549 pass (51 files). Tests of the local fake script:
+  exit 0. Build: exit 0. `dist/` was last compared with a release build in round 2 (the same then), not after this merge.
 - `check:csp`, `seo`, `urls`, `content`, `ui`, `scope`, `pii` and `deps`: exit 0. No type errors in the new files.
-- 35 new rules broken one at a time: 7 were not noticed at first. Each has a test now, and none survived the second run.
+- 14 new rules broken one at a time: one was not noticed at first and has a test now.
 
 | File | Minified and gzipped |
 | --- | --- |
 | `bag.ts` | 1,061 bytes |
 | `checkout-machine.ts` | 471 |
 | `form-checks.ts` | 1,389 |
-| `checkout-store.ts` | 1,822 |
+| `checkout-store.ts` | 2,002 |
 | `checkout-order.ts` | 2,986 |
-| All five in one file, with `api.ts` and `pricing.ts` | 10,746 |
+| All five in one file, with `api.ts` and `pricing.ts` | 10,883 |
 
 ## Open points
 
@@ -110,6 +122,9 @@ on this laptop.
 
 - **Fix round 2:** both Majors came from round 1. "The bag is empty after an order" stopped being true with F4, and "nobody else
   writes there" was never true. After a repair, go through your own rulings and ask of each reason: does it still hold?
+
+- **Fix round 3:** one of my tests failed about once in a hundred runs: it looked for the initials "AB" in storage that also
+  holds random keys. A red test that turns green by itself is a finding; ask for the reason, never just run it again.
 
 ### Observation
 kind: check-caught
