@@ -1,9 +1,9 @@
 /**
- * The season customers land on. To switch it, change activeSeason below and nothing else.
+ * The season customers land on. To switch it, change activeSeason below and nothing else. Keep the quotes.
  *
  * Write one of: raksha-bandhan, ganesh-chaturthi, navratri, diwali (the list lives in
  * taxonomy.mjs). Pieces tagged for that occasion come first on the home page and in the shop, then
- * pieces for every occasion, then the rest. Sold-out pieces stay last.
+ * pieces for every occasion or without one, then the rest. Sold-out pieces stay last.
  *
  * Festival dates and banners are a separate thing: they are in campaigns.mjs.
  */
@@ -16,7 +16,11 @@ export const activeSeason = 'raksha-bandhan';
  *   featured  the slugs of the products under it, in the order to show them
  *
  * A season without an entry picks by itself: the first four pieces of that occasion that can be
- * ordered and have a photo, then pieces for every occasion, then any other piece.
+ * ordered and have a photo, then pieces for every occasion. Only if there are none of
+ * those, pieces of other seasons.
+ *
+ * An entry is used exactly as you write it. When a piece in it sells out, it keeps its place, also as
+ * the big photo, until you change the entry.
  *
  * @type {Record<string, import('../lib/season').SeasonHome>}
  */

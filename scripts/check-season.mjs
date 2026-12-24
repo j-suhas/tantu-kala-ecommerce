@@ -11,7 +11,7 @@ export async function seasonErrors(root, products, occasions) {
     config = await import(pathToFileURL(resolve(root, file)).href);
   } catch (error) {
     return [{
-      message: `${file} cannot be read. Look for a missing comma, a bracket that is not closed, or an apostrophe inside '...' text (write such text in double quotes). Details: ${error.message}`,
+      message: `${file} cannot be read. Look for a value without quotes, such as diwali instead of 'diwali', a missing comma, a bracket that is not closed, or an apostrophe inside '...' text (write such text in double quotes). Details: ${error.message}`,
     }];
   }
   return seasonProblems(config.activeSeason, config.SEASON_HOMES, { occasions, products }).map((message) => ({ message }));

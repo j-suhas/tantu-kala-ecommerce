@@ -33,6 +33,7 @@ Config: `activeSeason`, `SEASON_HOMES` from `src/config/seasons.mjs`. Logic: `sr
 
 For part B:
 
+- Test that the page and the browser filter give the same order through `slim`, with made-up products of three standings. No test of part A proves it (review, point 4).
 - `slim` in `src/components/shop/shopData.ts` picks its fields by name: add `seasonRank`, or the filter script re-sorts into data order. `ShopList` is shared by shop, type and occasion pages, so give each page and its island the same ranking.
 - `FeaturedGrid` has the heading "Rakhis" and the link "See all rakhis" written in. `Hero` needs a case for `hero: null`.
 - Tiles: `tiles.ts` prefers two named photos, so passing it the season order changes little.

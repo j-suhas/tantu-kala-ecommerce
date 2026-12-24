@@ -57,7 +57,7 @@ describe('the season step of the content check', () => {
   test('a file with a slip in it gives a plain hint, not a stack trace', () => {
     const r = checkContent("export const activeSeason = 'diwali'\nexport const SEASON_HOMES = { diwali: { hero: 'a' featured: [] } };");
     expect(r.status).toBe(1);
-    expect(r.stdout).toContain('src/config/seasons.mjs cannot be read. Look for a missing comma');
+    expect(r.stdout).toContain('src/config/seasons.mjs cannot be read. Look for a value without quotes');
     expect(r.stderr).not.toContain('at ');
   });
 });

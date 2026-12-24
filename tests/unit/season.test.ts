@@ -115,9 +115,9 @@ describe('home page choices', () => {
     const catalog = ['a', 'b', 'c', 'd', 'e'].map((s) => spring(s));
     expect(homeChoices(catalog, 'spring-fair', undefined).featured).toEqual(['a', 'b', 'c', 'd']);
   });
-  test('a season with no pieces shows everyday ones first, then the rest', () => {
+  test('a season with no pieces shows everyday ones, and no piece of another season beside them', () => {
     const catalog = [spring('a'), piece('plain')];
-    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: { slug: 'plain', alt: 'Name of plain' }, featured: ['plain', 'a'] });
+    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: { slug: 'plain', alt: 'Name of plain' }, featured: ['plain'] });
   });
   test('only pieces of another season: they fill the home page', () => {
     expect(homeChoices([spring('a'), spring('b')], 'lamp-week', {})).toEqual({ hero: { slug: 'a', alt: 'Name of a' }, featured: ['a', 'b'] });

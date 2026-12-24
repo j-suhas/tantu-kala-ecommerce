@@ -54,8 +54,8 @@ export function seasonOrder(list: readonly ProductSummary[], season: string): Pr
 
 /**
  * The season's own entry, exactly as written. Without one: the first four orderable pieces with a
- * photo, in-season ones first, then year-round ones, then the rest, so that a season nobody has made
- * pieces for yet still has a full home page. The first of them is the hero.
+ * photo, in-season ones before year-round ones. Only when there is none of either, pieces of other
+ * seasons, so that the home page is never empty. The first of them is the hero.
  */
 export function homeChoices(
   catalog: readonly ProductSummary[],
@@ -66,9 +66,8 @@ export function homeChoices(
   if (own) return { hero: { slug: own.hero, alt: own.heroAlt }, featured: [...own.featured] };
 
   const showable = catalog.filter((p) => p.status !== 'sold-out' && p.image);
-  const picked = (['in-season', 'year-round', 'out-of-season'] as const)
-    .flatMap((standing) => showable.filter((p) => seasonStanding(p, season) === standing))
-    .slice(0, FEATURED);
+  const fitting = (['in-season', 'year-round'] as const).flatMap((standing) => showable.filter((p) => seasonStanding(p, season) === standing));
+  const picked = (fitting.length ? fitting : showable).slice(0, FEATURED);
   return {
     hero: picked.length ? { slug: picked[0].slug, alt: picked[0].name } : null,
     featured: picked.map((p) => p.slug),
