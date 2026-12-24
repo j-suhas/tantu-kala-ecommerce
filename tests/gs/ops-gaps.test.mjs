@@ -55,3 +55,20 @@ test('one list a day, also when a line would come again', () => {
   s.ctx.dailyJob();
   expect(s.g.mail).toHaveLength(1);
 });
+test('a column inserted right behind status while onEdit waited: no time goes in it', () => {
+  const s = put(shop(), ME);
+  during(s, 'ScriptLock.tryLock', 'before', () => { s.sheet('Orders').maxCols++; s.sheet('Orders').rows.forEach((r) => r.splice(23, 0, '')); });
+  s.edit('Orders', 2, 'status', [['Paid']]);
+  expect(s.g.ops.filter((o) => o === 'write Orders')).toEqual([]);
+});
+test('a closing time still to come does not hide a claim', () => {
+  const s = put(shop(), ME, { status: 'Cancelled', statusAt: at(9e8), claimedAt: at(0) });
+  s.ctx.dailyJob();
+  expect(s.g.mail[0][2]).toMatch(/^Says they paid/);
+});
+test('sorted between the list of due orders and the row: no other order is closed', () => {
+  const s = put(put(shop(), ME, { statusAt: at(-9e8) }), NEXT, { status: 'Paid', paymentRef: UTR });
+  const done = during(s, 'Orders.getValues', 'after', () => flipTab(s, 'Orders'), 3);
+  s.ctx.dailyJob();
+  expect([done.yet, row(s, NEXT).status, row(s, ME).status]).toEqual([true, 'Paid', 'Expired']);
+});
