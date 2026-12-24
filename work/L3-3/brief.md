@@ -38,6 +38,12 @@
 - f. The patches for CutoffBanner and ProductCard from `work/L3-1/handoff-b.md`: part B.
 - g. Real-phone tries for the owner's list: double tap, the 700 ms pause after a change, autofill of the hidden field.
 
+### From the design check (`work/L3-1/tests/look-b.md`), part A
+
+- h. M1: 12 px between heading and notice on the failure screens. M2: after "too many orders" WhatsApp is the solid first button, "Try again" second. N4: "Sold out" instead of "Not available". N5: no sentence that repeats the heading. N6: titles of notices without a full stop, everywhere the same. N9: the logo stays where it is on the shop at 1280 px. N10: the order number on one line at 360 px, no word broken in the middle.
+- i. Part B: M3, `/contact/` and `/privacy/` tell the truth in each switch position. N8: one word, "bag" or "cart", on the whole site; take "cart" unless DESIGN.md or VOICE.md says otherwise.
+- j. The parity table has one row for **every** state of the mockup.
+
 ## Part B: switch on, old cart out
 
 12. `ordering: 'site'` becomes the default. `'whatsapp'` keeps working. `OldCartPage.astro`, `src/scripts/checkout.ts`, `src/lib/{cart,order,coupon}.ts` go as far as nothing uses them. The local site and the browser tests use the new fake endpoints.
