@@ -121,7 +121,7 @@ function goodContent_() {
 function leftRow_(time) {
   return (
     'One thing is left: the row of ' + clockTime_(time) + ' in the tab Publish log should say "Not sent" in the column result. ' +
-    'Type that there. Until then the next build of the site may take these settings, or stop.'
+    'Type that there. Google asks whether you are sure: OK is right. Until then the next build of the site may take these settings, or stop.'
   );
 }
 
@@ -312,7 +312,7 @@ function callDeploy_(address) {
       result: RESULTS_.notKnown,
       word: 'NOT_KNOWN',
       text:
-        'It is not known whether publishing started: no clear answer came from Cloudflare. Choose Is it live? in about five minutes. ' +
+        'It is not known whether publishing started: no clear answer came from Cloudflare. Choose Is it live? in ten minutes. ' +
         'If the site then still has the old version, choose Publish again.',
     };
   }
@@ -332,7 +332,7 @@ function callDeploy_(address) {
     word: 'SENT',
     text:
       'Publishing has started for ' + siteInWords_() + '. It is not on the site yet: building takes a few minutes. ' +
-      'Choose Is it live? in about five minutes.',
+      'Choose Is it live? in ten minutes.',
   };
 }
 
@@ -468,7 +468,7 @@ function valueInWords_(key, value) {
   if (!Number.isSafeInteger(value)) return value === undefined || value === '' ? 'empty' : 'not a number';
   if (key === 'shipping.freeAbove' && value === 0) return 'never';
   if (key.indexOf('cart.') === 0) return value + ' pieces';
-  return key === 'giftMessage.maxLength' ? value + ' signs' : '\u20b9' + value;
+  return key === 'giftMessage.maxLength' ? value + ' characters' : '\u20b9' + value;
 }
 
 function offerInWords_(offer) {

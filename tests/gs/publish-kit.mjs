@@ -78,9 +78,9 @@ export const published = (s) => s.rows('Publish log');
 export const everything = (s) => JSON.stringify([s.g.sheets.map((t) => t.rows), s.dialogs, s.g.mail, s.g.toasts, s.g.console, s.g.ops]);
 export const setValue = (s, key, value) => { s.sheet('Settings').rows.find((r) => r[0] === key)[1] = value; };
 /** Lets the site answer as a build with this version and these settings would. */
-export function site(s, { version, source = 'sheet', settings = BASE, buildId = 'b1', priceBuildId = buildId, prices } = {}) {
+export function site(s, { version, source = 'sheet', settings = BASE, buildId = 'b1', priceBuildId = buildId, prices, builtAt = s.g.now } = {}) {
   s.web.site = (url) => {
-    if (/\/build\.json(\?|$)/.test(url)) return { code: 200, body: { buildId, builtAt: '2026-01-01T06:32:00.000Z', gitSha: '', settingsVersion: version, source, productCount: 3 } };
+    if (/\/build\.json(\?|$)/.test(url)) return { code: 200, body: { buildId, builtAt: typeof builtAt === 'number' ? new Date(builtAt).toISOString() : builtAt, gitSha: '', settingsVersion: version, source, productCount: 3 } };
     if (/\/pricing\.json(\?|$)/.test(url)) return prices ?? { code: 200, body: { products: [], settings, buildId: priceBuildId } };
     return { code: 404, body: 'no such page' };
   };

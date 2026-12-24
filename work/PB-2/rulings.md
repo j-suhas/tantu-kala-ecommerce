@@ -37,3 +37,11 @@ Confirmed by the lead, 25 Dec: 1 to 16. Since then 1 and 16 are out of date: the
 27. Ruling: on `main` a JSON answer counts as "nothing from the Sheet" only with the source `fallback`, `defaults` or `sample`; a missing or unknown source stops. This is stricter than the order. Why: a page that is not ours should not open the way for old prices. Cost: a new source name must be added there, and only matters while the Sheet is away.
 28. Ruling: the address of the public site for that look is the committed `PUBLIC_SITE_URL`, not a variable of Cloudflare, as for the other addresses of `main`. Cost: none seen.
 29. Ruling: `tests/unit/live-build-fallback.test.ts` skips the tests for `main` until the patch is applied, then they run by themselves. Why: the branch would be red without it. Cost: the lead must look that nothing in that file is skipped after applying.
+
+Confirmed by the lead, 25 Dec: 24 to 29. The switch of 29 is gone, the patches are applied.
+
+## Fix round 2 (code review)
+
+30. Ruling: before the first publish Is it live? says only "Nothing was published yet, choose Publish", whatever the site answers; only made-up data comes first. Why: every other text named a fault that was none. Cost: a missing `BUILD_TOKEN` at Cloudflare is noticed after the first publish, not before.
+31. Ruling: in the first ten minutes a build that ended less than two minutes after the publish counts as an earlier one. Why: it was running already and asked the Sheet too early; "did not answer, publish again" would be wrong once more. Cost: in a real fault she reads "Not yet" first; after ten minutes the exact text comes.
+32. Ruling: one waiting time, ten minutes, in all windows and the README, and "Not yet" names the clock time. Why: at five minutes nobody can say more than "Not yet". Cost: she may wait longer than needed until the real time is measured (step 10).

@@ -29,6 +29,8 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
+| `SettingsCheck.gs` | the check of Settings and approved reviews |
+| `Publish.gs`, `Live.gs`, `Restore.gs` | **Check** and **Publish**, **Is it live?**, **Restore settings** |
 | `Menu.gs` | the "Tantu Kala" menu in the Sheet |
 
 ### Setup list
@@ -47,6 +49,8 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
 | `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
+| `DEPLOY_HOOK_TEST`, `DEPLOY_HOOK_PRODUCTION` | one of the two, see [Setup, by Suhas only](#setup-by-suhas-only) below | **Publish** refuses |
+| `LAST_PUBLISHED` | nothing: the script makes it at the first **Publish**. Never change or delete it. It proves which settings were published | no new build of the site works, and the site stays as it is. Look at **Settings**, then choose **Publish**: that makes it again |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
 it prints:
@@ -410,13 +414,14 @@ row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and a
 ## Publish: from the Sheet to the site (PB-2)
 
 A change in **Settings**, or an approved row in **Reviews**, is not on the site at once: **Publish** puts it there. The items
-are in the menu **Tantu Kala**. The code is in `SettingsCheck.gs`, `Publish.gs`, `Live.gs` and `Restore.gs`.
+are in the menu **Tantu Kala**. Use a computer: we expect that the Google Sheets app on a phone does not show this menu, but nobody
+has tried it yet. The code is in `SettingsCheck.gs`, `Publish.gs`, `Live.gs` and `Restore.gs`.
 
 | Menu item | What it does |
 | --- | --- |
 | **Check** | reads both tabs and names each mistake with its row and what to write. It changes nothing |
 | **Publish** | checks, shows what changes, and after Yes keeps the settings in the tab **Publish log** and starts a build of the site |
-| **Is it live?** | looks at the site and compares it with the last publish. Choose it about five minutes after Publish |
+| **Is it live?** | looks at the site and compares it with the last publish. Choose it ten minutes after Publish |
 | **Restore settings** | puts the settings of an earlier publish back in **Settings**. It does not publish: choose **Publish** after it |
 
 On the test Sheet all of this is about the TEST site; the window says so.
@@ -470,19 +475,20 @@ that hook at Cloudflare, make a new one and put it in the property.
 | --- | --- |
 | Please correct: … | correct the rows it names, then **Check** again |
 | A publish started at … already | wait until the time it names |
-| Publishing has started | wait about five minutes, then **Is it live?**. You can go on working in **Settings** |
-| It is not known whether publishing started | **Is it live?** in five minutes; if the old version is still there, **Publish** again |
+| Publishing has started | wait ten minutes, then **Is it live?**. You can go on working in **Settings** |
+| It is not known whether publishing started | **Is it live?** in ten minutes; if it says No, **Publish** again |
 | Cloudflare did not take the call | **Publish** again in a few minutes; if it comes back, Suhas makes a new hook |
 | … builds another site | Suhas: the hook in this script is for the wrong branch |
 | Yes | nothing |
-| Not yet | **Is it live?** again in a few minutes |
-| No … did not arrive | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
+| Nothing was published from this Sheet yet | **Publish** |
+| Not yet | **Is it live?** again after the time it names, ten minutes after the publish |
+| No … did not arrive, or nothing of it arrived | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
 | … other values than its row in the tab Publish log | look at **Settings**, then **Publish** |
 | It cannot be said … Publish log was changed, copied or deleted | look at **Settings**, then **Publish**. Until then no new build of the site works, and the site stays as it is |
-| … the row … should say "Not sent" | type `Not sent` in `result` of that row. Until then the next build may take those settings, or stop |
+| … the row … should say "Not sent" | type `Not sent` in `result` of that row. Google asks whether you are sure: OK is right. Until then the next build may take those settings, or stop |
 | … the first row of the tab Publish log was changed | undo it, or rename the tab and **Publish**. Until then no new build of the site works |
 | … built without this Sheet | **Publish** again: the site has the default prices and no reviews |
-| … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing |
+| … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing. **Publish** after that |
 | … made-up prices and reviews | Suhas, at once: `SITE_DATA_FIXTURE` is set where the site is built |
 
 ### What to know
@@ -497,7 +503,7 @@ that hook at Cloudflare, make a new one and put it in the property.
   **Publish**: the site never gets settings that nobody published. Sorting the tab is fine. `result` says `Sent`,
   `Live`, `Not sent`, `Not known`, or `Started` when nobody knows how the call ended.
 - **When a build of the live site stops**, the live site stays as it is, with its prices and reviews, and customers can order.
-  You notice it because **Is it live?** says "did not arrive"; at Cloudflare the build is red and says `BUILD STOPPED` with the reason.
+  You notice it because ten minutes after a publish **Is it live?** says "did not arrive"; at Cloudflare the build is red and says `BUILD STOPPED` with the reason.
   Most often Google did not answer: wait a few minutes and choose **Publish** again. If it stops again, choose **Check**, correct
   what it names, and **Publish**. If that does not help, Suhas reads the reason at Cloudflare.
 - **Restore settings** brings back settings only, no reviews, products or texts.
