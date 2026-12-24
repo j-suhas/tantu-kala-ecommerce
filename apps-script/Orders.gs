@@ -11,9 +11,7 @@ function createOrder_(message, run) {
   const work = { key: key, hash: hash, order: order, tab: tab, items: items, now: new Date(run.startedAt) };
   Object.assign(work, { action: 'order.create', id: 'ref', prefix: 'TK', limit: 'order', fullWord: 'ORDER_DAY', columns: ['channel'] });
   work.prepare = function () {
-    if (PropertiesService.getScriptProperties().getProperty('ORDERS_OPEN') !== 'true') {
-      stop_(serverError_(false), 'CLOSED');
-    }
+    checkOpen_('ORDERS_OPEN');
     checkDay_(work);
     work.priced = priceOrder_(work, run);
   };

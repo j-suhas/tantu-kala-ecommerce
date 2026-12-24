@@ -101,6 +101,19 @@ describe('what is saved', () => {
     expect(s.rows('Requests')[0]).toMatchObject({ status: 'New', quotedValue: '', orderRef: '', photosFolderUrl: '', check: '' });
     expect(s.rows('Requests')[0].id).not.toBe('RQ-260101-AAAA');
   });
+  test('REQUESTS_OPEN is anything but true: refused like orders that are off, nothing saved; a repeat still gets its answer', () => {
+    for (const value of [undefined, '', 'false', 'TRUE', 'yes', ' true']) {
+      const s = shop();
+      const first = s.post(FULL).data;
+      s.g.props.REQUESTS_OPEN = value;
+      if (value === undefined) delete s.g.props.REQUESTS_OPEN;
+      expect(s.post(ask(2)), value).toEqual(example('order.create', 'our fault, or ordering is off').reply);
+      expect(lastLog(s).error).toBe('CLOSED');
+      expect(s.post(FULL).data).toEqual(first);
+      expect([s.rows('Requests').length, s.g.mail.length]).toEqual([1, 1]);
+      expect(code(s.post(example('order.create', 'full order').request))).toBe('OK');
+    }
+  });
   test('orders switched off do not switch off questions; a missing secret does, and nothing is saved', () => {
     const s = readyScript({ props: { ...SETUP, ORDERS_OPEN: 'false' } });
     expect(code(s.post(FULL))).toBe('OK');

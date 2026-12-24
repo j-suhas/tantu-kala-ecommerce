@@ -17,7 +17,7 @@
 
 1. The lead brings the files to the test copy (CLAUDE.md, launch sprint, rule 10).
 2. In the editor, **Services** must list **Drive**. If not: **+**, Google Drive API, v3, Add.
-3. In the test Sheet choose **Tantu Kala → Take orders on the site**, agree, and tick every box.
+3. In the Script Properties set `REQUESTS_OPEN` to `true`. In the test Sheet choose **Tantu Kala → Take orders on the site**, agree, and tick every box.
 4. If the site still answers with the old script: **Deploy → Manage deployments → pencil → New version → Deploy**.
 5. Send a custom request with two photos from a build with the switch open.
 
@@ -31,24 +31,26 @@
 | Email | one: number, type, `Photos: 2`, the day; nothing the customer typed |
 
 6. Send the same photo again within the hour: `ok`, and still two files.
-7. Type `=1+1` as the description of a new request: the cell shows `=1+1` and not 2.
-8. Look at `ms` in **Log** for a photo of about 400 KB. The page waits 30 seconds.
-9. Delete the test request as the README says, to the end.
+7. Set `REQUESTS_OPEN` to `false` and send a new request: the page offers WhatsApp, no new row, **Log** says `CLOSED`. Set it back.
+8. Type `=1+1` as the description of a new request: the cell shows `=1+1` and not 2.
+9. Look at `ms` in **Log** for a photo of about 400 KB. The page waits 30 seconds.
+10. Delete the test request as the README says, to the end.
 
 ## Patches for the lead (outside my write scope)
 
-1. `scripts/uat/fake-apps-script.mjs`: `git apply work/L4-1/fake-drive.patch`. Without it every photo on the local test sheet gives "try again". I ran a patched copy: a request and one photo sent twice gave one row.
-2. LLD-06 section 1: delete the row `DRIVE_FOLDER_ID`. Section 3, step 2: the name is `<ID>-photo-<index + 1>` with `.jpg` or `.png`. Section 8, point 2: `drive.file`, with the Drive service v3; the script makes its folder itself.
+1. `scripts/uat/fake-apps-script.mjs`: `git apply work/L4-1/fake-requests-open.patch`. Without it the local test sheet takes no requests, because `REQUESTS_OPEN` is missing there.
+2. LLD-06: `git apply work/L4-1/lld-06.patch`.
 3. `THREATS.md`: R-10, R-14, R-18, R-28, R-32, R-37, R-38, R-39 and R-42 have their tests for this task in `tests/gs/requests.test.mjs`, `uploads.test.mjs` and `sheet.test.mjs`.
 
 ## Later
 
 - L5-2 (receipts and labels) can use `driveItem_` and the same permission.
-- There is no switch that stops requests in the script; the site's switch only hides the page.
+- A menu item for `REQUESTS_OPEN`, next to "Take orders on the site".
+- `REQUESTS_OPEN` belongs in the launch checklist.
 
 ## Not checked
 
-Anything at Google: that `drive.file` with the Drive service works in this script, that the manifest switches the service on, how fast Drive finds a folder that was made a second ago (if it is slow, a second folder or copy can appear), and the time for a large photo.
+Anything at Google: that `drive.file` with the Drive service works in this script, that the manifest switches the service on, how fast Drive finds a folder that was made a second ago (if it is slow, a second folder or copy can appear), whether it takes `ignoreDefaultVisibility` and `remove`, a photo from Safari on a real iPhone (the test photos come from Chromium and WebKit on Windows), and the time for a large photo.
 
 ## Lesson for the lead
 

@@ -25,6 +25,7 @@ export const SETUP = {
   TEST_SHEET_ID: TEST_SHEET,
   SITE_URL: 'https://shop.example',
   ORDERS_OPEN: 'true',
+  REQUESTS_OPEN: 'true',
   PAY_TOKEN_SECRET: 'fake secret for tests only, long',
   BUILD_TOKEN: 'FAKE-build-token-00001',
 };
@@ -79,7 +80,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     fail: {}, // name -> function called before the service does its work; it may throw
     html: 0,
     drive: [], // files and folders that this script made: { id, name, mimeType, parents, trashed, bytes }
-    driveSaves: 0,
+    driveSaves: 0, // every file and folder ever made, also those that are gone
     timeZone: 'Etc/GMT',
   };
   const op = (name, detail) => {
@@ -389,26 +390,28 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
             if (name) return (f) => f[name] === value;
             const [, parent] = /^'([\w-]+)' in parents$/.exec(part) ?? [];
             if (parent) return (f) => f.parents.includes(parent);
+            if (part === "'me' in owners") return (f) => f.owner === 'me';
             if (part === 'trashed = false') return (f) => !f.trashed;
             throw new Error(`harness: Drive cannot read the search ${part}`);
           });
           return { files: g.drive.filter((f) => tests.every((t) => t(f))).slice(0, pageSize).map((f) => ({ id: f.id })) };
         },
-        create: (item, blob) => {
+        create: (item, blob, options) => {
           notInLock('Drive');
+          if (options?.ignoreDefaultVisibility !== true) throw new Error('harness: the default of a domain can show this file to others');
           op('drive create', item.name);
           for (const p of item.parents ?? []) if (!g.drive.some((f) => f.id === p)) throw new Error(`harness: File not found: ${p}`);
           if (blob && blob.type !== item.mimeType) throw new Error('harness: two types for one file');
-          const f = { id: `fakeDriveId${String(++g.driveSaves).padStart(6, '0')}`, trashed: false, ...item, parents: [...(item.parents ?? ['root'])], bytes: blob ? Buffer.from(blob.bytes.map((b) => b & 255)) : null };
+          const f = { id: `fakeDriveId${String(++g.driveSaves).padStart(6, '0')}`, trashed: false, owner: 'me', ...item, parents: [...(item.parents ?? ['root'])], bytes: blob ? Buffer.from(blob.bytes.map((b) => b & 255)) : null };
           g.drive.push(f);
           return { id: f.id, name: f.name, mimeType: f.mimeType };
         },
-        update: (change, id) => {
+        remove: (id) => {
           notInLock('Drive');
-          op('drive update', JSON.stringify(change));
-          const f = g.drive.find((x) => x.id === id);
-          if (!f) throw new Error(`harness: File not found: ${id}`);
-          Object.assign(f, change);
+          op('drive remove', id);
+          const n = g.drive.findIndex((x) => x.id === id);
+          if (n === -1) throw new Error(`harness: File not found: ${id}`);
+          g.drive.splice(n, 1);
         },
       },
     },

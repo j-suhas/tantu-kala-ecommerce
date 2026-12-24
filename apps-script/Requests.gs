@@ -20,6 +20,7 @@ function createRequest_(message, run) {
     fullWord: 'REQUEST_DAY',
     columns: [],
     prepare: function () {
+      checkOpen_('REQUESTS_OPEN');
       checkDay_(work);
     },
     isSame: function (row) {

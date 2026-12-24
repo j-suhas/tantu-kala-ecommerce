@@ -179,8 +179,13 @@ function sendDigest_(notes) {
   const orders = readRows_(openTab_('Orders'), [
     'ref', 'createdAt', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
   ]);
-  const requests = readRows_(openTab_('Requests'), ['id', 'type', 'createdAt', 'status', 'check']);
-  const lists = digestLists_(orders, requests, readSkipped_(props), notes, last, now).filter(function (list) {
+  const requests = readRows_(openTab_('Requests'), ['id', 'key', 'type', 'createdAt', 'status', 'check']);
+  const fromSite = requests.filter(function (row) {
+    return row.key !== '';
+  });
+  const uploads = readRows_(openTab_('Uploads'), ['createdAt']);
+  const fullDays = fullDays_(fromSite, 'request.day', 'requests', last.at, now).concat(fullDays_(uploads, 'photo.day', 'photos', last.at, now));
+  const lists = digestLists_(orders, requests, fullDays, readSkipped_(props), notes, last, now).filter(function (list) {
     return list.lines.length > 0;
   });
   if (lists.length === 0) return;
@@ -207,7 +212,29 @@ function lastDigest_(props, now) {
   return { at: at, refs: (props.getProperty('LAST_DIGEST_REFS') || '').split(' '), isToday: indiaDay_(at) === indiaDay_(now) };
 }
 
-function digestLists_(orders, requests, skipped, notes, last, now) {
+/** The days on which the row that reached the limit came after the last digest, one line for each. */
+function fullDays_(rows, limit, word, since, now) {
+  const count = LIMITS_[limit].count;
+  const days = {};
+  rows.forEach(function (row) {
+    if (!isDate_(row.createdAt)) return;
+    const day = indiaDay_(row.createdAt);
+    days[day] = (days[day] || []).concat(row.createdAt.getTime());
+  });
+  return Object.keys(days)
+    .sort()
+    .filter(function (day) {
+      const times = days[day].sort(function (a, b) {
+        return a - b;
+      });
+      return times.length >= count && times[count - 1] > since && times[count - 1] <= now;
+    })
+    .map(function (day) {
+      return day + ': ' + count + ' ' + word;
+    });
+}
+
+function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
   const hour = 60 * 60 * 1000;
   const today = indiaDay_(now);
   const soon = indiaDay_(now + NUMBERS_.remindQuoteDays * 24 * hour);
@@ -297,12 +324,23 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
         .filter(function (row) {
           return row.status === 'New';
         })
+        // The list is cut at the end, so many made-up ones must not push out a real one. no-email is no such mark.
+        .sort(function (a, b) {
+          const isMarked = function (row) {
+            return row.check === 'phone' || row.check === 'many';
+          };
+          const time = function (row) {
+            return isDate_(row.createdAt) ? row.createdAt.getTime() : 0;
+          };
+          return isMarked(a) - isMarked(b) || time(b) - time(a);
+        })
         .map(function (row) {
           const type = matches_('requestType', String(row.type)) ? ', ' + row.type : '';
           const id = matches_('requestId', String(row.id)) ? row.id : 'row ' + row.row;
           return id + type + ', ' + timeWords_(row.createdAt) + checkWords_(row.check).replace('orders', 'requests').replace('order', 'request');
         }),
     },
+    { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];
 }

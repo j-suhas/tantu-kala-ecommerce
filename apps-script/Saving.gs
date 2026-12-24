@@ -42,6 +42,11 @@ function createOnce_(work, run) {
   return reply;
 }
 
+/** A switch in the Script Properties. Only exactly "true" is open, so a setup that is half done takes nothing. */
+function checkOpen_(property) {
+  if (PropertiesService.getScriptProperties().getProperty(property) !== 'true') stop_(serverError_(false), 'CLOSED');
+}
+
 /** Refuses without the lock when the total of the day is known to be reached. */
 function checkDay_(work) {
   const isFull = soft_(function () {

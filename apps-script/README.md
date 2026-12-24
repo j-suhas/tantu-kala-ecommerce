@@ -42,6 +42,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
 | `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
+| `REQUESTS_OPEN` | exactly `true` to take custom and bulk requests with their photos. Type `false` to stop them; there is no menu item for it | closed: the customer is sent to WhatsApp |
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
@@ -82,7 +83,7 @@ The last column of **Log** says why an order was refused:
 | --- | --- |
 | `SETUP` | a tab is missing, or its first row or columns were changed. **First undo that change** (Ctrl+Z, or File → Version history). Do not choose "make missing tabs" for a changed tab: it moves the whole tab with all its orders to an archive |
 | `SITE_URL`, `SECRET` | that property is missing or wrong |
-| `CLOSED` | orders are switched off |
+| `CLOSED` | orders are switched off; for a request or a photo, `REQUESTS_OPEN` is not `true` |
 | `NO_PRICE_LIST` | the site is down, or its price list has bad settings |
 | `OLD_PRICE_LIST` | the site is down and the customer's page is newer than the last list |
 | `KEY_TWICE` | a row was copied with its `key`, and the script cannot tell which order is meant: empty `key` in the copy |
@@ -105,6 +106,7 @@ The last column of **Log** says why an order was refused:
 | `TOKEN_USED` | another photo came in the place of one that is there already; the same answer |
 | `PHOTO` | not a JPEG or PNG, too large, or with details in it such as the place. The page of the shop never sends that |
 | `PHOTO_DAY` | the limit of 200 photos for one day is reached |
+| `PHOTO_BUSY` | another photo of the same request was being saved; the customer can try again. After a run that broke off this can last two minutes |
 | `DRIVE` | the photo could not be saved in Google Drive: see "Custom and bulk requests" below |
 | `PHOTO_MOVED` | **Requests** or **Uploads** was sorted, or a row deleted, while a photo was noted. See "Custom and bulk requests" below |
 | `NOT_BUILT` | this part of the shop is not built yet |
@@ -223,7 +225,8 @@ a bulk request, `cart` has one line for each piece of the bag. `check` has the s
 three requests from one phone in an hour, `many` after 20 in the shop, `no-email`. The daily list names each request until you
 change its status to `Quoted`, `Accepted` or `Declined`.
 
-**Stop orders on the site** does not stop requests. They end by themselves at 100 a day.
+**Stop orders on the site** does not stop requests. To stop them, set `REQUESTS_OPEN` to `false` in the Script Properties (see the setup list). Without that they end by themselves at 100 a day, with
+200 photos, and the next morning's email says so.
 
 **Photos** arrive after the request, one by one. `photoCount` says how many the customer chose, `photosFolderUrl` opens their
 folder. It is in your Google Drive, in "Tantu Kala photos" (the test copy: "Tantu Kala photos (test)"). The script makes these folders with the
@@ -254,7 +257,7 @@ folder for the next requests, and the old photos stay where they are.
 1. In the Sheet choose **Tantu Kala → Take orders on the site** or **Stop orders on the site**, whichever is right now. Google asks for the permission. Tick every
    box: with one box empty the whole script stops, also for orders.
 2. Bring the new files to the site: "Updating the script later" below.
-3. Send a request with a photo from the site. **Uploads** has a row with a `fileId`, and `photosFolderUrl` opens the photo.
+3. Set `REQUESTS_OPEN` to `true` in the Script Properties. Send a request with a photo from the site. **Uploads** has a row with a `fileId`, and `photosFolderUrl` opens the photo.
 
 ### Set up the daily jobs
 
@@ -275,6 +278,7 @@ long one comes in parts:
 | Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed` |
 | Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
+| The limit of a day was reached | later customers were sent to WhatsApp: look there. Many requests that make no sense mean an attack: set `REQUESTS_OPEN` to `false` for a while |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
 | Something went wrong this morning | do what the line says |
 

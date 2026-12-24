@@ -1,7 +1,7 @@
 // request.uploadPhoto: what is let in, one photo for each token, Drive, and a repeat after a fault (L4-1 part B).
 import { beforeAll, describe, expect, test } from 'vitest';
+import { readdirSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
-import { withoutDetails } from '../../src/components/request/photos';
 import { contract, load } from '../contracts/load.mjs';
 import { comparable, during, example, gsFiles, gsSource, HOUR, MINUTE, NOON, probe, problemsOf, readyScript, SETUP } from './harness.mjs';
 import { OWNER, shop } from './owner-kit.mjs';
@@ -111,7 +111,7 @@ describe('where a photo goes', () => {
     expect(files(s)).toHaveLength(1);
   });
   test('R-39: nothing in the script shares anything, and no file but Uploads.gs uses Drive', () => {
-    for (const f of gsFiles()) expect(gsSource(f), f).not.toMatch(/setSharing|\badd(?:Viewer|Editor|Commenter)s?\b|\bANYONE|Permissions\b|DriveApp|webContentLink|thumbnailLink/);
+    for (const f of gsFiles()) expect(gsSource(f), f).not.toMatch(/setSharing|\badd(?:Viewer|Editor|Commenter)s?\b|\bANYONE|Permissions\b|DriveApp|webContentLink|thumbnailLink|trashed: true/);
     expect(gsFiles().filter((f) => /\bDrive\.Files\b/.test(gsSource(f)))).toEqual(['Uploads.gs']);
   });
 });
@@ -122,8 +122,12 @@ describe('R-37: what is let in', () => {
     expect(reply.error).toMatchObject({ code: 'INVALID_FIELD', field: 'base64', retryable: false });
     expect([s.g.drive, s.rows('Uploads')]).toEqual([[], []]);
   };
-  test('real pictures: JPEG, progressive JPEG with a colour profile, PNG, and what the page of the shop makes of one with EXIF', () => {
-    for (const [what, picture, type] of [['jpeg', jpeg, 'image/jpeg'], ['progressive', progressive, 'image/jpeg'], ['png', png, 'image/png'], ['page', Buffer.from(withoutDetails(new Uint8Array(exif))), 'image/jpeg']]) {
+  test('real pictures: JPEG, progressive JPEG with a colour profile, PNG, and what the page made in Chromium and WebKit', () => {
+    // Made by work/L4-1/e2e-proposed/make-photos.mjs with the code of the page, from a photo with EXIF.
+    const folder = new URL('./photos/', import.meta.url);
+    const page = readdirSync(folder).map((f) => [f, readFileSync(new URL(f, folder)), 'image/jpeg']);
+    expect(page.map(([f]) => f)).toEqual(['chromium-large.jpg', 'chromium-little.jpg', 'webkit-large.jpg', 'webkit-little.jpg']);
+    for (const [what, picture, type] of [['jpeg', jpeg, 'image/jpeg'], ['progressive', progressive, 'image/jpeg'], ['png', png, 'image/png'], ...page]) {
       const s = readyScript();
       expect(code(s.post(upload(saved(s), 0, base64(picture)))), what).toBe('OK');
       expect(files(s)[0].mimeType).toBe(type);
@@ -151,6 +155,45 @@ describe('R-37: what is let in', () => {
       refused(s, r, base64(Buffer.concat([jpeg.subarray(0, -2), p, jpeg.subarray(-2)])));
     }
   });
+  test('a JPEG without a frame, with a false JFIF or Adobe part, and a PNG that does not start right or breaks off', () => {
+    const s = readyScript();
+    const r = saved(s);
+    const JFIF = part(0xe0, 'JFIF\0\x01\x01\0\0\x01\0\x01\0\0');
+    const SCAN = Buffer.concat([part(0xda, '\x01\x01\0\0?\0'), Buffer.from('<html>zebra</html>'), Buffer.from([0xff, 0xd9])]);
+    const chunk = (name, body) => { const b = Buffer.alloc(12 + body.length); b.writeUInt32BE(body.length); b.write(name, 4, 'latin1'); Buffer.from(body).copy(b, 8); return b; };
+    const SIGN = png.subarray(0, 8);
+    const bad = {
+      'a scan without a frame': [START, JFIF, SCAN],
+      'a scan without a frame that breaks off': [START, JFIF, SCAN.subarray(0, -2)],
+      'an end without a frame': [START, JFIF, Buffer.from([0xff, 0xd9])],
+      'E0 that is not JFIF': [START, part(0xe0, '<html>zebra</html>'), jpeg.subarray(2)],
+      'E0 that starts like it': [START, part(0xe0, 'JFIF<html>'), jpeg.subarray(2)],
+      'EE that is not Adobe': [START, part(0xee, '<html>zebra</html>'), jpeg.subarray(2)],
+      'E2 that is no profile': [START, part(0xe2, 'ICC_zebra'), jpeg.subarray(2)],
+      'a PNG with something before IHDR': [SIGN, chunk('gAMA', [0, 0, 0, 1]), png.subarray(8)],
+      'a PNG that breaks off': [png.subarray(0, -1)],
+      'a PNG without its end': [png.subarray(0, -12)],
+      'a PNG with an endless part': [png.subarray(0, 33), Buffer.from([0x7f, 0xff, 0xff, 0xff]), Buffer.from('IDAT<html>')],
+      'only the start of a PNG': [SIGN, Buffer.alloc(8)],
+    };
+    for (const [what, parts] of Object.entries(bad)) {
+      const text = base64(Buffer.concat(parts));
+      expect(s.post(upload(r, 0, text)).error, what).toMatchObject({ code: 'INVALID_FIELD', field: 'base64' });
+      refused(s, r, text);
+    }
+    for (const good of [part(0xe0, 'JFXX\0\x10zebra'), part(0xee, 'Adobe\0d\0\0\0\0\x01')])
+      expect(code(s.post(upload(saved(s, 1, 50 + good.length), 0, base64(Buffer.concat([START, good, jpeg.subarray(2)])))))).toBe('OK');
+  });
+  test('a side of 4,000 pixels passes, 4,001 does not, in both kinds', async () => {
+    const plain = (width, height) => sharp({ create: { width, height, channels: 3, background: '#b5603a' } });
+    for (const kind of ['jpeg', 'png']) {
+      const s = readyScript();
+      const r = saved(s);
+      for (const [w, h] of [[4001, 2], [2, 4001]]) refused(s, r, base64(await plain(w, h)[kind]().toBuffer()));
+      expect(code(s.post(upload(r, 0, base64(await plain(4000, 2)[kind]().toBuffer()))))).toBe('OK');
+      expect(code(s.post(upload(r, 1, base64(await plain(2, 4000)[kind]().toBuffer()))))).toBe('OK');
+    }
+  });
   test('whatever hangs behind the end of the picture is not kept', () => {
     for (const picture of [jpeg, png]) {
       const s = readyScript();
@@ -161,7 +204,7 @@ describe('R-37: what is let in', () => {
   test('409,600 bytes pass, one more does not, and a longer text is refused before it is decoded', () => {
     const s = readyScript();
     const r = saved(s);
-    const big = (n) => { const b = Buffer.alloc(n, 1); START.copy(b); part(0xe0, 'JFIF\0').copy(b, 2); Buffer.from([0xff, 0xda, 0, 2]).copy(b, 11); return b; };
+    const big = (n) => { const b = Buffer.alloc(n, 1); START.copy(b); part(0xc0, '\x08\0\x10\0\x10\x01').copy(b, 2); Buffer.from([0xff, 0xda, 0, 2]).copy(b, 12); return b; };
     refused(s, r, base64(big(MAX + 1)));
     refused(s, r, base64(big(MAX + 2)));
     const decode = s.ctx.Utilities.base64Decode;
@@ -271,7 +314,7 @@ describe('a fault, a copy or the hand of the owner in between', () => {
         if (first.ok || copy?.ok) expect(isThere(), about).toBe(true);
         expect(code(s.post(upload(r))), about).toBe('OK');
         expect(isThere(), about).toBe(true);
-        expect(files(s), about).toHaveLength(1);
+        expect(s.g.driveSaves, about).toBe(3); // ever made: two folders and one file
         expect(s.rows('Uploads'), about).toHaveLength(1);
         expect(s.rows('Requests')[0].photosFolderUrl, about).toBe(`https://drive.google.com/drive/folders/${files(s)[0].parents[0]}`);
         expect(JSON.stringify([first, s.rows('Log'), s.g.console]), about).not.toContain('zebra');
@@ -312,6 +355,144 @@ describe('a fault, a copy or the hand of the owner in between', () => {
     expect(code(s.post(upload(r)))).toBe('OK');
     expect(done.yet).toBe(true);
     expect(files(s)).toHaveLength(1);
+  });
+  test('R-38: 30 copies of one photo while Drive makes the folder or the file: one file ever, and the rest "try again"', () => {
+    for (const at of ['Tantu Kala photos (test)', 'jpg']) {
+      const s = readyScript();
+      const r = saved(s);
+      const replies = [];
+      s.g.fail['drive create'] = (name) => {
+        if (!name.endsWith(at)) return;
+        delete s.g.fail['drive create'];
+        for (let i = 0; i < 30; i++) replies.push(s.post(upload(r)));
+      };
+      expect(code(s.post(upload(r)))).toBe('OK');
+      expect(replies).toHaveLength(30);
+      for (const x of replies) expect(x.error).toMatchObject({ code: 'SERVER', retryable: true });
+      expect(s.rows('Log').some((l) => l.error === 'PHOTO_BUSY')).toBe(true);
+      expect(s.g.driveSaves).toBe(3);
+      expect(code(s.post(upload(r)))).toBe('OK');
+    }
+  });
+  test('two different photos of one request at the same moment: one folder, and the second goes through on its next try', () => {
+    const s = readyScript();
+    const r = saved(s);
+    let other;
+    s.g.fail['drive create'] = (name) => { if (name === r.id) { delete s.g.fail['drive create']; other = s.post(upload(r, 1)); } };
+    expect(code(s.post(upload(r)))).toBe('OK');
+    expect(other.error).toMatchObject({ code: 'SERVER', retryable: true });
+    expect(code(s.post(upload(r, 1)))).toBe('OK');
+    expect(folders(s)).toHaveLength(2);
+    expect(s.g.driveSaves).toBe(4);
+  });
+  test('a copy that takes the turn while this one waits for the lock: this one makes nothing', () => {
+    const s = readyScript();
+    const r = saved(s);
+    let copy;
+    const done = during(s, 'LockService.getScriptLock', 'before', () => {
+      // The copy is at work when the first one gets the lock: its mark is there and its row too.
+      s.g.fail['drive list'] = broken;
+      copy = s.post(upload(r));
+      s.g.fail = {};
+      s.ctx.takeTurn_({ id: r.id });
+    });
+    expect(s.post(upload(r)).error).toMatchObject({ code: 'SERVER', retryable: true });
+    expect([done.yet, code(copy), lastLog(s).error]).toEqual([true, 'SERVER', 'PHOTO_BUSY']);
+    expect(s.g.driveSaves).toBe(0);
+  });
+  test('copies that come while a photo is at work leave the lock alone', () => {
+    const s = readyScript();
+    const r = saved(s);
+    s.ctx.takeTurn_({ id: r.id });
+    s.g.ops.length = 0;
+    for (let i = 0; i < 5; i++) expect(code(s.post(upload(r)))).toBe('SERVER');
+    expect(s.g.ops).not.toContain('lock');
+  });
+  test('the row names a file that is not this photo: the own file stays', () => {
+    const s = readyScript();
+    const r = saved(s);
+    s.g.fail['drive create'] = (name) => { if (name.endsWith('.jpg')) s.setCell('Uploads', 0, 'fileId', 'typed-by-hand'); };
+    s.post(upload(r));
+    expect(files(s)).toHaveLength(1);
+  });
+  test('a folder of somebody else with the same name is not used', () => {
+    const s = readyScript();
+    s.g.drive.push({ id: 'evilFolder', name: 'Tantu Kala photos (test)', mimeType: 'application/vnd.google-apps.folder', parents: ['x'], trashed: false, owner: 'other', bytes: null });
+    s.post(upload(saved(s)));
+    expect(folders(s).filter((f) => f.parents.includes('evilFolder'))).toEqual([]);
+    expect(folders(s)).toHaveLength(3);
+  });
+  test('another request does not wait, and a photo that broke off does not hold the next try back', () => {
+    const s = readyScript();
+    const [a, b] = [saved(s), saved(s, 2, 1)];
+    s.post(upload(a));
+    let other;
+    s.g.fail['drive create'] = () => { delete s.g.fail['drive create']; other = s.post(upload(b)); broken(); };
+    expect(code(s.post(upload(a, 1)))).toBe('SERVER');
+    expect(code(other)).toBe('OK');
+    expect(code(s.post(upload(a, 1)))).toBe('OK'); // at once, no two minutes
+  });
+  test('a run that was killed holds the request for two minutes, not longer', () => {
+    const s = readyScript();
+    const r = saved(s);
+    const p = probe(s);
+    let isDead = false;
+    p.hook = (c) => { if (c.name === 'Drive.Files.create') isDead = true; if (isDead) broken(); };
+    s.post(upload(r));
+    p.hook = null;
+    s.g.now += MINUTE;
+    expect(lastLog(s)?.error).not.toBe('PHOTO_BUSY');
+    expect(code(s.post(upload(r)))).toBe('SERVER');
+    expect(lastLog(s).error).toBe('PHOTO_BUSY');
+    s.g.now += MINUTE;
+    expect(code(s.post(upload(r)))).toBe('OK');
+    expect(s.g.driveSaves).toBe(3);
+  });
+  describe('the cache loses the mark', () => {
+    test('it keeps nothing at all: no photo is made and none is said to be saved', () => {
+      const s = readyScript();
+      const r = saved(s);
+      const { getScriptCache } = s.ctx.CacheService;
+      s.ctx.CacheService.getScriptCache = () => ({ ...getScriptCache(), put: () => {} });
+      for (let i = 0; i < 20; i++) expect(s.post(upload(r)).error).toMatchObject({ code: 'SERVER', retryable: true });
+      expect(s.g.driveSaves).toBe(0);
+    });
+    test('it is emptied while a file is made, 10 times over: one more file each time at most, all but one removed for good', () => {
+      const s = readyScript();
+      const r = saved(s);
+      let depth = 0;
+      s.g.fail['drive create'] = (name) => {
+        if (!name.endsWith('.jpg') || depth === 10) return;
+        depth++;
+        s.clearCache();
+        expect(code(s.post(upload(r)))).toBe('OK');
+      };
+      expect(code(s.post(upload(r)))).toBe('OK');
+      expect(depth).toBe(10);
+      expect(s.g.driveSaves).toBe(2 + 11);
+      expect(s.g.drive.filter((f) => f.bytes)).toHaveLength(1); // the bin is empty too
+      expect(s.rows('Uploads')).toMatchObject([{ fileId: files(s)[0].id }]);
+    });
+    test('emptied before the file: the run stops and makes none', () => {
+      const s = readyScript();
+      const r = saved(s);
+      s.g.fail['drive list'] = () => s.clearCache();
+      expect(s.post(upload(r)).error).toMatchObject({ code: 'SERVER', retryable: true });
+      expect(s.g.driveSaves).toBe(0);
+    });
+  });
+  test('REQUESTS_OPEN is not true: a new photo is refused for good, one that has its row is finished, one that is there is ok', () => {
+    const s = readyScript();
+    const r = saved(s, 3);
+    s.post(upload(r, 0));
+    s.g.fail['drive create'] = broken;
+    s.post(upload(r, 1));
+    s.g.fail = {};
+    s.g.props.REQUESTS_OPEN = 'false';
+    expect([code(s.post(upload(r, 0))), code(s.post(upload(r, 1)))]).toEqual(['OK', 'OK']);
+    expect(s.post(upload(r, 2)).error).toMatchObject({ code: 'SERVER', retryable: false });
+    expect(lastLog(s).error).toBe('CLOSED');
+    expect(files(s)).toHaveLength(2);
   });
   test('Drive is full all day: "try again" each time, nothing said to be saved, and the night names the photo', () => {
     const s = shop();
@@ -378,6 +559,7 @@ describe('a fault, a copy or the hand of the owner in between', () => {
     expect(code(s.post(upload(a)))).toBe('NOT_FOUND');
     expect(lastLog(s).error).toBe('NO_REQUEST');
     expect(s.rows('Requests')).toMatchObject([{ photosFolderUrl: '' }]);
+    expect(files(s)).toEqual([]); // a photo of a request that is gone does not stay behind
   });
   test('a missing Uploads tab, or a script without its secret: refused before Drive is touched', () => {
     const s = readyScript();

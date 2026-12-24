@@ -5,9 +5,15 @@
  *
  * The script may use only files that it made itself (scope drive.file). Every folder and file here is its own,
  * and nothing is ever shared (R-39).
+ *
+ * One photo at a time for each request (R-38): the run that works on it holds a mark in the cache. Only the holder
+ * makes folders and files. When the cache loses the mark, the holder stops before it makes the next thing. Lost in
+ * the seconds while Drive is saving, another run can make a second file: one for each loss, and it is removed.
  */
 
 var PHOTO_BYTES_ = 409600; // 400 KB after decoding, LLD-05 section 4a
+var PHOTO_SIDE_ = 4000; // pixels; the page sends 1,600 at most
+var TURN_SECONDS_ = 120;
 var FOLDER_TYPE_ = 'application/vnd.google-apps.folder';
 
 function uploadPhoto_(message, run) {
@@ -24,7 +30,11 @@ function uploadPhoto_(message, run) {
 
   const photo = readPhoto_(given.base64);
   const work = { action: action, id: id, index: given.index, photo: photo, tab: tab, uploads: uploads, now: new Date(run.startedAt) };
-  if (reservePhoto_(work) === 'begun') finishPhoto_(work, row.photosFolderUrl, run);
+  try {
+    if (reservePhoto_(work) === 'begun') finishPhoto_(work, row.photosFolderUrl, run);
+  } finally {
+    freeTurn_(work);
+  }
   return ok_({ ok: true });
 }
 
@@ -59,13 +69,32 @@ function hasBytes_(bytes, at, wanted) {
   });
 }
 
+/** Two bytes as one number. */
+function twoBytes_(bytes, at) {
+  return (bytes[at] & 255) * 256 + (bytes[at + 1] & 255);
+}
+
+function isSide_(pixels) {
+  return pixels >= 1 && pixels <= PHOTO_SIDE_;
+}
+
 /**
- * Where the JPEG ends, or 0 when it is none or holds more than the picture. Allowed beside the picture are JFIF (E0),
- * a colour profile (E2) and Adobe's colour note (EE). EXIF and XMP (E1), IPTC (ED), comments (FE) and the rest can
- * hold a place or a name. The site takes them out before it sends (R-40), so a photo with them did not come from there.
+ * Where the JPEG ends, or 0 when it is none, is too wide or high, or holds more than the picture. Allowed beside the
+ * picture are JFIF (E0), a colour profile (E2) and Adobe's colour note (EE). EXIF and XMP (E1), IPTC (ED), comments
+ * (FE) and the rest can hold a place or a name. The site takes them out before it sends (R-40), so a photo with them
+ * did not come from there.
  */
 function jpegEnd_(bytes) {
   if (!hasBytes_(bytes, 0, [0xff, 0xd8, 0xff])) return 0;
+  const says = function (at, texts) {
+    return texts.some(function (text) {
+      return hasBytes_(bytes, at, text.split('').map(function (c) {
+        return c.charCodeAt(0);
+      }));
+    });
+  };
+  const notes = { 0xe0: ['JFIF\0', 'JFXX\0'], 0xe2: ['ICC_PROFILE\0'], 0xee: ['Adobe'] };
+  let hasFrame = false; // the part that says how large the picture is
   let at = 2;
   while (at + 1 < bytes.length) {
     if ((bytes[at] & 255) !== 0xff) return 0;
@@ -74,12 +103,16 @@ function jpegEnd_(bytes) {
       at++; // a byte that only fills
       continue;
     }
-    if (marker === 0xd9) return at + 2;
+    if (marker === 0xd9) return hasFrame ? at + 2 : 0;
     const isPicture = marker >= 0xc0 && marker <= 0xdf && !(marker >= 0xd0 && marker <= 0xd8);
-    const isProfile = marker === 0xe2 && hasBytes_(bytes, at + 4, [0x49, 0x43, 0x43, 0x5f]); // "ICC_"
-    if (!isPicture && !isProfile && marker !== 0xe0 && marker !== 0xee) return 0;
+    if (!isPicture && !(own_(notes, marker) && says(at + 4, notes[marker]))) return 0;
+    if (marker < 0xd0 && [0xc4, 0xc8, 0xcc].indexOf(marker) === -1) {
+      if (at + 8 >= bytes.length || !isSide_(twoBytes_(bytes, at + 5)) || !isSide_(twoBytes_(bytes, at + 7))) return 0;
+      hasFrame = true;
+    }
+    if (marker === 0xda && !hasFrame) return 0;
     if (at + 3 >= bytes.length) break;
-    const size = ((bytes[at + 2] & 255) << 8) | (bytes[at + 3] & 255);
+    const size = twoBytes_(bytes, at + 2);
     if (size < 2) return 0;
     at += 2 + size;
     if (marker !== 0xda) continue;
@@ -93,23 +126,25 @@ function jpegEnd_(bytes) {
   return bytes.length; // it breaks off: a bad picture, but nothing else
 }
 
-/** The same for a PNG: only the parts that make the picture. Text, EXIF and time are refused. */
+/** The same for a PNG: IHDR first, IEND last, and only the parts that make the picture. Text, EXIF and time are refused. */
 function pngEnd_(bytes) {
-  if (!hasBytes_(bytes, 0, [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a])) return 0;
-  const allowed = ['IHDR', 'PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'bKGD', 'pHYs'];
-  let at = 8;
-  while (at + 8 <= bytes.length) {
-    const size = [0, 1, 2, 3].reduce(function (sum, i) {
-      return sum * 256 + (bytes[at + i] & 255);
-    }, 0);
+  // The sign, then IHDR with its 13 bytes. The size of the picture is in there.
+  const start = [0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 13, 0x49, 0x48, 0x44, 0x52];
+  if (!hasBytes_(bytes, 0, start) || bytes.length < 33) return 0;
+  const isSmall = [16, 20].every(function (at) {
+    return twoBytes_(bytes, at) === 0 && isSide_(twoBytes_(bytes, at + 2));
+  });
+  if (!isSmall) return 0;
+  const allowed = ['PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'bKGD', 'pHYs'];
+  for (let at = 33; at + 12 <= bytes.length; ) {
     const name = String.fromCharCode.apply(null, bytes.slice(at + 4, at + 8).map(function (b) {
       return b & 255;
     }));
     if (allowed.indexOf(name) === -1) return 0;
-    at += 12 + size;
-    if (name === 'IEND') break;
+    at += 12 + twoBytes_(bytes, at) * 65536 + twoBytes_(bytes, at + 2);
+    if (name === 'IEND') return at <= bytes.length ? at : 0;
   }
-  return Math.min(at, bytes.length);
+  return 0;
 }
 
 /* ------------------------------ The row ------------------------------ */
@@ -140,37 +175,75 @@ function photoState_(rows) {
   return fileIn_(rows) ? 'saved' : 'begun';
 }
 
-/** Gives saved or begun. A photo that has its row goes on when the day is full (R-38). */
+/**
+ * Gives saved, or begun when this run has the turn to finish the photo. One that has its row goes on when the day
+ * is full (R-38) or requests are switched off.
+ */
 function reservePhoto_(work) {
-  const seen = photoState_(photoRows_(work).same);
-  if (seen) return seen;
-  const isFull = soft_(function () {
-    return isDayFull_('photo.day');
-  }, false);
-  if (isFull) {
-    SpreadsheetApp.flush(); // a copy of this message can have been let in since
-    const meanwhile = photoState_(photoRows_(work).same);
-    if (meanwhile) return meanwhile;
-    stop_(error_('RATE_LIMITED'), 'PHOTO_DAY');
+  let state = photoState_(photoRows_(work).same);
+  if (state === 'saved') return state;
+  if (!state) {
+    try {
+      if (work.tab.name === 'Requests') checkOpen_('REQUESTS_OPEN');
+      checkDay_({ limit: 'photo', fullWord: 'PHOTO_DAY' });
+    } catch (err) {
+      if (!err || !err.reply) throw err;
+      SpreadsheetApp.flush(); // a copy of this message can have been let in since
+      state = photoState_(photoRows_(work).same);
+      if (state === 'saved') return state;
+      if (!state) throw err;
+    }
   }
+  // Before the lock too: copies of a message must not keep it busy.
+  if (soft_(function () {
+    return turnOf_(work) !== null;
+  }, false)) stop_(serverError_(true), 'PHOTO_BUSY');
 
-  const state = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+  const reserved = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     checkColumns_(work.uploads);
     const rows = photoRows_(work);
     const known = photoState_(rows.same);
-    if (known) return known;
-    if (countToday_(rows.all, work.now) >= LIMITS_['photo.day'].count) {
+    if (known === 'saved') return known;
+    if (!known && countToday_(rows.all, work.now) >= LIMITS_['photo.day'].count) {
       soft_(function () {
         markDayFull_('photo.day', work.now);
       });
       stop_(error_('RATE_LIMITED'), 'PHOTO_DAY');
     }
+    takeTurn_(work);
+    if (known) return known;
     addRows_(work.uploads, [{ id: work.id, index: work.index, createdAt: work.now, photoHash: work.photo.hash }]);
     SpreadsheetApp.flush();
     return 'begun';
   });
-  if (!state) stop_(serverError_(true), 'LOCK');
-  return state;
+  if (!reserved) stop_(serverError_(true), 'LOCK');
+  return reserved;
+}
+
+/* ------------------------------ The turn ------------------------------ */
+
+/** Who works on the photos of this request now, or null. */
+function turnOf_(work) {
+  return cache_().get(cacheName_('photo.busy', work.id));
+}
+
+/** Inside the lock, so that two runs never both find it free. After a run that was killed it ends by itself. */
+function takeTurn_(work) {
+  if (turnOf_(work) !== null) stop_(serverError_(true), 'PHOTO_BUSY');
+  work.turn = Utilities.getUuid();
+  remember_(cacheName_('photo.busy', work.id), work.turn, Date.now() + TURN_SECONDS_ * 1000);
+}
+
+/** Right before anything is made in Drive. Without the mark another run may be at it, so this one stops. */
+function checkTurn_(work) {
+  if (turnOf_(work) !== work.turn) stop_(serverError_(true), 'PHOTO_BUSY');
+}
+
+function freeTurn_(work) {
+  if (!work.turn) return;
+  soft_(function () {
+    if (turnOf_(work) === work.turn) cache_().remove(cacheName_('photo.busy', work.id));
+  });
 }
 
 /* ------------------------------ The file ------------------------------ */
@@ -178,13 +251,16 @@ function reservePhoto_(work) {
 function finishPhoto_(work, folderUrl, run) {
   let folder;
   let file;
+  let item;
   try {
-    folder = photoFolder_(work.id, folderUrl);
+    folder = photoFolder_(work, folderUrl);
     // Photo 1 is index 0. The nightly email counts from 1 too.
     const name = work.id + '-photo-' + (work.index + 1) + work.photo.ending;
     const blob = Utilities.newBlob(work.photo.bytes, work.photo.type, name);
-    file = driveItem_({ name: name, mimeType: work.photo.type, parents: [folder.id] }, blob);
+    item = { name: name, mimeType: work.photo.type, parents: [folder.id] };
+    file = driveItem_(work, item, blob);
   } catch (err) {
+    if (err && err.reply) throw err;
     stop_(serverError_(true), 'DRIVE');
   }
 
@@ -196,7 +272,11 @@ function finishPhoto_(work, folderUrl, run) {
     });
     if (!noted) stop_(serverError_(true), 'LOCK');
   } catch (err) {
-    if (err && err.reply) throw err;
+    if (err && err.reply) {
+      // The owner deleted the request meanwhile: its photo does not stay behind.
+      if (err.name === 'NO_REQUEST' && file.isNew) removeFile_(file.id);
+      throw err;
+    }
     fault = err;
   }
   // The reply is what stands in the Sheet now: a fault can come after the write, and the owner can have
@@ -211,9 +291,17 @@ function finishPhoto_(work, folderUrl, run) {
   }
   run.kind = 'saved';
   if (!file.isNew || !noted || noted === file.id) return;
-  // Two tries at the same moment: the other one was first, so this copy goes in the bin.
+  // The mark got lost and another run was first. Only when its file is really there, this one goes.
+  const isDouble = soft_(function () {
+    return findItem_(item) === noted;
+  }, false);
+  if (isDouble) removeFile_(file.id);
+}
+
+/** For good and not in the bin, which would fill the storage for 30 days. Only a file that this run just made. */
+function removeFile_(id) {
   soft_(function () {
-    Drive.Files.update({ trashed: true }, file.id);
+    Drive.Files.remove(id);
   });
 }
 
@@ -238,19 +326,21 @@ function notePhoto_(work, folderId, fileId) {
 }
 
 /** The folder of this request: the one in its row, else the one with its name in the folder for all photos. */
-function photoFolder_(id, url) {
+function photoFolder_(work, url) {
   const known = /^https:\/\/drive\.google\.com\/drive\/folders\/([\w-]+)$/.exec(url);
   if (known) return { id: known[1] };
-  const all = driveItem_({ name: 'Tantu Kala photos' + (isTestCopy_() ? ' (test)' : ''), mimeType: FOLDER_TYPE_ });
-  return driveItem_({ name: id, mimeType: FOLDER_TYPE_, parents: [all.id] });
+  const all = driveItem_(work, { name: 'Tantu Kala photos' + (isTestCopy_() ? ' (test)' : ''), mimeType: FOLDER_TYPE_ });
+  return driveItem_(work, { name: work.id, mimeType: FOLDER_TYPE_, parents: [all.id] });
 }
 
 /** Finds a file or folder of the script, or makes it. isNew: this run made it. `blob` only for a file. */
-function driveItem_(item, blob) {
+function driveItem_(work, item, blob) {
   const found = findItem_(item);
   if (found) return { id: found, isNew: false };
+  checkTurn_(work);
   try {
-    return { id: (blob ? Drive.Files.create(item, blob) : Drive.Files.create(item)).id, isNew: true };
+    // The option matters only for an account of a company, whose settings can show each new file to all.
+    return { id: Drive.Files.create(item, blob || null, { ignoreDefaultVisibility: true }).id, isNew: true };
   } catch (err) {
     const made = findItem_(item); // the fault can have come after it was made
     if (made) return { id: made, isNew: false };
@@ -258,9 +348,9 @@ function driveItem_(item, blob) {
   }
 }
 
-/** With drive.file Google searches only what this script made. The oldest counts. Names here hold no quotes. */
+/** With drive.file Google searches only what this script made, and only what the owner has. The oldest counts. */
 function findItem_(item) {
-  const parts = ["name = '" + item.name + "'", "mimeType = '" + item.mimeType + "'", 'trashed = false'];
+  const parts = ["name = '" + item.name + "'", "mimeType = '" + item.mimeType + "'", "'me' in owners", 'trashed = false'];
   if (item.parents) parts.push("'" + item.parents[0] + "' in parents");
   const list = Drive.Files.list({ q: parts.join(' and '), orderBy: 'createdTime', pageSize: 1, fields: 'files(id)' });
   return list.files && list.files.length > 0 ? list.files[0].id : '';
