@@ -109,7 +109,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   const services = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k) => ({ ...SETUP, NOTIFY_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
+        getProperty: (k) => ({ ...SETUP, NOTIFY_EMAIL: notifyEmail, OWNER_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
       }),
     },
     SpreadsheetApp: {
@@ -117,6 +117,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
         getSheetByName: (n) => (state.sheets[n] ? sheetApi(n) : null),
         insertSheet: (n) => ((state.sheets[n] = []), sheetApi(n)),
         getId: () => SHEET_ID,
+        getUrl: () => 'http://localhost/ (the local test sheet)',
         getSpreadsheetTimeZone: () => 'Asia/Kolkata',
         toast: () => {},
       }),
@@ -137,6 +138,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       getScriptLock: () => ({ tryLock: () => true, releaseLock: () => {} }),
     },
     MailApp: {
+      getRemainingDailyQuota: () => 100,
       sendEmail: (to, subject, body) => state.outbox.push({ at: new Date().toISOString(), to, subject, body }),
     },
     UrlFetchApp: {
