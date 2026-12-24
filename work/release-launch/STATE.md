@@ -38,9 +38,10 @@ Release branch: release/launch   Wave: 1
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
   9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
   10. L4-1 part A (custom order page, closed by a switch; `task/L4-1-a-page` e08f6ed): built, 158 of 159 browser tests (one speed test near its limit). tk-test-breaker runs (agent a28f1f7b2fafb1a45); then tk-test-device and tk-test-look (Sonnet), tk-security and tk-reviewer (Opus) together, one list to the builder af15e2bc434531e75. Part B (script half) after OPS-MENU part A is merged
-  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, Opus, agent a71f19602922b5ebb): being built since 23:25, on top of the OPS-MENU branch
+      L4-1 part B (script: requests and photos to Drive, `task/L4-1-b-script`, Opus, agent a2d0ae2b0ab1af974): being built since 23:50
+  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, agent a71f19602922b5ebb): built, 16 rulings confirmed. Second step runs: builds read the last published snapshot, not the open tab. Then tests and reviews
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Mark paid, Undo, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily` aa3aa48): three fix rounds done, everything green, both reviewers' points closed. PR open; when CI is green: merge, push to the test copy (new permission: time triggers), then the steps in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
+  8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). Next: push to the test copy and smoke test; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
   5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens, `task/L3-3-a-pay`, Opus, agent a0d681275c3f60fb6): being built since 23:35
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
@@ -68,7 +69,7 @@ Release branch: release/launch   Wave: 1
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 106)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 107)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
