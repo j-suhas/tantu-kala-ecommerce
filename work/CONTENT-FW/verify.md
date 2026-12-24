@@ -29,7 +29,7 @@ Checked by the lead, 24 Dec 2026, with `release/launch` (F-6 included) merged in
 | Check | Result |
 | --- | --- |
 | `npm run build` | pass |
-| `npx vitest run` | UNIT |
+| `npx vitest run` | 2306 passed, 0 failed |
 | `npm run test:uat` | 88 pass, 0 fail |
 | `check:seo deps pii urls csp content ui scope` | all pass |
 | Every example of the guide through the real check | pass, in `tests/unit/guide-examples.test.ts` |
