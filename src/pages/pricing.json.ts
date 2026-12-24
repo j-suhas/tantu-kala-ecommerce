@@ -1,9 +1,9 @@
 import type { APIRoute } from 'astro';
 import raw from '../data/products.json';
 import { products } from '../data/products';
-import { SETTINGS } from '../config/settings.mjs';
+import { settings } from '../data/site-data';
 import { SITE } from '../config/site.mjs';
-import type { PricingFeed, SiteSettings } from '../lib/types';
+import type { PricingFeed } from '../lib/types';
 
 /**
  * The price list, served at /pricing.json. The order script reads it to work out every total again, so a
@@ -32,7 +32,7 @@ export const GET: APIRoute = () => {
     }),
     coupons: SITE.coupons,
     shipping: SITE.shipping,
-    settings: SETTINGS as SiteSettings,
+    settings,
     buildId: import.meta.env.PUBLIC_BUILD_ID || 'dev',
   };
   return new Response(JSON.stringify(body), {

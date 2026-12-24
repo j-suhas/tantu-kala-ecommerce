@@ -2,7 +2,7 @@
 // catalogue. The script reads fixed paths, so it is copied with what it imports into a temp folder;
 // the fixture is written there and the real catalogue is never read or changed.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
@@ -20,16 +20,19 @@ const entry = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function checkContent(catalogue: unknown[] | string, campaigns = 'export const CAMPAIGNS = [];') {
+const SETTINGS_FILE = readFileSync('src/config/settings.mjs', 'utf8');
+
+function checkContent(catalogue: unknown[] | string, campaigns = 'export const CAMPAIGNS = [];', settings = SETTINGS_FILE) {
   const root = mkdtempSync(join(tmpdir(), 'content-check-'));
   made.push(root);
   const at = (file: string) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     return join(root, file);
   };
-  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/components/campaign/pieces.ts', 'src/lib/pricing.ts', 'src/config/taxonomy.mjs'];
+  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/components/campaign/pieces.ts', 'src/lib/pricing.ts', 'src/lib/settings-schema.ts', 'src/lib/api-guards.ts', 'src/config/taxonomy.mjs'];
   for (const f of ['scripts/validate-content.mjs', ...copied]) copyFileSync(f, at(f));
   writeFileSync(at('src/config/campaigns.mjs'), campaigns);
+  writeFileSync(at('src/config/settings.mjs'), settings);
   writeFileSync(at('package.json'), '{"type":"module"}');
   writeFileSync(at('src/data/products.json'), typeof catalogue === 'string' ? catalogue : JSON.stringify(catalogue));
   writeFileSync(at('public/images/products/fixture.jpg'), '');
@@ -68,6 +71,23 @@ describe('the content step of the build', () => {
     const r = checkContent([entry({ status: undefined })]);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain('fixture-thing: status: missing; write');
+  });
+});
+
+// The settings in the repository pass the same check as the ones from the Sheet (PB-1).
+describe('the settings step', () => {
+  const run = (settings: string) => checkContent([entry()], undefined, settings);
+
+  test('stops on a value that is not allowed, and names the file and the setting', () => {
+    const r = run('export const SETTINGS = { shipping: { standard: 890, freeAbove: 599 } };');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/settings.mjs: shipping.standard: must be a whole number from 0 to 500');
+  });
+
+  test('gives a hint when the file cannot be read', () => {
+    const r = run('export const SETTINGS = { shipping: ');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/settings.mjs cannot be read. Look for a missing comma');
   });
 });
 

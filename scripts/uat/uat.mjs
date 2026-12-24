@@ -92,6 +92,11 @@ if (!existsSync(astro)) {
   process.exit(1);
 }
 
+// No settings or reviews left from an earlier build of the site: the committed ones count here. With
+// SITE_DATA_FIXTURE=1 it is the sample data. Never asks the Google Sheet.
+const data = spawnSync(process.execPath, ['scripts/pull-site-data.mjs', '--no-sheet'], { stdio: ci ? ['ignore', 'ignore', 'inherit'] : 'inherit' });
+if (data.status !== 0) process.exit(1);
+
 // Built files instead of `astro dev`: phone testing opens the site to the whole network (R-60), and CI
 // runs several sites at once. The build goes to uat/ (git-ignored), not dist/, so a local test address
 // can never be deployed.

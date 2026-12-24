@@ -94,7 +94,7 @@ export interface AutoOffer {
   label: string;
 }
 
-/** `code` is in capitals. Exactly one benefit: `percentOff` (1 to 99) or `freeDelivery: true`. */
+/** `code` is in capitals. Exactly one benefit: `percentOff` (1 to 50) or `freeDelivery: true`. */
 export interface OfferCode {
   code: string;
   percentOff?: number;
