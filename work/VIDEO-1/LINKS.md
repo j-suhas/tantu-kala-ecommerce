@@ -4,7 +4,7 @@ Give each video its own link. A customer who taps it lands on the right page of 
 
 ### Make a link
 
-Open a terminal in the shop's folder on the computer and type:
+On Windows, right-click the shop's folder and choose **Open in Terminal**. The first time only, type `npm install` and wait until it is done (this needs Node 26 or newer). Then type the line below, with your own words in place of `<page>` and `<video name>`, and without the `<` and `>`:
 
 ```
 node scripts/video-link.mjs <page> <video name>
@@ -13,7 +13,7 @@ node scripts/video-link.mjs <page> <video name>
 - `<page>` is a festival (`raksha-bandhan`, `ganesh-chaturthi`, `navratri`, `diwali`) or a product. For a product, use the last part of its page address: for `/products/pastel-rainbow-rakhi/` it is `pastel-rainbow-rakhi`.
 - `<video name>` is your own short name, such as `reel-01`. Use English letters, numbers, hyphens, dots and underscores, with no spaces. Start with a letter or a number. Use 60 characters or fewer, and do not put a long number in it.
 
-The link appears on the next line. Copy all of it.
+The link appears on the next line. Copy all of it. Open it once before you post it: the command knows the products on this computer, which may be newer than the shop that is online.
 
 If you type a page that does not exist, the command lists the pages you can use. Hidden products get no link.
 
@@ -47,7 +47,7 @@ node scripts/video-link.mjs pastel-rainbow-rakhi unboxing-01 --source youtube --
 
 ### What you will see with an order
 
-The new-order email has a "Came from" line. It shows the source, the word `video` and the campaign, for example `instagram/video/diwali`.
+The new-order email has a "Came from" line, for example `Came from: direct  [utm: instagram/video/diwali]`. Read the part after `utm:`. It shows the source, the word `video` and the campaign. The word before it can say `direct` even when the customer came from your video.
 
 The video name (`utm_content`) is stored on the customer's phone, but today it is not sent with the order, so you will not see it. To tell two videos apart, put the video in the campaign too: `--campaign diwali-reel-01`.
 

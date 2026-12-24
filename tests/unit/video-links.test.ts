@@ -92,6 +92,8 @@ it('every accepted name passes the order script’s rule for tracking words', ()
   const gs = (file: string) => readFileSync(join(process.cwd(), 'apps-script', file), 'utf8');
   const body = /function looksPersonal_\(text\) \{[\s\S]*?\n\}/.exec(gs('Checks.gs'))![0];
   const looksPersonal = new Function(`${body}; return looksPersonal_;`)() as (t: string) => boolean;
+  const longest = [...gs('Contract.gs').matchAll(/'source\.utm(?:Campaign|Content)': \{[^}]*max: (\d+)/g)].map((m) => Number(m[1]));
+  expect(longest).toEqual([60, 60]);
   const rule = new RegExp(/\n\s*utm: '([^']+)'/.exec(gs('Contract.gs'))![1]);
   for (const value of ['reel-01', 'a'.repeat(60), 'Diwali_2027.v2', '9'.repeat(9)]) {
     videoLink({ page: occasion, video: value }, made);
@@ -161,16 +163,17 @@ describe('node scripts/video-link.mjs', { timeout: 30_000 }, () => {
   });
 
   it.each([
-    ['nothing', []],
-    ['no video name', [occasion]],
-    ['a name with spaces', [occasion, 'my', 'reel']],
-    ['an unknown option', [occasion, 'reel-01', '--sauce', 'x']],
-    ['an option without a value', [occasion, 'reel-01', '--campaign']],
-    ['an empty campaign', [occasion, 'reel-01', '--campaign=']],
-  ])('exits 1 and shows how to use it for %s', (_, args) => {
+    ['nothing', [], 'Use: node'],
+    ['no video name', [occasion], 'Use: node'],
+    ['a name with spaces', [occasion, 'my', 'reel'], 'Use: node'],
+    ['an unknown option', [occasion, 'reel-01', '--sauce', 'x'], 'Use: node'],
+    ['an option without a value', [occasion, 'reel-01', '--campaign'], 'Use: node'],
+    ['an empty campaign', [occasion, 'reel-01', '--campaign='], 'cannot be used: use English letters'],
+  ])('exits 1 and says what to do for %s', (_, args, hint) => {
     const got = run(...args);
     expect(got.status).toBe(1);
     expect(got.stdout).toBe('');
+    expect(got.stderr).toContain(hint);
     expect(got.stderr).not.toContain('node:');
   });
 });
