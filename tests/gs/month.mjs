@@ -358,7 +358,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       ['Not paid yet. Send the customer a WhatsApp reminder', unpaid.map((o) => `${line(o)}, ordered ${clock(o.createdAt)}${o.statusAt - o.createdAt > HOUR ? `, open again since ${clock(o.statusAt)}` : ''}`), ONCE],
       ['Closed since the last list, because nobody paid', closed.map((o) => `${line(o)}, ordered ${clock(o.createdAt)}`), ONCE],
       ['Quotes that end soon and are not paid. Send the customer a reminder', quotes.map((o) => line(o) + (o.quote === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quote}`)), ONCE],
-      ['Requests without an answer', sheet('Requests').rows.slice(1).map((r) => requests.get(r[0])).filter((r) => r?.status === 'New').map((r) => `${r.id}, ${r.type}, ${clock(r.createdAt)}`)],
+      ['Requests without an answer', sheet('Requests').rows.slice(1).map((r) => requests.get(r[0])).filter((r) => r?.status === 'New').sort((a, b) => b.createdAt - a.createdAt).map((r) => `${r.id}, ${r.type}, ${clock(r.createdAt)}`)],
       ['Messages that were refused and got no row in Log. Many of them can mean an attack', skipped ? [`at least ${skipped} other`] : []],
     ];
     const mails = s.g.mail.length;

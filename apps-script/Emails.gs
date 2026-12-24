@@ -61,11 +61,11 @@ function orderEmail_(row, items, link) {
 /* ------------------------------ Sending ------------------------------ */
 
 /**
- * Sends the email for an order that was just saved, after the lock. It goes to OWNER_EMAIL and nobody
- * else; empty means that the owner wants none. A marked order gets none, the digest has it. Never throws:
- * the order is saved, and nothing here may change the reply (R-14, R-18).
+ * Sends the email for an order or a request that was just saved, after the lock; `work` is that of Saving.gs. It
+ * goes to OWNER_EMAIL and nobody else; empty means that the owner wants none. A marked one gets none, the digest
+ * has it. Never throws: the row is saved, and nothing here may change the reply (R-14, R-18).
  */
-function emailOwner_(row, items, run) {
+function emailOwner_(work, row, run) {
   if (row.check) return;
   const to = soft_(function () {
     return (PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim();
@@ -77,7 +77,7 @@ function emailOwner_(row, items, run) {
     const link = soft_(function () {
       return SpreadsheetApp.getActiveSpreadsheet().getUrl();
     }, '');
-    const mail = orderEmail_(row, items, link);
+    const mail = work.mail(row, link);
     MailApp.sendEmail(to, mail.subject, mail.body);
     return true;
   }, false);
@@ -85,15 +85,15 @@ function emailOwner_(row, items, run) {
   run.error = [run.error, 'NO_EMAIL'].filter(Boolean).join(' '); // AFTER_SAVE may be there already
   soft_(function () {
     inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-      markNoEmail_(row.ref);
+      markNoEmail_(work, row[work.id]);
     });
   });
 }
 
-/** Inside the lock: puts the order in the digest, unless something else did already. */
-function markNoEmail_(ref) {
-  const tab = openTab_('Orders');
-  const row = findOrder_(tab, ref, 'order.create');
+/** Inside the lock: puts it in the digest, unless something else did already. */
+function markNoEmail_(work, ref) {
+  const tab = openTab_(work.tab.name);
+  const row = findRow_(tab, work.id, ref, work.action);
   if (row.check !== '') return;
   setCells_(tab, row.row, { check: 'no-email' });
   SpreadsheetApp.flush();
