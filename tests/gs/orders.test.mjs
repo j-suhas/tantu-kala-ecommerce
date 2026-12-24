@@ -524,6 +524,6 @@ test('R-27: a customer is nowhere but in the order: not in the Log, the console 
 });
 
 test('the files work in any order of loading', () => {
-  const files = createScript().ctx && ['Tokens.gs', 'Sheet.gs', 'Router.gs', 'Pricing.gs', 'PriceList.gs', 'Orders.gs', 'Menu.gs', 'Log.gs', 'Counters.gs', 'Contract.gs', 'Code.gs', 'Checks.gs', 'Actions.gs'];
+  const files = createScript().ctx && ['Tokens.gs', 'Sheet.gs', 'Router.gs', 'Pricing.gs', 'PriceList.gs', 'Orders.gs', 'Menu.gs', 'Log.gs', 'Counters.gs', 'Contract.gs', 'Code.gs', 'Claims.gs', 'Checks.gs', 'Actions.gs'];
   expect(code(post(readyScript({ files }), order()))).toBe('OK');
 });

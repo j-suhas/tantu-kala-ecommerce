@@ -100,6 +100,21 @@ function readRowAt_(tab, row) {
   return [out];
 }
 
+/**
+ * The row of an order, looked up by its reference. `action` picks the words of NOT_FOUND. Two rows with
+ * one reference are never a guess: the owner copied a row, and the other one can be of somebody else.
+ */
+function findOrder_(tab, ref, action) {
+  const places = readRows_(tab, ['ref']).filter(function (row) {
+    return row.ref === ref;
+  });
+  if (places.length === 0) stop_(notFound_(action), 'NO_ORDER');
+  if (places.length > 1) stop_(serverError_(false), 'REF_TWICE');
+  const row = readRowAt_(tab, places[0].row)[0];
+  if (!row || row.ref !== ref) stop_(serverError_(true), 'ROW_MOVED'); // sorted between the two reads
+  return row;
+}
+
 function columnIndex_(name, column) {
   const i = TABS_[name].indexOf(column);
   if (i === -1) throw new Error('no such column');
@@ -145,6 +160,20 @@ function addRows_(tab, rows) {
     .forEach(function (cells) {
       open.sheet.appendRow(cells);
     });
+}
+
+/**
+ * Writes cells of one row, given as column: value. The columns lie side by side, so that it is one write:
+ * all of them or none. Only inside the lock, right after the row was looked up.
+ */
+function setCells_(tab, row, values) {
+  const columns = Object.keys(values);
+  const first = columnIndex_(tab.name, columns[0]);
+  const cells = columns.map(function (c, i) {
+    if (columnIndex_(tab.name, c) !== first + i) throw new Error('columns are not side by side');
+    return cell_(values[c]);
+  });
+  tab.sheet.getRange(row, first + 1, 1, cells.length).setValues([cells]);
 }
 
 /** The Log needs no lock: appendRow is safe when two runs write at the same time. */
