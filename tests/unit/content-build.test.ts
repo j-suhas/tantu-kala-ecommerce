@@ -31,6 +31,8 @@ function checkContent(catalogue: unknown[] | string, campaigns = 'export const C
   };
   const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/components/campaign/pieces.ts', 'src/lib/pricing.ts', 'src/lib/settings-schema.ts', 'src/lib/api-guards.ts', 'src/config/taxonomy.mjs'];
   for (const f of ['scripts/validate-content.mjs', ...copied]) copyFileSync(f, at(f));
+  for (const f of ['scripts/check-season.mjs', 'src/lib/season.ts', 'src/lib/filters.ts']) copyFileSync(f, at(f));
+  writeFileSync(at('src/config/seasons.mjs'), "export const activeSeason = 'diwali';");
   writeFileSync(at('src/config/campaigns.mjs'), campaigns);
   writeFileSync(at('src/config/settings.mjs'), settings);
   writeFileSync(at('package.json'), '{"type":"module"}');
