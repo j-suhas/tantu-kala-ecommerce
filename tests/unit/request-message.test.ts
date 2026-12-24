@@ -2,7 +2,7 @@
 import { beforeEach, describe, expect, it } from 'vitest';
 import { EMAIL, PHONE, clean, contract } from '../contracts/load.mjs';
 import { requestProblems, valueProblem } from '../contracts/guards.mjs';
-import { FIELDS, LIMITS, buildRequest, check, formMessage, keep, kept, pathOf, photoMessage, todayInIndia, type Form } from '../../src/components/request/request';
+import { FIELDS, LIMITS, buildRequest, check, formMessage, keep, kept, pathOf, photoMessage, todayInIndia, whyNot, type Form } from '../../src/components/request/request';
 
 type Json = any;
 const specs = contract.actions['request.create'].fields;
@@ -57,6 +57,10 @@ describe('check', () => {
     for (const v of [' a\nb\u200b', 'x\ty'])
       expect(check('budget', v, TODAY)).toEqual({ ok: true, value: clean(v, 'line') });
   });
+  it('reads Hindi digits in "How many"', () => {
+    expect(check('quantity', '\u0967\u0968', TODAY)).toEqual({ ok: true, value: '12' });
+    expect(check('quantity', '\u0966', TODAY).ok).toBe(false);
+  });
   it('asks for a description, a name and a phone, and for nothing else', () => {
     for (const f of FIELDS) expect([f, check(f, '', TODAY).ok]).toEqual([f, !['description', 'name', 'phone'].includes(f)]);
   });
@@ -89,6 +93,22 @@ describe('buildRequest', () => {
   });
   it('the same form gives the same message, letter for letter', () => {
     expect(JSON.stringify(buildRequest({ ...full }, 2, TODAY))).toBe(JSON.stringify(buildRequest(full, 2, TODAY)));
+  });
+});
+
+describe('why nothing is saved yet', () => {
+  const why = (code: string, retryable: boolean, sent = true, field?: string) => whyNot({ code, retryable, field } as Json, sent);
+  it('does not know after a fault or without an answer', () => {
+    for (const code of ['SERVER', 'OFFLINE', 'TIMEOUT', 'BAD_REPLY']) expect(why(code, true)).toBe('unknown');
+  });
+  it('is refused when nothing can have been sent, or when a repeat cannot help', () => {
+    expect(why('OFFLINE', true, false)).toBe('refused');
+    expect(why('HONEYPOT', false)).toBe('refused');
+    expect(why('INVALID_FIELD', false, true, 'photoCount')).toBe('refused');
+  });
+  it('knows a full day and a key with another message', () => {
+    expect(why('RATE_LIMITED', true)).toBe('limit');
+    expect(why('INVALID_FIELD', false, true, 'key')).toBe('known');
   });
 });
 

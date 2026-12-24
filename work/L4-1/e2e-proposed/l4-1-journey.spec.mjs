@@ -66,7 +66,7 @@ test('without photos it goes straight to the end, and says nothing about photos'
   await send(page);
   await expect(id(page, 'request-sent')).toBeVisible();
   await expect(id(page, 'request-sent')).not.toContainText(/photo/i);
-  await expect(id(page, 'request-sent')).toContainText('Nothing to pay now.');
+  await expect(id(page, 'request-sent')).toContainText('This is not an order yet. We reply on WhatsApp with whether we can make it, and the price.');
   clean(server, 1, 0);
 });
 
@@ -183,7 +183,7 @@ test('too many for today: state 10, the words stay, and "Try again" works later'
   await ready(page, 1);
   await send(page);
   await expect(id(page, 'request-failed')).toContainText('We cannot take this on the site just now');
-  await expect(id(page, 'request-failed')).toContainText('What you typed is still here.');
+  await expect(id(page, 'request-failed')).toContainText('What you typed and your 1 photo are still here.');
   await expect(id(page, 'retry')).toHaveText('Try again');
   await id(page, 'change').click();
   await expect(id(page, 'field-description')).toHaveValue(WORDS);
@@ -245,7 +245,7 @@ test('after an hour a photo can only go to WhatsApp, also when the page just sta
   await expect(id(page, 'request-photos')).toContainText('That hour is over');
   await expect(id(page, 'retry-photo')).toHaveCount(0);
   await expect(id(page, 'whatsapp-photos')).toBeVisible();
-  expect(uploads(server)).toHaveLength(1);
+  expect(uploads(server)).toHaveLength(2); // the second one by itself, after 5 seconds
 });
 
 test('a photo that the server does not take has no Retry; the day limit stops the others too', async ({ page, context }) => {

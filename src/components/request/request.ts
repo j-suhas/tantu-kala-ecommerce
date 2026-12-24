@@ -32,11 +32,12 @@ export const todayInIndia = (now: number): string => new Date(now + 5.5 * 3_600_
 /** `value` is undefined when a field that may be empty is empty. */
 export function check(field: Field, typed = '', today = todayInIndia(Date.now())): Checked {
   if (field === 'name' || field === 'phone') return checkField(field, typed);
-  const v = clean(typed, field === 'description');
+  let v = clean(typed, field === 'description');
   const good: Checked = { ok: true, value: v || undefined };
   const bad = (message: string): Checked => ({ ok: false, message });
   if (!v) return field === 'description' ? bad('Tell us what you would like made.') : good;
   if (field === 'quantity') {
+    v = v.replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x966)); // Hindi digits
     const n = /^\d{1,5}$/.test(v) ? Number(v) : 0;
     return n >= LIMITS.quantity[0] && n <= LIMITS.quantity[1]
       ? { ok: true, value: String(n) }
@@ -81,16 +82,16 @@ export function buildRequest(form: Form, photoCount: number, today?: string): { 
 }
 
 /** The form again, from a message. */
-export const formOf = ({ description, quantity, occasion, neededBy, budget, contact }: Payload): Form => ({
-  description, quantity: quantity?.toString(), occasion, neededBy, budget, name: contact.name, phone: contact.phone, email: contact.email,
-});
+export const formOf = ({ type, photoCount, quantity, contact, ...rest }: Payload): Form => ({ ...rest, ...contact, quantity: quantity?.toString() }) as Form;
 
 /** Nothing was sent yet, so not with the first line that `requestMessage` has. Phone and email stay out. */
 export function formMessage(form: Form, photoCount: number): string {
-  const { description, occasion, neededBy, budget, name = '' } = form;
+  const v = (field: Field) => clean(form[field] ?? '', field === 'description');
   // As typed, also "about 10": the type wants a number, but it is only written down.
-  const quantity = clean(form.quantity ?? '').slice(0, 60) as unknown as number;
-  const rest = requestMessage({ type: 'custom', description, quantity, occasion, neededBy, budget, name, photoCount, key: null });
+  const quantity = v('quantity').slice(0, 60) as unknown as number;
+  const rest = requestMessage({
+    type: 'custom', description: v('description'), quantity, occasion: v('occasion'), neededBy: v('neededBy'), budget: v('budget'), name: v('name'), photoCount, key: null,
+  });
   return ['Hello, I would like to ask for a custom piece.', ...rest.split('\n\n').slice(1)].join('\n\n').trim();
 }
 
@@ -110,6 +111,13 @@ export { whatsappLink };
  */
 const WHY = ['unknown', 'limit', 'refused', 'known'] as const;
 export type Why = (typeof WHY)[number];
+
+/** `sent`: false when nothing can have left the page, without a key or the address of the order script. */
+export const whyNot = ({ code, field, retryable }: { code: string; retryable: boolean; field?: string }, sent: boolean): Why =>
+  code === 'INVALID_FIELD' && field === 'key' ? 'known'
+  : code === 'RATE_LIMITED' ? 'limit' // the server looks for a saved request first, so there is none
+  : !retryable || !sent ? 'refused'
+  : 'unknown';
 export interface Message {
   key: string;
   payload: Payload;
@@ -157,7 +165,7 @@ export function kept(): Kept | null {
   if (saved && /^RQ-\d{6}-[A-HJ-NP-Z2-9]{4}$/.test(saved.requestId) && whole(saved.photos, 5) && whole(saved.received, saved.photos)) return { saved };
   const p = message?.payload;
   const good =
-    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(Date.now() - message.at, DAY) && whole(message.at, 1e14) &&
+    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(message.at, Date.now()) && Date.now() - message.at <= DAY &&
     text(p?.description, true) && text(p.occasion) && text(p.neededBy) && text(p.budget) &&
     (p.quantity === undefined || whole(p.quantity, LIMITS.quantity[1])) && whole(p.photoCount, 5) &&
     text(p.contact?.name, true) && text(p.contact.phone, true) && text(p.contact.email);

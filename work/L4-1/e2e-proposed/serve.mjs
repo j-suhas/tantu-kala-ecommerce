@@ -23,7 +23,7 @@ if (!process.env.TK_REUSE || !existsSync(join(root, out))) {
     process.execPath,
     [join(root, 'node_modules/astro/astro.js'), 'build', '--config', 'work/L4-1/e2e-proposed/astro.open.config.mjs', '--outDir', out],
     {
-      env: { ...process.env, PUBLIC_SITE_URL: `http://localhost:${port}`, PUBLIC_ORDER_WEBHOOK_URL: api, PUBLIC_API_URL: api },
+      env: { ...process.env, PUBLIC_SITE_URL: `http://localhost:${port}`, PUBLIC_ORDER_WEBHOOK_URL: api, PUBLIC_API_URL: process.env.TK_NO_ADDRESS ? '' : api },
       stdio: ['ignore', 'ignore', 'inherit'],
     },
   );

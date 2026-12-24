@@ -17,18 +17,18 @@ export const STEPS: [side: number, quality: number][] = [
   [900, 0.6],
 ];
 
-export async function fit(encode: (side: number, quality: number) => Promise<Uint8Array>): Promise<Uint8Array | null> {
+export async function fit(encode: (side: number, quality: number) => Promise<Blob>): Promise<Blob | null> {
   for (const [side, quality] of STEPS) {
-    const bytes = await encode(side, quality);
-    if (bytes.length <= MAX_BYTES) return bytes;
+    const jpeg = await encode(side, quality);
+    if (jpeg.size <= MAX_BYTES) return jpeg;
   }
   return null;
 }
 
 /**
  * Where the picture itself starts in a whole JPEG, or 0. A file that was cut off has no end mark behind that place:
- * Chromium draws such a file as a white sheet and reports nothing. `keep` gets the parts before the picture without
- * EXIF and XMP (both APP1), IPTC (APP13) and comments.
+ * Chromium draws such a file as a white sheet and reports nothing. `keep` gets the parts before the picture. Of
+ * what programs add only JFIF, the colour profile and the colour note stay: the rest can hold a place or a name.
  */
 export function pictureAt(jpeg: Uint8Array, keep: Uint8Array[] = []): number {
   if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return 0;
@@ -44,7 +44,7 @@ export function pictureAt(jpeg: Uint8Array, keep: Uint8Array[] = []): number {
     }
     const next = at + 2 + jpeg[at + 2] * 256 + jpeg[at + 3];
     if (next < at + 4) return 0;
-    if (![0xe1, 0xed, 0xfe].includes(marker)) keep.push(jpeg.subarray(at, next));
+    if (marker < 0xe0 || [0xe0, 0xe2, 0xee].includes(marker)) keep.push(jpeg.subarray(at, next));
     at = next;
   }
   return 0;
@@ -54,41 +54,29 @@ export function pictureAt(jpeg: Uint8Array, keep: Uint8Array[] = []): number {
  * Drawing a photo again has already dropped the details of the file, but some browsers write a small EXIF part of
  * their own, and the server refuses any (R-40). null: this is not a whole JPEG.
  */
-export function withoutDetails(jpeg: Uint8Array): Uint8Array | null {
+export function withoutDetails(jpeg: Uint8Array): Blob | null {
   const keep = [jpeg.subarray(0, 2)];
   const at = pictureAt(jpeg, keep);
-  if (!at) return null;
-  keep.push(jpeg.subarray(at));
-  const out = new Uint8Array(keep.reduce((n, p) => n + p.length, 0));
-  let to = 0;
-  for (const part of keep) {
-    out.set(part, to);
-    to += part.length;
-  }
-  return out;
+  return at ? new Blob([...keep, jpeg.subarray(at)] as BlobPart[]) : null;
 }
 
-export function toBase64(bytes: Uint8Array): string {
-  let text = '';
-  for (let i = 0; i < bytes.length; i += 0x8000) text += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
-  return btoa(text);
-}
-
-/** The picture as the phone shows it: an <img> follows the turn that the camera noted, a `data:` address needs no new host (R-53). */
-async function read(file: Blob): Promise<HTMLImageElement> {
-  const url = await new Promise<string>((done, fail) => {
+const dataUrl = (file: Blob): Promise<string> =>
+  new Promise((done, fail) => {
     const reader = new FileReader();
     reader.onload = () => done(reader.result as string);
     reader.onerror = fail;
     reader.readAsDataURL(file);
   });
+
+/** The picture as the phone shows it: an <img> follows the turn that the camera noted, a `data:` address needs no new host (R-53). */
+async function read(file: Blob): Promise<HTMLImageElement> {
   const img = new Image();
   await new Promise((done, fail) => {
     img.onload = done;
     img.onerror = fail;
-    img.src = url;
+    dataUrl(file).then((url) => (img.src = url), fail);
   });
-  if (!img.naturalWidth || !img.naturalHeight) throw new Error('no size');
+  if (!img.naturalWidth || !img.naturalHeight) throw new Error();
   // Without this the page stands still while a large photo is unpacked. On iPhone it also refuses a damaged one.
   await img.decode();
   return img;
@@ -127,11 +115,11 @@ export async function prepare(file: Blob): Promise<Photo | 'unreadable' | 'large
       if (Math.max(now.width, now.height) > side) now = draw(full!, side);
       const blob = await new Promise<Blob | null>((done) => now.toBlob(done, 'image/jpeg', quality));
       const clean = blob && withoutDetails(new Uint8Array(await blob.arrayBuffer()));
-      if (!clean) throw new Error('no JPEG');
+      if (!clean) throw new Error();
       return clean;
     });
     if (!small) return 'large';
-    return { base64: toBase64(small), preview: draw(full, 168).toDataURL('image/jpeg', 0.7) };
+    return { base64: (await dataUrl(small)).split(',')[1], preview: draw(full, 168).toDataURL('image/jpeg', 0.7) };
   } catch {
     return 'unreadable';
   } finally {

@@ -236,7 +236,7 @@ test('60 random walks: at most one request for one message, and "saved" or "sent
   test.setTimeout(560_000);
   let seed = Number(process.env.SEED ?? 41);
   const rnd = (n) => ((seed = (seed * 1103515245 + 12345) & 0x7fffffff) >> 8) % n;
-  await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, ms === 2000 ? 5 : ms, ...a); });
+  await page.addInitScript(() => { const wait = window.setTimeout; window.setTimeout = (f, ms, ...a) => wait(f, ms === 2000 || ms === 5000 ? 5 : ms, ...a); });
   const server = await pretend(context);
   const walks = Number(process.env.WALKS ?? 60);
   for (let walk = 0; walk < walks; walk++) {

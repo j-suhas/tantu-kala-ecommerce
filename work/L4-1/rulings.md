@@ -25,7 +25,7 @@ Each one: what, why, cost if wrong. The lead confirms the ones marked **confirm*
 21. While a button or link is pressed, leaving a field adds no error line. The line moved the button away from the finger and the tap was lost. The error comes at "Send request". Cost: none.
 22. After a reload the page says "We know that 1 of 3 photos arrived", not "We have 1 of 3". The answer for one more may have been lost. Cost: text only.
 23. A filled hidden field gives the "cannot take this" screen with WhatsApp and "Change what you wrote", which starts with an empty field. Cost: a robot learns that it was refused.
-m=>m
+24. The browser tests stay in `work/L4-1/e2e-proposed/` with their own config, because they need a build with the switch open. Cost: they do not run in CI until the lead moves them.
 25. **confirm** The form's script is 19.4 KB gzipped, over the 15 KB of the brief: 12.9 KB is the form with the shared order client and the field checks, 6.6 KB is Preact and small shared parts, which the shop's filter and the checkout use too. It loads only on this page. Cost: to get under 15 KB the form has to be written without Preact.
 26. The page component is loaded only when the switch is open. An ordinary import left an unused stylesheet in the closed build. Cost: none seen.
 27. The browser suite ran with one slot. Its large-photo test measures time, and three runs side by side would disturb it. Cost: about ten minutes.
@@ -42,3 +42,12 @@ m=>m
 35. When the browser stores nothing: "Keep this page open. This browser forgets your request when you reload or leave." It stands on the failure screen and the photo screen. Cost: none.
 36. "Getting photo 1 ready" gets 50 ms on the screen before the photo is drawn. A 108-megapixel photo still stops the page for seconds. Cost: 50 ms for each photo.
 37. The page has its own small storage code. `slot` of `lib/bag` brought the whole cart along, and without it the script did not grow in this round. Cost: ten lines more.
+
+## Fix round 3 (device tester and code reviewer)
+
+38. The page measures the header each time it draws and gives that height to everything it scrolls to. A notice higher than half the screen is put at the top, so its first line shows. Cost: none seen.
+39. The link in the list of mistakes puts the field at the top, under the header, not in the middle. In the middle of an 800 px screen the message under the field would end below the place where the phone keyboard starts. Cost: one word in the code.
+40. The last screen says "This is not an order yet. We reply on WhatsApp with whether we can make it, and the price." "Nothing to pay now" and the marker for the reply time went. Cost: text only.
+41. "Change what you wrote" and "Clear this page" put the focus on the first field. On a phone the keyboard may open. Cost: one tap to close it.
+42. A photo that meets a fault goes once more by itself after 5 seconds. The page waits at most 60 seconds from the first try, also when the second one hangs. That second one may still arrive; Retry is safe then. Cost: 5 seconds more before Retry shows.
+43. Without the address of the order script the page says "We cannot take this on the site just now" and offers WhatsApp, as nothing can have been sent. Cost: none.

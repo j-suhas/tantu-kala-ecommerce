@@ -22,7 +22,6 @@
 :global(.rq-trap) { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 :global(.rq-small) { font-size: var(--text-small); color: var(--muted); }
 :global(.rq-opt) { font-weight: 400; color: var(--muted); }
-:global(.rq-owner) { padding: 0 var(--s1); border: 1.5px dashed var(--muted); border-radius: var(--radius); font-size: var(--text-small); font-weight: 600; box-decoration-break: clone; -webkit-box-decoration-break: clone; }
 
 :global(.rq-btn), :global(.rq-file) { display: flex; align-items: center; justify-content: center; gap: var(--s2); width: 100%; min-height: 48px; padding: var(--s2) var(--s4); font: 600 var(--text-body)/1.25 var(--font-body); text-align: center; text-decoration: none; color: var(--ivory); background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer; }
 :global(.rq-btn:active) { background: var(--charcoal); border-color: var(--charcoal); }
@@ -59,7 +58,7 @@
 :global(.rq-file input) { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: var(--text-body); }
 :global(.rq-file:focus-within) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
 :global(.rq-state) { display: flex; align-items: center; gap: var(--s2); }
-:global(.rq-state:empty) { display: none; }
+:global(.rq-state:empty) { position: absolute; } /* no gap, but there for screen readers before it has words */
 :global(.rq-photos) { margin: 0; padding: 0; list-style: none; }
 :global(.rq-photo) { display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: var(--s3); align-items: start; padding: var(--s3) 0; border-bottom: 1px solid var(--sand); }
 :global(.rq-photo img) { width: 56px; height: 56px; object-fit: cover; background: var(--sand); border-radius: var(--radius); }
@@ -74,6 +73,12 @@
   :global(.rq-bar i) { animation: rq-slide 1.2s linear infinite; }
   @keyframes rq-spin { to { transform: rotate(360deg); } }
   @keyframes rq-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
+}
+
+@media (forced-colors: active) {
+  :global(.rq-bar i), :global(.rq-spin) { forced-color-adjust: none; }
+  :global(.rq-bar i) { background: CanvasText; }
+  :global(.rq-spin) { border-color: CanvasText; border-top-color: transparent; }
 }
 
 :global(.rq-words) { display: -webkit-box; margin: var(--s4) 0 0; overflow: hidden; padding-left: var(--s3); border-left: 3px solid var(--mustard); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }

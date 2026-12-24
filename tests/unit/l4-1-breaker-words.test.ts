@@ -47,8 +47,8 @@ describe('L4-1 words from the customer', () => {
       expect(link).toMatch(/^https:\/\/wa\.me\/\d+\?text=/);
       expect(decodeURIComponent(link)).not.toContain('9000000001'.repeat(2));
     }
-    const text = decodeURIComponent(whatsappLink(formMessage({ ...base, description: 'safe \u202Egnp.exe' }, 0)));
-    console.log('turning mark in WhatsApp text:', text.includes('\u202E'));
-    for (const q of ['about 10', '-5', '2.5', '1e5', '10001']) console.log('quantity', q, '->', /Pieces: .*/.exec(formMessage({ ...base, quantity: q }, 0))?.[0]);
+    for (const field of ['description', 'quantity', 'occasion', 'neededBy', 'budget', 'name'] as const)
+      expect(formMessage({ ...base, [field]: 'safe \u202Egnp.exe' }, 0), field).toContain('safe gnp.exe');
+    for (const q of ['about 10', '-5', '2.5', '1e5', '10001']) expect(formMessage({ ...base, quantity: q }, 0)).toContain(`Pieces: ${q}`);
   });
 });

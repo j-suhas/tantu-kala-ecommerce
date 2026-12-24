@@ -7,11 +7,11 @@
  */
 import type { ComponentChildren } from 'preact';
 import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
-import { SITE } from '../../config/site.mjs';
 import { createRequest, newKey, uploadPhoto } from '../../lib/api';
+import { apiUrl } from '../../lib/api-send';
 import { MAX_PHOTOS, prepare, type Photo } from './photos';
 import {
-  FIELDS, LIMITS, buildRequest, check, count, failedMessage, formMessage, formOf, keep, kept, pathOf, photoMessage, todayInIndia, whatsappLink,
+  FIELDS, LIMITS, buildRequest, check, count, failedMessage, formMessage, formOf, keep, kept, pathOf, photoMessage, todayInIndia, whatsappLink, whyNot,
   type Field, type Form, type Message, type Payload, type Saved, type Why,
 } from './request';
 
@@ -23,6 +23,7 @@ const PICKER = 'rq-photos';
 const HOUR = 3_600_000;
 /** A photo that failed after this many ms waited for an answer that did not come. */
 const SLOW = 20_000;
+const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 interface Shot extends Photo {
   id: number;
@@ -39,8 +40,8 @@ interface Now {
   form: Form;
   /** By the path of the field. */
   errors: Record<string, string>;
-  /** After "Send request" the wrong fields stand in a list, until the last one is right. */
-  summary: boolean;
+  /** After "Send request" the wrong fields stand in a list, until the last one is right. Only a `new` list is read out. */
+  summary: '' | 'new' | 'seen';
   shots: Shot[];
   /** Files that are still being made ready. */
   busy: number;
@@ -54,7 +55,8 @@ interface Now {
   again: boolean;
   /** This browser stores nothing, so a reload forgets the request. */
   forgets: boolean;
-  copied: '' | 'yes' | 'no';
+  /** What came of "Copy number". */
+  copied: string;
 }
 
 const LABELS: Record<Field, string> = {
@@ -77,8 +79,8 @@ const Good = ({ children }: { children: ComponentChildren }) => (
   <p class="rq-good"><span aria-hidden="true">✓</span><span>{children}</span></p>
 );
 /** It is read out, and the page puts the focus on it. */
-const Problem = ({ title, children }: { title: string; children?: ComponentChildren }) => (
-  <div class="rq-notice rq-notice-problem" role="alert" id={PROBLEM} tabIndex={-1}>
+const Problem = ({ title, seen, children }: { title: string; seen?: boolean; children?: ComponentChildren }) => (
+  <div class="rq-notice rq-notice-problem" role={seen ? undefined : 'alert'} id={PROBLEM} tabIndex={-1}>
     <span class="rq-ic" aria-hidden="true">!</span>
     <div><strong>{title}</strong>{children}</div>
   </div>
@@ -93,12 +95,22 @@ const WhatsApp = (p: { text: string; second?: boolean; link?: boolean; testid: s
 function start(): Now {
   const was = kept();
   const now: Now = {
-    screen: 'form', form: {}, errors: {}, summary: false, shots: [], busy: 0, files: {}, message: null, saved: null,
+    screen: 'form', form: {}, errors: {}, summary: '', shots: [], busy: 0, files: {}, message: null, saved: null,
     until: 0, again: false, forgets: false, copied: '',
   };
   if (!was) return now;
   if ('saved' in was) return { ...now, screen: 'photos', saved: was.saved };
   return { ...now, screen: 'failed', message: was.message, form: formOf(was.message.payload) };
+}
+
+/** The focus, and the place on the screen. A field goes to the top with its label: there its message stays above the phone keyboard. */
+function goTo(id: string) {
+  const at = document.getElementById(id);
+  if (!at) return;
+  at.focus({ preventScroll: true }); // on iPhone its own scrolling would win
+  const place = at.closest('.rq-input') ? at.parentElement! : at;
+  // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
+  place.scrollIntoView({ block: place !== at || at.offsetHeight > innerHeight / 2 ? 'start' : 'nearest', behavior: 'instant' });
 }
 
 export default function RequestApp() {
@@ -121,18 +133,18 @@ export default function RequestApp() {
 
   useLayoutEffect(() => {
     // The heading and "How it works" beside the form belong to the form only.
-    document.getElementById('request-page')!.dataset.screen = s.screen;
+    const page = document.getElementById('request-page')!;
+    page.dataset.screen = s.screen;
+    // With large text the header has two or three lines. Every place to scroll to on this page keeps clear of it.
+    page.style.setProperty('--header-h', `${document.querySelector('header')!.offsetHeight}px`);
     if (!focus.current) return;
-    const at = document.getElementById(focus.current);
-    at?.focus({ preventScroll: true });
-    // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
-    at?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    goTo(focus.current);
     focus.current = null;
   });
   // The hour can end while the page stands open.
   useEffect(() => {
     if (s.screen !== 'photos' || !s.until) return;
-    const timer = setTimeout(() => draw(0), Math.max(0, s.until - Date.now()) + 50);
+    const timer = setTimeout(() => draw(0), s.until - Date.now() + 50);
     return () => clearTimeout(timer);
   }, [s.screen, s.until]);
 
@@ -146,7 +158,7 @@ export default function RequestApp() {
     if (only && !before) return;
     const checked = check(field, valueOf(field));
     if (!checked.ok) errors[pathOf(field)] = checked.message;
-    set({ errors });
+    set({ errors, summary: ref.current!.summary && 'seen' });
   }
   function change(field: Field, value: string) {
     // Who empties a field after a try wants it gone. The page itself still knows the key.
@@ -167,7 +179,7 @@ export default function RequestApp() {
           set({ files: { ...ref.current!.files, limit: true } });
           break;
         }
-        await new Promise((done) => setTimeout(done, 50)); // the words "Getting photo 1 ready" first: drawing a large one stops the page
+        await wait(50); // the words "Getting photo 1 ready" first: drawing a large one stops the page
         const photo = await prepare(file);
         const now = ref.current!;
         if (typeof photo === 'string') set({ files: { ...now.files, [photo]: (now.files[photo] ?? 0) + 1 } });
@@ -192,19 +204,21 @@ export default function RequestApp() {
     const built = buildRequest({ ...now.form, neededBy: valueOf('neededBy') }, now.shots.length);
     if (!built.ok) {
       focus.current = PROBLEM;
-      return set({ errors: built.errors, summary: true });
+      return set({ errors: built.errors, summary: 'new' });
     }
     void send(built.payload);
   }
 
-  /** Enter goes to the next field. Only the button sends. */
+  /** Enter goes to the next field, and nowhere after the last one. Only the button sends. */
   function onKeyDown(e: KeyboardEvent) {
     pressing.current = false;
     const from = e.target as HTMLInputElement;
     if (e.key !== 'Enter' || from.tagName !== 'INPUT' || from.type === 'file') return;
     e.preventDefault();
-    const fields = [...(e.currentTarget as HTMLFormElement).querySelectorAll<HTMLElement>('input:not([tabindex="-1"]), textarea, a, button')];
-    fields[fields.indexOf(from) + 1]?.focus();
+    const fields = [...(e.currentTarget as HTMLFormElement).querySelectorAll<HTMLElement>('.rq-input')];
+    const next = fields[fields.indexOf(from) + 1];
+    if (next) next.focus();
+    else from.blur(); // the phone keyboard closes
   }
 
   // ---- Sending ----
@@ -219,7 +233,7 @@ export default function RequestApp() {
     const trap = hp.current?.value ?? ''; // the field goes with the form
     const forgets = !!key && !keep({ message });
     focus.current = SENDING;
-    set({ screen: 'sending', message, errors: {}, summary: false, files: {}, forgets, again: false });
+    set({ screen: 'sending', message, errors: {}, summary: '', files: {}, forgets, again: false });
     const answer = await createRequest(payload, key, { hp: trap });
     if (answer.ok) {
       const { requestId, uploadTokens } = answer.data;
@@ -237,13 +251,9 @@ export default function RequestApp() {
       const checked = check(field, ref.current!.form[field]);
       if (!open) keep(null);
       focus.current = PROBLEM;
-      return set({ screen: 'form', message: open ? message : { ...message, why: 'refused' }, summary: true, errors: { [pathOf(field)]: checked.ok ? 'Please check this and write it another way.' : checked.message } });
+      return set({ screen: 'form', message: open ? message : { ...message, why: 'refused' }, summary: 'new', errors: { [pathOf(field)]: checked.ok ? 'Please check this and write it another way.' : checked.message } });
     }
-    const why: Why =
-      error.code === 'INVALID_FIELD' ? (error.field === 'key' ? 'known' : 'refused')
-      : error.code === 'RATE_LIMITED' ? 'limit' // the server looks for a saved request first, so there is none
-      : !error.retryable || !key ? 'refused'
-      : 'unknown';
+    const why = whyNot(error, !!key && !!apiUrl());
     const failed = { ...message, why };
     if (key) keep({ message: failed });
     focus.current = PROBLEM;
@@ -259,7 +269,14 @@ export default function RequestApp() {
       if (shots[at].state !== 'waiting') continue;
       mark(at, { state: 'sending' });
       const from = Date.now();
-      const answer = await uploadPhoto({ requestId: saved!.requestId, uploadToken: tokens.current[at], index: at, mime: 'image/jpeg', base64: shots[at].base64 });
+      const upload = () => uploadPhoto({ requestId: saved!.requestId, uploadToken: tokens.current[at], index: at, mime: 'image/jpeg', base64: shots[at].base64 });
+      let answer = await upload();
+      if (!answer.ok && answer.error.code === 'SERVER' && answer.error.retryable && Date.now() - from < SLOW) {
+        // The script is busy. Once more, but the way out still comes within about a minute.
+        const first = answer;
+        await wait(5000);
+        answer = await Promise.race([upload(), wait(from + 60_000 - Date.now()).then(() => first)]);
+      }
       if (answer.ok) {
         const now = { ...saved!, received: saved!.received + 1 };
         keep({ saved: now });
@@ -299,17 +316,17 @@ export default function RequestApp() {
   /** After "I have sent it" on WhatsApp. */
   function clear() {
     keep(null);
-    focus.current = HEADING;
+    focus.current = idOf('description');
     ref.current = start();
     draw(0);
   }
 
   async function copy() {
-    let copied: Now['copied'] = 'yes';
+    let copied = 'Copied';
     try {
       await navigator.clipboard.writeText(s.saved!.requestId);
     } catch {
-      copied = 'no';
+      copied = 'Could not copy. Select the number by hand.';
     }
     set({ copied });
   }
@@ -317,13 +334,12 @@ export default function RequestApp() {
   // ---- What stands on the page ----
 
   const { screen, form, errors, shots, saved, message } = s;
-  const name = (i: number) => `Photo ${i + 1}`;
   const lost = (p: Shot) => (p.unsure ? 'We do not know if this photo arrived.' : 'This photo did not go through.');
   const row = (p: Shot, i: number, below: ComponentChildren, side?: ComponentChildren) => (
     <li class="rq-photo" key={p.id} data-testid="photo" data-state={p.state}>
       <img src={p.preview} alt="" width="56" height="56" />
       <div>
-        <div class="rq-photo-top"><b>{name(i)}</b>{side}</div>
+        <div class="rq-photo-top"><b>Photo {i + 1}</b>{side}</div>
         {below}
       </div>
     </li>
@@ -333,7 +349,7 @@ export default function RequestApp() {
     const at = shots.findIndex((p) => p.state === 'sending');
     return (
       <div class="rq-stack" data-testid="request-sending">
-        <h1 class="rq-h">Sending your request</h1>
+        <h1>Sending your request</h1>
         <p role="status" id={SENDING} tabIndex={-1} data-testid="sending-text">
           {saved
             ? `Your words are saved. ${at < 0 ? '' : `Sending photo ${at + 1} of ${shots.length}${s.again ? ' again' : ''}. `}Keep this page open.`
@@ -361,19 +377,22 @@ export default function RequestApp() {
     const [title, words] = FAILED[why];
     const here = shots.length === payload.photoCount;
     const again = why === 'unknown';
+    const button = (words: string, key?: typeof newKey) => (
+      <button class={again ? 'rq-btn' : 'rq-btn rq-btn-second'} type="button" data-testid={key ? 'new-request' : 'retry'} onClick={() => void send(payload, key?.())}>{words}</button>
+    );
     return (
       <div class="rq-stack" data-testid="request-failed" data-why={why}>
-        <h1 class="rq-h">Your request</h1>
-        <Problem title={title}>{words} What you typed is still here.</Problem>
+        <h1>Your request</h1>
+        <Problem title={title}>{words} What you typed {here && shots.length ? `and your ${count(shots.length)} are` : 'is'} still here.</Problem>
         {stay}
         <blockquote class="rq-words" data-testid="sent-words">{payload.description}</blockquote>
         {!here && <p>The page was loaded again, so your {count(payload.photoCount)} {payload.photoCount === 1 ? 'is' : 'are'} not here any more.</p>}
-        {again && <button class="rq-btn" type="button" data-testid="retry" onClick={() => void send(payload)}>Retry</button>}
+        {again && button('Retry')}
         <WhatsApp text={failedMessage(message!)} second={again} testid="whatsapp-request">Send it on WhatsApp</WhatsApp>
         {payload.photoCount > 0 && <p class="rq-small">Add your photos in the WhatsApp chat.</p>}
-        {why === 'limit' && <button class="rq-btn rq-btn-second" type="button" data-testid="retry" onClick={() => void send(payload)}>Try again</button>}
-        {why === 'known' && <button class="rq-btn rq-btn-second" type="button" data-testid="new-request" onClick={() => void send(payload, newKey())}>Send it as a new request</button>}
-        <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = HEADING; set({ screen: 'form' }); }}>Change what you wrote</button>
+        {why === 'limit' && button('Try again')}
+        {why === 'known' && button('Send it as a new request', newKey)}
+        <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = idOf('description'); set({ screen: 'form' }); }}>Change what you wrote</button>
         <button class="rq-link rq-row" type="button" data-testid="clear" onClick={clear}>Clear this page</button>
       </div>
     );
@@ -389,7 +408,7 @@ export default function RequestApp() {
       : [`We do not know if your ${count(missing)} arrived.`, missing === 1 ? 'it is' : 'they are'];
     return (
       <div class="rq-stack" data-testid="request-photos">
-        <h1 class="rq-h">Your request</h1>
+        <h1>Your request</h1>
         <Problem title="Your request is saved">
           {shots.length > 0
             ? `${shots.some((p) => p.unsure) ? `We have no confirmation for ${count(missing)}.` : `${count(missing)} did not go through.`} You do not need to fill the form again.`
@@ -419,15 +438,15 @@ export default function RequestApp() {
     const missing = saved!.photos - saved!.received;
     return (
       <div class="rq-stack" data-testid="request-sent">
-        <h1 class="rq-h" id={HEADING} tabIndex={-1}>Request sent</h1>
-        <p>Nothing to pay now. We reply on WhatsApp{SITE.showOwnerMarkers && <> <span class="rq-owner">[OWNER: how soon we reply]</span></>}.</p>
+        <h1 id={HEADING} tabIndex={-1}>Request sent</h1>
+        <p>This is not an order yet. We reply on WhatsApp with whether we can make it, and the price.</p>
         {saved!.received > 0 && <Good>{count(saved!.received)} received.</Good>}
         {missing > 0 && <p data-testid="missing">We have no confirmation for {count(missing)}. You can send {missing === 1 ? 'it' : 'them'} on WhatsApp.</p>}
         <div class="rq-ref">
           <span class="rq-small">Request number</span>
           <span class="rq-num" data-testid="request-number">{saved!.requestId}</span>
           <button class="rq-link" type="button" data-testid="copy" onClick={() => void copy()}>Copy number</button>
-          <span class="rq-small" role="status">{s.copied === 'yes' ? 'Copied' : s.copied === 'no' ? 'Could not copy. Select the number by hand.' : ''}</span>
+          <span class="rq-small" role="status">{s.copied}</span>
         </div>
         <a class="rq-btn" href="/shop/">See all pieces</a>
         <WhatsApp text={missing ? photoMessage(saved!.requestId, missing) : `Hello, I sent a custom request on your site. Its number is ${saved!.requestId}.`} second testid="whatsapp-sent">Message us on WhatsApp</WhatsApp>
@@ -445,7 +464,8 @@ export default function RequestApp() {
     const props = {
       class: 'rq-input', id, value,
       'data-testid': `field-${f}`,
-      'aria-invalid': error ? ('true' as const) : undefined,
+      'aria-required': !!opts.needed,
+      'aria-invalid': !!error,
       'aria-describedby': [opts.hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(' ') || undefined,
       onInput: (e: { currentTarget: { value: string } }) => change(f, e.currentTarget.value),
       // An empty field is only wrong at "Send request". And no new line while a button is pressed: it would move away
@@ -469,9 +489,9 @@ export default function RequestApp() {
   const { limit, unreadable = 0, large = 0 } = s.files;
   return (
     <form class="rq-stack" method="post" noValidate onSubmit={onSubmit} onKeyDown={onKeyDown} onPointerDownCapture={(e) => void (pressing.current = !!(e.target as Element).closest('a, button, .rq-file'))} data-testid="request-form">
-      <h2 class="rq-unseen" id={HEADING} tabIndex={-1}>Your request</h2>
+      <h2 class="rq-unseen">Your request</h2>
       {s.summary && wrong.length > 0 && (
-        <Problem title={`Check ${wrong.length} detail${wrong.length === 1 ? '' : 's'}`}>
+        <Problem title={`Check ${wrong.length} detail${wrong.length === 1 ? '' : 's'}`} seen={s.summary === 'seen'}>
           {wrong.map((f) => (
             <a
               class="rq-link rq-row"
@@ -479,9 +499,7 @@ export default function RequestApp() {
               href={`#${idOf(f)}`}
               onClick={(e) => {
                 e.preventDefault();
-                const at = document.getElementById(idOf(f))!;
-                at.focus({ preventScroll: true }); // on iPhone its own scrolling would win
-                at.closest('.rq-field')!.scrollIntoView({ block: 'nearest' }); // with its label and message
+                goTo(idOf(f));
               }}
             >
               {f === 'description' ? 'What you would like made' : LABELS[f]}
@@ -489,7 +507,7 @@ export default function RequestApp() {
           ))}
         </Problem>
       )}
-      {field('description', { hint: 'Colours, size, who it is for.', needed: true, attrs: { autocapitalize: 'sentences' } })}
+      {field('description', { hint: 'Colours, size, who it is for.', needed: true })}
       <div class="rq-field" role="group" aria-labelledby="rq-photos-label">
         <span class="rq-label" id="rq-photos-label">Photos of the idea <span class="rq-opt">(optional)</span></span>
         {shots.length > 0 && (
@@ -507,7 +525,7 @@ export default function RequestApp() {
         <div id="rq-photos-err" role="alert" data-testid="photo-errors">
           {limit && <Bad>You can add up to {MAX_PHOTOS} photos. We kept the first {MAX_PHOTOS}.</Bad>}
           {unreadable > 0 && <Bad>We cannot read {unreadable === 1 ? 'one' : unreadable} of those files. Use a JPG or PNG photo, or send it to us on WhatsApp.</Bad>}
-          {large > 0 && <Bad>{large === 1 ? 'One photo is' : `${large} photos are`} too large even after shrinking. Choose another, or send it on WhatsApp.</Bad>}
+          {large > 0 && <Bad>{large === 1 ? 'One photo is' : `${count(large)} are`} too large even after shrinking. Choose another, or send it on WhatsApp.</Bad>}
         </div>
         <p class="rq-small" id="rq-photos-hint">
           Up to {MAX_PHOTOS} photos. We use them only to quote and make your order, keep them in a private folder and never publish them. Each photo is made smaller on your phone first, which also removes the location saved in it.
@@ -515,11 +533,11 @@ export default function RequestApp() {
       </div>
       {field('quantity', { attrs: { inputmode: 'numeric' } })}
       {field('occasion')}
-      {field('neededBy', { attrs: { type: 'date', min: todayInIndia(Date.now()), ref: day, enterkeyhint: undefined } })}
+      {field('neededBy', { attrs: { type: 'date', min: todayInIndia(Date.now()), ref: day } })}
       {field('budget')}
-      {field('name', { needed: true, attrs: { autocomplete: 'name' } })}
+      {field('name', { needed: true, attrs: { autocomplete: 'name', autocapitalize: 'words' } })}
       {field('phone', { needed: true, hint: '10-digit mobile. We use it for this request and the order that may follow.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national' } })}
-      {field('email', { attrs: { type: 'email', inputmode: 'email', autocomplete: 'email' } })}
+      {field('email', { attrs: { type: 'email', inputmode: 'email', autocomplete: 'email', enterkeyhint: 'done' } })}
       <div class="rq-trap" aria-hidden="true">
         {/* No word that a browser fills in by itself: a filled field refuses the request. */}
         <label>Website <input ref={hp} type="text" name="website" tabIndex={-1} autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label>
@@ -528,7 +546,7 @@ export default function RequestApp() {
       <p class="rq-links">{[['terms', 'Terms'], ['privacy', 'Privacy notice']].map(([path, title]) => (
         <a class="rq-link" key={path} href={`/${path}/`} target="_blank" rel="noopener"><span>Read the {title}<span class="rq-unseen"> (opens in a new tab)</span></span></a>
       ))}</p>
-      <button class="rq-btn" type="submit" data-testid="send" aria-disabled={s.busy ? 'true' : undefined} aria-busy={s.busy ? 'true' : undefined}>
+      <button class="rq-btn" type="submit" data-testid="send" aria-disabled={!!s.busy} aria-busy={!!s.busy}>
         {s.busy ? <><span class="rq-spin" aria-hidden="true" />Getting your photos ready</> : 'Send request'}
       </button>
       <p class="rq-small">This is not an order. Nothing is charged.</p>

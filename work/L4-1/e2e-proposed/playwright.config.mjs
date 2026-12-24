@@ -13,6 +13,7 @@ export default {
   timeout: 45_000,
   workers: 1,
   retries: 0,
+  expect: { timeout: 12_000 }, // a photo that met a fault is sent once more after 5 seconds
   reporter: [['list']],
   use: { baseURL: SITE_URL, trace: 'off' },
   projects: [
