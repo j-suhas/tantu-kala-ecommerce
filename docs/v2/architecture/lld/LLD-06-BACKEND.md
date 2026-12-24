@@ -285,7 +285,7 @@ works from `Expired` and `Cancelled`, or a refund; not found → a WhatsApp mess
 `Declined` / `Expired` (the quote is past its last day). Status columns use dropdown validation.
 
 **When an order expires.** One rule, used by the daily job and by nothing else. Only `Placed` orders expire,
-never `Payment claimed`; the job takes the script lock, so a claim at the same moment is not lost.
+never `Payment claimed`, and never one with a value in `paymentRef`; the job takes the script lock, so a claim at the same moment is not lost.
 
 | The order                    | Expires                                                                                      | Pay link (`order.payInfo`)                         |
 | ---------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -323,7 +323,8 @@ would be: for a quote, use **Quote a request** again.
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Log off-site order               | Sidebar form → same validation and pricing as `order.create`, with channel WhatsApp/Instagram/in-person (OPS-1) |
 | Make payment link                | `https://tantukala.embox.in/pay/#ref=…&t=<token>` + a ready WhatsApp message to copy (OPS-2, R-24). Only for a `Placed` order that is not past its quote date; for a quote the message names the last day |
-| Mark paid                        | Status `Paid` + `paidAt`; adds to Customers totals. Works from `Placed`, `Payment claimed`, `Expired` and `Cancelled` (§3), for quotes too, whatever the date. Sets the request of a quote to `Accepted` |
+| Mark paid                        | Status `Paid` + `paidAt` + `paymentRef`; works the Customers totals out from all paid orders of that phone. Works from `Placed`, `Payment claimed`, `Expired` and `Cancelled` (§3), for quotes too, whatever the date. On an order that is `Paid` or further without a number it adds only the number. Refuses a payment number that another order has. Sets the request of a quote to `Accepted` |
+| Undo Mark paid                   | Only from `Paid`: back to `Payment claimed` or `Placed` (by `claimedAt`), empties `paidAt` and `paymentRef`, works the customer out again, and sets the request of a quote back to `Quoted` |
 | Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`                       |
 | Receipt PDF / Shipping label PDF | From Docs templates into Drive; link saved on the row; receipt is not a GST invoice (OPS-4/5)                   |
 | Request a review                 | Opens a WhatsApp message with the review link for delivered orders                                              |
@@ -331,14 +332,14 @@ would be: for a quote, use **Quote a request** again.
 
 A status can also be changed by hand in the cell. An `onEdit` function then writes the time in `statusAt`, and in
 `paidAt`, `shippedAt` or `deliveredAt` when that fits. The expiry rule and the claim rule depend on `statusAt`.
-Customers amounts change only through **Mark paid**; the nightly scan lists an order that somebody set to `Paid` by
+Customers amounts change only through **Mark paid** and **Undo Mark paid**; the nightly scan lists an order that somebody set to `Paid` by
 hand, so its amount is not forgotten.
 
 ## 7. Scheduled jobs (time-driven triggers)
 
 | When            | Job                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then orders and requests saved since the last digest with a value in `check`, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
+| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then every new order and new requests since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
 | Nightly         | Sanity scan (bad statuses, missing totals, rows edited into invalid values, items without an order) → one summary email if anything is wrong        |
 | Weekly          | Copy the spreadsheet to a private dated backup folder; keep the last 8                                                      |
 | Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email (R-18). A failed email never fails a saved order. In both cases `check` becomes `no-email` if it was empty, and the digest lists the order |
@@ -350,7 +351,10 @@ hand, so its amount is not forgotten.
 - *Quotes:* `Placed` with a `quoteValidUntil` that is today or `remindQuoteDays` away. A customer with 10 days to
   decide is not reminded after one.
 
-The time of the last digest is in the Script Property `LAST_DIGEST`, so a day without a run loses nothing. The nightly
+The time of the last digest is in the Script Property `LAST_DIGEST`, so a day without a run loses nothing.
+`LAST_DIGEST_REFS` holds the orders it named from the last minutes, `SKIPPED` what single emails did not say, and
+`SCAN_SEEN` what the nightly email said last, so that the same list comes again only after a week. A list whose lines
+come only once is never cut. The nightly
 scan also lists rows in Uploads with an empty `fileId`, checks each total against its parts and its items
 (R-08), and removes Log rows older than `logKeepDays`.
 
