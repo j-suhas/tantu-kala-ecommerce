@@ -32,21 +32,22 @@ export const SETTINGS = {
     // From this many pieces, the cart suggests asking for bulk rates. The customer can ignore it.
     bulkPitchQty: 10,
     // Above this many pieces, the order becomes a quote request instead of a payment.
-    // Keep it higher than bulkPitchQty, or the suggestion comes too late to help. The publishing
-    // check (task PB-1) will enforce this; nothing does yet.
+    // Keep it higher than bulkPitchQty, or the suggestion comes too late to help. The content
+    // check stops the build when it is not higher.
     quoteAboveQty: 25,
   },
 
   offers: {
     // Offers that apply by themselves. Only full-price pieces get the percentage off, and an
     // order never gets two offers. minGoods is the value of all the pieces before the offer.
-    // percentOff is a whole number from 1 to 99, without a % sign. If you change a number, change the
+    // percentOff is a whole number from 1 to 50, without a % sign. If you change a number, change the
     // words in the label too: the customer reads the label.
+    // With more than one offer: lowest minGoods first, and never a lower percentage for a bigger order.
     // Leave the list empty ([]) for no automatic offer.
     auto: [{ minGoods: 500, percentOff: 20, label: '20% off full-price pieces, on orders of ₹500 or more' }],
 
     // Codes the customer types in. Write the code in CAPITALS here; the customer can type it either
-    // way. Each code gives a percentage off (a whole number from 1 to 99) OR free delivery, not both.
+    // way. Each code gives a percentage off (a whole number from 1 to 50) OR free delivery, not both.
     // minGoods, validFrom and validUntil can be left out. Dates are whole days in India, written
     // YYYY-MM-DD, and the validUntil day still counts. Examples:
     //   { code: 'EXAMPLE10', percentOff: 10, validFrom: '2027-01-01', validUntil: '2027-01-31' }
