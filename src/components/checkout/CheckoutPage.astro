@@ -3,7 +3,7 @@
 // tapped and a way to WhatsApp, so no name or phone can ever end up in the address (R-25).
 import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
 import { LEGAL } from '../../config/legal.mjs';
-import { SETTINGS } from '../../config/settings.mjs';
+import { settings } from '../../data/site-data';
 import { SITE } from '../../config/site.mjs';
 import { deliveryEstimate } from '../../lib/delivery';
 import { whatsappLink } from '../../lib/whatsapp';
@@ -15,7 +15,7 @@ const shop: Shop = {
   // A word nobody knows must not take orders on the site.
   mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
   products: checkoutProducts(),
-  settings: SETTINGS,
+  settings,
   payeeKnown: LEGAL.confirmPayee,
   payee: LEGAL.confirmPayee
     ? 'Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.'
