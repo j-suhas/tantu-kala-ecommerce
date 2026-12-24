@@ -129,5 +129,5 @@ Not closed:
   try again for up to 5 minutes instead of 1. One of my commands also named the push script and a hook
   stopped it; I left the file alone.
 - Fix round 1: my first stand-in was strict about edges and dates, and friendly about memory: every read was fresh. So
-  382 green tests said nothing about the one fault that could lose an order. Ask of every stand-in: "what does the real
+  all the green tests said nothing about the one fault that could lose an order. Ask of every stand-in: "what does the real
   thing do that this one does not?"

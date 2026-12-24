@@ -66,3 +66,9 @@ test('R-44: a test copy without NOTIFY_EMAIL sends no email; the live copy keeps
   for (const TEST_SHEET_ID of [TEST_SHEET, '']) expect(mails({ TEST_SHEET_ID })).toBe(0);
   expect(mails({ ENV: 'tset', NOTIFY_EMAIL: 'owner (fake)' })).toBe(1);
 });
+
+test('B2: v1 also flushes right after it gets the lock', () => {
+  const s = script();
+  s.post(v1Order());
+  expect(s.g.ops.slice(s.g.ops.indexOf('lock'), s.g.ops.indexOf('lock') + 2)).toEqual(['lock', 'flush']);
+});
