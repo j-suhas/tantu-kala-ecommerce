@@ -12,7 +12,7 @@ function markPaid_(ui) {
   if (!order) return '';
   if (isMarkedPaid_(order)) {
     checkUnused_(openTab_('Orders'), order, order.paymentRef);
-    return alreadyPaid_(order) + settlePaid_(order);
+    return alreadyPaid_(order) + shippedWords_(order, 'set the status back to Shipped or Delivered now.') + settlePaid_(order);
   }
   checkPayable_(order);
 
@@ -34,7 +34,7 @@ function markPaid_(ui) {
     return cellsBetween_(row, 'status', 'paymentRef', { status: 'Paid', statusAt: now, paidAt: now, paymentRef: number });
   });
   const text = isPaidBefore ? ' has its payment number now. Its status is still "' + paid.status + '".' : ' is Paid.';
-  return order.ref + text + settlePaid_(paid);
+  return order.ref + text + shippedWords_(paid, 'set the status back to Shipped or Delivered now.') + settlePaid_(paid);
 }
 
 /** Went through Mark paid before. */
@@ -104,14 +104,21 @@ function undoMarkPaid_(ui) {
     const status = isDate_(now.claimedAt) ? 'Payment claimed' : 'Placed';
     return cellsBetween_(now, 'status', 'paymentRef', { status: status, statusAt: new Date(), paidAt: '', paymentRef: '' });
   });
-  return order.ref + ' is "' + row.status + '" again, without a payment number.' + settleUnpaid_(row);
+  const shipped = shippedWords_(row, 'after Mark paid, set the status back to Shipped or Delivered.');
+  return order.ref + ' is "' + row.status + '" again, without a payment number.' + shipped + settleUnpaid_(row);
+}
+
+/** The way back leads over Paid, and from there Mark shipped would send a second parcel. */
+function shippedWords_(row, step) {
+  if (row.shippedAt === '' || row.status === 'Shipped' || row.status === 'Delivered') return '';
+  return '\n\nIt was shipped already, so do not send it again: ' + step;
 }
 
 function checkUndo_(row) {
   if (row.status === 'Paid') return;
   say_(
     'Nothing was changed: ' + row.ref + ' is "' + row.status + '", and Undo Mark paid works only from Paid. ' +
-      'If its payment was noted by mistake, set its status to Paid first. ' +
+      'If its payment was noted by mistake, ' + undoWords_(row.status, row.ref) + ' ' +
       'After a refund there is nothing to undo: the order stays Cancelled and keeps its number.',
   );
 }
@@ -131,12 +138,19 @@ function askPayment_(ui, order) {
   for (;;) {
     const typed = ask_(ui, 'Mark paid', problem + text);
     if (typed === null) return null;
-    const number = readPayment_(typed);
+    const number = readPayment_(typed) || sameNumbers_(order, typed);
     if (number && !isOwnPhone_(order, number)) return number;
     problem = number
       ? 'That is the phone number of this customer, not a payment number. Look for the UPI transaction number (UTR).\n\n'
       : 'That is not a UPI transaction number: it has 12 digits. Some apps also show a longer ID, do not take that one.\n\n';
   }
+}
+
+/** A cell typed by hand can hold two numbers. Then only both of them are the same payment, and the cell stays. */
+function sameNumbers_(order, typed) {
+  const [was, is] = [paymentKeys_(order.paymentRef), upiNumbers_(paymentText_(typed))];
+  const isSame = was.length > 1 && was.length === is.length && isSamePayment_(order.paymentRef, typed);
+  return isSame ? order.paymentRef : null;
 }
 
 /** 91 and a phone are 12 digits too, and stand next to the payment in many apps. */
@@ -223,8 +237,12 @@ function checkUnused_(tab, mine, number) {
   );
 }
 
+/** The way to Undo from each status, and back: Undo works from Paid and leaves the order open. */
 function undoWords_(status, name) {
-  return (status === 'Paid' ? 'select ' + name : 'set ' + name + ' to Paid') + ', then choose Undo Mark paid.';
+  if (status === 'Paid') return 'select ' + name + ', then choose Undo Mark paid.';
+  const way = 'set ' + name + ' to Paid, then choose Undo Mark paid';
+  if (PAID_STATUSES_.indexOf(status) !== -1) return way + ', then Mark paid with its own payment, and set it back to "' + status + '".';
+  return way + (status === 'Expired' || status === 'Cancelled' ? ', and set it back to "' + status + '".' : '.');
 }
 
 /* ------------------------------ Customers and the request ------------------------------ */
@@ -272,7 +290,7 @@ function settle_(order, steps) {
     .join('');
 }
 
-var COUNTED_COLUMNS_ = ['ref', 'createdAt', 'channel', 'name', 'phone', 'itemsSubtotal', 'discount', 'status', 'paymentRef'];
+var COUNTED_COLUMNS_ = ['ref', 'createdAt', 'channel', 'name', 'phone', 'itemsSubtotal', 'discount', 'status', 'paidAt', 'paymentRef'];
 
 /**
  * Inside the lock. Works the customer's row out again from all paid orders of this phone. Nothing is added
@@ -337,8 +355,9 @@ function customerTotals_(paid, old) {
 }
 
 /**
- * Each morning. A refund is Cancelled by hand and keeps its number, so it has to leave the totals of its customer
- * here. Only customers of such orders are looked at, and only a wrong row is written.
+ * Each morning. A refund is Cancelled by hand, so it has to leave the totals of its customer here. A cancelled order
+ * is never counted, whether it has a number or not. Only customers of such orders are looked at, and only a wrong
+ * row is written.
  */
 function uncountOrders_(words, notes) {
   const again = 'the next morning the job tries again.';
@@ -346,7 +365,10 @@ function uncountOrders_(words, notes) {
     const orders = readRows_(openTab_('Orders'), COUNTED_COLUMNS_);
     const customers = readRows_(openTab_('Customers'), CUSTOMER_COLUMNS_);
     const seen = {};
-    orders.filter(isUnpaidWithNumber_).forEach(function (order) {
+    const isOut = function (row) {
+      return row.status === 'Cancelled' || isUnpaidWithNumber_(row) || (row.status === 'Expired' && row.paidAt !== '');
+    };
+    orders.filter(isOut).forEach(function (order) {
       const phone = phoneDigits_(order.phone);
       if (phone.length < 10 || own_(seen, phone)) return;
       seen[phone] = true;

@@ -47,7 +47,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
   const requests = new Map(); // id -> row
   const orphans = new Map(); // ref of deleted orders whose items are still there
   const named = new Map(); // ref -> how often in "New orders"
-  const stats = { orders: 0, paid: 0, shipped: 0, late: 0, expired: 0, digests: 0, scans: 0, failedDigests: 0, missedDays: 0, sorts: 0, copies: 0, deleted: 0, refused: 0, handPaid: 0, revived: 0, inTwo: 0, slips: 0, undone: 0, refunds: 0, closedWithoutReminder: 0 };
+  const stats = { orders: 0, paid: 0, shipped: 0, late: 0, expired: 0, digests: 0, scans: 0, failedDigests: 0, missedDays: 0, sorts: 0, copies: 0, deleted: 0, refused: 0, handPaid: 0, revived: 0, inTwo: 0, slips: 0, undone: 0, refunds: 0, handRefunds: 0, closedWithoutReminder: 0 };
   const windows = new Map();
   let lastDigest = null, lastScan = { text: '', day: '' }, skipped = 0, serial = 0, utr = 600100000000, mailDown = false;
   let queue = [];
@@ -144,7 +144,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     if (rnd() < 0.2) answers.unshift('T2601011234567890123'); // the long ID of an app: asked again
     const used = live().find((x) => /^\d{12}$/.test(x.paymentRef) && x !== o);
     if (used && rnd() < 0.15) {
-      expect(start(s, 'markPaid', o.ref, used.paymentRef)).toBe(`Nothing was changed: this payment number is already used for ${used.ref}. One payment is for one order, also after a refund. Only if it was noted there by mistake, ${used.status === 'Paid' ? 'select' : 'set'} ${used.ref}${used.status === 'Paid' ? '' : ' to Paid'}, then choose Undo Mark paid.`);
+      expect(start(s, 'markPaid', o.ref, used.paymentRef)).toBe(`Nothing was changed: this payment number is already used for ${used.ref}. One payment is for one order, also after a refund. Only if it was noted there by mistake, ${used.status === 'Paid' ? `select ${used.ref}, then choose Undo Mark paid.` : `set ${used.ref} to Paid, then choose Undo Mark paid${PAID.includes(used.status) ? ', then Mark paid with its own payment' : ''}, and set it back to "${used.status}".`}`);
       stats.refused++;
     }
     if (wrong) { // the row next to it, then the way back that the refusal names
@@ -212,6 +212,23 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
           stats.handPaid++;
           later(s.g.now + int(20, 50) * HOUR, 'puts it right, as the README says', () => { if (book.has(o.ref) && o.paymentRef === '' && PAID.includes(o.status)) {
             if (!isWhole(o)) return;
+            if (rnd() < 0.4) { // sent back before the number was noted: the night leads to it
+              setByHand(o, 'Cancelled');
+              o.money = false;
+              stats.handRefunds++;
+              later(s.g.now + int(20, 50) * HOUR, 'notes the number, then Cancelled again', () => {
+                if (!book.has(o.ref) || o.status !== 'Cancelled' || !isWhole(o)) return;
+                const late = String(++utr);
+                expect(start(s, 'markPaid', o.ref, late)).toBe(`${o.ref} is Paid.`);
+                Object.assign(o, { status: 'Paid', statusAt: s.g.now, paidAt: s.g.now, paymentRef: late });
+                countCustomer(o);
+                const request = [...requests.values()].find((r) => r.orderRef === o.ref);
+                if (request) request.status = 'Accepted';
+                s.g.now += MINUTE;
+                setByHand(o, 'Cancelled');
+              });
+              return;
+            }
             const number = String(++utr);
             expect(start(s, 'markPaid', o.ref, number)).toBe(`${o.ref} has its payment number now. Its status is still "${o.status}".`);
             o.paymentRef = number;
@@ -323,7 +340,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
         if (r && r.status === 'Quoted') r.status = 'Expired';
       }
     }
-    for (const o of live()) if (o.paymentRef !== '' && !PAID.includes(o.status) && people.has(o.phone)) countCustomer(o);
+    // The owner's words: a cancelled order is never counted.
+    for (const o of live()) if (o.status === 'Cancelled' && people.has(o.phone)) countCustomer(o);
     const from = lastDigest ?? t - 7 * DAY;
     const all = inSheetOrder(live());
     const since = (o) => `${line(o)}, since ${clock(o.claimedAt)}`;
@@ -374,6 +392,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       ['Rows in OrderItems without an order: it broke off while it was saved, or its row was deleted. Delete these rows in OrderItems',
         [...new Set(sheet('OrderItems').rows.slice(1).map((r) => r[0]))].filter((ref) => orphans.has(ref)).map((ref) => (ref.startsWith('TK-') ? ref : `OrderItems, row ${sheet('OrderItems').rows.findIndex((r) => r[0] === ref) + 1}`))],
       ['Paid without a payment number. Choose Mark paid', all.filter((o) => PAID.includes(o.status) && o.paymentRef === '').map(name)],
+      ['Cancelled after it was paid, without a payment number. If the money came, choose Mark paid, then set it back to Cancelled: so the payment stays used. It never came: set the status to Paid, choose Undo Mark paid, then set it back to Cancelled',
+        all.filter((o) => o.status === 'Cancelled' && o.paidAt !== '' && o.paymentRef === '').map(name)],
     ];
     const text = lists.some(([, l]) => l.length) ? textOf(lists) : '';
     const today = dayOf(s.g.now);

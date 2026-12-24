@@ -108,7 +108,7 @@ The last column of **Log** says why an order was refused:
 ### "I've paid", and the email
 
 When a customer presses "I've paid", the status goes from `Placed` to `Payment claimed` and `claimedAt` gets the
-time. **That is not proof of payment.** Look for the amount in your UPI app before you set `Paid`. No email comes
+time. **That is not proof of payment.** Look for the amount in your UPI app before you choose Mark paid. No email comes
 for it. Orders that are `Paid` or further stay as they are. An order that is `Expired` or `Cancelled` keeps its status and
 gets only the time in `claimedAt`: this customer may have paid, so look in your UPI app.
 
@@ -151,19 +151,29 @@ An order with a number that was set back or cancelled takes only the same number
 **Only for a payment noted by mistake**: the wrong order or a wrong number. Not for a refund. Select the order, then
 **Tantu Kala → Undo Mark paid**. The window shows the order and its payment, and asks. **Yes** sets it back to
 `Payment claimed` or `Placed`, empties the number, and works the customer out again. The number is free then: choose Mark paid
-for the right order. It works only from `Paid`; from another status, set the order to `Paid` first.
+for the right order.
 
-**Wrong phone on a paid order:** Undo Mark paid, correct `phone`, then Mark paid with the same number. In another order the old
-phone keeps counting it.
+It works only from `Paid`, and leaves the order open. So from another status there is a way there and a way back:
+
+| Status now | Do this |
+| --- | --- |
+| `Placed`, `Payment claimed` | set `Paid`, Undo Mark paid |
+| `Expired`, `Cancelled` | set `Paid`, Undo Mark paid, then set the old status back |
+| `In making`, `Shipped`, `Delivered` | set `Paid`, Undo Mark paid, Mark paid with the right number, then set the old status back. **Without the last step a shipped order looks unsent and could go out twice.** The windows remind you |
+
+**Wrong phone on a paid order:** undo it as above, correct `phone`, choose Mark paid with the same number, then set the old
+status back. If you correct the phone first, the old phone keeps counting this order: put the old phone back, then start again.
 
 ### Refund
 
-1. Send the money back. Set the status to `Cancelled` and leave `paymentRef` as it is: so the payment stays used, and no
+1. Is `paymentRef` empty? Choose Mark paid first, so that the number is noted.
+2. Send the money back. Set the status to `Cancelled` and leave `paymentRef` as it is: so the payment stays used, and no
    second order can be sent on it. Note the refund in `ownerNotes`.
-2. That is all. The next morning the order leaves the totals in **Customers**. The nightly check does not name it.
+3. That is all. The next morning the order leaves the totals in **Customers**: a cancelled order is never counted. The
+   nightly check names it only when the number is missing.
 
 - The customer pays again later: write that down as a new order (at the end: a copied row).
-- Cancelled by mistake, and no money went back: choose Mark paid and type the same number.
+- Cancelled by mistake, and no money went back: choose Mark paid and type the same number, then set the old status back.
 - Do not delete the row of an order with a payment number: then nothing remembers that the payment was used.
 
 ### Mark shipped

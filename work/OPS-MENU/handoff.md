@@ -4,7 +4,7 @@ Branch `task/OPS-MENU-a-daily`. Decisions are in `rulings.md`, the owner's text 
 
 ## For the lead
 
-LLD-06 is outside my write scope. The text for sections 6 and 7 after fix round 2 is `work/OPS-MENU/lld-06-round-2.patch` (`git apply` it).
+LLD-06 is outside my write scope. The lines for sections 3, 6 and 7 after fix round 3 are in `work/OPS-MENU/lld-06-round-3.patch` (`git apply` it).
 
 ## New permission
 
@@ -26,6 +26,7 @@ deployment, `OWNER_EMAIL` set to your inbox. "First" to "fourth" are the four or
 | 6 | **Undo Mark paid** on the first, Yes. Then **Mark paid** on the second with `600112345678`, and on the first with `600199999999` | The first is `Placed` and Customers 0; at the end both are `Paid` and Customers has 2 |
 | 6b | Set the second to `Cancelled` by hand (a refund), then **Mark paid** on the third with `600112345678` | Refused; the text names the second and "also after a refund". Customers still says 2 |
 | 7 | **Mark shipped** on the third, then on the first: Enter, `EM000000000IN` | Refused in one sentence; then `Shipped`, courier, number. **Can you select and copy the message in the window?** If not, tell me |
+| 7b | Set the first to `Paid` by hand, **Undo Mark paid**, Yes, **Mark paid** with `600199999999`, then set it back to `Shipped` | Undo and Mark paid both say "It was shipped already, so do not send it again". Courier and number are still there |
 | 8 | **Paste one status.** Choose `Payment claimed` for the third. Copy that cell, paste it on the status of the fourth | A few seconds later both have a new `statusAt`. **If the fourth has not, stop and tell me** |
 | 9 | Click the status of the third, hold Ctrl, click the status of the fourth, type `Payment claimed` and press Ctrl+Enter | Not known: does `statusAt` move for both? Tell me |
 | 10 | Choose `Placed` for the third, then type a time four days back in its `statusAt` | The warning, then your time |
@@ -40,9 +41,9 @@ To run step 12 again the same day, delete the property `LAST_DIGEST`.
 
 | Orders to close | Reads | Writes | flush | Lock taken |
 | --- | --- | --- | --- | --- |
-| 0 | 8 | 1 | 3 | 2 |
-| 30 | 47 | 31 | 39 | 5 |
-| 300 | 398 | 301 | 363 | 32 |
+| 0 | 11 | 1 | 4 | 3 |
+| 30 | 50 | 31 | 40 | 6 |
+| 300 | 401 | 301 | 364 | 33 |
 
 Seconds are not measured: nothing ran at Google. If each call took a quarter of a second (a guess), that is about 3, 30 and 265
 seconds. Closing stops by itself after 3 minutes and goes on the next day, so the email has 3 minutes left.

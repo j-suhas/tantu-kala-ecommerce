@@ -50,3 +50,12 @@ Confirmed by the lead: 22 to 29.
 34. Ruling: the customer's own phone is also refused after `bank`, and with 0 in front. Only in the window: a number typed into the cell by hand is not compared with the phone. Cost: one more list in the night.
 35. Ruling: a payment that came late and is sent back goes through Mark paid first, then the refund. Why: else its number is noted nowhere. Cost: two steps for her.
 36. Ruling: each list of the night now ends with its step. Cost: longer titles.
+
+Confirmed by the lead: 30 to 36.
+
+## Fix round 3
+
+37. Ruling: the daily job looks at the customer of every `Cancelled` order, not only of those with a number, and of closed or reopened ones that show a payment. Why: "a cancelled order is never counted" has to hold as she would say it. Cost: some more comparing, no more reads.
+38. Ruling: each refusal that leads to Undo names the way back to the old status too, also for `In making`. Why: Undo leaves the order open, and an open order that was sent looks unsent. Cost: longer sentences. Mark shipped itself does not refuse an order with a `shippedAt`: the texts warn.
+39. Ruling: two numbers in one cell go through Mark paid when both are typed, and the cell stays as it is. Why: then "only the same one goes through" is true. Cost: one function.
+40. Ruling: `Cancelled` with `paidAt` and no number is named by the night, not for channel `legacy`. An order that went from unpaid to `Delivered` by hand and then to `Cancelled` has no `paidAt`, so it is not named; it is not counted either. Cost: one condition.

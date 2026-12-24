@@ -110,15 +110,22 @@ function findProblems_() {
     list('Paid without a payment number. Choose Mark paid', function (row) {
       return PAID_STATUSES_.indexOf(row.status) !== -1 && row.paymentRef === '' && row.channel !== 'legacy';
     }),
+    list(
+      'Cancelled after it was paid, without a payment number. If the money came, choose Mark paid, then set it back to Cancelled: so the payment stays used. ' +
+        'It never came: set the status to Paid, choose Undo Mark paid, then set it back to Cancelled',
+      function (row) {
+        return row.status === 'Cancelled' && row.paidAt !== '' && row.paymentRef === '' && row.channel !== 'legacy';
+      },
+    ),
     // Cancelled with its number is a refund, and right so.
     list(
       'A payment number on an order that is not paid. If it is paid, choose Mark paid and type the same number. If you sent the money back, set it to Cancelled. ' +
-        'Only if the number was noted by mistake, set it to Paid, then choose Undo Mark paid',
+        'Only if the number was noted by mistake, set it to Paid, choose Undo Mark paid, then set back the status it had',
       function (row) {
         return isUnpaidWithNumber_(row) && row.status !== 'Cancelled';
       },
     ),
-    list('One payment number on two orders. Look in your UPI app which one it paid, also when you sent it back. Set the other one to Paid, then choose Undo Mark paid', function (row) {
+    list('One payment number on two orders. Look in your UPI app which one it paid, also when you sent it back. Set the other one to Paid, choose Undo Mark paid, and Mark paid if it has a payment of its own. Then set back the status it had', function (row) {
       return paymentKeys_(row.paymentRef).some(function (key) {
         return payments[key] > 1;
       });
