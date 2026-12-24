@@ -35,7 +35,7 @@ describe('SD-1 look findings', () => {
   // Waits on IN-35.
   it.fails('L3 no dispatch, delivery or reply times the owner has not given (IN-35)', () => {
     expect(read('src/pages/shipping-returns.astro')).not.toMatch(/within 2 working days|5–9 days/);
-    expect(read('src/pages/cart.astro')).not.toMatch(/within a few hours/);
+    expect(read('src/components/checkout/OldCartPage.astro')).not.toMatch(/within a few hours/);
   });
 
   // Needs the owner to say what is in the set.

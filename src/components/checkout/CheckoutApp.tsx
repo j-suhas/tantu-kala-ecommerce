@@ -167,13 +167,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }
 
   function applyCode() {
-    const typed = ref.current!.typedCode.trim();
-    const errors = { ...ref.current!.errors };
-    delete errors.offerCode;
-    const checked = checkField('offerCode', typed);
-    if (!checked.ok) errors.offerCode = checked.message;
-    set({ errors });
+    const checked = checkField('offerCode', ref.current!.typedCode);
     change({ offerCode: checked.ok ? checked.value : undefined });
+    const { offerCode, ...errors } = ref.current!.errors;
+    set({ errors: checked.ok ? errors : { ...errors, offerCode: checked.message } });
   }
 
   function remove(line: CartLine) {

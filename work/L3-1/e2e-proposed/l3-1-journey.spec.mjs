@@ -1,0 +1,363 @@
+// L3-1 part B: from the bag to a saved order, with everything that can go wrong on the way (R-12, R-15, R-16,
+// R-26, R-34; LLD-04 section 7). Amounts typed here were worked out by hand.
+import { test, expect } from '@playwright/test';
+import { NO, TOKEN, WHO, answer, closeNetwork, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
+
+const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];
+const OWN = [{ slug: 'own', qty: 1, personalisation: { initials: 'QZX', colour: 'Red' } }];
+const id = (page, name) => page.getByTestId(name);
+const place = (page) => id(page, 'place-order').click();
+const textOf = (href) => new URL(href).searchParams.get('text');
+
+test.beforeEach(async ({ page, request }) => {
+  await reset(request);
+  await closeNetwork(page);
+});
+
+test('a real order: the total shown is the total in the sheet, once, also after a double tap', async ({ page, request }) => {
+  const { pieces, settings } = await openPieces(request);
+  const [one, two] = pieces;
+  test.skip(!two, 'the shop has fewer than two pieces that anybody can order');
+  await putBag(page, [{ slug: one.slug, qty: 1 }, { slug: two.slug, qty: 2 }]);
+  await page.goto('/cart/');
+
+  // The sum, worked out here and not with the shop's own function.
+  const unit = (p) => Math.ceil((p.price * (100 - p.discountPercent)) / 100);
+  const lines = [[one, 1], [two, 2]].map(([p, q]) => ({ sum: unit(p) * q, full: !p.discountPercent }));
+  const all = lines.reduce((n, l) => n + l.sum, 0);
+  const full = lines.reduce((n, l) => n + (l.full ? l.sum : 0), 0);
+  const costs = [0, ...settings.offers.auto.filter((o) => all >= o.minGoods).sort((a, b) => a.minGoods - b.minGoods).slice(-1).map((o) => o.percentOff)]
+    .map((percent) => all - full + Math.ceil((full * (100 - percent)) / 100))
+    .map((goods) => goods + (settings.shipping.freeAbove && goods >= settings.shipping.freeAbove ? 0 : settings.shipping.standard) + settings.giftWrap.fee);
+  const expected = Math.min(...costs);
+
+  await fill(page);
+  await id(page, 'gift-wrap').check();
+  await expect(id(page, 'sum-total')).toHaveText(new RegExp(expected.toLocaleString('en-IN')));
+  await id(page, 'place-order').dblclick();
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-screen', 'placed');
+  expect(rupees(await id(page, 'order-total').innerText())).toBe(expected);
+  const ref = await id(page, 'order-ref').innerText();
+
+  const { v2 } = await sheet(request);
+  expect(v2.Orders).toHaveLength(1);
+  const row = JSON.stringify(v2.Orders[0]);
+  expect(row).toContain(ref);
+  expect(row).toContain(String(expected));
+
+  // R-26: nothing personal stays, and the bag is empty.
+  const kept = await storage(page);
+  for (const v of Object.values(WHO)) expect(kept).not.toContain(v);
+  expect(kept).not.toContain('Sample City');
+  expect(JSON.parse(kept)[0].tk_cart_v2 ?? '[]').toBe('[]');
+
+  // No way to pay here yet, and the token is nowhere on the page.
+  const html = await page.content();
+  expect(html).not.toMatch(/upi:|@oksbi/i);
+  expect(html).not.toContain(JSON.parse(JSON.parse(kept)[0].tk_last_order_v2).claimToken);
+  expect(page.url()).toMatch(/\/cart\/$/);
+
+  await page.reload();
+  await expect(id(page, 'order-ref')).toHaveText(ref);
+  await id(page, 'leave-order').click();
+  await expect(id(page, 'bag-empty')).toBeVisible();
+  await id(page, 'last-order').click();
+  await expect(id(page, 'order-ref')).toHaveText(ref);
+});
+
+test('500 and 200 with 20% off, delivery 89 and wrap 30 is 679, and that is what is sent', async ({ page }) => {
+  const sent = await answer(page, { wait: 300, ...NO({ code: 'SERVER', message: 'x', retryable: false }) });
+  await openBag(page, AB);
+  await expect(id(page, 'sum-pieces')).toHaveText('₹700');
+  await expect(id(page, 'sum-offer')).toHaveText('−₹140');
+  await expect(id(page, 'sum-delivery')).toHaveText('₹89');
+  await expect(page.getByText('Add ₹48 more for free delivery')).toBeVisible();
+  await expect(page.getByRole('progressbar')).toHaveAttribute('aria-valuenow', '93');
+  await id(page, 'gift-wrap').check();
+  await expect(id(page, 'sum-wrap')).toHaveText('₹30');
+  await expect(id(page, 'sum-total')).toHaveText('₹679');
+  await fill(page, { ...WHO, phone: '+91 90000-00001', note: 'नमस्ते 🎁', giftMessage: 'जन्मदिन की शुभकामनाएँ 🎂' });
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹679');
+  await place(page);
+  await expect(id(page, 'place-order')).toHaveAttribute('aria-busy', 'true');
+  await expect(id(page, 'placing')).toBeVisible();
+  await expect(id(page, 'place-failed')).toBeVisible();
+  expect(sent).toHaveLength(1);
+  expect(sent[0].payload).toEqual({
+    items: AB,
+    giftWrap: true,
+    giftMessage: 'जन्मदिन की शुभकामनाएँ 🎂',
+    note: 'नमस्ते 🎁',
+    customer: { name: WHO.name, phone: '9000000001', address: WHO.address, pincode: WHO.pincode, city: 'Sample City', state: 'Sample State' },
+    clientTotals: { itemsSubtotal: 700, discount: 140, delivery: 89, wrapFee: 30, total: 679 },
+  });
+  // Refused for good (R-16): WhatsApp with the order filled in, no Retry, and no phone or address in the link.
+  await expect(id(page, 'retry')).toHaveCount(0);
+  const message = textOf(await id(page, 'whatsapp-order').getAttribute('href'));
+  for (const s of ['1 x Sample piece A', '1 x Sample piece B', '₹679', WHO.name]) expect(message).toContain(s);
+  for (const s of ['9000000001', WHO.address, WHO.pincode, sent[0].key]) expect(message).not.toContain(s);
+  // Her details are still there.
+  await id(page, 'back-to-details').click();
+  await expect(id(page, 'field-address')).toHaveValue(WHO.address);
+});
+
+test('no answer: do not pay, and Retry sends the same bytes with the same key, also after a reload (R-12)', async ({ page }) => {
+  const sent = await answer(page, 'offline', 'offline', 'offline', 'offline', saved());
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  await expect(id(page, 'place-failed')).toContainText("don't pay yet", { timeout: 20_000 });
+  await expect(id(page, 'place-failed').getByRole('alert')).toBeFocused();
+  const before = sent.length;
+  await page.reload();
+  await expect(id(page, 'place-failed')).toContainText("don't pay yet");
+  await expect(id(page, 'sent-order')).toContainText(WHO.name);
+  await expect(id(page, 'sent-order')).toContainText('₹649');
+  // The bag changes meanwhile: Retry is still about the order that was sent.
+  await page.evaluate(() => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: 'full-1000', qty: 1 }, { slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }])));
+  while (sent.length < 5 && !(await id(page, 'order-screen').isVisible())) {
+    await id(page, 'retry').click();
+    await expect(id(page, 'retry').or(id(page, 'order-screen'))).toBeVisible({ timeout: 20_000 });
+  }
+  await expect(id(page, 'order-screen')).toBeVisible();
+  expect(sent.length).toBeGreaterThan(before);
+  expect(new Set(sent.map((b) => JSON.stringify(b))).size).toBe(1);
+  await expect(id(page, 'order-items')).toContainText('Sample piece B');
+  await expect(id(page, 'order-items')).not.toContainText('long name');
+  await expect(id(page, 'still-in-bag')).toContainText('1 piece');
+  await id(page, 'leave-order').click();
+  await expect(id(page, 'bag-line')).toHaveCount(1);
+  await expect(id(page, 'field-name')).toHaveValue('');
+});
+
+test('a load while the order is on its way ends at "do not pay yet", not at an empty form', async ({ page }) => {
+  await answer(page, { ...saved()({ payload: { clientTotals: { total: 649 } } }), wait: 4000 }, saved());
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  await expect(id(page, 'placing')).toBeVisible();
+  await page.reload();
+  await expect(id(page, 'place-failed')).toContainText("don't pay yet");
+  await id(page, 'retry').click();
+  await expect(id(page, 'order-ref')).toHaveText('TK-000000-FAKA');
+});
+
+test('two tabs with one bag give one order', async ({ page, context, request }) => {
+  const { pieces } = await openPieces(request);
+  const bag = [{ slug: pieces[0].slug, qty: 1 }];
+  const other = await context.newPage();
+  await closeNetwork(other);
+  for (const p of [page, other]) {
+    await putBag(p, bag);
+    await p.goto('/cart/');
+    await fill(p);
+    await expect(id(p, 'field-city')).toHaveValue('Sample City');
+  }
+  await place(page);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  const ref = await id(page, 'order-ref').innerText();
+  // The other tab hears of it: the order in place of a form that could be sent once more.
+  await expect(id(other, 'order-ref')).toHaveText(ref);
+  expect((await sheet(request)).v2.Orders).toHaveLength(1);
+  // A draft that was never sent stays in its own tab until that closes (K-6); this tab sent its order.
+  expect(await storage(page)).not.toContain(WHO.address);
+});
+
+test('two tabs that press at the same moment give one order', async ({ page, context, request }) => {
+  const { pieces } = await openPieces(request);
+  const other = await context.newPage();
+  await closeNetwork(other);
+  for (const p of [page, other]) {
+    await putBag(p, [{ slug: pieces[0].slug, qty: 1 }]);
+    await p.goto('/cart/');
+    await fill(p);
+    await expect(id(p, 'field-city')).toHaveValue('Sample City');
+  }
+  await Promise.all([place(page), place(other)]);
+  for (const p of [page, other]) await expect(id(p, 'order-ref')).toBeVisible();
+  expect((await sheet(request)).v2.Orders).toHaveLength(1);
+});
+
+test('new prices: the new total is shown, nothing is ordered, and the next press sends the new numbers', async ({ page }) => {
+  // The server has 600 for piece A: 600 + 200 = 800, less 20% (160) = 640, so delivery is free.
+  const totals = { itemsSubtotal: 800, discount: 160, delivery: 0, wrapFee: 0, total: 640 };
+  const sent = await answer(page, NO({
+    code: 'PRICE_CHANGED', message: 'x', retryable: false,
+    detail: { totals, lines: [{ index: 0, slug: 'full-500', unitPrice: 600, lineTotal: 600 }, { index: 1, slug: 'full-200', unitPrice: 200, lineTotal: 200 }], offerLabel: '20% off full-price pieces, on orders of ₹500 or more', codeStatus: null },
+  }), saved());
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  const notice = page.getByRole('alert');
+  await expect(notice).toContainText('Your new total is ₹640 (it was ₹649).');
+  await expect(notice).toBeFocused();
+  await expect(id(page, 'line-price').first()).toHaveText('₹600');
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹640');
+  await page.waitForTimeout(300);
+  expect(sent).toHaveLength(1);
+  await place(page);
+  await expect(id(page, 'order-total')).toHaveText('₹640');
+  expect(sent[1].payload.clientTotals).toEqual(totals);
+});
+
+test('a piece that went away on the server: marked, out of the total, and no order until it is removed', async ({ page }) => {
+  const sent = await answer(page, NO({ code: 'UNAVAILABLE', message: 'x', retryable: false, detail: { slugs: ['full-200'] } }), saved());
+  await openBag(page, AB);
+  await fill(page);
+  await place(page);
+  await expect(page.getByRole('alert')).toContainText('Nothing has been ordered yet');
+  await expect(id(page, 'bag-line').nth(1)).toContainText('sold out');
+  await expect(id(page, 'place-order')).toBeDisabled();
+  await id(page, 'bag-line').nth(1).getByTestId('line-remove').click();
+  // 500 less 20% is 400, and 89.
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
+  await place(page);
+  await expect(id(page, 'order-total')).toHaveText('₹489');
+  expect(sent[1].payload.items).toEqual([{ slug: 'full-500', qty: 1 }]);
+});
+
+test('the server wants to quote: no price to pay, WhatsApp with the pieces', async ({ page }) => {
+  await answer(page, NO({ code: 'QUOTE_REQUIRED', message: 'x', retryable: false, detail: { reason: 'large-item' } }));
+  await openBag(page, AB);
+  await fill(page);
+  await place(page);
+  await expect(id(page, 'quote-only')).toBeVisible();
+  await expect(id(page, 'place-order')).toHaveCount(0);
+  const message = textOf(await id(page, 'quote-link').getAttribute('href'));
+  expect(message).toContain('I would like a quote');
+  expect(message).not.toMatch(/Total/);
+});
+
+for (const [name, field, target] of [['pincode', 'customer.pincode', 'co-pincode'], ['note', 'note', 'co-note']])
+  test(`the server refuses the ${name}: the message is at the field and the link goes there`, async ({ page }) => {
+    await answer(page, NO({ code: 'INVALID_FIELD', message: 'x', retryable: false, field }));
+    await openBag(page, AB);
+    await fill(page);
+    await place(page);
+    await expect(page.locator(`#${target}-err`)).toBeVisible();
+    await page.getByRole('alert').getByRole('link').click();
+    await expect(page.locator(`#${target}`)).toBeFocused();
+    await expect(page.locator(`#${target}`)).toHaveAttribute('aria-invalid', 'true');
+  });
+
+test('"we may already have this": a new key only after "another order", and only with a new press', async ({ page }) => {
+  const sent = await answer(page, NO({ code: 'INVALID_FIELD', message: 'x', retryable: false, field: 'key' }), saved());
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  await expect(id(page, 'place-failed')).toContainText('already have this order');
+  await expect(id(page, 'retry')).toHaveCount(0);
+  await id(page, 'another-order').click();
+  await expect(id(page, 'field-name')).toHaveValue(WHO.name);
+  await page.waitForTimeout(300);
+  expect(sent).toHaveLength(1);
+  await place(page);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  expect(sent[1].key).not.toBe(sent[0].key);
+});
+
+test('too many orders just now (R-15): Retry and WhatsApp, then "I have sent it" empties everything', async ({ page, context }) => {
+  await context.route('https://wa.me/**', (r) => r.fulfill({ body: 'stub' }));
+  await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }));
+  await openBag(page, OWN);
+  await fill(page);
+  await place(page);
+  await expect(id(page, 'retry')).toBeVisible();
+  await expect(id(page, 'place-failed')).toContainText('try again later');
+  expect(textOf(await id(page, 'whatsapp-order').getAttribute('href'))).toContain('Initials: QZX, Colour: Red');
+  await expect(id(page, 'sent-on-whatsapp')).toHaveCount(0);
+  await Promise.all([context.waitForEvent('page'), id(page, 'whatsapp-order').click()]);
+  await id(page, 'sent-on-whatsapp').click();
+  await expect(id(page, 'bag-empty')).toBeVisible();
+  const kept = await storage(page);
+  for (const v of [...Object.values(WHO), 'QZX']) expect(kept).not.toContain(v);
+});
+
+for (const [status, screen] of [['Paid', 'paymentClaimed'], ['Expired', 'expired'], ['Cancelled', 'cancelled']])
+  test(`a repeat that comes back as ${status} never says how to pay`, async ({ page }) => {
+    await answer(page, saved(status));
+    await openBag(page, AB);
+    await fill(page);
+    await place(page);
+    await expect(id(page, 'order-screen')).toHaveAttribute('data-screen', screen);
+    await expect(id(page, 'order-screen')).not.toContainText('how to pay');
+  });
+
+test('after an order with engraved text: Back, a load and storage show none of it (R-26)', async ({ page }) => {
+  await answer(page, saved());
+  await useFixture(page);
+  await putBag(page, OWN);
+  await page.goto('/shop/');
+  await page.goto('/cart/');
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  await expect(page.locator('body')).not.toContainText('QZX');
+  await page.goto('/about/');
+  await page.goBack();
+  await expect(id(page, 'order-screen')).toBeVisible();
+  await id(page, 'leave-order').click();
+  await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-500","qty":1}]'));
+  await page.reload();
+  // The order that waits for its payment comes first; from there back to the new bag.
+  await id(page, 'leave-order').click();
+  for (const f of [...Object.keys(WHO), 'city', 'state']) await expect(id(page, `field-${f}`), f).toHaveValue('');
+  const kept = await storage(page);
+  for (const v of [...Object.values(WHO), 'QZX', 'Sample City']) expect(kept).not.toContain(v);
+  expect(kept).toContain(TOKEN); // in storage only
+  expect(await page.content()).not.toContain(TOKEN);
+});
+
+test('Back and a load keep what she typed in this tab, and a field she emptied stays empty', async ({ page }) => {
+  await openBag(page, AB);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await id(page, 'field-note').fill('');
+  await page.goto('/terms/');
+  await page.goBack();
+  await expect(id(page, 'field-name')).toHaveValue(WHO.name);
+  await expect(id(page, 'field-note')).toHaveValue('');
+  await page.reload();
+  await expect(id(page, 'field-address')).toHaveValue(WHO.address);
+  await expect(id(page, 'field-note')).toHaveValue('');
+});
+
+test('a bag that changed without this page knowing is shown first, not ordered', async ({ page }) => {
+  const sent = await answer(page, saved());
+  await openBag(page, AB);
+  await fill(page);
+  await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
+  await place(page);
+  await expect(page.getByRole('alert')).toContainText('Your bag changed');
+  await expect(id(page, 'bag-line')).toHaveCount(1);
+  expect(sent).toHaveLength(0);
+  // 1,000 less 20% is 800: free delivery.
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹800');
+});
+
+test('text from the server, the product data and the settings is shown as text (R-34)', async ({ page }) => {
+  const bad = '<img src=x onerror="window.hacked=1"></script><script>window.hacked=1</script>';
+  await answer(page, NO({
+    code: 'PRICE_CHANGED', message: bad, retryable: false,
+    detail: { totals: { itemsSubtotal: 500, discount: 50, delivery: 89, wrapFee: 0, total: 539 }, lines: [{ index: 0, slug: 'full-500', unitPrice: 500, lineTotal: 500 }], offerLabel: bad, codeStatus: null },
+  }));
+  await openBag(page, [{ slug: 'full-500', qty: 1 }], (shop) => {
+    shop.products[0].name = bad;
+    shop.settings.offers.auto[0].label = bad;
+    shop.bagNotice = bad;
+    return shop;
+  });
+  await expect(id(page, 'bag-line')).toContainText('<img src=x');
+  await expect(id(page, 'bag-notice')).toContainText('</script>');
+  await fill(page, { ...WHO, name: 'Sample Customer', note: bad });
+  await place(page);
+  await expect(id(page, 'sum-total')).toHaveText('₹539');
+  await expect(id(page, 'summary')).toContainText('<img src=x');
+  expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+});
