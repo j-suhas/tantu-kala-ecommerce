@@ -4,10 +4,10 @@ Checked by the lead, 24 Dec 2026, with `release/launch` merged in. **Nothing has
 
 | Check | Result |
 | --- | --- |
-| `npm run build` | BUILD |
-| `npx vitest run` | UNIT |
-| `npm run test:uat` | UAT |
-| `check:seo deps pii urls csp content ui scope` | CHECKS |
+| `npm run build` | pass |
+| `npx vitest run` | 3164 passed, 1 todo, 0 failed |
+| `npm run test:uat` | 88 pass, 0 fail |
+| `check:seo deps pii urls csp content ui scope` | all pass |
 
 ## Testers
 
