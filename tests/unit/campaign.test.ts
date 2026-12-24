@@ -231,8 +231,8 @@ describe('campaignProblems', () => {
 describe('the shipped campaign file', () => {
   const source = readFileSync(new URL('../../src/config/campaigns.mjs', import.meta.url), 'utf8');
 
-  it('ships empty and passes its own check', () => {
-    expect(CAMPAIGNS).toEqual([]);
+  // Not "is empty": the shop team adds festivals to this file (docs/v2/guides/ADD-CONTENT.md).
+  it('passes its own check, with whatever festivals are in it', () => {
     expect(campaignProblems(CAMPAIGNS, { occasions: taxonomy.occasions })).toEqual([]);
   });
 
