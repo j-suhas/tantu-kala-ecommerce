@@ -23,10 +23,10 @@ Release branch: release/launch   Wave: 1
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
-  2. F-6 (Opus): merged. Now the push to the test copy (its exact command, on its own), `npm run uat:sheet`, then the 28 steps in `work/F-6/handoff.md`; what needs Google permission or `SITE_URL` goes under Needs Suhas
-  3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
+  2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
+  3. CONTENT-FW guide (`task/CONTENT-FW-guide`, 71e1532, not pushed yet): any-catalogue tests and the release merged in; build, 2305 unit, 88 order tests, all checks ok. tk-reviewer (`agent-ada133e028ca37569`) takes its last look. Then part 2 in `work/CONTENT-FW/verify.md` and `review.md`, push, PR, merge
   4. L2-1 part B (festival pages, `task/L2-1-b-pages`): both testers done, reports merged into the branch; the builder (`agent-ae258f71dc9eceb21`) is on fix round 1 with one list. Then tk-reviewer (Sonnet), PR, merge
-  5. L3-1 part B (pages, tk-frontend on Opus, `task/L3-1-b-pages`): starting. Brief points 6 to 12, `work/L3-1/handoff-a.md`
+  5. L3-1 part B (pages, Opus, `task/L3-1-b-pages`): being built by `agent-ae04ea345d35cef23`. It cannot edit `src/config` or `whatsapp.ts`: it hands me patches, I apply them and resume it
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
@@ -34,11 +34,14 @@ Release branch: release/launch   Wave: 1
 - SEASON-1 (after L2-1), VIDEO-1 (after L2-1), L1-4 (after SEASON-1), PB-1
 
 ## Blocked
+- 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
+- `npm run uat` and `uat:sheet` started in the main folder on 24 Dec answered nothing; the same command in a worktree works. Guess: the server watches the 74 agent folders in `.claude/worktrees`. Check and fix before Suhas tests (`vite.server.watch.ignored` in `astro.config.mjs`), and clean up finished worktrees
 - 24 Dec, 08:33: auto mode refused tk-qa a bulk rewrite of expected values in eight browser specs (`e2e/shop.mjs`, core-order, f4-device, r2-harden, five cart-r*). Not done another way. Effect: those specs, and about 20 older ones, still expect today's prices, offer and pieces, so a price or offer change can turn them red though the shop is right. Suhas may allow it, or they go with the old cart in L3-3
 - 24 Dec, 07:22: a hook refused a search whose text looked like an environment file name. Dropped
 - nothing
 
 ## Needs Suhas
+- F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 
 - After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96)
