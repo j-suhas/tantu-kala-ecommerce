@@ -53,14 +53,14 @@ async function open(page, path, now) {
   if (now) await page.clock.setFixedTime(now);
   await page.goto(site + path);
 }
-const band = (page) => page.getByTestId('fest-band');
+const band = (page) => page.getByTestId('fest-band').filter({ visible: true });
 const announce = (page) => page.getByTestId('announce').filter({ visible: true });
-const count = (page) => page.locator('[data-fest-count]');
+const count = (page) => page.locator('[data-fest-count]').filter({ visible: true });
 const visibleText = (page) => page.locator('body').innerText();
 
 test('a minute before the start nothing of the festival shows', async ({ page }) => {
   await open(page, '/occasions/diwali/', BEFORE_START);
-  await expect(band(page)).toBeHidden();
+  await expect(band(page)).toHaveCount(0);
   await expect(announce(page)).toHaveCount(0);
   expect(await visibleText(page)).not.toMatch(PROMISE);
 });
@@ -70,7 +70,8 @@ test('before the cutoff: banner as typed, countdown and the date in India time',
   await expect(announce(page)).toHaveText('Fixture <b>banner</b>: order by 20 October');
   await expect(page.locator('[data-testid="announce"] b')).toHaveCount(0);
   await expect(count(page)).toHaveText('3 days 6 hours left to order');
-  await expect(band(page)).toContainText('Order by 20 October, 11:59 pm (India time) for Diwali.');
+  await expect(band(page)).toContainText('Order by 20 October, 11:59 pm (India time) for Diwali.', { useInnerText: true });
+  await expect(band(page)).toContainText('Handmade pieces for the festival, each made to order.');
   await expect(page.locator('main h1')).toHaveText('Pieces for Diwali');
   await expect(band(page)).toHaveCSS('background-color', 'rgb(110, 46, 51)');
   await expect(page.getByTestId('fest-closed')).toBeHidden();
@@ -93,7 +94,7 @@ test('a minute after the cutoff no text promises, and the pieces stay', async ({
 
 test('after the end nothing of the festival shows', async ({ page }) => {
   await open(page, '/occasions/diwali/', AFTER_END);
-  await expect(band(page)).toBeHidden();
+  await expect(band(page)).toHaveCount(0);
   await expect(announce(page)).toHaveCount(0);
   expect(await visibleText(page)).not.toMatch(PROMISE);
   await expect(page.getByTestId('product-card').first()).toBeVisible();
@@ -111,7 +112,7 @@ test('a tab left open over the cutoff stops promising by itself', async ({ page 
 
 test('a festival published ahead of time starts on its own, with its own header line', async ({ page }) => {
   await open(page, '/occasions/navratri/', DAYS_LEFT);
-  await expect(band(page)).toBeHidden();
+  await expect(band(page)).toHaveCount(0);
   await open(page, '/occasions/navratri/', ist('2098-09-15T12:00'));
   await expect(band(page)).toBeVisible();
   // the nearer cutoff wins the one line at the top
@@ -124,7 +125,7 @@ test('a phone set to another time zone changes at the same moment', async ({ bro
     const page = await context.newPage();
     await open(page, '/occasions/diwali/', MINUTE_BEFORE);
     await expect(count(page), timezoneId).toHaveText('Last hour to order');
-    await expect(band(page)).toContainText('20 October, 11:59 pm (India time)');
+    await expect(band(page)).toContainText('20 October, 11:59 pm (India time)', { useInnerText: true });
     await open(page, '/occasions/diwali/', AFTER_CUTOFF);
     await expect(page.getByTestId('fest-closed'), timezoneId).toBeVisible();
     await context.close();
@@ -136,8 +137,9 @@ test('without script there is no countdown and the date stays', async ({ browser
   const page = await context.newPage();
   await page.goto(`${site}/occasions/diwali/`);
   await expect(band(page)).toBeVisible();
-  await expect(count(page)).toBeHidden();
-  await expect(band(page)).toContainText('Order by 20 October, 11:59 pm (India time) for Diwali.');
+  await expect(count(page)).toHaveText('Order by 20 October');
+  await expect(band(page)).toContainText('For Diwali, until 11:59 pm India time.', { useInnerText: true });
+  expect(await band(page).innerText()).not.toContain('left to order');
   await expect(announce(page)).toHaveCount(1);
   await context.close();
 });
@@ -153,7 +155,7 @@ test('home: offer bar, tiles and cards follow the data', async ({ page }) => {
   for (const text of await page.getByTestId('product-card').allInnerTexts()) expect(text).not.toMatch(/% off/i);
 });
 
-test('no sideways scroll from 320 to 1280 px, and the link in the band is 44 px', async ({ page }, info) => {
+test('no sideways scroll from 320 to 1280 px', async ({ page }, info) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
   for (const width of [320, 360, 412, 768, 1280]) {
     await page.setViewportSize({ width, height: 800 });
@@ -161,11 +163,6 @@ test('no sideways scroll from 320 to 1280 px, and the link in the band is 44 px'
       await open(page, path, DAYS_LEFT);
       const extra = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
       expect(extra, `${name} at ${width}`).toBeLessThanOrEqual(0);
-      if (name === 'festival') {
-        const box = await page.locator('.fest-more').boundingBox();
-        expect(box.height).toBeGreaterThanOrEqual(44);
-        expect(box.width).toBeGreaterThanOrEqual(44);
-      }
       if (SHOTS && info.project.name === 'android-small' && [360, 1280].includes(width)) {
         await page.screenshot({ path: `${SHOTS}/${name}-${width}.jpg`, type: 'jpeg', quality: 70, fullPage: name === 'home' });
       }
@@ -178,20 +175,92 @@ test('no sideways scroll from 320 to 1280 px, and the link in the band is 44 px'
   }
 });
 
-// L2-1-DEV-1 (Major, work/L2-1/tests/device.md). Expected to fail until fixed: remove test.fail() then.
-test('L2-1-DEV-1 a festival with no piece to order does not offer pieces or count down', async ({ page }) => {
-  test.fail();
-  await open(page, '/occasions/navratri/', ist('2098-09-15T12:00'));
+// L2-1-DEV-1 (Major, work/L2-1/tests/device.md): a festival with nothing to sell is hidden.
+test('L2-1-DEV-1 a festival with no piece to order leaves the everyday page', async ({ page }) => {
+  await open(page, '/occasions/ganesh-chaturthi/', DAYS_LEFT);
+  await expect(page.locator('main h1')).toHaveText('Ganesh Chaturthi');
   await expect(page.getByTestId('product-card')).toHaveCount(0);
+  await expect(page.getByTestId('fest-band')).toHaveCount(0);
   await expect(page.locator('main')).not.toContainText(/pieces for the festival|left to order|you can still order these pieces/i);
+  // its cutoff is the nearest, and still it does not take the header line
+  await expect(announce(page)).toHaveText('Fixture <b>banner</b>: order by 20 October');
+  await expect(page.getByText('Fixture Ganesh line')).toHaveCount(0);
 });
 
-// L2-1-DEV-2 (Minor). Expected to fail until fixed: remove test.fail() then.
+// L2-1-DEV-2 (Minor): back-to-back runs, page not republished.
 test('L2-1-DEV-2 a page not republished shows the second run of a festival in the band as in the header', async ({ page }) => {
-  test.fail();
   await open(page, '/occasions/navratri/', ist('2098-10-15T12:00'));
   await expect(announce(page)).toHaveText('Fixture second Navratri line');
-  await expect(band(page)).toBeVisible();
+  await expect(band(page)).toHaveCount(1);
+  await expect(band(page)).toContainText('20 October');
+});
+
+test('the countdown takes the room the date already had', async ({ page }) => {
+  for (const width of [320, 360, 412, 1280]) {
+    await page.setViewportSize({ width, height: 740 });
+    for (const now of [DAYS_LEFT, LAST_DAY, ist('2099-10-20T23:30')]) {
+      await page.route('**/festival/countdown.js', (route) => route.abort());
+      await open(page, '/occasions/diwali/', now);
+      await page.evaluate(() => document.fonts.ready);
+      const before = (await page.locator('main h1').boundingBox()).y;
+      await page.unroute('**/festival/countdown.js');
+      await open(page, '/occasions/diwali/', now);
+      await expect(count(page)).toContainText('to order');
+      await page.evaluate(() => document.fonts.ready);
+      expect((await page.locator('main h1').boundingBox()).y, `${width} px at ${now.toISOString()}`).toBeCloseTo(before, 0);
+    }
+  }
+});
+
+test('the list heading is second-level under the band, and a small phone already sees the pieces', async ({ page }) => {
+  for (const [width, size] of [[360, '22px'], [1280, '24px']]) {
+    await page.setViewportSize({ width, height: 740 });
+    await open(page, '/occasions/diwali/', DAYS_LEFT);
+    await expect(page.locator('main h1')).toHaveCSS('font-size', size);
+  }
+  await page.setViewportSize({ width: 360, height: 740 });
+  await open(page, '/occasions/diwali/', DAYS_LEFT);
+  // so the band carries no link that would lead away from, or down to, the list
+  await expect(page.getByTestId('product-card').first()).toBeInViewport();
+  await expect(band(page).getByRole('link')).toHaveCount(0);
+  // an everyday page keeps its heading size
+  await open(page, '/occasions/ganesh-chaturthi/', DAYS_LEFT);
+  await expect(page.locator('main h1')).not.toHaveCSS('font-size', '22px');
+});
+
+test('with three to six tiles none is bigger than the first and none is stretched', async ({ page }) => {
+  for (const width of [360, 768, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await open(page, '/', DAYS_LEFT);
+    for (const total of [3, 4, 5, 6]) {
+      await open(page, '/', DAYS_LEFT);
+      // the fixture has four types: one is taken out for three, the last repeated for five and six, classed as the page would
+      const boxes = await page.locator('.collections .tiles').evaluate((list, total) => {
+        while (list.children.length > total) list.lastElementChild.remove();
+        while (list.children.length < total) list.append(list.lastElementChild.cloneNode(true));
+        [...list.children].forEach((li, i) => li.classList.toggle('wide', i > 0 && i === total - 1 && i % 2 === 1));
+        return [...list.children].map((li) => {
+          const tile = li.firstElementChild.getBoundingClientRect();
+          const parts = [...li.firstElementChild.children].reduce((n, c) => n + c.getBoundingClientRect().height, 0);
+          return { area: Math.round(tile.width * tile.height), empty: Math.round(tile.height - parts) };
+        });
+      }, total);
+      for (const [i, box] of boxes.entries()) {
+        expect(box.area, `tile ${i + 1} of ${total} at ${width}`).toBeLessThanOrEqual(boxes[0].area);
+        expect(box.empty, `empty block in tile ${i + 1} of ${total} at ${width}`).toBeLessThanOrEqual(2);
+      }
+    }
+  }
+});
+
+test('two tiles carry their names in the same type', async ({ page }) => {
+  for (const width of [360, 1280]) {
+    await page.setViewportSize({ width, height: 800 });
+    await page.goto(`${built.empty.url}/`);
+    const fonts = await page.locator('.collections .label strong').evaluateAll((all) => all.map((e) => getComputedStyle(e).font));
+    expect(fonts).toHaveLength(2);
+    expect(fonts[1]).toBe(fonts[0]);
+  }
 });
 
 test('with the list empty the build holds no festival file and no page asks for one', async ({ page, request }) => {

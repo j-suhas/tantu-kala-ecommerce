@@ -23,8 +23,10 @@ const campaign = (id, occasion, start, cutoff, end, bannerText) => ({
   startISO: `${start}+05:30`, cutoffISO: `${cutoff}+05:30`, endISO: `${end}+05:30`, bannerText,
 });
 // Far-off years, so the tests do not expire. Diwali is running when the site is built; Navratri is not yet.
-// Navratri has no piece at all, and a second run that starts the moment the first one ends.
+// Navratri has a second run that starts the moment the first one ends. Ganesh Chaturthi has no piece at all,
+// and the nearest cutoff, so it would take the header line if it were not hidden.
 const campaigns = [
+  campaign('ganesh-2099', 'ganesh-chaturthi', '2026-01-01T00:00', '2099-10-19T23:59', '2099-10-28T23:59', 'Fixture Ganesh line'),
   campaign('diwali-2099', 'diwali', '2026-01-01T00:00', '2099-10-20T23:59', '2099-10-29T23:59', 'Fixture <b>banner</b>: order by 20 October'),
   campaign('navratri-2098', 'navratri', '2098-09-01T00:00', '2098-10-01T23:59', '2098-10-10T23:59', 'Fixture Navratri line'),
   campaign('navratri-2098-b', 'navratri', '2098-10-10T23:59', '2098-10-20T23:59', '2098-10-25T23:59', 'Fixture second Navratri line'),
@@ -35,12 +37,12 @@ const fixture = (slug, name, type, extra = {}) => ({
   slug, name, price: 500, image: real[0].image, status: 'made_to_order',
   shortDescription: 'Fixture', description: 'Fixture', tags: [`type:${type}`, 'occasion:diwali'], ...extra,
 });
-const emptied = ['occasion:navratri', 'occasion:any'];
+const emptied = ['occasion:ganesh-chaturthi', 'occasion:any'];
 const made = [
   ...real.map((p) => ({ ...p, tags: (p.tags ?? []).filter((t) => !emptied.includes(t)) })),
   fixture('fixture-full-price', 'Fixture full-price piece', 'home-decor'),
   fixture('fixture-set', 'Fixture set', 'gifts-combos', { includes: [real[0].slug, 'fixture-full-price'] }),
-  fixture('fixture-rakhi', 'Fixture rakhi', 'rakhis'),
+  fixture('fixture-rakhi', 'Fixture rakhi', 'rakhis', { tags: ['type:rakhis', 'occasion:diwali', 'occasion:navratri'] }),
   fixture('fixture-bracelet', 'Fixture bracelet', 'jewellery'),
 ];
 
