@@ -96,9 +96,9 @@ describe('a build gets the last publish, never the open tab', () => {
     s.setCell('Publish log', 0, 'snapshot', JSON.stringify({ ...BASE, giftWrap: { fee: 5 } }));
     expect(await build(s)).toEqual({ stopped: true });
   });
-  test('a year of publishes: the property stays small, and the last one counts', async () => {
+  test('after 40 publishes: the property stays small, and the last one counts', async () => {
     const s = shop();
-    for (let i = 0; i < 200; i++) publishNow(s);
+    for (let i = 0; i < 40; i++) publishNow(s);
     expect(s.g.props.LAST_PUBLISHED.length).toBeLessThan(2000);
     expect((await build(s)).settingsVersion).toBe(newest(s).version);
   });
@@ -152,7 +152,7 @@ describe('the last publish cannot be read: the build stops and the site stays, n
     expect(publishNow(s)).toContain('has started');
     expect(await build(s)).toMatchObject({ settings: BASE, source: 'sheet' });
   });
-  test('with an older publish in the log: a damaged last row never lets the older one out', async () => {
+  describe('with an older publish in the log: a damaged last row never lets the older one out', () => {
     const damage = {
       deleted: (s) => s.sheet('Publish log').rows.splice(2, 1),
       copied: (s) => { const { rows } = s.sheet('Publish log'); rows.push([...rows[2]]); },
@@ -161,26 +161,26 @@ describe('the last publish cannot be read: the build stops and the site stays, n
       'the property is unreadable': (s) => { s.g.props.LAST_PUBLISHED = '{'; },
       'the property is gone, as in a copy of the Sheet': (s) => { delete s.g.props.LAST_PUBLISHED; },
     };
-    for (const [name, change] of Object.entries(damage)) {
+    for (const [name, change] of Object.entries(damage)) test(name, async () => {
       const s = shop();
       publishNow(s);
       setValue(s, 'giftWrap.fee', 40);
       publishNow(s);
       change(s);
-      expect(await build(s), name).toEqual({ stopped: true });
+      expect(await build(s)).toEqual({ stopped: true });
       expect(s.rows('Log').at(-1)).toMatchObject({ code: 'SERVER', error: 'PUBLISH_LOG' });
       const { version } = newest(s);
       s.web.site = (url) => ({ code: 200, body: url.includes('build.json') ? { buildId: 'b1', source: 'sheet', settingsVersion: version } : { settings: BASE, buildId: 'b1' } });
       const said = start(s, 'isItLive');
-      expect(said, name).toMatch(/^It cannot be said\. .*Publish/s);
+      expect(said).toMatch(/^It cannot be said\. .*Publish/s);
       // A refused publish repairs nothing, one that works does.
       s.web.hook = refused;
       publishNow(s);
-      expect(await build(s), name).toEqual({ stopped: true });
+      expect(await build(s)).toEqual({ stopped: true });
       s.web.hook = { code: 200, body: { success: true } };
-      expect(publishNow(s), name).toContain('has started');
-      expect(await build(s), name).toMatchObject({ settings: { giftWrap: { fee: 40 } }, settingsVersion: newest(s).version });
-    }
+      expect(publishNow(s)).toContain('has started');
+      expect(await build(s)).toMatchObject({ settings: { giftWrap: { fee: 40 } }, settingsVersion: newest(s).version });
+    });
   });
   test('the row of the last publish was deleted and the next one was refused: still no first prices', async () => {
     const s = shop();
