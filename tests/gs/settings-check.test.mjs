@@ -152,7 +152,7 @@ describe('approved reviews', () => {
   });
   test('what looks like a phone, an email or a UPI ID: the same verdict as the build', () => {
     const [a, b] = [PHONE.slice(0, 5), PHONE.slice(5)];
-    const texts = [PHONE, `${a} ${b}`, `${a}\u200d${b}`, `${a}\u200c \u2014 ${b}`, `${a}\u2212${b}`, `98,${PHONE.slice(2, 5)},${b}`, [...PHONE].join('\ufe0f\u20e3'), [...PHONE].map((d) => String.fromCodePoint(0x966 + Number(d))).join(''), `+91${PHONE}`, `0${PHONE}`, EMAIL, EMAIL.replace('@', '\uff20'), 'sample@upi', 'sample\uff20ybl', 'Sizes 6, 7, 8, 9, 10, 11, 12', 'Order 1234567890', 'Paid 599 in 2026', '10/10, lovely @ home', `x${a}y${b}`, `${a}\n${b}`, '12345678901234567890'];
+    const texts = [PHONE, `${a} ${b}`, `${a}\u200d${b}`, `${a}\u200c \u2014 ${b}`, `${a}\u2212${b}`, `98,${PHONE.slice(2, 5)},${b}`, [...PHONE].join('\ufe0f\u20e3'), [...PHONE].map((d) => String.fromCodePoint(0x966 + Number(d))).join(''), `+91${PHONE}`, `0${PHONE}`, EMAIL, EMAIL.replace('@', '\uff20'), ['sample', 'upi'].join('@'), 'sample\uff20ybl', 'Sizes 6, 7, 8, 9, 10, 11, 12', 'Order 1234567890', 'Paid 599 in 2026', '10/10, lovely @ home', `x${a}y${b}`, `${a}\n${b}`, '12345678901234567890'];
     let refused = 0;
     for (const text of texts) {
       const review = { productSlug: 'sample-rakhi-red', rating: 5, text: pure.ctx.clean_(text, 'text'), date: '2026-01-01' };

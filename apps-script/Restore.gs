@@ -26,7 +26,7 @@ function restore_(ui) {
   if (toRestore_(before, wanted).length === 0) {
     endWith_('SAME', NOTHING_CHANGED_ + 'Settings is already as it was published on ' + day + '. If the site shows something else, choose Publish.');
   }
-  const question = 'Put back the settings of ' + day + '?\n\n' + changeLines_(wanted, old).join('\n') + '\n\nThe site changes only after Publish.';
+  const question = 'Put back the settings of ' + day + '?\n\n' + changeLines_(wanted, old).join('\n') + '\n\nThis does not publish. Choose Publish after it.';
   if (!saysYes_(ui, 'Restore settings', question)) return null;
 
   writeBack_(tab, before, wanted);

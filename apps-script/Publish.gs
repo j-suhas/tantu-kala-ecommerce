@@ -29,7 +29,7 @@ var PUBLISH_FAULTS_ = {
 function checkBeforePublish() {
   publishTask_('Check', 'publish.check', '', function () {
     const check = contentCheck_();
-    if (check.problems.length > 0) endWith_('MISTAKES', listOfMistakes_(check.problems) + '\n\nThe site stays as it is until you publish.');
+    if (check.problems.length > 0) endWith_('MISTAKES', listOfMistakes_(check.problems) + '\n\nThen choose Check again.');
     return {
       word: '',
       text: 'No mistakes found. ' + reviewsInWords_(check.reviews) + '\n\nTo put this on the site, choose Publish.',

@@ -222,7 +222,7 @@ row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and a
 
 ## Publish: from the Sheet to the site (PB-2)
 
-A change in **Settings**, or an approved row in **Reviews**, is not on the site until you publish it. The items
+A change in **Settings**, or an approved row in **Reviews**, is not on the site at once: **Publish** puts it there. The items
 are in the menu **Tantu Kala**. The code is in `SettingsCheck.gs`, `Publish.gs`, `Live.gs` and `Restore.gs`.
 
 | Menu item | What it does |
@@ -230,7 +230,7 @@ are in the menu **Tantu Kala**. The code is in `SettingsCheck.gs`, `Publish.gs`,
 | **Check** | reads both tabs and names each mistake with its row and what to write. It changes nothing |
 | **Publish** | checks, shows what changes, and after Yes keeps the settings in the tab **Publish log** and starts a build of the site |
 | **Is it live?** | looks at the site and compares it with the last publish. Choose it about five minutes after Publish |
-| **Restore settings** | puts the settings of an earlier publish back in **Settings**. The site changes only after **Publish** |
+| **Restore settings** | puts the settings of an earlier publish back in **Settings**. It does not publish: choose **Publish** after it |
 
 On the test Sheet all of this is about the TEST site; the window says so.
 
