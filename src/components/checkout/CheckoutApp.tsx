@@ -101,6 +101,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const focus = useRef<string | null>(null);
   const hp = useRef<HTMLInputElement>(null);
+  /** The key of the message this tab sent. It is gone from the store as soon as any tab has that order. */
+  const mine = useRef<string>();
+  const savedElsewhere = () => !!mine.current && !lastSent();
   /** The total on the page, and the one that stood there when the press on "Place order" began. */
   const shown = useRef<number | null>(null);
   const pressed = useRef<number | null>();
@@ -222,8 +225,15 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const pieces = (payload ? ref.current!.lines : (lastSent()?.payload.items ?? [])).map(lineKey);
     const ordered = payload ? whatsappItems(payload.items, products) : (unconfirmedOrder(products)?.items ?? []);
     set({ screen: go(event), problem: null, errors: {}, failed: null, opened: false });
-    const step = await sendOrder(payload, { hp: hp.current?.value ?? '' });
+    const answer = sendOrder(payload, { hp: hp.current?.value ?? '' });
+    mine.current = lastSent()?.key;
+    const step = await answer;
     const now = ref.current!;
+    if (step.kind !== 'saved' && savedElsewhere()) {
+      // No answer here, but another tab has the order: show that one.
+      focus.current = HEADING;
+      return set({ ...start(), ordered: ordered.map(({ name, qty }) => ({ name, qty })) });
+    }
     if (step.kind === 'saved') {
       // The details and the key are gone from storage; here they go too (R-26).
       const screen = go(step.event);
