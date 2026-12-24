@@ -22,7 +22,7 @@ Result: 0 Blocker, 2 Major, 4 Minor, 0 Nit
    answers; 20-second answers; a second order for the same piece (rightly two). After a closed tab the same details give the same order, other details give
    "We may already have this order", never a second row. Real page memory of Chromium while sending: one order and its number.
 2. **Amounts.** 60 random steps (50 messages) on each engine, bag changed in another tab, code that ended at midnight, new prices then another bag, code typed over or cleared:
-   sent = button. Those steps leave the field first, so they do not see B1. Button, sheet and screen agree (real script). 37 kinds of rubbish in storage: no crash; an amount
+   sent = button. Those steps leave the field first, so they do not see B1. Button, sheet and screen agree (real script). 33 kinds of rubbish in storage: no crash; an amount
    written into storage by hand goes to the server as it is shown, and the server decides.
 3. **Personal data.** After an order and after "I have sent it": nothing in both storages, history, address, title, cookies, databases, page text, links or console, also after a load and
    Back. The pincode service gets the pincode only, no referrer. WhatsApp gets name, city, pieces with choices, total and six signs of the key; no phone, address, note or gift words.
