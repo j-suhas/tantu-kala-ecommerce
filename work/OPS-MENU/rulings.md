@@ -21,3 +21,7 @@
 19. Ruling: orders with channel `legacy` need no payment number in the nightly check. Why: v1 had none. Cost: one condition.
 20. Ruling: a job that fails ends with an error after its Log row. Why: Google then writes to the account that made the trigger, also when our own email is what failed. Cost: an extra email.
 21. Ruling: if protecting a new tab fails, the tab is still made and the message names it. Why: a warning is only a help. The local fake has no protection, so it takes this way. Cost: none seen.
+
+## Confirmed by the lead, 24 Dec
+
+Rulings 1, 3, 5, 9 and 14 stand. MIG-1 has the note of ruling 1; the courier list is a row in DEFAULTS.md.
