@@ -42,7 +42,7 @@ describe('the source of an order', () => {
 
   it.each([
     ['too long', 'a'.repeat(61)], ['a space', 'two words'], ['empty', ''], ['a tag', '<b>'], ['not text', 5], ['nothing', undefined],
-    ['a phone', '9000000001'], ['a phone with signs', '90000-00001'], ['a phone with dots', '+91.90000.00001'], ['an email', 'sample@example.com'],
+    ['a phone', '9000000001'], ['a phone with signs', '90000-00001'], ['a phone with dots', '+91.90000.00001'], ['an email', 'a@b'],
     ['an order number', 'TK-261224-ABCD'], ['a formula', '=1+1'], ['Marathi', 'दिवाळी'],
   ])('leaves out %s and keeps the rest', async (_, content) => {
     const { orderSource } = await load();
