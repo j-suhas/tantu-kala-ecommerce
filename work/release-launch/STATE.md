@@ -28,10 +28,10 @@ Release branch: release/launch   Wave: 1
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
-  9. L1-4 part A (collections, data and check; `task/L1-4-a-data`, Sonnet): being built since 17:25
+  9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): green and reviewed, PR next. Part B (pages, home tiles) after SEASON-1 part B, both change the home page
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Mark paid, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily`, Opus): being built, brief and plan on the branch. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2. Resumed 17:23 (agent aaa64c56a0b76da24)
-  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 2 Major, 4 Minor; device test 1 Blocker (the same fault as the first Major: an order at a total not shown), 1 Major, 4 Minor, 1 Nit. Fix round 1 and the order source are committed (d39275a); the builder resumed 17:23 for its last test run and hand-back (agent ae04ea345d35cef23). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
+  8. OPS-MENU part A (Mark paid, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily` 91d1277): built, rulings confirmed. Running: tk-test-breaker and tk-test-data (Opus). Then fixes, tk-security and tk-reviewer (Opus), PR, merge, push to the test copy (new permission: time triggers). Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
+  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): fix round 1 done and merged with the release (5c32e0d, all tests green). Security and code review: changes needed (3 Major: another tab's order shown as one's own; a cleared code blocks; privacy text). Fix round 2 runs (agent ae04ea345d35cef23). Then the two reviewers look again, tk-test-look (Sonnet), PR, merge. Run its browser tests with ONE worker, they share one fake Sheet. They stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
@@ -86,7 +86,7 @@ Release branch: release/launch   Wave: 1
 - LAUNCH-CHK: Cloudflare's AI Crawl Control must match `robots.txt`; read the live file once
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
-- MIG-1: "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
+- MIG-1: bring old orders into Orders, not only totals into Customers: Mark paid works a customer's total out again from Orders (OPS-MENU ruling 1). "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
 - LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - LAUNCH-CHK: `OWNER_EMAIL` too: when it is empty no order email goes out and nothing warns (L3-2)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
