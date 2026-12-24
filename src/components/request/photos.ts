@@ -26,31 +26,46 @@ export async function fit(encode: (side: number, quality: number) => Promise<Uin
 }
 
 /**
- * The same JPEG without EXIF and XMP (both APP1), IPTC (APP13) and comments. Drawing it again has already dropped
- * those of the file, but some browsers write a small EXIF part of their own, and the server refuses any (R-40).
- * null: this is not a whole JPEG.
+ * Where the picture itself starts in a whole JPEG, or 0. A file that was cut off has no end mark behind that place:
+ * Chromium draws such a file as a white sheet and reports nothing. `keep` gets the parts before the picture without
+ * EXIF and XMP (both APP1), IPTC (APP13) and comments.
+ */
+export function pictureAt(jpeg: Uint8Array, keep: Uint8Array[] = []): number {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return 0;
+  for (let at = 2; at + 4 <= jpeg.length && jpeg[at] === 0xff; ) {
+    const marker = jpeg[at + 1];
+    if (marker === 0xff) {
+      at++; // a byte that only fills
+      continue;
+    }
+    if (marker === 0xda) {
+      for (let i = at; (i = jpeg.indexOf(0xff, i)) > 0; i++) if (jpeg[i + 1] === 0xd9) return at;
+      return 0;
+    }
+    const next = at + 2 + jpeg[at + 2] * 256 + jpeg[at + 3];
+    if (next < at + 4) return 0;
+    if (![0xe1, 0xed, 0xfe].includes(marker)) keep.push(jpeg.subarray(at, next));
+    at = next;
+  }
+  return 0;
+}
+
+/**
+ * Drawing a photo again has already dropped the details of the file, but some browsers write a small EXIF part of
+ * their own, and the server refuses any (R-40). null: this is not a whole JPEG.
  */
 export function withoutDetails(jpeg: Uint8Array): Uint8Array | null {
-  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) return null;
   const keep = [jpeg.subarray(0, 2)];
-  for (let at = 2; at + 4 <= jpeg.length; ) {
-    const marker = jpeg[at + 1];
-    if (jpeg[at] !== 0xff) return null;
-    if (marker === 0xda) {
-      const out = new Uint8Array(keep.reduce((n, p) => n + p.length, jpeg.length - at));
-      let to = 0;
-      for (const part of [...keep, jpeg.subarray(at)]) {
-        out.set(part, to);
-        to += part.length;
-      }
-      return out;
-    }
-    const size = jpeg[at + 2] * 256 + jpeg[at + 3];
-    if (size < 2) return null;
-    if (![0xe1, 0xed, 0xfe].includes(marker)) keep.push(jpeg.subarray(at, at + 2 + size));
-    at += 2 + size;
+  const at = pictureAt(jpeg, keep);
+  if (!at) return null;
+  keep.push(jpeg.subarray(at));
+  const out = new Uint8Array(keep.reduce((n, p) => n + p.length, 0));
+  let to = 0;
+  for (const part of keep) {
+    out.set(part, to);
+    to += part.length;
   }
-  return null;
+  return out;
 }
 
 export function toBase64(bytes: Uint8Array): string {
@@ -74,8 +89,8 @@ async function read(file: Blob): Promise<HTMLImageElement> {
     img.src = url;
   });
   if (!img.naturalWidth || !img.naturalHeight) throw new Error('no size');
-  // Without this the page stands still while a large photo is unpacked. A browser that cannot do it unpacks it later.
-  await img.decode().catch(() => {});
+  // Without this the page stands still while a large photo is unpacked. On iPhone it also refuses a damaged one.
+  await img.decode();
   return img;
 }
 
@@ -104,17 +119,19 @@ export async function prepare(file: Blob): Promise<Photo | 'unreadable' | 'large
   if (file.size > MAX_FILE) return 'large';
   let full: HTMLCanvasElement | undefined;
   try {
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    if (bytes[0] === 0xff && bytes[1] === 0xd8 && !pictureAt(bytes)) return 'unreadable';
     full = draw(await read(file), STEPS[0][0]);
     let now = full;
-    const bytes = await fit(async (side, quality) => {
+    const small = await fit(async (side, quality) => {
       if (Math.max(now.width, now.height) > side) now = draw(full!, side);
       const blob = await new Promise<Blob | null>((done) => now.toBlob(done, 'image/jpeg', quality));
       const clean = blob && withoutDetails(new Uint8Array(await blob.arrayBuffer()));
       if (!clean) throw new Error('no JPEG');
       return clean;
     });
-    if (!bytes) return 'large';
-    return { base64: toBase64(bytes), preview: draw(full, 168).toDataURL('image/jpeg', 0.7) };
+    if (!small) return 'large';
+    return { base64: toBase64(small), preview: draw(full, 168).toDataURL('image/jpeg', 0.7) };
   } catch {
     return 'unreadable';
   } finally {

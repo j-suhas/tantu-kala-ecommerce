@@ -74,6 +74,15 @@ describe('withoutDetails', () => {
     const clean = bytes(START, JFIF, TABLE, DATA);
     expect([...withoutDetails(clean)!]).toEqual([...clean]);
   });
+  it('gives null for a file that was cut off, also with a whole small picture in its EXIF part', () => {
+    const inside = [0xff, 0xe1, 0, 6, 1, 2, 0xff, 0xd9];
+    const whole = bytes(START, inside, TABLE, DATA);
+    expect(withoutDetails(whole)).not.toBeNull();
+    for (let n = 0; n < whole.length; n++) expect([n, withoutDetails(whole.subarray(0, n))]).toEqual([n, null]);
+  });
+  it('takes bytes that only fill, and what cameras hang behind the picture', () => {
+    expect(withoutDetails(bytes(START, [0xff, 0xff], JFIF, TABLE, DATA, [1, 2, 3]))).not.toBeNull();
+  });
   it('gives null for anything that is not a whole JPEG, so that it is never sent', () => {
     for (const bad of [bytes(), bytes('GIF89a'), bytes('<html>'), bytes(START), bytes(START, JFIF), bytes(START, [0xff, 0xe1, 0xff, 0xff, 1]), bytes(START, [0x12, 0x34, 0, 2]), bytes(START, [0xff, 0xe1, 0, 0])])
       expect(withoutDetails(bad)).toBeNull();

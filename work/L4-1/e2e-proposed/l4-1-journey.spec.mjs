@@ -136,7 +136,7 @@ for (const [name, what] of [['nothing arrived', 'offline'], ['the request was sa
     const failed = id(page, 'request-failed');
     await expect(failed).toBeVisible({ timeout: 20_000 });
     await expect(page.locator('#rq-problem')).toBeFocused();
-    await expect(failed).toContainText('We got no answer, so we do not know if your request arrived');
+    await expect(failed).toContainText('We do not know if your request arrived');
     await expect(page.locator('#request')).not.toContainText(/saved/i);
     const link = decodeURIComponent(await id(page, 'whatsapp-request').getAttribute('href'));
     const { key } = creates(server)[0];
@@ -153,11 +153,11 @@ for (const [name, what] of [['nothing arrived', 'offline'], ['the request was sa
     clean(server, 1, 2);
   });
 
-test('a fault on our side: "could not send", with Retry; one that will not pass: only WhatsApp', async ({ page, context }) => {
+test('a fault on our side: we do not know, with Retry; one that will not pass: only WhatsApp', async ({ page, context }) => {
   const server = await pretend(context, () => no('SERVER'));
   await ready(page);
   await send(page);
-  await expect(id(page, 'request-failed')).toContainText('We could not send your request');
+  await expect(id(page, 'request-failed')).toContainText('We do not know if your request arrived');
   server.plan = () => no('SERVER', { retryable: false });
   await id(page, 'retry').click();
   await expect(id(page, 'request-failed')).toHaveAttribute('data-why', 'refused');
@@ -201,7 +201,7 @@ test('one photo fails: the request is saved, the photo goes again alone, and non
   const screen = id(page, 'request-photos');
   await expect(screen).toBeVisible({ timeout: 20_000 });
   await expect(page.locator('#rq-problem')).toBeFocused();
-  await expect(page.locator('#rq-problem')).toHaveText('!Your request is saved1 photo did not go through. You do not need to fill the form again.');
+  await expect(page.locator('#rq-problem')).toHaveText('!Your request is savedWe have no confirmation for 1 photo. You do not need to fill the form again.');
   await expect(id(page, 'photo').nth(0)).toHaveAttribute('data-state', 'sent');
   await expect(id(page, 'photo').nth(2)).toHaveAttribute('data-state', 'sent');
   const link = decodeURIComponent(await id(page, 'whatsapp-photos').getAttribute('href'));
@@ -399,15 +399,14 @@ test('the hidden field: a robot gets no "saved", and a person has a way on', asy
   clean(server, 1, 0);
 });
 
-test('"I have sent it" on WhatsApp takes the words from this phone', async ({ page, context }) => {
+test('"Clear this page" after WhatsApp takes the words from this phone', async ({ page, context }) => {
   await pretend(context, () => no('RATE_LIMITED'));
   await ready(page);
   await send(page);
-  await expect(id(page, 'sent-on-whatsapp')).toHaveCount(0);
   const popup = context.waitForEvent('page');
   await id(page, 'whatsapp-request').click();
   await (await popup).close();
-  await id(page, 'sent-on-whatsapp').click();
+  await id(page, 'clear').click();
   await expect(id(page, 'field-description')).toHaveValue('');
   expect(await kept(page)).toBeNull();
 });

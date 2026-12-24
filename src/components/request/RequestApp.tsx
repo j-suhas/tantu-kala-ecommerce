@@ -21,12 +21,16 @@ const SENDING = 'rq-sending';
 const PICKER = 'rq-photos';
 /** Upload tokens end an hour after the request was saved (LLD-06). */
 const HOUR = 3_600_000;
+/** A photo that failed after this many ms waited for an answer that did not come. */
+const SLOW = 20_000;
 
 interface Shot extends Photo {
   id: number;
   state: 'ready' | 'waiting' | 'sending' | 'sent' | 'failed';
   /** Sending it again cannot help: only WhatsApp. */
   over?: boolean;
+  /** No clear answer: it may be saved. */
+  unsure?: boolean;
 }
 
 interface Now {
@@ -48,8 +52,8 @@ interface Now {
   until: number;
   /** One of the photos on its way was tried before. */
   again: boolean;
-  /** WhatsApp was opened with this request. */
-  opened: boolean;
+  /** This browser stores nothing, so a reload forgets the request. */
+  forgets: boolean;
   copied: '' | 'yes' | 'no';
 }
 
@@ -60,8 +64,7 @@ const LABELS: Record<Field, string> = {
 const idOf = (field: Field) => `rq-${field}`;
 
 const FAILED: Record<Why, [title: string, text: string]> = {
-  unknown: ['We got no answer, so we do not know if your request arrived', 'Check your connection, then retry. Retrying does not send it twice.'],
-  server: ['We could not send your request', 'Something went wrong on our side. Retry, or send it on WhatsApp. Retrying does not send it twice.'],
+  unknown: ['We do not know if your request arrived', 'Check your connection, then retry. Retrying does not send it twice.'],
   limit: ['We cannot take this on the site just now', 'Send it on WhatsApp, or try again later.'],
   refused: ['We cannot take this on the site just now', 'Send it on WhatsApp instead.'],
   known: ['We may already have your first request', 'You changed it after you sent it, so we did not save this one. Send it on WhatsApp, or send it here as a new request.'],
@@ -80,8 +83,8 @@ const Problem = ({ title, children }: { title: string; children?: ComponentChild
     <div><strong>{title}</strong>{children}</div>
   </div>
 );
-const WhatsApp = (p: { text: string; second?: boolean; link?: boolean; testid: string; onOpen?: () => void; children: ComponentChildren }) => (
-  <a class={p.link ? 'rq-link' : p.second ? 'rq-btn rq-btn-second' : 'rq-btn'} href={whatsappLink(p.text)} target="_blank" rel="noopener noreferrer" data-testid={p.testid} onClick={p.onOpen}>
+const WhatsApp = (p: { text: string; second?: boolean; link?: boolean; testid: string; children: ComponentChildren }) => (
+  <a class={p.link ? 'rq-link' : p.second ? 'rq-btn rq-btn-second' : 'rq-btn'} href={whatsappLink(p.text)} target="_blank" rel="noopener noreferrer" data-testid={p.testid}>
     {p.children}
   </a>
 );
@@ -91,7 +94,7 @@ function start(): Now {
   const was = kept();
   const now: Now = {
     screen: 'form', form: {}, errors: {}, summary: false, shots: [], busy: 0, files: {}, message: null, saved: null,
-    until: 0, again: false, opened: false, copied: '',
+    until: 0, again: false, forgets: false, copied: '',
   };
   if (!was) return now;
   if ('saved' in was) return { ...now, screen: 'photos', saved: was.saved };
@@ -146,6 +149,8 @@ export default function RequestApp() {
     set({ errors });
   }
   function change(field: Field, value: string) {
+    // Who empties a field after a try wants it gone. The page itself still knows the key.
+    if (!value) keep(null);
     set({ form: { ...ref.current!.form, [field]: value } });
     recheck(field, true);
   }
@@ -162,6 +167,7 @@ export default function RequestApp() {
           set({ files: { ...ref.current!.files, limit: true } });
           break;
         }
+        await new Promise((done) => setTimeout(done, 50)); // the words "Getting photo 1 ready" first: drawing a large one stops the page
         const photo = await prepare(file);
         const now = ref.current!;
         if (typeof photo === 'string') set({ files: { ...now.files, [photo]: (now.files[photo] ?? 0) + 1 } });
@@ -209,12 +215,11 @@ export default function RequestApp() {
     key ??= now.message?.key ?? newKey();
     // No answer to an earlier try with this key: that one may be saved, whatever the server says about this one.
     const open = now.message?.key === key && now.message.why === 'unknown';
-    const message: Message = { key: key!, payload, why: 'unknown' };
-    const from = Date.now();
+    const message: Message = { key: key!, payload, why: 'unknown', at: open ? now.message!.at : Date.now() };
     const trap = hp.current?.value ?? ''; // the field goes with the form
-    if (key) keep({ message });
+    const forgets = !!key && !keep({ message });
     focus.current = SENDING;
-    set({ screen: 'sending', message, errors: {}, summary: false, files: {}, opened: false, again: false });
+    set({ screen: 'sending', message, errors: {}, summary: false, files: {}, forgets, again: false });
     const answer = await createRequest(payload, key, { hp: trap });
     if (answer.ok) {
       const { requestId, uploadTokens } = answer.data;
@@ -223,7 +228,7 @@ export default function RequestApp() {
       keep({ saved });
       // A photo without a token of its own cannot be sent here (R-38).
       const shots = ref.current!.shots.map((p, i): Shot => ({ ...p, ...(uploadTokens[i] ? { state: 'waiting' } : { state: 'failed', over: true }) }));
-      set({ saved, message: null, form: {}, shots, until: from + HOUR });
+      set({ saved, message: null, form: {}, shots, until: message.at + HOUR });
       return sendPhotos();
     }
     const { error } = answer;
@@ -232,13 +237,12 @@ export default function RequestApp() {
       const checked = check(field, ref.current!.form[field]);
       if (!open) keep(null);
       focus.current = PROBLEM;
-      return set({ screen: 'form', message: open ? message : { ...message, why: 'server' }, summary: true, errors: { [pathOf(field)]: checked.ok ? 'Please check this and write it another way.' : checked.message } });
+      return set({ screen: 'form', message: open ? message : { ...message, why: 'refused' }, summary: true, errors: { [pathOf(field)]: checked.ok ? 'Please check this and write it another way.' : checked.message } });
     }
     const why: Why =
       error.code === 'INVALID_FIELD' ? (error.field === 'key' ? 'known' : 'refused')
       : error.code === 'RATE_LIMITED' ? 'limit' // the server looks for a saved request first, so there is none
       : !error.retryable || !key ? 'refused'
-      : error.code === 'SERVER' && !open ? 'server'
       : 'unknown';
     const failed = { ...message, why };
     if (key) keep({ message: failed });
@@ -254,6 +258,7 @@ export default function RequestApp() {
       const { shots, saved } = ref.current!;
       if (shots[at].state !== 'waiting') continue;
       mark(at, { state: 'sending' });
+      const from = Date.now();
       const answer = await uploadPhoto({ requestId: saved!.requestId, uploadToken: tokens.current[at], index: at, mime: 'image/jpeg', base64: shots[at].base64 });
       if (answer.ok) {
         const now = { ...saved!, received: saved!.received + 1 };
@@ -262,9 +267,10 @@ export default function RequestApp() {
         mark(at, { state: 'sent' });
         continue;
       }
-      mark(at, { state: 'failed', over: !answer.error.retryable });
-      // The day is full for every photo, so the others stay here too.
-      if (answer.error.code === 'RATE_LIMITED') set({ shots: ref.current!.shots.map((p) => (p.state === 'waiting' ? { ...p, state: 'failed' } : p)) });
+      const full = answer.error.code === 'RATE_LIMITED';
+      mark(at, { state: 'failed', over: !answer.error.retryable, unsure: !full });
+      // The day is full for every photo, or the network hangs and each one would take a minute: the others stay here.
+      if (full || Date.now() - from > SLOW) set({ shots: ref.current!.shots.map((p) => (p.state === 'waiting' ? { ...p, state: 'failed' } : p)) });
     }
     const { saved } = ref.current!;
     if (saved!.received === saved!.photos) return done();
@@ -312,6 +318,7 @@ export default function RequestApp() {
 
   const { screen, form, errors, shots, saved, message } = s;
   const name = (i: number) => `Photo ${i + 1}`;
+  const lost = (p: Shot) => (p.unsure ? 'We do not know if this photo arrived.' : 'This photo did not go through.');
   const row = (p: Shot, i: number, below: ComponentChildren, side?: ComponentChildren) => (
     <li class="rq-photo" key={p.id} data-testid="photo" data-state={p.state}>
       <img src={p.preview} alt="" width="56" height="56" />
@@ -337,7 +344,7 @@ export default function RequestApp() {
             {shots.map((p, i) =>
               row(p, i,
                 p.state === 'sent' ? <Good>Sent</Good>
-                : p.state === 'failed' ? <Bad>This photo did not go through.</Bad>
+                : p.state === 'failed' ? <Bad>{lost(p)}</Bad>
                 : p.state === 'sending' ? <><p class="rq-small">Sending</p><div class="rq-bar" role="progressbar" aria-label={`Sending photo ${i + 1}`}><i /></div></>
                 : <p class="rq-small">Waiting</p>))}
           </ul>
@@ -347,27 +354,27 @@ export default function RequestApp() {
     );
   }
 
-  const cleared = s.opened && <button class="rq-link" type="button" data-testid="sent-on-whatsapp" onClick={clear}>I have sent it. Clear this page</button>;
-  const opened = () => set({ opened: true });
+  const stay = s.forgets && <p data-testid="keep-open">Keep this page open. This browser forgets your request when you reload or leave.</p>;
 
   if (screen === 'failed') {
     const { why, payload } = message!;
     const [title, words] = FAILED[why];
     const here = shots.length === payload.photoCount;
-    const again = why === 'unknown' || why === 'server';
+    const again = why === 'unknown';
     return (
       <div class="rq-stack" data-testid="request-failed" data-why={why}>
         <h1 class="rq-h">Your request</h1>
         <Problem title={title}>{words} What you typed is still here.</Problem>
+        {stay}
         <blockquote class="rq-words" data-testid="sent-words">{payload.description}</blockquote>
         {!here && <p>The page was loaded again, so your {count(payload.photoCount)} {payload.photoCount === 1 ? 'is' : 'are'} not here any more.</p>}
         {again && <button class="rq-btn" type="button" data-testid="retry" onClick={() => void send(payload)}>Retry</button>}
-        <WhatsApp text={failedMessage(message!)} second={again} testid="whatsapp-request" onOpen={opened}>Send it on WhatsApp</WhatsApp>
+        <WhatsApp text={failedMessage(message!)} second={again} testid="whatsapp-request">Send it on WhatsApp</WhatsApp>
         {payload.photoCount > 0 && <p class="rq-small">Add your photos in the WhatsApp chat.</p>}
         {why === 'limit' && <button class="rq-btn rq-btn-second" type="button" data-testid="retry" onClick={() => void send(payload)}>Try again</button>}
         {why === 'known' && <button class="rq-btn rq-btn-second" type="button" data-testid="new-request" onClick={() => void send(payload, newKey())}>Send it as a new request</button>}
-        <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = HEADING; set({ screen: 'form', opened: false }); }}>Change what you wrote</button>
-        {cleared}
+        <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = HEADING; set({ screen: 'form' }); }}>Change what you wrote</button>
+        <button class="rq-link" type="button" data-testid="clear" onClick={clear}>Clear this page</button>
       </div>
     );
   }
@@ -385,9 +392,10 @@ export default function RequestApp() {
         <h1 class="rq-h">Your request</h1>
         <Problem title="Your request is saved">
           {shots.length > 0
-            ? `${count(missing)} did not go through. You do not need to fill the form again.`
+            ? `${shots.some((p) => p.unsure) ? `We have no confirmation for ${count(missing)}.` : `${count(missing)} did not go through.`} You do not need to fill the form again.`
             : `${reached} The page was loaded again, so ${rest} not here any more. Send ${missing === 1 ? 'it' : 'them'} on WhatsApp.`}
         </Problem>
+        {stay}
         <p>Request number <b data-testid="request-number">{saved!.requestId}</b></p>
         {late && <p>Photos can be sent here for one hour. That hour is over, so send {them} on WhatsApp.</p>}
         {shots.length > 0 && (
@@ -395,7 +403,7 @@ export default function RequestApp() {
             {shots.map((p, i) =>
               row(p, i, p.state === 'sent' ? <Good>Sent</Good> : (
                 <>
-                  <Bad>{p.over ? 'This photo cannot be sent here. Send it on WhatsApp.' : 'This photo did not go through.'}</Bad>
+                  <Bad>{p.over ? 'This photo cannot be sent here. Send it on WhatsApp.' : lost(p)}</Bad>
                   {!p.over && !late && <button class="rq-btn rq-btn-second" type="button" data-testid="retry-photo" onClick={() => retryPhoto(i)}>Retry photo {i + 1}</button>}
                 </>
               )))}
@@ -517,7 +525,9 @@ export default function RequestApp() {
         <label>Website <input ref={hp} type="text" name="website" tabIndex={-1} autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label>
       </div>
       <p class="rq-small">By sending this you agree to the Terms and the Privacy notice. Ask us and we delete your details and photos.</p>
-      <p class="rq-links"><a class="rq-link" href="/terms/">Read the Terms</a> <a class="rq-link" href="/privacy/">Read the Privacy notice</a></p>
+      <p class="rq-links">{[['terms', 'Terms'], ['privacy', 'Privacy notice']].map(([path, title]) => (
+        <a class="rq-link" key={path} href={`/${path}/`} target="_blank" rel="noopener"><span>Read the {title}<span class="rq-unseen"> (opens in a new tab)</span></span></a>
+      ))}</p>
       <button class="rq-btn" type="submit" data-testid="send" aria-disabled={s.busy ? 'true' : undefined} aria-busy={s.busy ? 'true' : undefined}>
         {s.busy ? <><span class="rq-spin" aria-hidden="true" />Getting your photos ready</> : 'Send request'}
       </button>

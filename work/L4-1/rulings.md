@@ -6,13 +6,13 @@ Each one: what, why, cost if wrong. The lead confirms the ones marked **confirm*
 2. Address `/custom-order/`. `urls.ts` has none for it; LLD-01 names this one. Cost: one constant and the file's route.
 3. The form is started from `src/scripts/site.ts` behind the switch. A script inside the page's own component lands in the build even when the page is not built, and then `dist/` was no longer the same. Cost: none seen.
 4. The page has the shop's header and footer and may be found by search engines. It holds nothing personal. Cost: one `noindex`.
-5. **confirm** Without an answer the title is "We got no answer, so we do not know if your request arrived". The mockup says "We could not send", which is untrue when only the answer was lost. The mockup's title is used when the server itself reports a fault. Cost: one line of text.
-6. **confirm** Added to the mockup: "Change what you wrote", "Send it as a new request", "I have sent it. Clear this page" (only after WhatsApp was opened), "Not loading? Send it on WhatsApp", and the sent words on the failure screen. Without them a person is stuck or cannot see what a retry sends. Cost: remove a link.
+5. Confirmed, then changed in round 1. The title is "We do not know if your request arrived" for no answer and for every fault of the server. A fault can come after an earlier try was saved, and no `SERVER` answer proves the opposite. "We got no answer" would be untrue after a fault, so those words went. The mockup's "We could not send" is not used any more. Cost: one line of text.
+6. **confirm** Added to the mockup: "Change what you wrote", "Send it as a new request", "Clear this page", "Not loading? Send it on WhatsApp", and the sent words on the failure screen. Without them a person is stuck or cannot see what a retry sends. Cost: remove a link.
 7. What was typed is not kept before "Send request". Name and phone would otherwise stay on a shared phone. Cost: a reload before sending loses the text.
 8. While there is no answer, the message (with name, phone, email) and its key are kept in this tab only (`sessionStorage`, `tk_request_v1`). After "saved" only the number and the photo counts stay, until the end screen. Photos and upload tokens are never stored. Cost: after a reload photos can go to WhatsApp only.
 9. A copied tab that sends the same message gives one request. A copied tab with other words is told "We may already have your first request" and never sees the other request's number. Two tabs filled in by hand are two requests. Cost: a rare double request that the owner sees.
 10. Too many photos for one day: the request stays saved, the other photos are not tried, each has Retry and WhatsApp (state 7, not state 10). Cost: text only.
-11. A photo can be sent again for one hour, counted from the start of the first call, so the page never offers more time than the server gives. Cost: a few seconds less.
+11. The hour for photos counts from the first try with this key, also after "Retry" and a reload. If that first try never arrived, the page offers less than the server gives. Cost: such a photo goes to WhatsApp.
 12. Fewer upload tokens than photos: the photos without one go to WhatsApp only (R-38). Cost: none.
 13. "Send request" waits while photos are made ready, and says so. Otherwise a tap would send the words without the photo. Cost: seconds of waiting.
 14. Enter goes to the next field; only the button sends. Cost: one habit less on a computer.
@@ -25,7 +25,7 @@ Each one: what, why, cost if wrong. The lead confirms the ones marked **confirm*
 21. While a button or link is pressed, leaving a field adds no error line. The line moved the button away from the finger and the tap was lost. The error comes at "Send request". Cost: none.
 22. After a reload the page says "We know that 1 of 3 photos arrived", not "We have 1 of 3". The answer for one more may have been lost. Cost: text only.
 23. A filled hidden field gives the "cannot take this" screen with WhatsApp and "Change what you wrote", which starts with an empty field. Cost: a robot learns that it was refused.
-24. The browser tests stay in `work/L4-1/e2e-proposed/` with their own config, because they need a build with the switch open. Cost: they do not run in CI until the lead moves them.
+m=>m
 25. **confirm** The form's script is 19.4 KB gzipped, over the 15 KB of the brief: 12.9 KB is the form with the shared order client and the field checks, 6.6 KB is Preact and small shared parts, which the shop's filter and the checkout use too. It loads only on this page. Cost: to get under 15 KB the form has to be written without Preact.
 26. The page component is loaded only when the switch is open. An ordinary import left an unused stylesheet in the closed build. Cost: none seen.
 27. The browser suite ran with one slot. Its large-photo test measures time, and three runs side by side would disturb it. Cost: about ten minutes.

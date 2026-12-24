@@ -1,11 +1,13 @@
 // tk-test-breaker, L4-1 part A: the living page that Back brings out of the browser's memory (bfcache). Playwright turns it off by default.
 import { chromium, expect, test } from '@playwright/test';
 import { PHONE, URL, WORDS, creates, fill, id, pick, picked, picture, pretend, uploads } from './help.mjs';
+import { SITE_URL } from './playwright.config.mjs';
 import { createServer, request as ask } from 'node:http';
 
 // The local server says "no-store", which keeps a page out of that memory. Cloudflare's answer for static pages does not.
-const PORT = 4703;
-const front = createServer((q, s) => q.pipe(ask({ host: '127.0.0.1', port: 4701, path: q.url, method: q.method, headers: q.headers }, (r) => {
+const SITE = Number(SITE_URL.split(':').at(-1));
+const PORT = SITE + 2;
+const front = createServer((q, s) => q.pipe(ask({ host: '127.0.0.1', port: SITE, path: q.url, method: q.method, headers: q.headers }, (r) => {
   s.writeHead(r.statusCode, { ...r.headers, 'cache-control': 'public, max-age=0, must-revalidate' });
   r.pipe(s);
 })));

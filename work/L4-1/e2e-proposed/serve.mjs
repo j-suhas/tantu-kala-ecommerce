@@ -1,5 +1,5 @@
 // Builds the site with the request form open and serves it together with the local fake order script.
-// Slot 29: site 4611, fake 9077. TK_REUSE=1 serves the last build. The headers of public/_headers are sent too, so that
+// TK_UAT_SLOT, normally 29: site 4611, fake 9077. TK_REUSE=1 serves the last build. The headers of public/_headers are sent too, so that
 // the page runs under the real Content-Security-Policy (R-53).
 import { spawnSync } from 'node:child_process';
 import { existsSync, readFileSync } from 'node:fs';
@@ -17,7 +17,7 @@ const api = `http://localhost:${fakePort}/exec`;
 const fake = createFake({ root, siteUrl: `http://localhost:${port}`, slot, offline: true });
 await fake.listen(fakePort, '127.0.0.1');
 
-const out = 'uat/l4-1';
+const out = `uat/l4-1-${slot}`;
 if (!process.env.TK_REUSE || !existsSync(join(root, out))) {
   const build = spawnSync(
     process.execPath,

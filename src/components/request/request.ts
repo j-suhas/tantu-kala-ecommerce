@@ -2,7 +2,6 @@
  * A custom request without the page around it: what may be typed (LLD-05 section 4a), the message that is sent, the
  * WhatsApp texts, and what this tab keeps until the server has answered.
  */
-import { slot } from '../../lib/bag';
 import { unhide } from '../../lib/api-guards';
 import { checkField, type Checked } from '../../lib/form-checks';
 import type { ApiActions } from '../../lib/types';
@@ -89,7 +88,9 @@ export const formOf = ({ description, quantity, occasion, neededBy, budget, cont
 /** Nothing was sent yet, so not with the first line that `requestMessage` has. Phone and email stay out. */
 export function formMessage(form: Form, photoCount: number): string {
   const { description, occasion, neededBy, budget, name = '' } = form;
-  const rest = requestMessage({ type: 'custom', description, quantity: Number(form.quantity) || undefined, occasion, neededBy, budget, name, photoCount, key: null });
+  // As typed, also "about 10": the type wants a number, but it is only written down.
+  const quantity = clean(form.quantity ?? '').slice(0, 60) as unknown as number;
+  const rest = requestMessage({ type: 'custom', description, quantity, occasion, neededBy, budget, name, photoCount, key: null });
   return ['Hello, I would like to ask for a custom piece.', ...rest.split('\n\n').slice(1)].join('\n\n').trim();
 }
 
@@ -104,15 +105,17 @@ export const photoMessage = (requestId: string, n: number): string =>
 export { whatsappLink };
 
 /**
- * Why there is no saved request yet. `unknown`: no answer, it may be saved. `server`: a fault on our side, not saved.
+ * Why there is no saved request yet. `unknown`: no answer, or a fault on our side. Both can come after it was saved.
  * `limit`: too many for now. `refused`: sending it again cannot help. `known`: this key belongs to another message.
  */
-const WHY = ['unknown', 'server', 'limit', 'refused', 'known'] as const;
+const WHY = ['unknown', 'limit', 'refused', 'known'] as const;
 export type Why = (typeof WHY)[number];
 export interface Message {
   key: string;
   payload: Payload;
   why: Why;
+  /** When it was sent for the first time. */
+  at: number;
 }
 export interface Saved {
   requestId: string;
@@ -121,21 +124,38 @@ export interface Saved {
 }
 type Kept = { message: Message } | { saved: Saved };
 
-/** Only this tab, and only until it is done. Photos are never in it. */
-const tab = slot('sessionStorage', 'tk_request_v1');
+/** Only this tab, and only until it is done. Photos are never in it. `slot` of lib/bag would bring the whole cart along. */
+const TAB = 'tk_request_v1';
 
-export const keep = (what: Kept | null): void => void (what ? tab.set(what, true) : tab.clear());
+/** False when this browser did not take it: then a reload forgets the request. */
+export function keep(what: Kept | null): boolean {
+  try {
+    sessionStorage.removeItem(TAB); // never an older request, also when the storage is full
+    if (what) sessionStorage.setItem(TAB, JSON.stringify(what));
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function stored(): any {
+  try {
+    return JSON.parse(sessionStorage.getItem(TAB)!) ?? {};
+  } catch {
+    return {};
+  }
+}
 
 const text = (v: unknown, needed = false) => typeof v === 'string' || (!needed && v === undefined);
 const whole = (v: any, max: number) => Number.isInteger(v) && v >= 0 && v <= max;
 
 /** Storage can hold anything. The server checks the rest. */
 export function kept(): Kept | null {
-  const { message, saved } = tab.get() ?? {};
+  const { message, saved } = stored();
   if (saved && /^RQ-\d{6}-[A-HJ-NP-Z2-9]{4}$/.test(saved.requestId) && whole(saved.photos, 5) && whole(saved.received, saved.photos)) return { saved };
   const p = message?.payload;
   const good =
-    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) &&
+    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(message.at, 1e14) &&
     text(p?.description, true) && text(p.occasion) && text(p.neededBy) && text(p.budget) &&
     (p.quantity === undefined || whole(p.quantity, LIMITS.quantity[1])) && whole(p.photoCount, 5) &&
     text(p.contact?.name, true) && text(p.contact.phone, true) && text(p.contact.email);

@@ -98,6 +98,10 @@ describe('what WhatsApp gets', () => {
     for (const s of [full.description, 'Pieces: 2', full.occasion, full.budget, full.neededBy, full.name, 'photos here']) expect(text).toContain(s);
     for (const s of [PHONE, EMAIL, 'did not get a confirmation', 'Reference']) expect(text).not.toContain(s);
   });
+  it('names the number of pieces as it was typed', () => {
+    for (const quantity of ['about 10', '1e5', '-5', '12']) expect(formMessage({ quantity }, 0)).toContain(`\n\nPieces: ${quantity}`);
+    expect(formMessage({ quantity: ' \n' }, 0)).not.toContain('Pieces');
+  });
   it('works with an empty form', () => {
     expect(formMessage({}, 0)).toBe('Hello, I would like to ask for a custom piece.');
   });
@@ -120,24 +124,30 @@ describe('what this tab keeps', () => {
   const payload = (buildRequest(full, 2, TODAY) as Json).payload;
 
   it('gives back a message and a saved request', () => {
-    const message = { key: KEY, payload, why: 'unknown' as const };
+    const message = { key: KEY, payload, why: 'unknown' as const, at: 1 };
     keep({ message });
     expect(kept()).toEqual({ message });
     const saved = { requestId: 'RQ-000000-FAKA', photos: 3, received: 1 };
-    keep({ saved });
+    expect(keep({ saved })).toBe(true);
     expect(kept()).toEqual({ saved });
     expect([...store.values()].join()).not.toContain(PHONE);
     keep(null);
     expect(store.size).toBe(0);
   });
+  it('says when it cannot keep anything', () => {
+    (globalThis as Json).sessionStorage.setItem = () => { throw new Error('full'); };
+    expect(keep({ message: { key: KEY, payload, why: 'unknown', at: 1 } })).toBe(false);
+    keep(null);
+  });
   it('ignores anything else that stands there', () => {
     const bad = [
       'x', '1', 'null', '[]', '{}', '{"message":{}}',
-      JSON.stringify({ message: { key: 'short', payload, why: 'unknown' } }),
-      JSON.stringify({ message: { key: KEY, payload: { ...payload, contact: {} }, why: 'unknown' } }),
-      JSON.stringify({ message: { key: KEY, payload: { ...payload, description: 7 }, why: 'unknown' } }),
-      JSON.stringify({ message: { key: KEY, payload: { ...payload, photoCount: 9 }, why: 'unknown' } }),
-      JSON.stringify({ message: { key: KEY, payload, why: 'other' } }),
+      JSON.stringify({ message: { key: 'short', payload, why: 'unknown', at: 1 } }),
+      JSON.stringify({ message: { key: KEY, payload: { ...payload, contact: {} }, why: 'unknown', at: 1 } }),
+      JSON.stringify({ message: { key: KEY, payload: { ...payload, description: 7 }, why: 'unknown', at: 1 } }),
+      JSON.stringify({ message: { key: KEY, payload: { ...payload, photoCount: 9 }, why: 'unknown', at: 1 } }),
+      JSON.stringify({ message: { key: KEY, payload, why: 'unknown' } }),
+      JSON.stringify({ message: { key: KEY, payload, why: 'other', at: 1 } }),
       JSON.stringify({ saved: { requestId: '<b>', photos: 1, received: 0 } }),
       JSON.stringify({ saved: { requestId: 'RQ-000000-FAKA', photos: 1, received: 2 } }),
     ];
