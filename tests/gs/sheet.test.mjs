@@ -57,7 +57,7 @@ describe('adding rows', () => {
     s.sheet('Uploads').maxRows = 2;
     for (let i = 0; i < 5; i++) s.ctx.addRows_('Uploads', [{ id: `a${i}` }, { id: `b${i}` }]);
     expect(s.rows('Uploads')).toHaveLength(10);
-    expect(s.sheet('Orders').maxCols).toBeGreaterThanOrEqual(35);
+    expect(s.sheet('Orders').maxCols).toBeGreaterThanOrEqual(36);
   });
   test('columns the owner adds on the right are left alone', () => {
     const s = readyScript();
@@ -206,7 +206,7 @@ test('one place takes the lock, and flushes before anything is read', () => {
 test('R-42: the script asks for these permissions and no other', () => {
   const manifest = JSON.parse(readFileSync('apps-script/appsscript.json', 'utf8'));
   const scope = (n) => `https://www.googleapis.com/auth/${n}`;
-  expect(manifest.oauthScopes.sort()).toEqual([scope('script.external_request'), scope('script.send_mail'), scope('spreadsheets.currentonly')]);
+  expect(manifest.oauthScopes.sort()).toEqual([scope('script.external_request'), scope('script.scriptapp'), scope('script.send_mail'), scope('spreadsheets.currentonly')]);
   expect(manifest).toMatchObject({ timeZone: 'Asia/Kolkata', runtimeVersion: 'V8', webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' } });
   expect(manifest.dependencies ?? {}).toEqual({});
 });
@@ -227,4 +227,29 @@ test('R-16: the menu switches ORDERS_OPEN, exactly to true or false', () => {
   s.ctx.openOrders();
   expect(s.g.props.ORDERS_OPEN).toBe('true');
   expect(names).toEqual(expect.arrayContaining(['openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet']));
+});
+
+describe('B-5: Sheets asks before a change in a column that is not the owner\'s', () => {
+  const free = (s, tab) => {
+    const names = s.sheet(tab).rows[0];
+    return names.filter((_, i) => !s.g.protections.some((p) => p.tab === tab && p.from <= i + 1 && i + 1 <= p.to && p.rows > 1));
+  };
+  test('only the columns of the owner are free, every first row is protected, and it is a warning', () => {
+    const s = createScript();
+    s.ctx.migrateTestSheet();
+    expect(free(s, 'Orders')).toEqual(['status', 'courier', 'consignment', 'ownerNotes']);
+    expect(free(s, 'Requests')).toEqual(['status']);
+    expect(free(s, 'Reviews')).toEqual(['productSlug', 'approved']);
+    for (const tab of ['OrderItems', 'Customers', 'Uploads', 'Log', 'PriceList']) expect(free(s, tab), tab).toEqual([]);
+    expect(s.g.protections.every((p) => p.warningOnly)).toBe(true);
+    for (const tab of ['Orders', 'Requests', 'Reviews', 'Customers'])
+      s.sheet(tab).rows[0].forEach((name, i) => expect(s.g.protections.some((p) => p.tab === tab && p.from <= i + 1 && i + 1 <= p.to), name).toBe(true));
+  });
+  test('a tab that cannot be protected is still made, and the owner is told', () => {
+    const s = createScript();
+    s.g.fail.protect = (tab) => { if (tab === 'Orders') throw new Error('Google is away'); };
+    s.ctx.migrateTestSheet();
+    expect(s.g.sheets.map((t) => t.name)).toEqual(TABS);
+    expect(s.g.toasts.at(-1)).toMatch(/Not protected.*: Orders\./);
+  });
 });
