@@ -23,7 +23,7 @@ Product code at commit 23866dd (`build` and the comparison ran at fb02c9a, vites
 
 - `npm run build`: exit 0, 42 pages. Against the build from before my changes: only the build number and time differ
 - `npx vitest run`: 86 files, 3,600 passed, 1 todo
-- `check:` scope, deps, pii, seo, urls, csp, content: exit 0. `check:ui` was not run
+- `check:` scope, deps, pii, seo, urls, csp, content: exit 0. `check:ui` too; its one finding in `checkout.css` is the tick of the checkbox from L3-1, not a text
 - `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
 - Browser, L3-3: 109 of 109 on android-small, on desktop and on iphone
 - Browser, L3-1: 103 passed on each device; the others (9, 8 and 9) failed on old expectations. After the changes listed below those tests were run again: 10, 9 and 10 passed
