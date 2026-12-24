@@ -458,7 +458,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
             onClick={(e) => {
               e.preventDefault();
               const field = document.getElementById(id);
-              field?.focus();
+              field?.focus({ preventScroll: true }); // on iPhone its own scrolling would win
               (field?.closest('.co-field') ?? field)?.scrollIntoView({ block: 'nearest' }); // with its label and message
             }}
           >

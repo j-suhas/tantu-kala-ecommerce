@@ -84,3 +84,7 @@
 | 55 | Which of the two came from the lookup is kept beside the draft, in its own `sessionStorage` entry `tk_checkout_looked_v2` (`{"city":true}`, nothing personal). Typing in a field ends it | `readDraft` in `src/lib` drops unknown fields, and `src/lib` is outside this task | One small entry |
 | 56 | B6 has one exception: when another tab got the very order this tab failed to confirm, the failure screen gives way to that order | "Not confirmed" is then no longer true, and B5 asks that her details go. A second order would be the risk | One condition |
 | 57 | A new key from another tab does not draw this page again; only a new order does | Before, a notice or a typed code could go because another tab began a checkout | One condition |
+| 58 | D6: only `loading="lazy"` from the fourth piece on. No small pictures | The build makes none for a product. A small one needs a new image step (more files, or a script outside this task). For three pieces the 422 KB stay; they do not hold up ordering | Data on a slow phone |
+| 59 | The hidden field is called "Website" | Meant to give address autofill nothing to match, while simple bots still fill it. Not tried on a real phone | One word |
+| 60 | On screens under 340 px the links in a notice start under its icon | Room for "(WhatsApp)" when the text is twice as large | One rule |
+| 61 | After a double tap the focus is not on the notice, because the second tap moves it. The notice is an alert, so it is read out by itself | See 52 | None known |

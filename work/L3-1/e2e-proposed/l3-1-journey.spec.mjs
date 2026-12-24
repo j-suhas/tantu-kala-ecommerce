@@ -498,12 +498,14 @@ test(`B6: ${kind} stays on the page while another tab starts and empties the bag
 
 // The findings of the device test (work/L3-1/tests/b/device.md). D1 is B1.
 const box = (locator) => locator.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
-async function onScreen(page, locator) {
-  const [top, bottom] = await box(locator);
-  const height = await page.evaluate(() => innerHeight);
-  expect(top, `${top} to ${bottom} on a screen of ${height}`).toBeGreaterThanOrEqual(0);
-  expect(bottom, `${top} to ${bottom} on a screen of ${height}`).toBeLessThanOrEqual(height);
-}
+/** The site scrolls smoothly, so this looks again until the page stands still, 2 seconds at most. */
+const onScreen = (page, locator) =>
+  expect(async () => {
+    const [top, bottom] = await box(locator);
+    const height = await page.evaluate(() => innerHeight);
+    expect(top, `${top} to ${bottom} on a screen of ${height}`).toBeGreaterThanOrEqual(0);
+    expect(bottom, `${top} to ${bottom} on a screen of ${height}`).toBeLessThanOrEqual(height);
+  }).toPass({ timeout: 2000 });
 
 test('D2: after "Try again" the sending text is on the screen and has the focus', async ({ page }) => {
   await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), { ...NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), wait: 3000 });

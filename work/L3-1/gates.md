@@ -35,6 +35,7 @@ Known: with text at 200% on 320 px the word "confirmed" in "Your order is not co
 | Quote form, bulk page | WhatsApp with the bag filled in | Ruling 39 |
 | State 12, festival | The same | No order date (ruling 50) |
 | Pay screen after the order | "Your order is placed", number, total, status, "We will show you how to pay here" | L3-3 builds it |
+| City, State | Marked "(optional)" | The order goes without them |
 | Delivery days | Not shown | Nobody confirmed them |
 | – | "Not loading? Order on WhatsApp", the link to the last order | Rulings 48 and 26 |
 
