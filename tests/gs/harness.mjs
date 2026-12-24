@@ -1,0 +1,363 @@
+// Runs all apps-script/*.gs files in Node with stand-ins for Google's services (F-6). It is strict where
+// Google is strict: a sheet has edges, a cell without a protecting apostrophe is read as Sheets would read
+// it ("1/2" becomes a date, "=1+1" runs), a tab that was read is answered from memory until flush(), a cache value has a size and an age, and nobody may fetch or
+// send mail while holding the lock. What Google really does is checked on the test Sheet, see
+// work/F-6/handoff.md. Node built-ins only.
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { readFileSync, readdirSync } from 'node:fs';
+import vm from 'node:vm';
+import { contract, load } from '../contracts/load.mjs';
+import { replyProblems } from '../contracts/guards.mjs';
+
+const GS_DIR = new URL('../../apps-script/', import.meta.url);
+export const gsFiles = () => readdirSync(GS_DIR).filter((f) => f.endsWith('.gs')).sort();
+export const gsSource = (file) => readFileSync(new URL(file, GS_DIR), 'utf8');
+
+/** The clock of every example: 2026-01-01, noon in India. */
+export const NOON = Date.parse('2026-01-01T06:30:00.000Z');
+export const MINUTE = 60_000;
+export const HOUR = 60 * MINUTE;
+
+export const TEST_SHEET = 'fake-test-sheet-id';
+/** Every property of the setup list, filled in. No value here is or looks like a real secret. */
+export const SETUP = {
+  ENV: 'test',
+  TEST_SHEET_ID: TEST_SHEET,
+  SITE_URL: 'https://shop.example',
+  ORDERS_OPEN: 'true',
+  PAY_TOKEN_SECRET: 'fake secret for tests only, long',
+  BUILD_TOKEN: 'FAKE-build-token-00001',
+};
+
+/** The contract guard on every v2 reply of every test. The empty ok of a hidden field is no real reply. */
+function checkReply(contents, reply, v1Enabled) {
+  let sent = null;
+  try { sent = JSON.parse(contents); } catch { /* not JSON: a v2 refusal */ }
+  const isMessage = sent !== null && typeof sent === 'object' && !Array.isArray(sent);
+  if (v1Enabled && isMessage && !Object.hasOwn(sent, 'v') && contents.length <= 600000) return;
+  if (reply.ok === true && Object.keys(reply.data).length === 0) return;
+  const action = isMessage && typeof sent.action === 'string' && Object.hasOwn(contract.actions, sent.action) ? sent.action : 'order.create';
+  const problems = replyProblems(action, reply);
+  if (problems.length) throw new Error(`harness: the reply breaks the contract: ${problems.join(', ')}`);
+}
+
+const isDate = (v) => Object.prototype.toString.call(v) === '[object Date]';
+
+/** How Sheets reads a value that a script writes. */
+function toCell(v, makeDate) {
+  if (v === null || v === undefined) return '';
+  if (typeof v !== 'string') return v;
+  if (v.startsWith("'")) return v.slice(1);
+  if (v.startsWith('=')) return `#RAN ${v}`;
+  if (/^[+-]/.test(v) && Number.isNaN(Number(v))) return `#RAN ${v}`;
+  if (/^(true|false)$/i.test(v)) return v.toLowerCase() === 'true';
+  if (/^\d{1,2}\/\d{1,2}(\/\d{2,4})?$/.test(v) || /^\d{4}-\d\d-\d\d$/.test(v)) return makeDate(v);
+  if (v.trim() !== '' && !Number.isNaN(Number(v))) return Number(v);
+  return v;
+}
+
+export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, files = gsFiles(), sources } = {}) {
+  const g = {
+    now,
+    props: { ...props },
+    sheets: [], // { name, rows, maxRows, maxCols, hidden }
+    cache: new Map(),
+    mail: [],
+    toasts: [],
+    console: [],
+    fetches: [],
+    ops: [], // everything that changes something, in order
+    site: { code: 200, text: JSON.stringify(load('pricing-feed').feed) }, // or null: cannot be reached
+    refuseLock: 0,
+    locked: false,
+    fail: {}, // name -> function called before the service does its work; it may throw
+    html: 0,
+    timeZone: 'Etc/GMT',
+  };
+  const op = (name, detail) => {
+    g.fail[name]?.(detail);
+    g.ops.push(detail === undefined ? name : `${name} ${detail}`);
+  };
+  const notInLock = (what) => {
+    if (g.locked) throw new Error(`harness: ${what} while holding the lock`);
+  };
+
+  const ctx = vm.createContext({});
+  vm.runInContext(
+    `Date = (function (Real, clock) {
+       return class Date extends Real {
+         constructor(...a) { if (a.length) super(...a); else super(clock()); }
+         static now() { return clock(); }
+       };
+     })(Date, __clock);`,
+    Object.assign(ctx, { __clock: () => g.now }),
+  );
+  // What this run has read: tab -> its rows as they were then, plus the run's own writes. Google may answer
+  // from such a memory, so what other runs wrote shows only after flush(). null: no run is going on.
+  let memory = null;
+  const ownRun = (work) => (...a) => {
+    const before = memory;
+    memory = new Map();
+    try { return work(...a); } finally { memory = before; }
+  };
+  const makeDate = (v) => vm.runInContext(`new Date(${JSON.stringify(v)})`, ctx);
+
+  const sheetApi = (s) => {
+    const inside = (r, c, nr, nc) => {
+      if (!(r >= 1 && c >= 1 && nr >= 1 && nc >= 1)) throw new Error('harness: range below 1');
+      if (r + nr - 1 > s.maxRows || c + nc - 1 > s.maxCols)
+        throw new Error(`harness: range outside the sheet ${s.name}`);
+    };
+    const filled = (r) => r.some((v) => v !== '' && v !== undefined);
+    const seen = () => {
+      if (!memory) return s.rows;
+      if (!memory.has(s)) memory.set(s, s.rows.map((r) => [...r]));
+      return memory.get(s);
+    };
+    const lastRow = (rows = seen()) => rows.findLastIndex((r) => r && filled(r)) + 1;
+    const putIn = (rows, r, c, v) => {
+      while (rows.length < r) rows.push([]);
+      rows[r - 1][c - 1] = toCell(v, makeDate);
+    };
+    const put = (r, c, v) => {
+      putIn(s.rows, r, c, v);
+      if (memory?.has(s)) putIn(memory.get(s), r, c, v);
+    };
+    const range = (r, c, nr = 1, nc = 1) => {
+      inside(r, c, nr, nc);
+      const api = {
+        getValues: () => {
+          op('read', s.name);
+          return Array.from({ length: nr }, (_, i) =>
+            Array.from({ length: nc }, (_, j) => seen()[r - 1 + i]?.[c - 1 + j] ?? ''),
+          );
+        },
+        getValue: () => api.getValues()[0][0],
+        setValues: (rows) => {
+          if (rows.length !== nr || rows.some((x) => x.length !== nc))
+            throw new Error('harness: setValues with another size than the range');
+          op('write', s.name);
+          rows.forEach((row, i) => row.forEach((v, j) => put(r + i, c + j, v)));
+          return api;
+        },
+        setValue: (v) => (op('write', s.name), put(r, c, v), api),
+        setNumberFormat: () => (op('format', s.name), api),
+        setDataValidation: () => (op('format', s.name), api),
+        setFontWeight: () => (op('format', s.name), api),
+      };
+      return api;
+    };
+    return {
+      __sheet: s,
+      getName: () => s.name,
+      setName: (n) => {
+        if (g.sheets.some((x) => x !== s && x.name === n)) throw new Error('harness: tab name is taken');
+        op('rename', `${s.name} -> ${n}`);
+        s.name = n;
+      },
+      getLastRow: () => lastRow(),
+      getLastColumn: () => seen().reduce((m, r) => Math.max(m, r.findLastIndex((v) => v !== '' && v !== undefined) + 1), 0),
+      getMaxRows: () => s.maxRows,
+      getMaxColumns: () => s.maxCols,
+      insertRowsAfter: (_, n) => (op('grow', s.name), void (s.maxRows += n)),
+      insertColumnsAfter: (_, n) => (op('grow', s.name), void (s.maxCols += n)),
+      appendRow: (values) => {
+        op('write', s.name);
+        // Google finds the free row itself, in the tab as it is now, not in what this run remembers.
+        const r = lastRow(s.rows) + 1;
+        s.maxRows = Math.max(s.maxRows, r);
+        s.maxCols = Math.max(s.maxCols, values.length);
+        const mine = memory?.get(s);
+        const own = mine && lastRow(mine) + 1;
+        values.forEach((v, j) => {
+          putIn(s.rows, r, j + 1, v);
+          if (mine) putIn(mine, own, j + 1, v);
+        });
+      },
+      getRange: range,
+      clearContents: () => (op('clear', s.name), void ((s.rows = []), memory?.delete(s))),
+      hideSheet: () => (op('format', s.name), void (s.hidden = true)),
+      setFrozenRows: () => op('format', s.name),
+    };
+  };
+  const addSheet = (name) => {
+    const s = { name, rows: [], maxRows: 1000, maxCols: 26, hidden: false };
+    g.sheets.push(s);
+    return s;
+  };
+  const book = {
+    getId: () => sheetId,
+    getSheetByName: (n) => {
+      g.fail.open?.(n);
+      const s = g.sheets.find((x) => x.name === n);
+      return s ? sheetApi(s) : null;
+    },
+    getSheets: () => g.sheets.map(sheetApi),
+    insertSheet: (n) => {
+      if (g.sheets.some((x) => x.name === n)) throw new Error('harness: tab exists');
+      op('insert', n);
+      return sheetApi(addSheet(n));
+    },
+    getSpreadsheetTimeZone: () => g.timeZone,
+    setSpreadsheetTimeZone: (z) => (op('format', 'time zone'), void (g.timeZone = z)),
+    toast: (text) => void g.toasts.push(text),
+  };
+  const signed = (buf) => [...buf].map((b) => (b > 127 ? b - 256 : b));
+  const services = {
+    PropertiesService: {
+      getScriptProperties: () => ({
+        getProperty: (k) => (Object.hasOwn(g.props, k) ? g.props[k] : null),
+        setProperty: (k, v) => (op('property', k), void (g.props[k] = String(v))),
+      }),
+    },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => book,
+      flush: () => (op('flush'), memory?.clear()),
+      newDataValidation: () => {
+        const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) };
+        return b;
+      },
+      getUi: () => {
+        const menu = { items: [], addItem: (t, f) => (menu.items.push([t, f]), menu), addSeparator: () => menu, addToUi: () => void (g.menu = menu.items) };
+        return { createMenu: () => menu };
+      },
+    },
+    LockService: {
+      getScriptLock: () => {
+        let mine = false;
+        return {
+          tryLock: () => {
+            if (g.locked || g.refuseLock > 0) {
+              if (g.refuseLock > 0) g.refuseLock--;
+              op('lock refused');
+              return false;
+            }
+            op('lock');
+            return (mine = g.locked = true);
+          },
+          releaseLock: () => {
+            if (!mine) return;
+            mine = g.locked = false;
+            op('unlock');
+          },
+        };
+      },
+    },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k) => {
+          g.fail.cache?.(k);
+          if (k.length > 250) throw new Error('harness: cache name too long');
+          const hit = g.cache.get(k);
+          return hit && hit.until > g.now ? hit.value : null;
+        },
+        put: (k, value, seconds = 600) => {
+          g.fail.cache?.(k);
+          if (typeof value !== 'string') throw new Error('harness: a cache value is text');
+          if (k.length > 250) throw new Error('harness: cache name too long');
+          if (Buffer.byteLength(value) > 100 * 1024) throw new Error('harness: cache value too large');
+          if (!(seconds >= 1 && seconds <= 21600)) throw new Error('harness: cache time out of range');
+          g.cache.set(k, { value, until: g.now + seconds * 1000 });
+        },
+        remove: (k) => void g.cache.delete(k),
+      }),
+    },
+    MailApp: {
+      sendEmail: (...a) => (notInLock('mail'), op('mail'), void g.mail.push(a)),
+    },
+    UrlFetchApp: {
+      fetch: (url) => {
+        notInLock('fetch');
+        g.fetches.push(url);
+        if (!g.site) throw new Error('harness: the site cannot be reached');
+        const { code, text } = g.site;
+        return { getResponseCode: () => code, getContentText: () => text };
+      },
+    },
+    ContentService: {
+      MimeType: { JSON: 'application/json' },
+      createTextOutput: (text) => ({ text, type: null, setMimeType(t) { this.type = t; return this; } }),
+    },
+    Utilities: {
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      Charset: { UTF_8: 'utf8' },
+      computeDigest: (_, text) => signed(createHash('sha256').update(text, 'utf8').digest()),
+      computeHmacSha256Signature: (text, key) => signed(createHmac('sha256', key).update(text, 'utf8').digest()),
+      base64EncodeWebSafe: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
+      getUuid: () => randomUUID(),
+      formatDate: (d, zone, pattern) => {
+        const p = Object.fromEntries(
+          new Intl.DateTimeFormat('en-GB', { timeZone: zone, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23' })
+            .formatToParts(d).map((x) => [x.type, x.value]),
+        );
+        const map = { yyyy: p.year, MM: p.month, dd: p.day, HH: p.hour, mm: p.minute, ss: p.second };
+        return pattern.replace(/yyyy|MM|dd|HH|mm|ss/g, (t) => map[t]);
+      },
+    },
+    console: Object.fromEntries(['log', 'info', 'warn', 'error'].map((k) => [k, (...a) => void g.console.push(a.map(String).join(' '))])),
+  };
+  Object.assign(ctx, services);
+  Object.defineProperty(ctx, 'HtmlService', { get: () => (g.html++, {}) });
+  for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
+
+  // Each of these is started by Google as a run of its own.
+  for (const f of ['doPost', 'doGet', 'onOpen', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet'])
+    if (ctx[f]) ctx[f] = ownRun(ctx[f]);
+
+  const sheet = (name) => g.sheets.find((s) => s.name === name);
+  return {
+    g,
+    ctx,
+    /** Sends a request object, or a body as it is, through the real doPost. Returns the parsed reply. */
+    post(request) {
+      const contents = typeof request === 'string' ? request : JSON.stringify(request);
+      const out = ctx.doPost({ postData: { contents } });
+      if (out.type !== 'application/json') throw new Error('harness: the reply is not JSON');
+      const reply = JSON.parse(out.text);
+      checkReply(contents, reply, ctx.V1_ENABLED);
+      return reply;
+    },
+    /** The rows of a tab as objects, by the names in its first row. */
+    rows(name) {
+      const [head = [], ...rest] = sheet(name)?.rows ?? [];
+      return rest.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
+    },
+    /** Puts a row in a tab as if it had been there, values as they are in the cells. */
+    seed(name, row) {
+      const s = sheet(name) ?? addSheet(name);
+      if (!s.rows.length) s.rows.push(Object.keys(row));
+      s.rows.push(s.rows[0].map((h) => (isDate(row[h]) ? makeDate(row[h].toISOString()) : (row[h] ?? ''))));
+    },
+    setCell(name, n, column, value) {
+      const s = sheet(name);
+      s.rows[n + 1][s.rows[0].indexOf(column)] = value;
+    },
+    sheet,
+    addSheet,
+    date: makeDate,
+    clearCache: () => g.cache.clear(),
+  };
+}
+
+/** A test copy after "migrate": every tab is there and empty, and nothing is in the journal. */
+export function readyScript(options) {
+  const s = createScript(options);
+  s.ctx.migrateTestSheet();
+  s.g.ops.length = 0;
+  return s;
+}
+
+/** What is wrong with a reply, as the contract sees it. */
+export const problemsOf = (action, reply) => replyProblems(action, reply);
+
+const MADE_AT_RUN_TIME = ['ref', 'requestId', 'reviewId', 'claimToken', 'serverTime', 'updatedAt'];
+/** A reply without the values that are made at run time, to compare it with an example. */
+export function comparable(reply) {
+  return JSON.parse(JSON.stringify(reply, (k, v) => (MADE_AT_RUN_TIME.includes(k) ? '(run time)' : v)));
+}
+
+export const example = (file, id) => {
+  const found = load(file).cases.find((c) => c.id === id);
+  if (!found) throw new Error(`no example "${id}" in ${file}`);
+  return found;
+};

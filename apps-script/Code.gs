@@ -5,16 +5,12 @@
  */
 
 // Per-deployment config lives in Script Properties (Project Settings -> Script
-// Properties), so the SAME code runs in the prod and local-test Web Apps with no
-// diffs. The literals below are the PROD defaults, used when a property is unset.
-//   Prod project : leave properties empty (uses defaults below).
-//   Test project : set NOTIFY_EMAIL to your inbox, and SITE_URL to '' (Google
-//                  cannot reach http://localhost, so price-verify is skipped).
+// Properties), so the SAME code runs in every copy. See the setup list in the README.
 var PROPS_ = PropertiesService.getScriptProperties();
 
-// The email address(es) to notify on each order (comma-separated).
-var NOTIFY_EMAIL =
-  PROPS_.getProperty("NOTIFY_EMAIL") || "tantu.kala@gmail.com, sushama.jaybhaye@gmail.com";
+// The email address(es) to notify on each order (comma-separated). No default: a copy where nobody set it
+// sends nothing (THREATS R-44).
+var NOTIFY_EMAIL = PROPS_.getProperty("NOTIFY_EMAIL") || "";
 
 // Deployed site URL. Used to fetch the authoritative price list (/pricing.json)
 // and re-verify the order total server-side. Set to '' (in Script Properties) to
@@ -24,24 +20,61 @@ var SITE_URL =
     ? PROPS_.getProperty("SITE_URL")
     : "https://tantukala.embox.in";
 
+// Is the old site's message format still taken? A message without "v" then goes to the v1 code in this
+// file. L3-3 removes the path and this switch; from then on such a message gets the fixed refusal of
+// LLD-05 section 2a (THREATS R-59).
+var V1_ENABLED = true;
+
+/** The web app's entrance. Messages with "v" go to Router.gs. */
 function doPost(e) {
+  var body = e && e.postData ? e.postData.contents : null;
+  var order = V1_ENABLED ? v1Message_(body) : null;
+  return order ? v1Post_(order) : routePost_(body);
+}
+
+/** The parsed message when it is one of the old site, else null. */
+function v1Message_(body) {
+  if (typeof body !== "string" || body.length > 600000) return null; // R-17: size before parsing
   try {
-    var order = JSON.parse(e.postData.contents);
+    var message = JSON.parse(body);
+    var isObject = message !== null && typeof message === "object" && !Array.isArray(message);
+    return isObject && !Object.prototype.hasOwnProperty.call(message, "v") ? message : null;
+  } catch (err) {
+    return null;
+  }
+}
+
+function v1Post_(order) {
+  try {
     // "I've paid" ping from the pay screen — flip the existing row to CLAIMED PAID.
     if (order.action === "claim-paid") return markClaimed_(order.ref);
     // Honeypot: a filled "company" field means a bot — accept silently, don't record.
-    if (order.company) return json({ ok: true });
-    var problem = validateOrder(order);
-    if (problem) return json({ ok: false, error: problem });
+    if (order.company) return json_({ ok: true });
+    var problem = validateOrder_(order);
+    if (problem) return json_({ ok: false, error: problem });
     var cfg = fetchPricing_(); // the published price list, or null if unavailable
     var expected = expectedTotal_(order, cfg); // server-verified total (null if unavailable)
     var bad = badLines_(order, cfg);
     // A repeat of an order already recorded (same ref) adds nothing and sends no second email.
-    if (appendToSheet(order, expected, bad)) sendEmail(order, expected, bad);
-    return json({ ok: true });
+    if (appendToSheet_(order, expected, bad)) sendEmail_(order, expected, bad);
+    return json_({ ok: true });
   } catch (err) {
-    return json({ ok: false, error: String(err) });
+    return json_({ ok: false, error: String(err) });
   }
+}
+
+/**
+ * The v1 orders tab. "Orders" as always, until the v2 tabs are made (migrateTestSheet): then "Orders"
+ * has the v2 columns, and v1 orders go to a tab of their own. The OrderItems tab tells it too, for when
+ * somebody typed something above the column names.
+ */
+function v1TabName_() {
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = book.getSheetByName("Orders");
+  var isV2 =
+    book.getSheetByName("OrderItems") ||
+    (sheet && sheet.getLastRow() > 0 && sheet.getRange(1, 1).getValue() === "ref");
+  return isV2 ? "Orders v1" : "Orders";
 }
 
 // A name: letters and their vowel marks in any script (Devanagari and Tamil matras are marks,
@@ -62,7 +95,7 @@ function safeCell_(v) {
 }
 
 /** Server-side validation so junk/bot POSTs never hit the sheet or inbox. */
-function validateOrder(o) {
+function validateOrder_(o) {
   if (!o || typeof o !== "object") return "bad payload";
   if (!o.items || !o.items.length) return "no items";
   if (!(Number(o.subtotal) > 0)) return "bad subtotal";
@@ -77,15 +110,16 @@ function validateOrder(o) {
 }
 
 function doGet() {
-  return json({ ok: true, service: "tantu-kala-order-recorder" });
+  return json_({ ok: true, service: "tantu-kala-order-recorder" });
 }
 
-function appendToSheet(order, expected, bad) {
+function appendToSheet_(order, expected, bad) {
   // One order at a time, so two taps that arrive together cannot both pass the repeat check.
   // If the lock is not free within 10 s the order is recorded anyway: a second row beats a lost order.
   var lock = typeof LockService !== "undefined" ? LockService.getScriptLock() : null;
   var locked = lock ? lock.tryLock(10000) : false;
   try {
+    if (locked) SpreadsheetApp.flush(); // or a read could miss the row of the run that just had the lock
     return appendOrderRow_(order, expected, bad);
   } finally {
     if (locked) lock.releaseLock();
@@ -93,9 +127,10 @@ function appendToSheet(order, expected, bad) {
 }
 
 function appendOrderRow_(order, expected, bad) {
+  var name = v1TabName_();
   var sheet =
-    SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders") ||
-    SpreadsheetApp.getActiveSpreadsheet().insertSheet("Orders");
+    SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name) ||
+    SpreadsheetApp.getActiveSpreadsheet().insertSheet(name);
 
   if (isRepeat_(sheet, order)) return false;
 
@@ -204,14 +239,14 @@ function oneLine_(v) {
  * manually before dispatch — this is only a "please check" signal.
  */
 function markClaimed_(ref) {
-  if (!ref) return json({ ok: false, error: "no ref" });
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders");
+  if (!ref) return json_({ ok: false, error: "no ref" });
+  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(v1TabName_());
   if (!sheet || sheet.getLastRow() < 2)
-    return json({ ok: false, error: "no orders" });
+    return json_({ ok: false, error: "no orders" });
   var header = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
   var refCol = header.indexOf("Order Ref") + 1;
   var statusCol = header.indexOf("Status") + 1;
-  if (!refCol || !statusCol) return json({ ok: false, error: "bad sheet" });
+  if (!refCol || !statusCol) return json_({ ok: false, error: "bad sheet" });
   var n = sheet.getLastRow() - 1;
   var refs = sheet.getRange(2, refCol, n, 1).getValues();
   var found = false;
@@ -223,7 +258,7 @@ function markClaimed_(ref) {
       found = true;
     }
   }
-  return json({ ok: found });
+  return json_({ ok: found });
 }
 
 /**
@@ -391,7 +426,18 @@ function refSource_(host) {
   return host;
 }
 
-function sendEmail(order, expected, bad) {
+/**
+ * What the browser said about itself, for the owner's email. A stranger can write anything here, so a
+ * web address must not turn into something to click: "www.x.com" becomes "www[.]x[.]com".
+ */
+function noLink_(v) {
+  return oneLine_(v)
+    .replace(/[^\w .~+()\/-]/g, " ")
+    .replace(/\/\/+/g, "/")
+    .replace(/\./g, "[.]");
+}
+
+function sendEmail_(order, expected, bad) {
   if (!NOTIFY_EMAIL) return;
   var c = order.customer || {};
   var items = (order.items || [])
@@ -477,12 +523,12 @@ function sendEmail(order, expected, bad) {
   devBlock += "  Device:    " + parseUa_(sUa) + "\n";
   if (sLang || sTz)
     devBlock +=
-      "  Language:  " + (sLang || "?") + "     Timezone: " + (sTz || "?") + "\n";
-  if (sScreen) devBlock += "  Screen:    " + sScreen + "\n";
+      "  Language:  " + noLink_(sLang || "?") + "     Timezone: " + noLink_(sTz || "?") + "\n";
+  if (sScreen) devBlock += "  Screen:    " + noLink_(sScreen) + "\n";
   devBlock +=
     "  Came from: " +
-    refSource_(sEntry) +
-    (sUtm ? "  [utm: " + sUtm + "]" : "") +
+    noLink_(refSource_(sEntry)) +
+    (sUtm ? "  [utm: " + noLink_(sUtm) + "]" : "") +
     "\n";
   if (sFill)
     devBlock +=
@@ -654,7 +700,7 @@ function badLines_(order, cfg) {
   return bad;
 }
 
-function json(obj) {
+function json_(obj) {
   return ContentService.createTextOutput(JSON.stringify(obj)).setMimeType(
     ContentService.MimeType.JSON,
   );
