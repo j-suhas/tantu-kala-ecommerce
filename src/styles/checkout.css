@@ -131,8 +131,11 @@
 @media (min-width: 768px) {
   :global(.co-header) { padding-inline: var(--s6); } /* as on the shop, so that the logo stays where it is */
 }
+@media (max-width: 1023px) {
+  :global(.co-qr) { max-width: clamp(160px, 28vh, 240px); } /* short screen: the copy rows stay in view under it */
+}
 @media (max-width: 479px) {
-  :global(.co-page h1) { font-size: min(var(--text-h1), 16vw); } /* large text: no word breaks in the middle */
+  :global(.co-page h1) { font-size: min(var(--text-h1), 15vw); } /* large text: no word breaks in the middle */
 }
 @media (min-width: 1024px) {
   :global(.co-desk) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s5); align-items: start; }

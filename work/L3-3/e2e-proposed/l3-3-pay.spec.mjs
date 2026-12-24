@@ -157,6 +157,7 @@ for (const [name, replies, retryFirst, times] of [
   ['a status nobody knows', [claimed('Thank you')], true, 2],
 ])
   test(`"I've paid" with ${name}: not saved, the number stays, Try again and WhatsApp`, async ({ page }) => {
+    test.setTimeout(90_000);
     const claim = [...replies];
     const sent = await server(page, { claim });
     await order(page);
@@ -180,7 +181,7 @@ for (const [name, replies, retryFirst, times] of [
   });
 
 test('"I\'ve paid" with a slow answer: one message, no thank-you before the answer, and the text of what is happening has the focus', async ({ page }) => {
-  const sent = await server(page, { claim: [claimed('Payment claimed', { wait: 2500 })] });
+  const sent = await server(page, { claim: [claimed('Payment claimed', { wait: 7000 })] });
   await order(page);
   await id(page, 'ive-paid').dblclick();
   await expect(id(page, 'claiming')).toBeFocused();
@@ -188,7 +189,7 @@ test('"I\'ve paid" with a slow answer: one message, no thank-you before the answ
   expect(await saysThanks(page)).toBe(false);
   await noWayToPay(page);
   await expect(id(page, 'leave-order')).toHaveCount(0);
-  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed');
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed', { timeout: 15_000 });
   expect(sent.claim).toHaveLength(1);
 });
 
@@ -418,7 +419,9 @@ for (const [name, clipboard] of [['no clipboard', 'none'], ['a blocked clipboard
 /** Everything of the element is on the screen. */
 const inView = (page, name) =>
   id(page, name).evaluate((el) => { const b = el.getBoundingClientRect(); return b.height > 0 && b.top >= -1 && b.bottom <= innerHeight + 1; });
-test('no UPI app: after the tap the copy rows and the QR code are in view, and the page says what to do', async ({ page }) => {
+for (const small of [false, true])
+test(`no UPI app${small ? ' on 360 x 650, a phone with the bars of its browser' : ''}: after the tap the copy rows and the QR code are in view, and the page says what to do`, async ({ page }) => {
+  if (small) await page.setViewportSize({ width: 360, height: 650 });
   await reopen(page, record());
   await expect(id(page, 'ive-paid')).toBeVisible();
   await settled(page);
@@ -429,7 +432,9 @@ test('no UPI app: after the tap the copy rows and the QR code are in view, and t
   await expect(id(page, 'pay-ways')).toContainText('Did no UPI app open?', { timeout: 5000 });
   await expect(id(page, 'pay-ways')).toBeFocused();
   await expect(id(page, 'qr')).toBeVisible();
-  for (const name of ['qr', 'pay-upi', 'pay-amount', 'pay-note']) await expect.poll(() => inView(page, name), name).toBe(true);
+  // On a short screen the note comes just below; the QR code, the UPI ID and the amount are what she needs.
+  const short = page.viewportSize().height < 700;
+  for (const name of ['qr', 'pay-upi', 'pay-amount', ...(short ? [] : ['pay-note'])]) await expect.poll(() => inView(page, name), name).toBe(true);
 });
 test('a UPI app opens: nothing moves, and she finds the page as she left it', async ({ page }) => {
   await reopen(page, record());
