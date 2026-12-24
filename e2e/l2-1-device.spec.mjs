@@ -1,14 +1,17 @@
-// L2-1: festival band, header line, countdown, offer bar, cards and home tiles. The festival tests run
-// against their own build with made-up campaigns (l2-1-build.mjs); the last ones run against the site
-// as it is, where the campaign list is empty. Run from the repository root.
+// L2-1: festival band, header line, countdown, offer bar, cards and home tiles. Every test runs against
+// its own build with made-up campaigns and pieces (l2-1-build.mjs): one with two festivals, one with
+// none. Nothing here depends on today's festival list or on which pieces are on sale. Run from the
+// repository root.
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { rmSync } from 'node:fs';
+import { readdirSync, readFileSync, rmSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const { createStaticServer } = await import(pathToFileURL(resolve('scripts/uat/static-server.mjs')).href);
+// The bar shows only when site.mjs and settings.mjs give the same offer (site.mjs can't be imported here).
+const { SETTINGS } = await import(pathToFileURL(resolve('src/config/settings.mjs')).href);
 
 const ist = (text) => new Date(`${text}+05:30`);
 const BEFORE_START = ist('2025-12-31T23:59');
@@ -20,22 +23,30 @@ const AFTER_END = ist('2099-10-30T00:00');
 const PROMISE = /order by|left to order|last hour/i;
 const SHOTS = process.env.L2_SHOTS;
 
-let server;
+const built = {};
 let site;
-const outDir = resolve('node_modules/.l2-1-fixture', `${process.env.TK_UAT_SLOT ?? 0}-${process.env.TEST_PARALLEL_INDEX ?? 0}-${process.pid}`);
+
+async function build(name, scenario) {
+  const dir = resolve('node_modules/.l2-1-fixture', `${name}-${process.env.TK_UAT_SLOT ?? 0}-${process.env.TEST_PARALLEL_INDEX ?? 0}-${process.pid}`);
+  const run = spawnSync(process.execPath, [join(HERE, 'l2-1-build.mjs'), dir, ...scenario], { encoding: 'utf8' });
+  expect(run.status, `${run.stdout}\n${run.stderr}`).toBe(0);
+  const server = createStaticServer(dir);
+  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
+  return { dir, server, url: `http://127.0.0.1:${server.address().port}` };
+}
 
 test.beforeAll(async () => {
   test.setTimeout(240_000);
-  const built = spawnSync(process.execPath, [join(HERE, 'l2-1-build.mjs'), outDir], { encoding: 'utf8' });
-  expect(built.status, `${built.stdout}\n${built.stderr}`).toBe(0);
-  server = createStaticServer(outDir);
-  await new Promise((ok) => server.listen(0, '127.0.0.1', ok));
-  site = `http://127.0.0.1:${server.address().port}`;
+  built.festivals = await build('festivals', []);
+  built.empty = await build('empty', ['empty']);
+  site = built.festivals.url;
 });
 test.afterAll(() => {
-  server?.closeAllConnections();
-  server?.close();
-  rmSync(outDir, { recursive: true, force: true });
+  for (const { server, dir } of Object.values(built)) {
+    server.closeAllConnections();
+    server.close();
+    rmSync(dir, { recursive: true, force: true });
+  }
 });
 
 async function open(page, path, now) {
@@ -133,7 +144,10 @@ test('without script there is no countdown and the date stays', async ({ browser
 
 test('home: offer bar, tiles and cards follow the data', async ({ page }) => {
   await open(page, '/', DAYS_LEFT);
-  await expect(page.getByTestId('promo-bar')).toHaveText(/Extra 20% OFF on ₹500 or more/);
+  const [tier] = [...SETTINGS.offers.auto].sort((a, b) => a.minGoods - b.minGoods);
+  const bar = page.getByTestId('promo-bar');
+  await expect(bar).toContainText(`Extra ${tier.percentOff}% OFF on ₹${tier.minGoods} or more`);
+  expect(await bar.innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
   for (const type of ['rakhis', 'gifts-combos', 'jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${type}`)).toBeVisible();
   await expect(page.getByTestId('product-card').first()).toBeVisible();
   for (const text of await page.getByTestId('product-card').allInnerTexts()) expect(text).not.toMatch(/% off/i);
@@ -164,22 +178,30 @@ test('no sideways scroll from 320 to 1280 px, and the link in the band is 44 px'
   }
 });
 
-test('with the list empty the site loads nothing of the festival frameworks', async ({ page, request }) => {
+test('with the list empty the build holds no festival file and no page asks for one', async ({ page, request }) => {
+  const { dir, url } = built.empty;
+  const files = readdirSync(dir, { recursive: true }).map(String).map((f) => f.replaceAll('\\', '/'));
+  expect(files.filter((f) => /^festival\/|countdown|festival\.css/.test(f))).toEqual([]);
+  const mentions = files.filter((f) => /\.(html|js)$/.test(f))
+    .filter((f) => /fest-band|fest-announce|data-fest|\/festival\/|countdown\.js/.test(readFileSync(join(dir, f), 'utf8')));
+  expect(mentions).toEqual([]);
+
   const asked = [];
   page.on('request', (r) => asked.push(r.url()));
   for (const path of ['/', '/occasions/diwali/']) {
-    await page.goto(path);
+    await page.goto(url + path);
     await expect(page.getByTestId('announce')).toHaveCount(0);
     await expect(page.getByTestId('fest-band')).toHaveCount(0);
   }
   await expect(page.locator('main h1')).toHaveText('Diwali');
-  expect(asked.filter((url) => /\/festival\/|countdown/.test(url))).toEqual([]);
-  expect((await request.get('/festival/countdown.js')).status()).toBe(404);
+  expect(asked.filter((u) => /\/festival\/|countdown/.test(u))).toEqual([]);
+  expect((await request.get(`${url}/festival/countdown.js`)).status()).toBe(404);
 });
 
-test("with today's products there is no offer bar, and no card carries a percentage", async ({ page }) => {
-  await page.goto('/');
+test('with only discounted pieces and no set there is no offer bar, gifts tile or percentage', async ({ page }) => {
+  await page.goto(`${built.empty.url}/`);
   await expect(page.getByTestId('promo-bar')).toHaveCount(0);
   await expect(page.getByTestId('tile-gifts-combos')).toHaveCount(0);
+  await expect(page.getByTestId('tile-rakhis')).toBeVisible();
   for (const text of await page.getByTestId('product-card').allInnerTexts()) expect(text).not.toMatch(/% off/i);
 });

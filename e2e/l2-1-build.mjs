@@ -1,15 +1,19 @@
-// Test-only. Builds the site with made-up festivals and two made-up pieces, into a throwaway folder.
+// Test-only. Builds the site with made-up festivals and pieces, into a throwaway folder.
 // The switch is a Vite plugin that exists only in this file: it answers for campaigns.mjs and
 // products.json in memory. Nothing in src/ or in `npm run build` can turn it on, and neither file
 // on disk is touched.
 //
-// Usage (from the repository root): node <this file> <outDir>
+// Usage (from the repository root): node <this file> <outDir> [empty | fixtures.json]
+//   (nothing)      two made-up festivals, and a made-up piece of every home tile type
+//   empty          no festival; today's pieces, every one discounted and none with `includes`
+//   fixtures.json  { "campaigns": [...], "products": [...] }, for one test's own scenario
 import { build } from 'astro';
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 
 const outDir = resolve(process.argv[2]);
+const scenario = process.argv[3];
 // Never the live order address in a test build; and never dist/, which could be deployed.
 process.env.PUBLIC_ORDER_WEBHOOK_URL = 'http://localhost:9/fixture-order';
 if (outDir === resolve('dist')) throw new Error('A fixture build never goes into dist/.');
@@ -29,15 +33,26 @@ const fixture = (slug, name, type, extra = {}) => ({
   slug, name, price: 500, image: real[0].image, status: 'made_to_order',
   shortDescription: 'Fixture', description: 'Fixture', tags: [`type:${type}`, 'occasion:diwali'], ...extra,
 });
-const products = [
+const made = [
   ...real,
   fixture('fixture-full-price', 'Fixture full-price piece', 'home-decor'),
   fixture('fixture-set', 'Fixture set', 'gifts-combos', { includes: [real[0].slug, 'fixture-full-price'] }),
+  fixture('fixture-rakhi', 'Fixture rakhi', 'rakhis'),
+  fixture('fixture-bracelet', 'Fixture bracelet', 'jewellery'),
 ];
 
+function chosen() {
+  if (!scenario) return { campaigns, products: made };
+  if (scenario === 'empty') {
+    return { campaigns: [], products: real.map(({ includes, ...p }) => ({ ...p, discountPercent: 10 })) };
+  }
+  return JSON.parse(readFileSync(scenario, 'utf8'));
+}
+const data = chosen();
+
 const answers = {
-  '/src/config/campaigns.mjs': `export const CAMPAIGNS = ${JSON.stringify(campaigns)};`,
-  '/src/data/products.json': JSON.stringify(products),
+  '/src/config/campaigns.mjs': `export const CAMPAIGNS = ${JSON.stringify(data.campaigns)};`,
+  '/src/data/products.json': JSON.stringify(data.products),
 };
 const used = new Set();
 
