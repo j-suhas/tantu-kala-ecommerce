@@ -5,6 +5,7 @@
 import PolicyPage from '../components/policy/PolicyPage.astro';
 import DeliveryTerms from '../components/policy/DeliveryTerms.astro';
 import LegalFact from '../components/policy/LegalFact.astro';
+import { AMOUNTS } from '../components/policy/amounts';
 import { LEGAL } from '../config/legal.mjs';
 import { SITE } from '../config/site.mjs';
 ---
@@ -24,7 +25,7 @@ import { SITE } from '../config/site.mjs';
   </p>
 
   <h2>Delivery charge</h2>
-  <DeliveryTerms flat={SITE.shipping.flat} freeAbove={SITE.shipping.freeAbove} />
+  <DeliveryTerms {...AMOUNTS} />
 
   <h2>Tracking</h2>
   <p>Once your parcel is on its way, we tell you on WhatsApp.</p>

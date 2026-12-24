@@ -85,6 +85,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 </style>
 
 <script>
+  import { SITE } from '../../config/site.mjs';
   import { itemCount, CART_EVENT } from '../../lib/cart';
   const badge = document.getElementById('cart-count');
   const link = document.getElementById('cart-link');
@@ -103,7 +104,9 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     menu.open = false;
     menu.querySelector<HTMLElement>('summary')?.focus();
   });
-  render();
-  window.addEventListener(CART_EVENT, render);
-  window.addEventListener('pageshow', render);
+  if (SITE.ordering === 'old') {
+    render();
+    window.addEventListener(CART_EVENT, render);
+    window.addEventListener('pageshow', render);
+  } else import('../../scripts/bag-count');
 </script>

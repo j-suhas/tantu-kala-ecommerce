@@ -29,6 +29,9 @@ import { payablePrice } from "../lib/pricing";
 import { products } from "../data/products";
 import { SITE } from "../config/site.mjs";
 
+// The new checkout (src/components/checkout) takes over when the switch leaves 'old'; L3-3 removes this file.
+if (SITE.ordering === 'old') {
+
 const sym = SITE.currencySymbol;
 const money = (n: number) => sym + n.toLocaleString("en-IN");
 const $ = (id: string) => document.getElementById(id)!;
@@ -866,4 +869,6 @@ if (getCart().length === 0 && last && notes.length === 0) restoreOrder(last);
 else {
   renderCart();
   showCartNote(...notes);
+}
+
 }
