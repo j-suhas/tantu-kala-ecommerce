@@ -1,0 +1,100 @@
+// Checks the reply of `site.export` (LLD-05 §3; contract.json) before the build uses it. The Google side
+// checks too; this is the second lock, because the result goes on public pages (THREATS R-34, R-47, R-48).
+import { unhide } from '../src/lib/api-guards.ts';
+import { checkSettings } from '../src/lib/settings-schema.ts';
+import { BuildStop } from './build-target.mjs';
+import { RULES } from './ci/check-pii.mjs';
+
+const isGroup = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isText = (v, rule, max) => typeof v === 'string' && v.length <= max && rule.test(v);
+const isDay = (v) => {
+  if (!isText(v, /^\d{4}-\d\d-\d\d$/, 10)) return false;
+  const day = new Date(`${v}T00:00:00Z`);
+  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === v;
+};
+/** Text as the contract leaves it after cleaning: nothing hidden, no spaces outside, something in it. */
+const isClean = (v, max) => isText(v, /[\p{L}\p{N}\p{P}\p{S}]/u, max) && unhide(v) === v && v.trim() === v && !/[\t\r]/.test(v);
+
+/**
+ * The rules of check:pii, without its list of allowed values: that list is for the shop's own pages. They
+ * see a line break as a space, so a number split over two lines is found too.
+ */
+const PERSONAL = RULES.filter((rule) => ['phone', 'email', 'upi-id'].includes(rule.name));
+const isPersonal = (v) => PERSONAL.some((rule) => rule.re.test(v));
+
+function only(group, names, where) {
+  // Names are not shown: a name nobody expects could hold anything.
+  const extra = Object.keys(group).filter((name) => !names.includes(name)).length;
+  if (extra) {
+    throw new BuildStop(`The order script sent ${extra} field(s) in ${where} that the site does not know, so nothing of it is used. The script and the site are probably not the same version: update the older one.`);
+  }
+}
+
+const REVIEW = {
+  productSlug: ['a product slug, such as "red-rakhi"', (v) => isText(v, /^[a-z0-9]+(?:-[a-z0-9]+)*$/, 60)],
+  rating: ['a whole number from 1 to 5', (v) => Number.isInteger(v) && v >= 1 && v <= 5],
+  text: ['1 to 500 characters of plain text', (v) => isClean(v, 500)],
+  displayName: ['1 to 40 characters on one line, or empty', (v) => v === undefined || (isClean(v, 40) && !v.includes('\n'))],
+  date: ['a real day', isDay],
+};
+
+function checkReview(review, number) {
+  const where = `review ${number}`;
+  if (!isGroup(review)) throw new BuildStop(`The order script sent a ${where} that cannot be read.`);
+  only(review, Object.keys(REVIEW), where);
+  for (const [name, [rule, isGood]] of Object.entries(REVIEW)) {
+    if (!isGood(review[name])) throw new BuildStop(`${name} of ${where} must be ${rule}. Correct it in the Reviews tab, or take the tick off "approved" there.`);
+  }
+  if (isPersonal(review.text) || isPersonal(review.displayName ?? '')) {
+    throw new BuildStop(`The text or name of ${where} (${review.productSlug}, ${review.date}) looks like it holds a phone number or an email address. Take it out in the Reviews tab, or take the tick off "approved" there.`);
+  }
+}
+
+/** The `data` of a good reply as { settings, reviews, settingsVersion }, or a BuildStop that says what to do. */
+export function checkExport(data) {
+  if (!isGroup(data)) throw new BuildStop('The order script sent a reply without data.');
+  only(data, ['settings', 'reviews', 'settingsVersion'], 'the reply');
+  const { settings, reviews, settingsVersion } = data;
+  if (!isText(settingsVersion, /^[A-Za-z0-9][A-Za-z0-9._-]*$/, 40)) throw new BuildStop('The order script sent no usable settings version.');
+
+  const checked = checkSettings(settings);
+  if (!checked.ok) {
+    throw new BuildStop(`Settings in the Sheet are not allowed. Correct them in the Settings tab, then publish again:\n${checked.problems.map((p) => `  - ${p}`).join('\n')}`);
+  }
+  if (checked.settings.offers.auto.some((offer) => isPersonal(offer.label))) {
+    throw new BuildStop('A label in offers.auto looks like it holds a phone number or an email address. Take it out in the Settings tab.');
+  }
+
+  if (!Array.isArray(reviews) || reviews.length > 500) throw new BuildStop('The order script sent no list of at most 500 reviews.');
+  reviews.forEach((review, i) => checkReview(review, i + 1));
+  return { settings: checked.settings, reviews, settingsVersion };
+}
+
+/**
+ * What to do with the text of an answer: use its `data`, try again because of `retry` (words for the
+ * warning), or stop (thrown).
+ */
+export function readReply(text) {
+  let reply;
+  try {
+    reply = JSON.parse(text);
+  } catch {
+    return { retry: 'the answer was not one of the order script' }; // a Google error page
+  }
+  if (reply?.ok === true) {
+    only(reply, ['ok', 'data', 'serverTime'], 'the reply');
+    return { data: checkExport(reply.data) };
+  }
+  if (reply?.ok !== false) return { retry: 'the answer was not one of the order script' };
+
+  const { code, retryable } = isGroup(reply.error) ? reply.error : {};
+  if (code === 'RATE_LIMITED') return { retry: 'the order script says "too many tries", which mostly means the build token is wrong' };
+  if (code === 'SERVER' && retryable === true) return { retry: 'the order script was busy' };
+  if (code === 'SERVER') {
+    throw new BuildStop('The order script says that a setting in the Sheet is not allowed or is missing. Open the Settings tab, correct it, then publish again.');
+  }
+  if (code === 'NOT_FOUND') {
+    throw new BuildStop('The order script does not accept the build token. The token at Cloudflare (BUILD_TOKEN for the live site, PREVIEW_BUILD_TOKEN for previews) must be the same as BUILD_TOKEN in the Script Properties of that script.');
+  }
+  throw new BuildStop('The address answers, but not as the order script should. It is probably the address of the old script.');
+}
