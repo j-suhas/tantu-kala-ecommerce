@@ -7,7 +7,7 @@ import { all, at, customer, DAY, ME, NEXT, OTHER, put, row, shop, start, UTR } f
 const MARKED = `\u202a${UTR}\u202c`;
 
 describe('B1, B8: one UPI payment pays for one order, whatever stands around its 12 digits', () => {
-  const forms = [`bank UTR ${UTR}`, `bank UPI ${UTR}`, `bank ref no ${UTR}`, `bank IMPS${UTR}`, `UTR: ${UTR}`, `${UTR} GPay`, MARKED, '6001\u20131234\u20135678', 'bank 12 ' + UTR, '\u096c\u0966\u0966\u0967\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e'];
+  const forms = [`bank UTR ${UTR}`, `bank UPI ${UTR}`, `bank ref no ${UTR}`, `bank IMPS${UTR}`, `UTR: ${UTR}`, `${UTR} GPay`, MARKED, '6001\u20131234\u20135678', '6001\u200b1234\u20605678', 'bank 12 ' + UTR, '\u096c\u0966\u0966\u0967\u0967\u0968\u0969\u096a\u096b\u096c\u096d\u096e'];
   for (const text of forms) {
     test(`${JSON.stringify(text)} in the window is saved as the 12 digits, and refused as used`, () => {
       const s = put(put(shop(), ME), NEXT);
@@ -303,6 +303,8 @@ describe('the night', () => {
     expect(listOf(night(s), 'A copied row')).toEqual(['- TK-260101-WWWW']);
     const t = put(put(shop(), ME), 'TK-260101-WWWW', { ...copy, createdAt: at(0), statusAt: at(0) });
     expect(night(t)).toBe('');
+    // Closed or finished: nothing hangs on its times any more.
+    for (const status of ['Expired', 'Cancelled']) expect(night(put(put(shop(), ME), 'TK-260101-WWWW', { key: '', status })), status).toBe('');
   });
   test('D4: a lost photo for a week, leftover items until they are deleted', () => {
     const s = shop();
