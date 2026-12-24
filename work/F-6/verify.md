@@ -5,7 +5,7 @@ Checked by the lead, 24 Dec 2026, with `release/launch` merged in. **Nothing has
 | Check | Result |
 | --- | --- |
 | `npm run build` | pass |
-| `npx vitest run` | UNIT |
+| `npx vitest run` | 2286 passed, 0 failed (D4, D5 and D9 stand as known faults) |
 | `npm run test:uat` | 88 pass, 0 fail |
 | `check:seo deps pii urls csp content ui scope` | all pass |
 | `core-order` in the browser, today's checkout | passed on desktop, small Android and iPhone (data tester); on 4 browsers (builder) |
@@ -21,7 +21,7 @@ Not used: the journey, device and look testers, because this task has no page.
 
 ## Known and accepted
 
-- Whether orders at the same moment are safe at Google rests on `flush()` and `appendRow`. Steps 15, 16, 19 and 22 of the handoff decide it. Until then the script must not go to production.
+- Whether orders at the same moment are safe at Google rests on `flush()` and `appendRow`. Steps 15, 16, 19 and 21 of the handoff decide it. Until then the script must not go to production.
 - R-10, a small gap: a refusal can come just before a slower copy of the same message is saved.
 - With equal build IDs a refusal can rest on an old price list. The build ID is set by PB-1.
 - 300 valid fake orders close the shop for a day (R-15, accepted).
