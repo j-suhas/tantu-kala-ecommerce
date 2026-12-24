@@ -19,6 +19,7 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
+| `Status.gs` | "Where is my order?" |
 | `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
 | `Saving.gs` | what orders and requests share: one key, one row, the limits |
 | `Emails.gs` | the email to you for each new order, and sending it |
@@ -90,14 +91,17 @@ The last column of **Log** says why an order was refused:
 | `ROW_MOVED` | the tab was sorted at that moment; the customer can try again |
 | `LOCK` | too many orders at the same moment; the customer can try again |
 | `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
-| `BAD_ROW` | somebody typed another status or total in the order's row |
+| `BAD_ROW` | somebody typed another status or total in the order's row, or `statusAt` holds no real time |
 | `ORDER_DAY` | the limit of orders for one day is reached |
 | `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
 | `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
 | `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row usually says `no-email`; if it does not, find the order by its time. It can stand behind another word, such as `AFTER_SAVE NO_EMAIL` |
-| `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
-| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
+| `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders**, or looked up a reference that is not there |
+| `OTHER_PHONE` | somebody looked up an order with a phone that is not the one in its row. Does a customer say it is the right phone? Look at `phone` in the row: it must hold one phone and nothing else |
+| `LOOKUPS` | five wrong lookups for one reference or one phone in ten minutes. After ten minutes it works again |
+| `TRACKING` | the order was shown, but `courier` or `consignment` was not. See "What the customer sees of the parcel" below |
+| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. A customer who looks up such an order is told that it is not found, until the copy has another `ref`. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
 | `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old values are only in **File → Version history**: look there and put back `status`, `statusAt` and `claimedAt`, all three. If only the status goes back, a later "I've paid" of that customer can be missed. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
@@ -207,6 +211,19 @@ Other couriers go in the **Settings** tab: `couriers` in the column `key`, and i
 A courier whose site takes the number in its address has `trackingUrlTemplate` with `{number}` in it, in place of
 `trackingPageUrl`. Try it with a real number first. Only the sites in `COURIER_HOSTS_` in `Shipped.gs` are allowed. With a
 mistake in the list, the window says so and only India Post is offered.
+
+### What the customer sees of the parcel
+
+With reference and phone a customer can look up the status of an order. For `Shipped` and `Delivered` they also see what
+is in `courier` and `consignment`, with the link of that courier. Everything else in the row stays in the Sheet.
+
+These are left out, and **Log** then says `TRACKING`:
+
+- a phone or an email address in one of the two cells. A tracking number that looks exactly like a mobile number (ten digits,
+  the first one 6 to 9, also with 91 or 0 in front) is left out too: send it to the customer yourself
+- words without a digit, or more than one number in `consignment`
+- a number that is also in the row of a customer with another phone, for example in a copied row: correct the wrong one
+- a number of 16 digits or more that was typed straight into the cell: Sheets changes its last digits. Use **Mark shipped**, or type `'` in front
 
 ### A status changed by hand
 
