@@ -41,10 +41,10 @@ function migrateTestSheet() {
   tell_('All tabs are there.');
 }
 
-/** Empties every tab on the test Sheet. The old rows stay in archive tabs. */
+/** Empties the tabs of LLD-06 section 4 on the test Sheet. The old rows stay in archive tabs. */
 function resetTestSheet() {
   changeTestSheet_(true);
-  tell_('All tabs are empty. The old rows are in the archive tabs.');
+  tell_('The tabs of the new script are empty. Their old rows are in archive tabs. "Orders v1" is as it was.');
 }
 
 /** Only with ENV "test" and only on the Sheet named in TEST_SHEET_ID (R-44). */

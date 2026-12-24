@@ -19,3 +19,7 @@ test('limits, numbers, rules and fields are the same as in contract.json', () =>
   const settings = Object.entries(contract.actions['site.export'].reply).filter(([k]) => k.startsWith('settings.'));
   expect(plain(ctx.SETTINGS_FIELDS_)).toEqual(Object.fromEntries(settings.map(([k, v]) => [k.slice(9), v])));
 });
+
+test('the statuses in the dropdown of the Orders tab are the ones the contract allows', () => {
+  expect(`^(?:${plain(ctx.STATUSES_).Orders.join('|')})$`).toBe(contract.rules.orderStatus);
+});

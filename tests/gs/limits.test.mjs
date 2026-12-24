@@ -41,6 +41,19 @@ describe('every counter of the table', () => {
     const after = JSON.parse(s.g.cache.get(name).value);
     expect(after).toEqual({ count: 2, endsAt });
   });
+  test('R-19: a cap of a day holds until midnight while tries keep coming, though the cache forgets after 6 hours', () => {
+    for (const name of Object.keys(contract.limits).filter((n) => contract.limits[n].window === '1 day')) {
+      const s = createScript({ now: MIDNIGHT });
+      const { count } = contract.limits[name];
+      expect(s.ctx.take_(name, 'a', count)).toBe(count);
+      for (const hour of [5, 7, 12, 17, 22, 23]) {
+        s.g.now = MIDNIGHT + hour * HOUR;
+        expect(s.ctx.take_(name, 'a', 1), `${name} at ${hour} hours`).toBe(0);
+      }
+      s.g.now = MIDNIGHT + 24 * HOUR;
+      expect(s.ctx.take_(name, 'a', 1)).toBe(1);
+    }
+  });
   test('part of a group that no longer fits', () => {
     const s = createScript();
     expect(s.ctx.take_('event.day', '', 1990)).toBe(1990);
@@ -152,6 +165,13 @@ describe('event.log', () => {
     expect(s.rows('Log')).toHaveLength(20);
     s.post(ask('event.log', { events: [{ ...good, filters: ['type:a', `x-${PHONE}`, 5], browser: 'netscape', page: '/?q=1' }] }));
     expect(s.rows('Log').at(-1).error).toBe('type:a');
+  });
+  test('20 events open and check the Log tab once', () => {
+    const s = readyScript();
+    const at = new Date(NOON).toISOString();
+    s.post(ask('event.log', { events: Array.from({ length: 20 }, () => ({ name: 'order_placed', at })) }));
+    expect(s.rows('Log')).toHaveLength(20);
+    expect(s.g.ops.filter((o) => o === 'read Log')).toHaveLength(1);
   });
   test('a time far from now is replaced by the time of the server', () => {
     const s = readyScript();

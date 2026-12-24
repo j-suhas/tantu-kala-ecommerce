@@ -5,21 +5,12 @@
  */
 
 // Per-deployment config lives in Script Properties (Project Settings -> Script
-// Properties), so the SAME code runs in the prod and local-test Web Apps with no
-// diffs. The literals below are the PROD defaults, used when a property is unset.
-//   Prod project : leave properties empty (uses defaults below).
-//   Test project : set NOTIFY_EMAIL to your inbox, and SITE_URL to '' (Google
-//                  cannot reach http://localhost, so price-verify is skipped).
+// Properties), so the SAME code runs in every copy. See the setup list in the README.
 var PROPS_ = PropertiesService.getScriptProperties();
 
-// The email address(es) to notify on each order (comma-separated). The real inboxes are the default only in
-// the live v1 copy, which has neither ENV nor TEST_SHEET_ID. Any other copy without NOTIFY_EMAIL sends
-// nothing, also when ENV is misspelt (THREATS R-44).
-var NOTIFY_EMAIL =
-  PROPS_.getProperty("NOTIFY_EMAIL") ||
-  (PROPS_.getProperty("ENV") == null && PROPS_.getProperty("TEST_SHEET_ID") == null
-    ? "tantu.kala@gmail.com, sushama.jaybhaye@gmail.com"
-    : "");
+// The email address(es) to notify on each order (comma-separated). No default: a copy where nobody set it
+// sends nothing (THREATS R-44).
+var NOTIFY_EMAIL = PROPS_.getProperty("NOTIFY_EMAIL") || "";
 
 // Deployed site URL. Used to fetch the authoritative price list (/pricing.json)
 // and re-verify the order total server-side. Set to '' (in Script Properties) to

@@ -1,11 +1,8 @@
 /**
- * The price list: SITE_URL/pricing.json (LLD-06 section 3, THREATS R-02). The cache holds it for a few
- * minutes. The last good one is also in the PriceList tab, because a flood of messages can empty the
- * cache. A list with bad settings is never kept, so it cannot replace a good one.
+ * The price list: SITE_URL/pricing.json (LLD-06 section 3, THREATS R-02). It is fetched again after a few
+ * minutes. The last good one stays in the cache for up to 6 hours, and in the PriceList tab, because a
+ * flood of messages can empty the cache. A list with bad settings is never kept, so it cannot replace a good one.
  */
-
-/** After a mismatch the list may be fetched again when the last try is this old. */
-var MISMATCH_REFETCH_SECONDS_ = 15;
 
 /**
  * Gives { list, isOld, mayFetchAgain }. isOld: the script could not get a fresh list, and the page of this
@@ -50,7 +47,7 @@ function priceList_(run, isMismatch) {
     }
   }
   const isPast = function (since) {
-    return Date.now() - since >= MISMATCH_REFETCH_SECONDS_ * 1000;
+    return Date.now() - since >= NUMBERS_.mismatchRefetchSeconds * 1000;
   };
   return {
     list: list,

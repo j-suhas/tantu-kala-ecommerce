@@ -32,10 +32,11 @@ secret. Never put a value in this repository, a chat or a document.
 | --- | --- | --- |
 | `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
-| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end | no orders |
+| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
+| `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
 | `OWNER_EMAIL` | who gets emails (from task L3-2) | no email |
 | `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
@@ -48,9 +49,6 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 The example secrets in this repository all start with "fake". **Take orders on the site** refuses them, and
 a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that check, so use the menu.
 
-`NOTIFY_EMAIL` below is for v1 only. Without it, v1 sends email only in the live copy, which has neither
-`ENV` nor `TEST_SHEET_ID`. With either of them set, whatever is in it, no email goes out.
-
 ### Make the tabs on the test Sheet
 
 1. Set `ENV` to `test` and fill in `TEST_SHEET_ID`.
@@ -59,8 +57,8 @@ a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that
 4. There are now nine tabs; `PriceList` is hidden. An old **Orders** tab is now called
    "Orders archive" with the date and time, and new v1 orders go to **Orders v1**.
 
-Running it again changes nothing. **Test Sheet: empty all tabs** gives empty tabs and keeps the old rows
-in archive tabs. Both refuse on any other Sheet.
+Running it again changes nothing. **Test Sheet: empty all tabs** empties these nine tabs and keeps the old
+rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
 
 ### Check it
 
@@ -86,8 +84,14 @@ The last column of **Log** says why an order was refused:
 | `BAD_ROW` | somebody typed another status or total in the order's row |
 | `UNEXPECTED` | a fault at Google or in the script |
 
-Do not move, rename or insert columns in these tabs. Own columns go on the right. When you copy a row to
-write down another order, empty `key` in the copy.
+What to know when you work in these tabs:
+
+- Do not move, rename or insert columns.
+- Own columns go on the right, as plain cells you type in. No tick boxes and no formulas filled down the
+  whole tab: Google counts those rows as used, so new orders land below them, out of sight.
+- When you copy a row to write down another order, empty `key` in the copy.
+- **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
+  the customer was asked to try again. You need to do nothing: nothing counts these rows.
 
 ### Tests
 
@@ -119,12 +123,12 @@ In the Apps Script editor open **Project Settings → Script Properties**.
 
 | Property | What it does | Live | Test |
 | --- | --- | --- | --- |
-| `NOTIFY_EMAIL` | who gets v1 order emails (comma-separated) | unset, so the addresses written in `Code.gs` are used | your own inbox |
-| `SITE_URL` | where the script reads `/pricing.json` to check each order | unset, so the live site is used | empty for no price check, or unset to check against the live list |
+| `NOTIFY_EMAIL` | who gets v1 order emails (comma-separated). Without it, none are sent | set by the launch checklist (LAUNCH-CHK) | your own inbox |
+| `SITE_URL` | where the script reads `/pricing.json` to check each order | the live site | always set it, as in the setup list above |
 
-With `SITE_URL` empty there is no price check and `Match?` reads `n/a` for a normal order. With it
-unset, orders are checked against the **live** price list, so a product that exists only on your
-computer is flagged as not in the price list.
+One rule for `SITE_URL`: always fill it in. The new checkout takes no orders without it. Google cannot reach
+your own computer, so it is never `localhost`. Orders are checked against the price list of that site, so a
+product that exists only on your computer is flagged as not in the price list.
 
 ## First-time setup (about 5 minutes per copy)
 
@@ -132,11 +136,12 @@ computer is flagged as not in the price list.
 2. In that sheet: **Extensions → Apps Script**.
 3. Delete the sample code and add every `.gs` file and `appsscript.json` from this folder (the lead's push
    to the test copy does this step).
-4. Set the Script Properties above (test copy: at least `NOTIFY_EMAIL`).
+4. Set the Script Properties of the setup list above.
 5. **Deploy → New deployment**, type **Web app**, execute as **Me**, access **Anyone**.
    Authorise when asked.
-6. Copy the web app URL (it ends in `/exec`) into `PUBLIC_ORDER_WEBHOOK_URL`: in
-   `.env.production` for the live site, in `.env.development` on your computer for testing.
+6. Copy the web app URL (it ends in `/exec`) into `PUBLIC_API_URL`, which the new checkout uses, and into
+   `PUBLIC_ORDER_WEBHOOK_URL`, which the old one uses: in `.env.production` for the live site, in
+   `.env.development` on your computer for testing.
 7. Rebuild the site, or restart `npm run dev`.
 
 ## Updating the script later
@@ -161,7 +166,7 @@ row in the **Orders** tab and an email. If not, check that the deployment's acce
 - `Match?` is `YES` when the total adds up. `MISMATCH` means the total differs, or an item needs a
   look (not in the price list, sold out, a price or name that does not match the list, or a
   quantity that is not a whole number from 1 to 1000). The email says which. `n/a` means the script
-  had no price list to check against.
+  could not get a price list to check against.
 - An order sent twice (a double tap, a retry) shows as one row and sends one email. The script
   treats it as the same order only when the ref, amount, name and phone all match.
 - `Status` starts as `NEW` and becomes `CLAIMED PAID` when the customer taps "I've paid". That tap

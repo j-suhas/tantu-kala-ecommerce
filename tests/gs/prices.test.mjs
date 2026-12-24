@@ -123,7 +123,7 @@ describe('a price change', () => {
     expect(code(s.post(order(270, 'sample-build-2')))).toBe('OK');
     expect(s.g.fetches).toHaveLength(2);
   });
-  test('a tab open since before the change gets PRICE_CHANGED: a list of less than a minute old is current', () => {
+  test('a tab open since before the change gets PRICE_CHANGED: a list that was just fetched is current', () => {
     const s = readyScript();
     serve(s, withPrice(300, 'sample-build-2'));
     expect(code(s.post(order(270, 'sample-build-2')))).toBe('OK');

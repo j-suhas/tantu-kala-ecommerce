@@ -47,12 +47,15 @@ function isPast_(limit, text) {
   return counter !== null && counter.count >= LIMITS_[limit].count;
 }
 
-/** Uses up to `n` of what is left and gives how many that were. */
+/**
+ * Uses up to `n` of what is left and gives how many that were. A refused try saves the count again too: the
+ * cache forgets after 6 hours, and a cap of a day would then start over.
+ */
 function take_(limit, text, n) {
   const name = cacheName_(limit, text);
   const counter = readCount_(name);
   const allowed = Math.max(0, Math.min(n, LIMITS_[limit].count - (counter ? counter.count : 0)));
-  if (allowed > 0) addCount_(name, LIMITS_[limit].window, allowed);
+  addCount_(name, LIMITS_[limit].window, allowed);
   return allowed;
 }
 

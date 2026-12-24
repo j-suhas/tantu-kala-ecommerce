@@ -1,6 +1,6 @@
 // The v1 path of Code.gs, through the loader that holds every .gs file (F-6).
 import { expect, test } from 'vitest';
-import { TEST_SHEET, createScript, SETUP } from './harness.mjs';
+import { createScript, gsFiles, gsSource, SETUP } from './harness.mjs';
 
 const v1Order = (over = {}) => ({
   ref: 'TK-0101-FA4E',
@@ -49,22 +49,16 @@ test('the "Came from" and device lines of the owner email cannot become a link',
   expect(body).toContain('Language:  en-IN     Timezone: Asia/Kolkata');
 });
 
-test('R-44: a test copy without NOTIFY_EMAIL sends no email; the live copy keeps its addresses', () => {
-  const test = createScript();
-  test.post(v1Order());
-  expect(test.rows('Orders')).toHaveLength(1);
-  expect(test.g.mail).toEqual([]);
+test('R-44: no copy without NOTIFY_EMAIL sends an email, and no address stands in the code', () => {
   const mails = (props) => {
     const s = createScript({ props });
     s.post(v1Order());
     expect(s.rows('Orders')).toHaveLength(1);
     return s.g.mail.length;
   };
-  expect(mails({})).toBe(1);
-  // Only a copy with neither of the two is the live one. A slip in either must not reach the real inboxes.
-  for (const ENV of ['test', 'Test', ' TEST ', 'tset', 'production', '']) expect(mails({ ENV }), ENV).toBe(0);
-  for (const TEST_SHEET_ID of [TEST_SHEET, '']) expect(mails({ TEST_SHEET_ID })).toBe(0);
-  expect(mails({ ENV: 'tset', NOTIFY_EMAIL: 'owner (fake)' })).toBe(1);
+  for (const props of [{}, SETUP, { ENV: 'production' }, { NOTIFY_EMAIL: '' }]) expect(mails(props), JSON.stringify(props)).toBe(0);
+  expect(mails({ NOTIFY_EMAIL: 'owner (fake)' })).toBe(1);
+  for (const f of gsFiles()) expect(gsSource(f), f).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
 });
 
 test('B2: v1 also flushes right after it gets the lock', () => {

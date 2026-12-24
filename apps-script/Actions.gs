@@ -15,7 +15,7 @@ function logEvents_(message, run) {
   if (rows.length > 0) {
     const allowed = take_('event.day', '', rows.length);
     if (allowed === 0) stop_(error_('RATE_LIMITED'), 'EVENT_DAY');
-    rows.slice(0, allowed).forEach(appendLogRow_);
+    addRows_('Log', rows.slice(0, allowed));
   }
   return ok_({ ok: true });
 }

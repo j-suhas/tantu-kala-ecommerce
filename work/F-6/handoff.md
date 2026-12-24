@@ -23,7 +23,8 @@ Branch `task/F-6-order-script`. The setup list, the table of Log words and the s
 ## Steps on the test Sheet
 
 Open the site named in `SITE_URL` in Chrome, then the console (F12), and paste this with the address of the
-test web app. It uses a made-up phone number.
+test web app. It uses a made-up phone number. Chrome may refuse the first paste: type `allow pasting`, press
+Enter, and paste again.
 
 ```js
 const URL_ = 'PASTE THE TEST /exec ADDRESS';
@@ -48,7 +49,7 @@ const [m1, r1] = await place('=1+1', '1/2');
 | 8 | `await Promise.all([1, 2, 3].map(() => send(m9)))` with `const m9 = order('x', 'x'); m9.payload.clientTotals = m1.payload.clientTotals;` | One row, three times the same `ref` |
 | 9 | `await send({ ...m1, hp: 'x' })` | `ok: true` with empty data, Log `SPAM`, no order |
 | 10 | `await send({ ...m1, payload: { ...m1.payload, pad: 'x'.repeat(600000) } })` | `SERVER`, not retryable. Shows that Google passes a body of that size to the script |
-| 11 | Menu "Stop orders", `await place('closed', 'x')`, then `await send(m1)` | `SERVER` (the block stops with an error, since there are no totals), then m1 still gives its order |
+| 11 | Menu "Stop orders", `await place('closed', 'x')`, then `await send(m1)` | `SERVER` (the block stops with an error, since there are no totals), then m1 still gives its order. **Now choose "Take orders" again**, or every step below gives `SERVER` |
 | 12 | Type `Shipped` in the status of a row, then `shiped` | The first is accepted, the second refused by the dropdown |
 | 13 | Change `TEST_SHEET_ID` by one letter, run both "Test Sheet" items | Both refuse, nothing changes. Put it back |
 | 14 | "Test Sheet: empty all tabs" | Empty tabs, old rows in archive tabs, step 4's cells still text there |
@@ -67,6 +68,15 @@ Do steps 1 and 2 first: they also show whether the smallest spreadsheet permissi
 | 18 | Delete all empty rows below the last order, place one more | The new row is there. **Does its `status` still have the dropdown and `createdAt` the date form?** If not, tell me: `appendRow` then makes bare rows after row 1,000 |
 | 19 | While step 15 runs, type rows of your own at the bottom of Orders and insert one in the middle | Your rows and all five orders are there |
 | 20 | Menu "Take orders" with `PAY_TOKEN_SECRET` set to `fake secret for the local test sheet` | Refused, with a message. Put your own back |
+
+### Added in fix round 2
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 21 | An order with 25 lines and another one at the same moment: `const big = order('big', 'x'); big.payload.items = Array.from({ length: 25 }, () => ({ slug: piece.slug, qty: 1 })); big.payload.clientTotals = (await send(big)).error.detail.totals; const beside = order('beside', 'x'); beside.payload.clientTotals = m1.payload.clientTotals; await Promise.all([send(big), send(beside)]);` | Both `ok: true`. OrderItems has 25 rows for `big` and 1 for `beside`. **Write down both times.** `beside` waits for at most 10 seconds: `SERVER` with `retryable: true` means that a large order holds the others up too long, so tell me |
+| 22 | An order in the old checkout (a site whose `PUBLIC_ORDER_WEBHOOK_URL` is this script), then "I've paid" | **Orders v1**: one row, `NEW`, then `CLAIMED PAID`. Nothing new in Orders. An email only if `NOTIFY_EMAIL` is set |
+| 23 | On another day, at least 6 hours after the last order, so that the cache is empty, and with no new build of the site in between: put `https://example.invalid` in `SITE_URL`, then, in the console of the real site, the first block again | `PRICE_CHANGED`, then `ok: true`: the prices came from the PriceList tab. Within the 6 hours this works too, but then from the cache, which shows less. **Put `SITE_URL` back** |
+| 24 | Last of all: a column of your own on the right of Orders with tick boxes in every row (Insert, Tick box), then an order | `ok: true`, but the row is below the last tick box, far down. This is why the README says plain cells only. Delete that column and that row |
 
 Steps 4 and 6 mark orders with `phone`, step 15 too: they all use one number. That is right.
 
@@ -105,13 +115,21 @@ needs it. Until it is applied, the fake answers a v2 message with an error 500.
 | --- | --- |
 | B2, security 1 | One helper, `inLock_`, takes the lock and calls `flush()` before anything is read. v1 does the same. A third place had the same gap: the second look at the key before a refusal. The stand-in now remembers what a run has read until `flush()` |
 | B1 | Every new row goes through `appendRow`. No place is worked out before, except in the hidden PriceList tab, which the script replaces from row 2 on |
-| Security 3 | The real inboxes are used only when `ENV` and `TEST_SHEET_ID` are both not set |
+| Security 3 | Changed in round 2: no address stands in the code, and without `NOTIFY_EMAIL` no email goes out |
 | Security 2, B3 | The time of a try is kept before the fetch. After a mismatch one more fetch, when the last try is 15 s old |
 | B4 | See ruling 20 |
 | Security 4 to 7, B6, B7 | Done. For security 4, "Take orders" refuses, see ruling 22 |
 | B5 | It went away with B4, because the row is now read once |
 
-Not closed:
+## Fix round 2
+
+All eight points are done, with these steps on Google: 11 (corrected) and 21 to 24.
+
+Still open from both rounds:
+- The daily caps of the Log hold while messages keep coming. When a flood stops for 6 hours and starts again on
+  the same day, the cache has forgotten the count and the cap starts again. Orders are not affected: their
+  daily total comes from the Sheet.
+- LAUNCH-CHK must set `NOTIFY_EMAIL` for the live shop, or nobody hears of orders from the old checkout.
 - B3 for 15 seconds after a fetch: a page that is newer than the list can still get the old price.
 - v1 writes "CLAIMED PAID" to a row it looked up just before. When the owner sorts at that moment, the wrong
   order gets it. The live script does this today; it goes with L3-3.

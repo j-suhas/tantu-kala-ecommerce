@@ -110,11 +110,15 @@ describe('R-17: large messages', () => {
       const s = readyScript();
       const empty = JSON.stringify(msg({ action, payload: { campaignId: 'x', pad: '' } })).length;
       const body = (n) => msg({ action, payload: { campaignId: 'x', pad: 'x'.repeat(n - empty) } });
-      s.post(body(limit));
-      expect(s.g.ops.length).toBeGreaterThanOrEqual(0);
+      const lastError = () => s.rows('Log').at(-1).error;
+      const reply = s.post(body(limit));
+      // request.uploadPhoto is not built yet (L4-1): the same reply, for another reason.
+      if (action === 'request.uploadPhoto') expect(lastError()).toBe('NOT_BUILT');
+      else expect(reply).not.toEqual(REFUSED);
       expect(s.ctx.V1_ENABLED).toBe(true);
       const over = s.post(body(limit + 1));
       expect(over).toEqual(REFUSED);
+      expect(lastError()).toBe('TOO_LONG');
       expect(s.g.ops).not.toContain('lock');
     }
   });
