@@ -37,7 +37,16 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 
 - **A failure stops the build**; the current live site keeps serving (to confirm in CI-2). One exception: when the Sheet does
   not answer after three tries, the build uses `src/config/settings.mjs` and no reviews, warns, and `/build.json` says `source: fallback`.
+  For `main` this holds only while the live site has nothing from the Sheet: the build then reads the `/build.json` that is
+  online, and goes on only on a 404 or when its `source` is `fallback`, `defaults` or `sample`. `sheet`, another answer or none
+  stops the build, so published prices stay online. The same holds when `BUILD_TOKEN` is missing at Cloudflare.
   A wrong token, a setting that is not allowed or an unknown field stops it.
+- **What `site.export` gives:** the settings of the last publish that may have reached the site (its snapshot in the Publish
+  log), never the open Settings tab. The script property `LAST_PUBLISHED` names that row and holds a hash of its settings.
+  Only when the row says `Not sent` does the one before it count, proven in the same way. Before the first publish it answers `SERVER`, `retryable: true`, so the build takes the
+  committed settings and no reviews (`source: fallback`). When its row is gone, copied, changed or not allowed any more, it
+  answers `retryable: false`: the build stops, and the site does not go back to older prices. Reviews have no snapshot: every
+  build takes the ones that are approved at that moment.
 - **Which script (R-43):** `main` uses the committed addresses. Any other branch at Cloudflare uses `PREVIEW_API_URL` with
   `PREVIEW_BUILD_TOKEN`, or no address at all.
 - **Local development and CI builds** have no token, so they never call Apps Script: they use the committed settings
@@ -71,16 +80,19 @@ reviewed code change, never a spreadsheet edit.
 
 ## 5. Publish (owner, from the Sheet menu)
 
-1. **Publish → Check:** runs the validator on Settings and approved Reviews; shows errors in a
-   sidebar ("Free-delivery threshold must be a whole number").
-2. **Publish → Publish now:** saves a snapshot row in a **Publish log** tab (time, version, JSON
-   snapshot), then POSTs the production deploy hook (URL stored in Script Properties). The test
-   Sheet's menu posts the **preview** branch hook instead, so settings can be tried on the preview
-   site first.
-3. **Live check:** about 3 minutes later the script fetches the site's `/build.json`; when
-   `settingsVersion` matches, the Publish log row shows "Live ✓"; otherwise "Still building / failed —
-   check Cloudflare" and an email to the owner.
-4. **Undo:** "Publish → Restore a previous version" copies a snapshot back into Settings and publishes.
+Plain Google windows, no sidebar (PB-2).
+
+1. **Check:** runs the validator on Settings and approved Reviews and names each mistake with its row.
+2. **Publish:** checks, shows what changes, and after Yes saves a row in the **Publish log** tab (time, version, JSON snapshot,
+   result), then POSTs the deploy hook once: `DEPLOY_HOOK_PRODUCTION` in the live script, `DEPLOY_HOOK_TEST` in the test script,
+   which builds the preview branch, so settings can be tried there first. A script that holds the property of the other one
+   refuses. Not twice within three minutes. A publish that was surely not sent says `Not sent` and is never given to a build.
+3. **Is it live?** (a menu item; no automatic check and no email): fetches the site's `/build.json` and `/pricing.json`. When
+   version, source and settings match the log, the row says `Live`; otherwise a window says what the site shows and what to do.
+4. **Restore settings:** copies a snapshot back into Settings, through the same check. It does not publish; that is the next step.
+
+Orders are checked against `/pricing.json` of the live site (LLD-06 §3). So a publish that is not built yet, or that failed,
+changes nothing for customers.
 
 The site footer and the dashboard show "Last published: <time>" — the answer to "I added it, why
 isn't it on the site?" (CX-4 case 6).
