@@ -55,6 +55,6 @@ describe('the examples in the owner guide', () => {
 
 test('the build and the check stop on a product without tags', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
-  expect(scripts.build).toMatch(/^node scripts\/validate-content\.mjs --strict && /);
+  expect(scripts.build).toContain('&& node scripts/validate-content.mjs --strict && node scripts/build-site.mjs');
   expect(scripts['check:content']).toBe('node scripts/validate-content.mjs --strict');
 });

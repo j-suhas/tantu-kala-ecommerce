@@ -19,7 +19,7 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 export const onCloudflare = (env) => Boolean(text(env.WORKERS_CI) || text(env.WORKERS_CI_BRANCH));
 
 /** What tells one script from another: the ID after /s/, or else host and path. '' for no address. */
-function scriptOf(url) {
+export function scriptOf(url) {
   const id = /\/s\/([^/?#]+)/i.exec(text(url))?.[1];
   return (id ?? text(url).replace(/^https?:\/\/|[?#].*$/gi, '').replace(/\/+$/, '')).toLowerCase();
 }
