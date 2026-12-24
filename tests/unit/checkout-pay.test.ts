@@ -1,0 +1,95 @@
+// L3-3 part A: what an order screen may show at a moment, and what an answer to "I've paid" means (LLD-04 §4a, R-05).
+import { createHash } from 'node:crypto';
+import { describe, expect, it } from 'vitest';
+import { SITE } from '../../src/config/site.mjs';
+import { upiLink } from '../../src/lib/upi';
+import { checkReply, noReply } from '../../src/lib/api-guards';
+import { amounts, canPay, claimResult, closedText, question, titleOf, viewOf, type View } from '../../src/components/checkout/pay';
+
+const HOUR = 3_600_000;
+const NOW = Date.parse('2026-01-05T06:30:00.000Z');
+const UPI = { vpa: 'sample.shop@bank', payeeName: 'Sample Payee' };
+const order = (status = 'Placed', age = 0) =>
+  ({ ref: 'TK-000000-FAKA', total: 679, status, claimToken: 'FAKE-claim-token-00001', serverTime: '2026-01-05T06:30:00.000Z', firstSent: NOW - age * HOUR }) as Parameters<typeof viewOf>[0];
+const view = (status?: string, age?: number, claim: Parameters<typeof viewOf>[2] = 'none', upi = UPI) => viewOf(order(status, age), NOW, claim, upi);
+
+describe('the way to pay shows only for an order that is placed, and only for 72 hours on this phone', () => {
+  it.each([[0, 'pay'], [71, 'pay'], [72, 'pay'], [72.01, 'late'], [73, 'late'], [-10 / 60, 'pay'], [10 / 60, 'pay'], [-1, 'pay'], [-2, 'clock']])(
+    '%s hours old: %s', (age, want) => expect(view('Placed', age as number)).toBe(want));
+  it.each([['Payment claimed', 'claimed'], ['Paid', 'done'], ['In making', 'done'], ['Shipped', 'done'], ['Delivered', 'done'], ['Expired', 'expired'], ['Cancelled', 'cancelled']])(
+    '%s: %s, whatever its age and whatever she tapped', (status, want) => {
+      for (const age of [0, 73, -2]) for (const claim of ['none', 'sending', 'unsaved'] as const) expect(view(status, age, claim)).toBe(want);
+    });
+  it('while "I\'ve paid" is on its way, and after it failed, there is no way to pay', () => {
+    expect(view('Placed', 1, 'sending')).toBe('claiming');
+    expect(view('Placed', 73, 'sending')).toBe('claiming'); // the answer decides
+    expect(view('Placed', 1, 'unsaved')).toBe('unsaved');
+    expect(view('Placed', 73, 'unsaved')).toBe('late');
+  });
+  it.each([['', 'A'], ['no-at-sign', 'A'], ['a b@bank', 'A'], ['x@', 'A'], ['[OWNER: UPI ID]', 'A'], ['shop@bank&am=1', 'A'], ['shop@bank', ' ']])(
+    'UPI ID "%s" with the name "%s": WhatsApp only', (vpa, payeeName) => {
+      expect(canPay({ vpa, payeeName })).toBe(false);
+      expect(view('Placed', 0, 'none', { vpa, payeeName })).toBe('noUpi');
+    });
+});
+
+describe('the payee (R-05)', () => {
+  it('is the UPI ID that Suhas set. A change of it must be meant', () => {
+    expect(createHash('sha256').update(SITE.upi.vpa).digest('hex')).toBe('2c025c2ececf011bfec2de45e95a8f6c3877d2f8973b0c7dcb9c04433f4a1292');
+    expect(canPay()).toBe(true);
+  });
+  it('the link carries that ID and name, exactly the total and the number', () => {
+    const link = new URL(upiLink(1800, 'TK-000000-FAKA'));
+    expect(Object.fromEntries(link.searchParams)).toEqual({ pa: SITE.upi.vpa, pn: SITE.upi.payeeName, am: '1800.00', cu: 'INR', tn: 'Tantu Kala TK-000000-FAKA' });
+  });
+});
+
+describe('the answer to "I\'ve paid"', () => {
+  const reply = (body: unknown) => claimResult(checkReply('order.claimPaid', JSON.stringify(body)));
+  const ok = (status: string) => reply({ ok: true, data: { status, upi: 'other@bank' }, serverTime: '2026-01-05T06:30:00.000Z' });
+  it.each(['Payment claimed', 'Paid', 'In making', 'Shipped', 'Delivered', 'Expired', 'Cancelled'])('%s is saved, and nothing else of the reply gets through', (status) =>
+    expect(ok(status)).toEqual({ status }));
+  it('"Placed" and a status nobody knows are not saved', () => {
+    expect(ok('Placed')).toEqual({ code: 'BAD_REPLY', retry: true });
+    expect(ok('Thanks')).toEqual({ code: 'BAD_REPLY', retry: true });
+  });
+  it.each([['NOT_FOUND', false], ['RATE_LIMITED', true], ['SERVER', true], ['SERVER', false]])('%s, retryable %s', (code, retryable) =>
+    expect(reply({ ok: false, error: { code, message: 'x', retryable } })).toEqual({ code, retry: retryable }));
+  it.each(['OFFLINE', 'TIMEOUT', 'BAD_REPLY'] as const)('%s can be tried again', (code) => expect(claimResult(noReply(code))).toEqual({ code, retry: true }));
+});
+
+describe('the words', () => {
+  const VIEWS: View[] = ['pay', 'noUpi', 'claiming', 'unsaved', 'claimed', 'done', 'expired', 'cancelled', 'late', 'clock'];
+  it('"Your order is placed" only on the page that got the order itself', () => {
+    expect(titleOf('pay', true)).toBe('Your order is placed');
+    expect(titleOf('pay', false)).toBe('An order from this phone is not paid yet');
+  });
+  it('"thank you" only after the server said so, and nowhere that a payment is confirmed or arrived', () => {
+    for (const v of VIEWS) {
+      const all = `${titleOf(v, true)} ${titleOf(v, false)} ${closedText(v, 'X')}`;
+      expect(/thank/i.test(all), v).toBe(v === 'claimed' || v === 'done');
+      expect(all, v).not.toMatch(/confirmed|received your payment|payment (?:is|was) (?:received|complete)/i);
+    }
+  });
+  it('a closed order says that she must not pay (again), its number, and not what the heading said already', () => {
+    for (const v of ['late', 'clock', 'expired', 'cancelled'] as View[]) {
+      expect(closedText(v, 'TK-1')).toMatch(/please don't pay/i);
+      expect(closedText(v, 'TK-1')).toContain('order TK-1');
+      expect(closedText(v, 'TK-1')).not.toContain(titleOf(v, true));
+    }
+  });
+  it('WhatsApp: "I paid" only from somebody who said so', () => {
+    expect(question('late', order(), true)).toBe('Hello, is order TK-000000-FAKA still open?');
+    expect(question('expired', order('Expired'), false)).toBe('Hello, I have a question about order TK-000000-FAKA.');
+    expect(question('expired', order('Expired'), true)).toBe('Hello, I have a question about order TK-000000-FAKA. I paid ₹679.');
+    for (const v of ['pay', 'unsaved', 'claimed', 'done'] as View[]) expect(question(v, order(), false)).toContain('I paid ₹679.');
+    expect(question('noUpi', order(), false)).toBe('Hello, how can I pay for order TK-000000-FAKA?');
+  });
+  it('the amounts are shown only when they belong to the total of the order', () => {
+    const sums = { itemsSubtotal: 700, discount: 140, delivery: 89, wrapFee: 30, total: 679 };
+    expect(amounts(sums, 679)).toEqual([['Pieces', '₹700'], ['Offer', '−₹140'], ['Delivery and packing', '₹89'], ['Gift wrap', '₹30']]);
+    expect(amounts({ ...sums, discount: 0, delivery: 0, wrapFee: 0, itemsSubtotal: 679 }, 679)).toEqual([['Pieces', '₹679'], ['Delivery and packing', 'Free']]);
+    expect(amounts(sums, 680)).toEqual([]);
+    expect(amounts(undefined, 679)).toEqual([]);
+  });
+});
