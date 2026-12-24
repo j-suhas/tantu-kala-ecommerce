@@ -1,7 +1,7 @@
 // The owner's email for a new order: its words, and when it goes out (LLD-06 sections 2, 3 and 7; R-14, R-18, R-28).
 import { describe, expect, test } from 'vitest';
 import { readFileSync } from 'node:fs';
-import { contract, PHONE } from '../contracts/load.mjs';
+import { contract, EMAIL, PHONE } from '../contracts/load.mjs';
 import { comparable, createScript, during, example, gsFiles, gsSource, HOUR, MINUTE, probe, readyScript, SETUP } from './harness.mjs';
 
 const REF = 'TK-260101-FAKA';
@@ -90,7 +90,7 @@ The customer has not paid yet. Look for the payment in your UPI app before you s
     }
   });
   test('a phone, an email address or a reference typed as city or choice stays in the Sheet', () => {
-    for (const text of ['9000000001', '+91 90000-00001', '\u096f\u0966\u0966\u0966\u0966\u0966\u0966\u0966\u0966\u0967', 'a@b.example', 'TK-260101-ZZZZ']) {
+    for (const text of ['9000000001', '+91 90000-00001', '\u096f\u0966\u0966\u0966\u0966\u0966\u0966\u0966\u0966\u0967', EMAIL, 'TK-260101-ZZZZ']) {
       const body = write(row({ city: text }), [item({ personalisation: `Text: ${text}` })]).body;
       expect(body, text).not.toContain(text);
       expect(body.match(/see the Sheet/g), text).toHaveLength(2);
@@ -239,9 +239,9 @@ describe('who gets it', () => {
   test('R-18: nothing in a message adds or changes a recipient', () => {
     const s = shop();
     s.post(order(1, (p, m) => {
-      Object.assign(p, { email: 'a@b.example', to: 'a@b.example', OWNER_EMAIL: 'a@b.example' });
-      Object.assign(p.customer, { email: 'a@b.example' });
-      m.to = 'a@b.example';
+      Object.assign(p, { email: EMAIL, to: EMAIL, OWNER_EMAIL: EMAIL });
+      Object.assign(p.customer, { email: EMAIL });
+      m.to = EMAIL;
     }));
     expect(s.g.mail.map((m) => m[0])).toEqual([OWNER]);
   });
