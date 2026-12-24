@@ -4,6 +4,15 @@
 
 The guard refused `git switch -c task/SEASON-1-a-data release/launch`, so the commits are on `worktree-agent-a503abf65edfe5ed9`. That branch also holds the unmerged PB-1 commits (up to `a8d661c`). Do not merge it as it is: cherry-pick the SEASON-1 commits (everything after `a8d661c`) onto a branch from `release/launch`.
 
+A dry run of the part A commit on `release/launch` (7e3cf21) conflicts in two files, because their surroundings come from PB-1. Both changes are pure additions:
+
+- `scripts/validate-content.mjs`: put the two lines `const { seasonErrors } ...` and `errors = errors.concat(await seasonErrors(...))` just above `const failures = ...`.
+- `tests/unit/content-build.test.ts`: put the two new lines just above `writeFileSync(at('src/config/campaigns.mjs'), campaigns);`.
+
+If PB-1 merges into `release/launch` first, the cherry-pick should apply as it is. The test results below are from this branch, with PB-1 in it.
+
+Results: build exit 0; vitest 80 files, 3439 passed, 1 todo; test:uat 88 passed, 0 failed, 12 todo; check:urls, csp, seo, deps, pii, content, scope, ui all exit 0.
+
 ## Order rule
 
 "Featured": sold-out pieces last of the whole list. Above them: in season, then year-round, then out of season. Inside each group, the order in the product file. Price and newest sorting are unchanged.
