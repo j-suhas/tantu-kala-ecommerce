@@ -26,8 +26,9 @@ Release branch: release/launch   Wave: 1
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, a8d661c, pushed): security approves; the reviewer wants small changes: fix round 2 with the builder (`agent-a11b9fb0c8c93a8ed`). Lead: `ADD-CONTENT.md` (the Sheet tab counts for the new cart only until the switch; the offer bar and `/pricing.json` read the settings; the script does not always name the row), and `verify.md` with the comparison: 157 pages before and after identical, except the build ID in `/pricing.json` and Astro's island numbers. Then PR, merge
-  4. SEASON-1 part A (one value switches the season, `task/SEASON-1-a-data`, tk-data, Sonnet): being built, started 14:40. Part B (pages) after L3-1 part B is merged
+  3. PB-1 (build reads settings and reviews from the Sheet): reviewed, everything green, PR #102 waits for CI. Then merge (lead, locally); the checkout and policy pages then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
+  4. SEASON-1 part A (one value switches the season, `task/SEASON-1-a-data`, tk-data, Sonnet, `agent-a503abf65edfe5ed9`): being built. Part B (pages) after L3-1 part B is merged
+  7. VIDEO-1 (one link per video, `task/VIDEO-1-links`, tk-data, Sonnet): being built
   5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 2 Major, 4 Minor; device test 1 Blocker (the same fault as the first Major: an order at a total not shown), 1 Major, 4 Minor, 1 Nit. All in fix round 1 with the builder (`agent-ae04ea345d35cef23`). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
@@ -36,7 +37,7 @@ Release branch: release/launch   Wave: 1
 - L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
 - L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
 - OPS-MENU digest, acceptance lines: it names **every order saved since the last digest** (a rare Google fault can lose the email without a mark), and has a list "Payment claimed, not checked yet". `openOrders` warns when `OWNER_EMAIL` is empty (L3-2 tests and security review)
-- VIDEO-1 (ready), L1-4 (after SEASON-1)
+- L1-4 (after SEASON-1)
 
 ## Blocked
 - 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
