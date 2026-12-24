@@ -1,12 +1,12 @@
-// Content check (F-2; CAT-1, CAT-4, NFR-6). Reads products (and collections if the config exists),
-// runs the pure checks in src/lib/content.ts, prints the audit report and saves it to
+// Content check (F-2; CAT-1, CAT-4, NFR-6). Reads the products and the config files,
+// runs the pure checks in src/lib/, prints the audit report and saves it to
 // node_modules/.cache/tantu-kala/content-audit.md (never into dist/, which is public).
 //
 //   node scripts/validate-content.mjs            legacy (untagged) products are WARNINGS, exit 0
 //   node scripts/validate-content.mjs --strict   every error fails, exit 1 (the build and check:content use this)
 //
 // Needs a Node that runs .ts files directly (Node 22.18+ / 23.6+).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -21,7 +21,7 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
 
 const { taxonomy } = await import(pathToFileURL(resolve(root, 'src/config/taxonomy.mjs')).href);
-const { auditProducts, validateCollections, validateProducts } = await import(
+const { auditProducts, validateProducts } = await import(
   pathToFileURL(resolve(root, 'src/lib/content.ts')).href
 );
 const { findJsonProblem } = await import(pathToFileURL(resolve(root, 'src/lib/content-json.ts')).href);
@@ -46,20 +46,6 @@ const imageExists = (file) => imageFiles.has(file);
 
 let errors = validateProducts(products, taxonomy, imageExists);
 
-const collectionsFile = resolve(root, 'src/config/collections.mjs');
-if (existsSync(collectionsFile)) {
-  const mod = await import(pathToFileURL(collectionsFile).href);
-  const noTypesYet = !list.some(
-    (p) => Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && t.startsWith('type:')),
-  );
-  // Before C-1 tags the products, every collection would "match nothing": treat as legacy warnings.
-  const found = validateCollections(mod.collections ?? mod.default ?? [], list).map((e) => ({
-    ...e,
-    legacy: noTypesYet,
-  }));
-  errors = errors.concat(found);
-}
-
 const campaignFile = resolve(root, 'src/config/campaigns.mjs');
 const { campaignProblems } = await import(pathToFileURL(resolve(root, 'src/lib/campaign.ts')).href);
 const { hiddenFestivalNotices } = await import(pathToFileURL(resolve(root, 'src/components/campaign/pieces.ts')).href);
@@ -81,6 +67,11 @@ if (/revenue[\s_-]*target/i.test(readFileSync(campaignFile, 'utf8'))) {
 
 const { seasonErrors } = await import('./check-season.mjs');
 errors = errors.concat(await seasonErrors(root, list, taxonomy.occasions));
+
+const { checkCollections } = await import('./check-collections.mjs');
+const collections = await checkCollections(root, list, taxonomy);
+errors = errors.concat(collections.errors);
+notices = notices.concat(collections.notices);
 
 const settingsFile = 'src/config/settings.mjs';
 const { checkSettings } = await import(pathToFileURL(resolve(root, 'src/lib/settings-schema.ts')).href);
