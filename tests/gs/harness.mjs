@@ -78,6 +78,8 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     locked: false,
     fail: {}, // name -> function called before the service does its work; it may throw
     html: 0,
+    drive: [], // files and folders that this script made: { id, name, mimeType, parents, trashed, bytes }
+    driveSaves: 0,
     timeZone: 'Etc/GMT',
   };
   const op = (name, detail) => {
@@ -375,6 +377,41 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         return { getResponseCode: () => code, getContentText: () => text };
       },
     },
+    // The Drive service with the scope drive.file: it sees only what this script made.
+    Drive: {
+      Files: {
+        list: ({ q, orderBy, pageSize, fields }) => {
+          notInLock('Drive');
+          op('drive list');
+          if (orderBy !== 'createdTime' || !fields.startsWith('files(')) throw new Error('harness: Drive.list with other options');
+          const tests = q.split(' and ').map((part) => {
+            const [, name, value] = /^(name|mimeType) = '([^']*)'$/.exec(part) ?? [];
+            if (name) return (f) => f[name] === value;
+            const [, parent] = /^'([\w-]+)' in parents$/.exec(part) ?? [];
+            if (parent) return (f) => f.parents.includes(parent);
+            if (part === 'trashed = false') return (f) => !f.trashed;
+            throw new Error(`harness: Drive cannot read the search ${part}`);
+          });
+          return { files: g.drive.filter((f) => tests.every((t) => t(f))).slice(0, pageSize).map((f) => ({ id: f.id })) };
+        },
+        create: (item, blob) => {
+          notInLock('Drive');
+          op('drive create', item.name);
+          for (const p of item.parents ?? []) if (!g.drive.some((f) => f.id === p)) throw new Error(`harness: File not found: ${p}`);
+          if (blob && blob.type !== item.mimeType) throw new Error('harness: two types for one file');
+          const f = { id: `fakeDriveId${String(++g.driveSaves).padStart(6, '0')}`, trashed: false, ...item, parents: [...(item.parents ?? ['root'])], bytes: blob ? Buffer.from(blob.bytes.map((b) => b & 255)) : null };
+          g.drive.push(f);
+          return { id: f.id, name: f.name, mimeType: f.mimeType };
+        },
+        update: (change, id) => {
+          notInLock('Drive');
+          op('drive update', JSON.stringify(change));
+          const f = g.drive.find((x) => x.id === id);
+          if (!f) throw new Error(`harness: File not found: ${id}`);
+          Object.assign(f, change);
+        },
+      },
+    },
     ContentService: {
       MimeType: { JSON: 'application/json' },
       createTextOutput: (text) => ({ text, type: null, setMimeType(t) { this.type = t; return this; } }),
@@ -382,7 +419,13 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     Utilities: {
       DigestAlgorithm: { SHA_256: 'sha256' },
       Charset: { UTF_8: 'utf8' },
-      computeDigest: (_, text) => signed(createHash('sha256').update(text, 'utf8').digest()),
+      // Text with a charset, or bytes.
+      computeDigest: (_, v) => signed(createHash('sha256').update(Array.isArray(v) ? Buffer.from(v.map((b) => b & 255)) : Buffer.from(v, 'utf8')).digest()),
+      base64Decode: (text) => {
+        if (text.length % 4 !== 0 && !/[^=]$/.test(text)) throw new Error('harness: Could not decode string.');
+        return vm.runInContext('(a) => Array.from(a)', ctx)(signed(Buffer.from(text, 'base64')));
+      },
+      newBlob: (bytes, type, name) => ({ bytes, type, name }),
       computeHmacSha256Signature: (text, key) => signed(createHmac('sha256', key).update(text, 'utf8').digest()),
       base64EncodeWebSafe: (bytes) => Buffer.from(bytes.map((b) => b & 255)).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
       getUuid: () => randomUUID(),
@@ -495,7 +538,7 @@ export function probe(s) {
   const wrap = (target, label) =>
     new Proxy(target, {
       get(t, k) {
-        if (typeof t[k] !== 'function') return t[k];
+        if (typeof t[k] !== 'function') return isService(t[k]) ? wrap(t[k], `${label}.${String(k)}`) : t[k];
         return (...a) => {
           const name = `${label}.${String(k)}`;
           const n = ++p.n;
@@ -508,7 +551,7 @@ export function probe(s) {
         };
       },
     });
-  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp', 'MailApp']) s.ctx[n] = wrap(s.ctx[n], n);
+  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp', 'MailApp', 'Drive']) s.ctx[n] = wrap(s.ctx[n], n);
   return p;
 }
 /** Runs `act` once, right before or after the n-th call with this name. */

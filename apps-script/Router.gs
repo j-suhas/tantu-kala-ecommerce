@@ -69,6 +69,8 @@ function handlerOf_(action) {
       return claimPaid_;
     case 'request.create':
       return createRequest_;
+    case 'request.uploadPhoto':
+      return uploadPhoto_;
     case 'event.log':
       return logEvents_;
     case 'campaign.remaining':

@@ -19,7 +19,9 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
-| `Emails.gs` | the email to you for each new order |
+| `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
+| `Saving.gs` | what orders and requests share: one key, one row, the limits |
+| `Emails.gs` | the email to you for each new order, and sending it |
 | `Owner.gs` | what the menu items share: which order, the windows, one safe change |
 | `Paid.gs`, `Shipped.gs` | **Mark paid** and **Mark shipped** |
 | `Edit.gs` | the times, when you change a status by hand |
@@ -44,7 +46,6 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
 | `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
-| `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
 it prints:
@@ -100,6 +101,12 @@ The last column of **Log** says why an order was refused:
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
 | `NO_REQUEST` | a photo came for a request that is no longer in **Requests** |
+| `TOKEN_OLD` | a photo came more than one hour after its request, or one more than was announced; the customer is asked to send it on WhatsApp |
+| `TOKEN_USED` | another photo came in the place of one that is there already; the same answer |
+| `PHOTO` | not a JPEG or PNG, too large, or with details in it such as the place. The page of the shop never sends that |
+| `PHOTO_DAY` | the limit of 200 photos for one day is reached |
+| `DRIVE` | the photo could not be saved in Google Drive: see "Custom and bulk requests" below |
+| `PHOTO_MOVED` | **Requests** or **Uploads** was sorted, or a row deleted, while a photo was noted. See "Custom and bulk requests" below |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
 | `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: a value in **Settings** is wrong or missing; an approved review holds a phone or an email address and was left out |
@@ -207,6 +214,47 @@ values back, paste `status` and `statusAt` together: then your old time stays.
 
 Sheets asks "are you sure" in columns the script fills in. The columns for you are `status`, `courier`, `consignment`
 and `ownerNotes`.
+
+### Custom and bulk requests
+
+A request is a question, not an order: nothing is paid. Each one is a row in **Requests** with status `New`, and one email to
+`OWNER_EMAIL` with its number, type, number of photos and the day it is needed. What the customer wrote stays in the Sheet. For
+a bulk request, `cart` has one line for each piece of the bag. `check` has the same words as for orders: `phone` after
+three requests from one phone in an hour, `many` after 20 in the shop, `no-email`. The daily list names each request until you
+change its status to `Quoted`, `Accepted` or `Declined`.
+
+**Stop orders on the site** does not stop requests. They end by themselves at 100 a day.
+
+**Photos** arrive after the request, one by one. `photoCount` says how many the customer chose, `photosFolderUrl` opens their
+folder. It is in your Google Drive, in "Tantu Kala photos" (the test copy: "Tantu Kala photos (test)"). The script makes these folders with the
+first photo. Do not share them: whoever gets the folder sees every photo in it.
+
+The script asks for one permission in Drive: to see and change **only the files it made itself**. It cannot see the rest of your Drive, and it
+cannot save into a folder that you made. You can move or rename "Tantu Kala photos"; after a new name the script makes a new
+folder for the next requests, and the old photos stay where they are.
+
+| What you see | What to do |
+| --- | --- |
+| The nightly email names a photo that was not saved | ask the customer to send it on WhatsApp |
+| Fewer photos than `photoCount`, and no email about them | they never came: ask the customer |
+| `DRIVE` in **Log**, once | nothing: the customer can try again for one hour |
+| `DRIVE` for every photo | 1. Look at [one.google.com/storage](https://one.google.com/storage): is it full? 2. In the editor, is **Drive** in the list under **Services**? If not: **+**, **Google Drive API**, version **v3**, **Add**. 3. Give the permission again: see "Give the Drive permission" |
+| `PHOTO_MOVED` in **Log** | the customer was asked to try again, and that puts the photo right. But another row may have got its link. Open **File → Version history** at that time: in **Requests** put back the old `photosFolderUrl` of a row whose link opens a folder with another number, in **Uploads** the old `fileId`, also when it was empty |
+
+**Delete a request with its photos** (when a customer asks for it):
+
+1. Open `photosFolderUrl` in its row. The name of the folder is the number of the request.
+2. Go one step up to "Tantu Kala photos", delete that folder, then delete it in Drive's **Bin** too. Without that it stays there for 30 days.
+3. Delete the row in **Requests**, and in **Uploads** the rows with the same `id`.
+4. The Sheet still has the old text in **File → Version history**. Google has no button to delete that: tell the customer so if they ask.
+5. If the request became an order, its row in **Orders** and **Customers** has the name and phone too.
+
+**Give the Drive permission** (once in each copy, after the files of task L4-1 are in it):
+
+1. In the Sheet choose **Tantu Kala → Take orders on the site** or **Stop orders on the site**, whichever is right now. Google asks for the permission. Tick every
+   box: with one box empty the whole script stops, also for orders.
+2. Bring the new files to the site: "Updating the script later" below.
+3. Send a request with a photo from the site. **Uploads** has a row with a `fileId`, and `photosFolderUrl` opens the photo.
 
 ### Set up the daily jobs
 

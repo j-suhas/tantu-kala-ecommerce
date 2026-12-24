@@ -112,9 +112,8 @@ describe('R-17: large messages', () => {
       const body = (n) => msg({ action, payload: { campaignId: 'x', pad: 'x'.repeat(n - empty) } });
       const lastError = () => s.rows('Log').at(-1).error;
       const reply = s.post(body(limit));
-      // request.uploadPhoto is not built yet (L4-1): the same reply, for another reason.
-      if (action === 'request.uploadPhoto') expect(lastError()).toBe('NOT_BUILT');
-      else expect(reply).not.toEqual(REFUSED);
+      expect(reply).not.toEqual(REFUSED);
+      expect(lastError()).not.toBe('TOO_LONG');
       expect(s.ctx.V1_ENABLED).toBe(true);
       const over = s.post(body(limit + 1));
       expect(over).toEqual(REFUSED);
