@@ -5,8 +5,8 @@ Checked by the lead, 24 Dec 2026, with `release/launch` merged in. Part A has no
 | Check | Result |
 | --- | --- |
 | `npm run build` | pass |
-| `npx vitest run` | UNIT |
-| `npm run test:uat` | UAT |
+| `npx vitest run` | 2549 passed, 0 failed |
+| `npm run test:uat` | 88 pass, 0 fail |
 | `check:seo deps pii urls csp content ui scope` | all pass |
 | Rules broken on purpose by the builder, one at a time | 32, 35 and 14 in the three rounds; each one that went unnoticed got a test |
 
