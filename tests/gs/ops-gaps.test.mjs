@@ -12,7 +12,7 @@ test('the total changed while the window was open, and the parts still add up: r
   expect(row(s, ME)).toMatchObject({ status: 'Placed', paidAt: '' });
 });
 test('an order that cannot be paid is refused before the number is asked', () => {
-  for (const over of [{ status: 'Shipped' }, { total: 1 }]) {
+  for (const over of [{ status: 'shiped' }, { total: 1 }]) {
     const s = put(shop(), ME, over);
     pay(s, UTR);
     expect(s.g.dialogs.map((d) => d.kind)).toEqual(['alert']);

@@ -111,8 +111,11 @@ function findProblems_() {
           return safeRef_(items[ref]).replace('the order in row', 'OrderItems, row');
         }),
     },
-    list('Paid without a payment number. Set the status to Payment claimed, then choose Mark paid', function (row) {
+    list('Paid without a payment number. Choose Mark paid', function (row) {
       return PAID_STATUSES_.indexOf(row.status) !== -1 && row.paymentRef === '' && row.channel !== 'legacy';
+    }),
+    list('A payment number on an order that is not paid. If it is paid, choose Mark paid. If not, set it to Paid, then choose Undo Mark paid', function (row) {
+      return row.paymentRef !== '' && STATUSES_.Orders.indexOf(row.status) !== -1 && PAID_STATUSES_.indexOf(row.status) === -1;
     }),
     list('One payment number on two orders', function (row) {
       return paymentKeys_(row.paymentRef).some(function (key) {

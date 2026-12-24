@@ -36,9 +36,9 @@ function endJob_(name, startedAt, words) {
 
 /* ------------------------------ Expiry ------------------------------ */
 
-/** The one rule (LLD-06 section 4). Only Placed orders, and never one whose time cannot be read. */
+/** The one rule (LLD-06 section 4). Only Placed orders, never one with a payment, or whose time cannot be read. */
 function expires_(row, now) {
-  if (row.status !== 'Placed') return false;
+  if (row.status !== 'Placed' || row.paymentRef !== '') return false;
   if (row.quoteValidUntil !== '') {
     const lastDay = dayOf_(row.quoteValidUntil);
     return lastDay !== null && indiaDay_(now) > lastDay;
@@ -68,7 +68,7 @@ function expireOrders_(startedAt, words, notes) {
 /** Inside the lock: closes the next few orders. False when none is left. */
 function expireSome_(tab, tried, words, notes) {
   checkColumns_(tab);
-  const columns = ['ref', 'status', 'statusAt', 'quoteValidUntil'];
+  const columns = ['ref', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil'];
   const due = readRows_(tab, columns)
     .filter(function (row) {
       return row.ref !== '' && !own_(tried, row.ref) && expires_(row, new Date());
@@ -135,7 +135,7 @@ function sendDigest_(notes) {
   if (last.isToday) return; // set up from two Google accounts, or started twice
   SpreadsheetApp.flush();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'createdAt', 'total', 'status', 'statusAt', 'claimedAt', 'quoteValidUntil', 'check',
+    'ref', 'createdAt', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
   ]);
   const requests = readRows_(openTab_('Requests'), ['id', 'type', 'createdAt', 'status', 'check']);
   const lists = digestLists_(orders, requests, readSkipped_(props), notes, last, now).filter(function (list) {
@@ -178,7 +178,7 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
     return ', since ' + timeWords_(row.claimedAt);
   };
   const isOpen = function (row) {
-    return row.status === 'Placed';
+    return row.status === 'Placed' && row.paymentRef === ''; // with a payment, the night names it
   };
   const fresh = orders
     .filter(function (row) {

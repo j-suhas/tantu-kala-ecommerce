@@ -274,7 +274,13 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
           createMenu: () => menu,
           Button,
           ButtonSet,
-          alert: (...a) => (open('alert', a), Button.OK),
+          alert: (...a) => {
+            open('alert', a);
+            if (a.at(-1) !== ButtonSet.YES_NO) return Button.OK;
+            const next = g.answers.shift() ?? null;
+            const answer = typeof next === 'function' ? next() : next;
+            return Button[answer] ?? Button.CLOSE;
+          },
           prompt: (...a) => {
             open('prompt', a);
             const next = g.answers.shift() ?? null;
@@ -396,7 +402,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
 
   // Each of these is started by Google as a run of its own.
-  const byOwner = ['openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'markShipped', 'setUpDailyJobs'];
+  const byOwner = ['openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs'];
   for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
     if (!ctx[f]) continue;
     const work = ownRun(ctx[f]);

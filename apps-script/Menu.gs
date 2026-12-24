@@ -8,6 +8,7 @@ function onOpen() {
     .createMenu('Tantu Kala')
     .addItem('Mark paid', 'markPaid')
     .addItem('Mark shipped', 'markShipped')
+    .addItem('Undo Mark paid', 'undoMarkPaid')
     .addSeparator()
     .addItem('Take orders on the site', 'openOrders')
     .addItem('Stop orders on the site', 'closeOrders')

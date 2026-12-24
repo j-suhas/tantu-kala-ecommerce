@@ -75,13 +75,12 @@ describe('what it refuses, with nothing changed', () => {
     }
   });
   test('another status, amounts that do not add up, and two rows with one reference', () => {
-    for (const status of ['In making', 'Shipped', 'Delivered', 'shiped', '']) refused({ status }, [UTR], /cannot be marked paid|Mark paid works only/);
-    refused({ status: 'Paid' }, [UTR], /set to Paid by hand/);
+    for (const status of ['shiped', 'paid', '']) refused({ status }, [UTR], /not on the list/);
     for (const over of [{ total: 419 }, { total: '519' }, { total: '' }, { discount: 0 }, { delivery: '' }]) refused(over, [UTR], /do not add up/);
     refused({}, [UTR], /two rows/, (s) => put(s, ME));
   });
   test('the total or the status changed while the window was open', () => {
-    for (const [column, value, words] of [['total', 1, /add up/], ['status', 'Shipped', /Mark paid works only/]]) {
+    for (const [column, value, words] of [['total', 1, /add up/], ['status', 'shiped', /not on the list/]]) {
       const s = put(shop(), ME);
       const text = pay(s, ME, () => (s.setCell('Orders', 0, column, value), UTR));
       expect(text).toMatch(words);
