@@ -79,6 +79,9 @@ if (/revenue[\s_-]*target/i.test(readFileSync(campaignFile, 'utf8'))) {
   errors.push({ message: 'src/config/campaigns.mjs mentions a revenue target. This file is public: take it out.' });
 }
 
+const { seasonErrors } = await import('./check-season.mjs');
+errors = errors.concat(await seasonErrors(root, list, taxonomy.occasions));
+
 const settingsFile = 'src/config/settings.mjs';
 const { checkSettings } = await import(pathToFileURL(resolve(root, 'src/lib/settings-schema.ts')).href);
 try {
