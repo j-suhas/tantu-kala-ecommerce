@@ -7,7 +7,7 @@
  * problem ever throws.
  */
 import { newKey } from './api.ts';
-import { checkReply } from './api-guards.ts';
+import { CREATE, checkWith } from './api-guards.ts';
 import { getBag, keepInBag, lineKey, slot } from './bag.ts';
 import { next, savedEvent, type BagEvent, type CheckoutEvent, type CheckoutState } from './checkout-machine.ts';
 import { LIMITS, cleanChoices, type FormField } from './form-checks.ts';
@@ -277,7 +277,7 @@ export function orderSaved(data: Order['data'], serverTime: string, now: number)
 /** The last order of this phone, for 7 days. Its fields are checked like a reply of the server. */
 export function lastOrder(now: number): LastOrder | null {
   const { serverTime, firstSent, ...data } = last.get() ?? {};
-  const checked = checkReply('order.create', JSON.stringify({ ok: true, data, serverTime }));
+  const checked = checkWith<'order.create'>(CREATE, JSON.stringify({ ok: true, data, serverTime }));
   if (!checked.ok || !Number.isFinite(firstSent)) return null;
   if (now - firstSent > 7 * 24 * HOUR) {
     last.clear();
