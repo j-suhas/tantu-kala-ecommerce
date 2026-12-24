@@ -139,6 +139,7 @@ describe('the last publish cannot be read: the build stops and the site stays, n
     'the first row was changed': (s) => { s.sheet('Publish log').rows[0][1] = 'mine'; },
     'the tab was renamed': (s) => { s.sheet('Publish log').name = 'old log'; },
     'all rows were deleted': (s) => { s.sheet('Publish log').rows.splice(1); },
+    'all rows, and the property is unreadable': (s) => { s.sheet('Publish log').rows.splice(1); s.g.props.LAST_PUBLISHED = '{'; },
     'its first row too': (s) => { s.sheet('Publish log').rows.length = 0; },
   };
   for (const [name, fault] of Object.entries(faults)) test(name, async () => {
