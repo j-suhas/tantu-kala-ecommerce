@@ -206,7 +206,7 @@ test('one place takes the lock, and flushes before anything is read', () => {
 test('R-42: the script asks for these permissions and no other', () => {
   const manifest = JSON.parse(readFileSync('apps-script/appsscript.json', 'utf8'));
   const scope = (n) => `https://www.googleapis.com/auth/${n}`;
-  expect(manifest.oauthScopes.sort()).toEqual([scope('script.external_request'), scope('script.send_mail'), scope('spreadsheets.currentonly')]);
+  expect(manifest.oauthScopes.sort()).toEqual([scope('script.external_request'), scope('script.scriptapp'), scope('script.send_mail'), scope('spreadsheets.currentonly')]);
   expect(manifest).toMatchObject({ timeZone: 'Asia/Kolkata', runtimeVersion: 'V8', webapp: { executeAs: 'USER_DEPLOYING', access: 'ANYONE_ANONYMOUS' } });
   expect(manifest.dependencies ?? {}).toEqual({});
 });

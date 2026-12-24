@@ -1,0 +1,166 @@
+/**
+ * The job of each night (LLD-06 section 7): looks for rows that cannot be right (R-08), and clears old rows
+ * of the Log. It repairs nothing. The email holds references and fixed words (R-28).
+ */
+
+var SCAN_AGAIN_DAYS_ = 7; // the same list comes again after this many days
+
+function nightlyJob() {
+  const startedAt = Date.now();
+  const words = [];
+  const steps = {
+    COUNTS_FAILED: keepSkipped_,
+    SCAN_FAILED: function () {
+      const lists = inLock_(NUMBERS_.lockWaitSeconds * 1000, findProblems_);
+      if (!lists) throw new Error('busy');
+      mailProblems_(lists);
+    },
+    LOG_FAILED: function () {
+      const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+        deleteOldLogRows_(startedAt - NUMBERS_.logKeepDays * 24 * 60 * 60 * 1000);
+        return true;
+      });
+      if (!isDone) throw new Error('busy');
+    },
+  };
+  Object.keys(steps).forEach(function (name) {
+    try {
+      steps[name]();
+    } catch (err) {
+      words.push(name);
+    }
+  });
+  endJob_('nightlyJob', startedAt, words);
+}
+
+/**
+ * One email for a list, and none for the same list on the next nights. It comes again when anything in it
+ * changes, or after a week. SCAN_SEEN moves only after the email went out.
+ */
+function mailProblems_(lists) {
+  const props = PropertiesService.getScriptProperties();
+  const to = (props.getProperty('OWNER_EMAIL') || '').trim();
+  const seen = (props.getProperty('SCAN_SEEN') || '').split(' ');
+  if (lists.length === 0) {
+    if (seen[0] !== '') props.setProperties({ SCAN_SEEN: '' });
+    return;
+  }
+  if (to === '') return;
+  const today = indiaDay_(Date.now());
+  const print = hash_(JSON.stringify(lists));
+  const days = (Date.parse(today) - Date.parse(seen[1])) / (24 * 60 * 60 * 1000);
+  if (seen[0] === print && days >= 0 && days < SCAN_AGAIN_DAYS_) return;
+  MailApp.sendEmail(to, 'Tantu Kala, rows to put right in the Sheet', listsText_(lists));
+  props.setProperties({ SCAN_SEEN: print + ' ' + today });
+}
+
+/** Inside the lock, so that no order is half saved while the tabs are read. */
+function findProblems_() {
+  const now = Date.now();
+  const orders = readRows_(openTab_('Orders'), [
+    'ref', 'channel', 'itemsSubtotal', 'discount', 'delivery', 'wrapFee', 'total', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil',
+  ]).filter(function (row) {
+    return row.ref !== '' || row.status !== '' || row.total !== '';
+  });
+  const items = groupItems_();
+  const refs = {};
+  const payments = {};
+  orders.forEach(function (row) {
+    refs[row.ref] = (own_(refs, row.ref) || 0) + 1;
+    const key = paymentKey_(row.paymentRef);
+    if (key) payments[key] = (own_(payments, key) || 0) + 1;
+  });
+  const list = function (title, test) {
+    return { title: title, lines: orders.filter(test).map(safeRef_) };
+  };
+  const hasRef = function (row) {
+    return row.ref !== '';
+  };
+
+  return [
+    list('A status that is not on the list', function (row) {
+      return STATUSES_.Orders.indexOf(row.status) === -1;
+    }),
+    list('No reference', function (row) {
+      return !hasRef(row);
+    }),
+    list('A reference that is in two rows', function (row) {
+      return hasRef(row) && refs[row.ref] > 1;
+    }),
+    list('No total, or a total that is not a whole number', function (row) {
+      return !isWhole_(row.total, 0);
+    }),
+    list('A total that is not itemsSubtotal less discount, plus delivery and wrapFee', function (row) {
+      return isWhole_(row.total, 0) && !addsUp_(row);
+    }),
+    list('itemsSubtotal is not the sum of its rows in OrderItems', function (row) {
+      const mine = own_(items, row.ref);
+      return hasRef(row) && mine !== undefined && mine.sum !== row.itemsSubtotal;
+    }),
+    list('An order without rows in OrderItems', function (row) {
+      return hasRef(row) && !own_(items, row.ref);
+    }),
+    {
+      title: 'Rows in OrderItems without an order. An order broke off while it was saved, or its row was deleted',
+      lines: Object.keys(items)
+        .filter(function (ref) {
+          return !own_(refs, ref);
+        })
+        .map(function (ref) {
+          return safeRef_(items[ref]).replace('the order in row', 'OrderItems, row');
+        }),
+    },
+    list('Paid without a payment number. Set the status to Payment claimed, then choose Mark paid', function (row) {
+      return PAID_STATUSES_.indexOf(row.status) !== -1 && row.paymentRef === '' && row.channel !== 'legacy';
+    }),
+    list('One payment number on two orders', function (row) {
+      const key = paymentKey_(row.paymentRef);
+      return key !== '' && payments[key] > 1;
+    }),
+    list('Never closes by itself: statusAt or quoteValidUntil cannot be right', function (row) {
+      if (row.status !== 'Placed') return false;
+      if (row.quoteValidUntil !== '') return dayOf_(row.quoteValidUntil) === null;
+      return !isDate_(row.statusAt) || row.statusAt > now + 24 * 60 * 60 * 1000;
+    }),
+    { title: 'A request with a status that is not on the list', lines: badRequests_() },
+    { title: 'A photo that was not saved', lines: lostPhotos_(now) },
+    { title: 'The row "couriers" in Settings has a mistake, so only India Post is offered', lines: readCouriers_().isBad ? ['Settings'] : [] },
+  ].filter(function (found) {
+    return found.lines.length > 0;
+  });
+}
+
+/** { ref: { ref, row, sum } } of OrderItems. sum is null when one of the amounts is no amount. */
+function groupItems_() {
+  const items = {};
+  readRows_(openTab_('OrderItems'), ['ref', 'lineTotal']).forEach(function (row) {
+    if (row.ref === '') return;
+    const mine = own_(items, row.ref) || { ref: row.ref, row: row.row, sum: 0 };
+    mine.sum = mine.sum !== null && isWhole_(row.lineTotal, 0) ? mine.sum + row.lineTotal : null;
+    items[row.ref] = mine;
+  });
+  return items;
+}
+
+function badRequests_() {
+  return readRows_(openTab_('Requests'), ['id', 'status'])
+    .filter(function (row) {
+      return (row.id !== '' || row.status !== '') && STATUSES_.Requests.indexOf(row.status) === -1;
+    })
+    .map(function (row) {
+      return matches_('requestId', String(row.id)) ? row.id : 'Requests, row ' + row.row;
+    });
+}
+
+/** A photo has its row first and its file a moment later. After an hour it will not come any more. */
+function lostPhotos_(now) {
+  return readRows_(openTab_('Uploads'), ['id', 'index', 'createdAt', 'fileId'])
+    .filter(function (row) {
+      const isYoung = isDate_(row.createdAt) && row.createdAt > now - NUMBERS_.uploadTokenHours * 60 * 60 * 1000;
+      return row.id !== '' && row.fileId === '' && !isYoung;
+    })
+    .map(function (row) {
+      const id = matches_('uploadId', String(row.id)) ? row.id : 'Uploads, row ' + row.row;
+      return id + ', photo ' + (isWhole_(row.index, 0) ? row.index + 1 : '?');
+    });
+}

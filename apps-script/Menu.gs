@@ -6,8 +6,13 @@
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Tantu Kala')
+    .addItem('Mark paid', 'markPaid')
+    .addItem('Mark shipped', 'markShipped')
+    .addSeparator()
     .addItem('Take orders on the site', 'openOrders')
     .addItem('Stop orders on the site', 'closeOrders')
+    .addSeparator()
+    .addItem('Set up the daily jobs', 'setUpDailyJobs')
     .addSeparator()
     .addItem('Test Sheet: make missing tabs', 'migrateTestSheet')
     .addItem('Test Sheet: empty all tabs', 'resetTestSheet')
@@ -26,13 +31,40 @@ function openOrders() {
     throw new Error('Refused: put a random token of your own in BUILD_TOKEN first. See the README.');
   }
   props.setProperty('ORDERS_OPEN', 'true');
-  tell_('The order script takes orders now.');
+  const hasEmail = (props.getProperty('OWNER_EMAIL') || '').trim() !== '';
+  const warning = ' But OWNER_EMAIL is empty: no email comes for a new order, and no daily list. See the README.';
+  tell_('The order script takes orders now.' + (hasEmail ? '' : warning));
 }
 
 function closeOrders() {
   PropertiesService.getScriptProperties().setProperty('ORDERS_OPEN', 'false');
   const old = V1_ENABLED ? ' The old checkout still takes orders: V1_ENABLED is true in Code.gs.' : '';
   tell_('The new checkout takes no orders now. Orders that are saved keep working.' + old);
+}
+
+/**
+ * Makes the two time triggers. Google shows a script only the triggers of the account that runs it, so this
+ * is for one account only. The new ones are made first: a fault leaves too many, never none.
+ */
+function setUpDailyJobs() {
+  const times = { dailyJob: [9, 15], nightlyJob: [23, 30] }; // Google may start 15 minutes earlier or later
+  const old = ScriptApp.getProjectTriggers().filter(function (trigger) {
+    return own_(times, trigger.getHandlerFunction()) !== undefined;
+  });
+  Object.keys(times).forEach(function (name) {
+    ScriptApp.newTrigger(name)
+      .timeBased()
+      .atHour(times[name][0])
+      .nearMinute(times[name][1])
+      .everyDays(1)
+      .inTimezone('Asia/Kolkata')
+      .create();
+  });
+  old.forEach(function (trigger) {
+    ScriptApp.deleteTrigger(trigger);
+  });
+  const hasEmail = (PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim() !== '';
+  tell_('The daily jobs run at about 9:15 and 23:30.' + (hasEmail ? '' : ' OWNER_EMAIL is empty, so they send no email yet.'));
 }
 
 /** Makes the tabs of LLD-06 section 4 on the test Sheet. A tab with other columns becomes an archive tab. */

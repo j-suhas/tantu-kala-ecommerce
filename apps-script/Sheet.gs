@@ -210,6 +210,27 @@ function setColumn_(tab, row, column, values) {
   tab.sheet.getRange(row, columnIndex_(tab.name, column) + 1, cells.length, 1).setValues(cells);
 }
 
+/** Deletes rows of the Log from before this time (R-19). No other tab loses rows. Only inside the lock. */
+function deleteOldLogRows_(before) {
+  const tab = openTab_('Log');
+  const old = readRows_(tab, ['time'])
+    .filter(function (row) {
+      return isDate_(row.time) && row.time.getTime() < before;
+    })
+    .map(function (row) {
+      return row.row;
+    });
+  // Sheets does not let the last row below the first one go.
+  if (old.length >= tab.sheet.getMaxRows() - 1) old.shift();
+  // From below, so that the numbers above stay right. A sorted tab has few blocks; the rest goes tomorrow.
+  for (let end = old.length - 1, blocks = 0; end >= 0 && blocks < 50; blocks++) {
+    let start = end;
+    while (start > 0 && old[start - 1] === old[start] - 1) start--;
+    tab.sheet.deleteRows(old[start], end - start + 1);
+    end = start - 1;
+  }
+}
+
 /** The Log needs no lock: appendRow is safe when two runs write at the same time. */
 function appendLogRow_(row) {
   addRows_('Log', [row]);
