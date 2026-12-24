@@ -53,8 +53,10 @@ interface Now {
   typedCode: string;
   errors: Record<string, string>;
   problem: {
-    title: string;
+    /** Not used with `fields`. */
+    title?: string;
     text?: string;
+    /** Keys of `errors`. Shows those that are left, and goes with the last one. */
     fields?: string[];
     /** The total it names: with any other total on the page the message goes. */
     total?: number | null;
@@ -161,7 +163,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const total = totals.ok ? totals.total : null;
 
   const { problem: old } = s;
-  if (old && ((old.total !== undefined && old.total !== total) || (old.pieces && !lines.some((l) => old.pieces!.includes(lineKey(l)))))) s.problem = null;
+  const left = old?.fields?.filter((f) => s.errors[f]);
+  if (old && (left?.length === 0 || (old.total !== undefined && old.total !== total) || (old.pieces && !lines.some((l) => old.pieces!.includes(lineKey(l)))))) s.problem = null;
 
   // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
   useLayoutEffect(() => {
@@ -278,7 +281,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const piece = pieces[Number(/^items\[(\d+)\]/.exec(step.field)?.[1] ?? NaN)];
       if (piece && !lines.some((l) => lineKey(l) === piece)) return showProblem(totalProblem(after.ok ? after.total : null), patch);
       return showProblem(
-        { title: 'Check 1 detail', text: 'Nothing has been ordered yet.', fields: [piece ?? step.field], pieces: piece ? [piece] : undefined },
+        { text: 'Nothing has been ordered yet.', fields: [piece ?? step.field], pieces: piece ? [piece] : undefined },
         { ...patch, errors: piece ? { [piece]: 'Please check this piece, or remove it and add it again.' } : { [step.field]: step.message } },
       );
     }
@@ -316,13 +319,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
     const typed = now.typedCode.trim();
     if (typed.toUpperCase() !== (now.form.offerCode ?? '').toUpperCase()) {
-      return showProblem({ title: 'Check 1 detail', fields: ['offerCode'] }, { errors: { offerCode: 'Tap Apply to use this code, or clear the field.' } });
+      return showProblem({ fields: ['offerCode'] }, { errors: { offerCode: 'Tap Apply to use this code, or clear the field.' } });
     }
     enter();
     const built = buildOrder({ lines, products, form: ref.current!.form, totals: fresh, giftMessageMax: settings.giftMessage.maxLength });
     if (!built.ok) {
-      const fields = Object.keys(built.errors);
-      return showProblem({ title: fields.length === 1 ? 'Check 1 detail' : `Check ${fields.length} details`, fields }, { errors: built.errors });
+      return showProblem({ fields: Object.keys(built.errors) }, { errors: built.errors });
     }
     void send(built.payload, totals, 'place');
   }
@@ -443,9 +445,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }
 
   const problem = s.problem && (
-    <Notice title={s.problem.title} problem>
+    <Notice title={s.problem.title ?? (left!.length === 1 ? 'Check 1 detail' : `Check ${left!.length} details`)} problem>
       {s.problem.text}
-      {s.problem.fields?.map((path) => {
+      {left?.map((path) => {
         const line = lines.find((l) => lineKey(l) === path);
         const [label, id] = LABELS[path] ?? [line ? bagLabel(line.slug, products) : 'Your bag', HEADING];
         return (
@@ -481,7 +483,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
               more={more}
               typed={s.typedCode}
               error={s.errors.offerCode}
-              onType={(typedCode) => set({ typedCode })}
+              onType={(typedCode) => {
+                const { offerCode, ...errors } = s.errors;
+                set({ typedCode, errors });
+              }}
               onApply={applyCode}
               bulkHref={bagMessage(QUOTE_THESE)}
             />
