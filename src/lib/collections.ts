@@ -7,7 +7,7 @@
 import type { ProductSummary } from './catalog';
 import type { Collection, CollectionQuery } from './types';
 import { sortProducts } from './filters.ts';
-import { comboPage, occasionPage, typePage } from './urls.ts';
+import { collection as collectionPage, occasionPage, typePage } from './urls.ts';
 import { SLUG_MAX, SLUG_RE } from '../config/taxonomy.mjs';
 
 /** A product as the product file has it, untrusted. */
@@ -76,6 +76,15 @@ export function collectionProblems(list: unknown, { taxonomy, products }: CheckD
   const onProducts = new Set<unknown>(products.flatMap((p) => (Array.isArray(p.tags) ? p.tags : [])));
   const seen = new Set<string>();
 
+  // What the pages of the shop list today: [address, tag of its pieces]. A copy of one is a warning only, because
+  // every new product can make two lists the same or different.
+  const listed = new Map<string, string>();
+  const fingerprint = (found: { slug?: unknown }[]) => found.map((p) => String(p.slug)).sort().join(' ');
+  const tagged = (...tags: string[]) => visible.filter((p) => Array.isArray(p.tags) && tags.some((t) => (p.tags as unknown[]).includes(t)));
+  for (const o of occasions) listed.set(fingerprint(tagged(`occasion:${o}`, 'occasion:any')), occasionPage(o));
+  for (const t of types) listed.set(fingerprint(tagged(`type:${t}`)), typePage(t));
+  listed.set(fingerprint(visible), '/shop/');
+
   // Array.from, not forEach on the list: forEach skips the hole that a doubled comma leaves.
   Array.from(list as unknown[]).forEach((entry, i) => {
     const slug = isGroup(entry) && isText(entry.slug) ? entry.slug : null;
@@ -125,7 +134,8 @@ export function collectionProblems(list: unknown, { taxonomy, products }: CheckD
     }
     for (const tag of values.tags ?? []) {
       const [, prefix, rest] = /^(type|occasion):(.*)$/.exec(tag) ?? [];
-      if (prefix) bad(`write ${prefix}s: ['${rest}'] instead of the tag "${tag}".`);
+      if (tag === 'occasion:any') bad('"occasion:any" cannot be used in a collection. Give the pieces a tag of their own and write that.');
+      else if (prefix) bad(`write ${prefix}s: ['${rest}'] instead of the tag "${tag}".`);
     }
     if (problems.length > before) return;
 
@@ -134,11 +144,8 @@ export function collectionProblems(list: unknown, { taxonomy, products }: CheckD
       bad("the query is empty, so it would take every piece. Write which pieces belong, such as { tags: ['blue'] }.");
       return;
     }
-    // The addresses the shop already has for one type, one occasion, and one of each.
-    if (!tags && (wantedTypes?.length ?? 1) === 1 && (wantedOccasions?.length ?? 1) === 1) {
-      const [type, occasion] = [wantedTypes?.[0], wantedOccasions?.[0]];
-      const there = occasion ? (type ? comboPage(occasion, type) : occasionPage(occasion)) : typePage(type!);
-      bad(`the shop already has this page at ${there}. Remove this collection, or add a tag, a second type or a second occasion.`);
+    if (wantedTypes?.length === 1 && !wantedOccasions && !tags) {
+      bad(`one type and nothing else is what ${typePage(wantedTypes[0])} is for. Remove this collection, or add a tag, an occasion or a second type.`);
       return;
     }
     const unused = (tags ?? []).filter((t) => !onProducts.has(t));
@@ -147,9 +154,14 @@ export function collectionProblems(list: unknown, { taxonomy, products }: CheckD
       return;
     }
     for (const tag of unused) warn(`lists a tag that is not in use: no product has the tag "${tag}". Check the spelling.`);
-    if (!visible.some((p) => matchesCollection(p, query as CollectionQuery))) {
+    const found = visible.filter((p) => matchesCollection(p, query as CollectionQuery));
+    if (!found.length) {
       warn('matches no piece the shop shows, so it has no page and nothing links to it.');
+      return;
     }
+    const twin = listed.get(fingerprint(found));
+    if (twin) warn(`shows exactly the same pieces as ${twin} today. Search engines may skip one of the two pages.`);
+    else if (slug) listed.set(fingerprint(found), collectionPage(slug));
   });
   return { problems, warnings };
 }

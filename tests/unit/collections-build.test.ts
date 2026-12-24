@@ -27,7 +27,7 @@ function checkContent(collections: string) {
   write('src/config/seasons.mjs', "export const activeSeason = 'diwali';\nexport const SEASON_HOMES = {};");
   write('src/config/campaigns.mjs', 'export const CAMPAIGNS = [];');
   write('package.json', '{"type":"module"}');
-  write('src/data/products.json', JSON.stringify([PRODUCT]));
+  write('src/data/products.json', JSON.stringify([PRODUCT, { ...PRODUCT, slug: 'fixture-other', name: 'Fixture other', tags: ['type:rakhis', 'other-tag'] }]));
   write('public/images/products/fixture.jpg', '');
   write('public/images/products/fixture.webp', '');
   return spawnSync(process.execPath, [join(root, 'scripts/validate-content.mjs'), '--strict'], { encoding: 'utf8', timeout: 60000 });

@@ -205,12 +205,12 @@ Two ideas to copy later (not decided): evil eye and shankh. Your products alread
 }
 ```
 
-**The shop then shows:** one page per collection, at `/collections/shankh-rakhi/`.
+**The shop will show:** one page per collection, at `/collections/shankh-rakhi/`.
 
 **Watch out:**
 
 - `occasions` takes only pieces tagged for that festival, not everyday pieces (`occasion:any`).
-- One type, one festival, or one of each without a tag is refused. The shop already has those pages.
+- One type alone is refused: the shop has type pages for that. The check also tells you when a collection shows exactly the same pieces as another page.
 - A collection with nothing to show has no page. The check says so, and the rest of the shop goes live.
 
 Collection pages: Arrives with L1-4

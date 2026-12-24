@@ -43,7 +43,7 @@ describe('the examples in the owner guide', () => {
     expect(others).toEqual([]);
     const entry = new Function(`return (${example[1].trim().replace(/,$/, '')})`)();
     const piece = { slug: 'x', name: 'X', price: 1, image: 'x.jpg', status: 'available', tags: ['type:rakhis', ...entry.query.tags] };
-    expect(collectionProblems([entry], { taxonomy, products: [piece] })).toEqual({ problems: [], warnings: [] });
+    expect(collectionProblems([entry], { taxonomy, products: [piece, { ...piece, slug: 'y', tags: ['type:rakhis'] }] })).toEqual({ problems: [], warnings: [] });
   });
 
   test('the tag lists are the ones of taxonomy.mjs', () => {

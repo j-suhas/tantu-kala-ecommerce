@@ -82,7 +82,13 @@ describe('the collections that have a page', () => {
 });
 
 describe('the build check of the collection file', () => {
-  const products = [piece('a', ['type:hats', 'occasion:spring-fair', 'blue']), piece('gone', ['type:mats', 'secret'], { status: ' Hidden ' })];
+  const products = [
+    piece('a', ['type:hats', 'occasion:spring-fair', 'blue']),
+    piece('b', ['type:hats', 'occasion:spring-fair', 'moss']),
+    piece('c', ['type:mats', 'occasion:any', 'moss', 'tall']),
+    piece('d', ['type:mats', 'occasion:lamp-week', 'red']),
+    piece('gone', ['type:mats', 'secret'], { status: ' Hidden ' }),
+  ];
   const check = (list: unknown) => collectionProblems(list, { taxonomy, products });
   const good = made('blue-things', { tags: ['blue'] });
   /** The one problem a list gives. */
@@ -96,7 +102,7 @@ describe('the build check of the collection file', () => {
 
   test('an empty list and a good list pass without a word', () => {
     expect(check([])).toEqual({ problems: [], warnings: [] });
-    expect(check([good, made('two', { types: ['hats', 'mats'] }), made('three', { types: ['hats'], tags: ['blue'] })])).toEqual({
+    expect(check([good, made('two', { tags: ['blue', 'red'] }), made('three', { types: ['hats'], tags: ['moss'] })])).toEqual({
       problems: [],
       warnings: [],
     });
@@ -137,6 +143,7 @@ describe('the build check of the collection file', () => {
   test('a type or occasion written among the tags is sent to its own field', () => {
     expect(problem(withQuery({ tags: ['type:hats'] }))).toContain("write types: ['hats'] instead of the tag \"type:hats\"");
     expect(problem(withQuery({ tags: ['occasion:spring-fair'] }))).toContain("write occasions: ['spring-fair']");
+    expect(problem(withQuery({ tags: ['occasion:any'] }))).toContain('"occasion:any" cannot be used');
   });
   test('tags that no product has', () => {
     expect(problem(withQuery({ tags: ['bleu'] }))).toContain('no product has the tag "bleu"');
@@ -145,25 +152,25 @@ describe('the build check of the collection file', () => {
     expect(some.warnings).toHaveLength(1);
     expect(some.warnings[0]).toContain('no product has the tag "bleu"');
   });
-  test.each([
-    [{ types: ['hats'] }, ' /shop/hats/.'],
-    [{ types: ['hats', 'hats'] }, ' /shop/hats/.'],
-    [{ occasions: ['spring-fair'] }, ' /occasions/spring-fair/.'],
-    [{ types: ['hats'], occasions: ['spring-fair'] }, ' /occasions/spring-fair/hats/.'],
-  ])('a page the shop already has is refused: %j', (query, address) => {
-    expect(problem(withQuery(query))).toContain(address);
+  test('one type and nothing else is the type page again', () => {
+    for (const types of [['hats'], ['hats', 'hats']]) expect(problem(withQuery({ types }))).toContain('/shop/hats/');
   });
-  test('a tag or a second value makes it a page of its own', () => {
-    for (const query of [
-      { occasions: ['spring-fair'], tags: ['blue'] },
-      { types: ['hats', 'mats'], occasions: ['spring-fair'] },
-      { occasions: ['spring-fair', 'lamp-week'] },
-    ]) {
-      expect(check(withQuery(query)).problems).toEqual([]);
-    }
+  test.each([
+    ['the type page', { types: ['hats'], occasions: ['spring-fair'] }, '/shop/hats/'],
+    ['the festival page, everyday pieces included', { tags: ['blue', 'moss'] }, '/occasions/spring-fair/'],
+    ['the whole shop', { types: ['hats', 'mats'] }, '/shop/'],
+  ])('the same pieces as %s is a warning', (_, query, address) => {
+    const { problems, warnings } = check(withQuery(query));
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual([expect.stringContaining(`the same pieces as ${address} today`)]);
+  });
+  test('the same pieces as an earlier collection is a warning for the later one', () => {
+    const { problems, warnings } = check([good, made('again', { types: ['hats'], tags: ['blue'] })]);
+    expect(problems).toEqual([]);
+    expect(warnings).toEqual([expect.stringContaining('collection "again" shows exactly the same pieces as /collections/blue-things/ today')]);
   });
   test('no visible match is a warning, not an error', () => {
-    for (const query of [{ tags: ['secret'] }, { types: ['hats', 'mats'], occasions: ['lamp-week'] }]) {
+    for (const query of [{ tags: ['secret'] }, { types: ['hats'], occasions: ['lamp-week'] }]) {
       const { problems, warnings } = check(withQuery(query));
       expect(problems).toEqual([]);
       expect(warnings).toHaveLength(1);
