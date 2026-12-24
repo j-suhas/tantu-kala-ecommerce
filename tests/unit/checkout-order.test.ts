@@ -132,8 +132,8 @@ describe('every example reply leads to the right action', () => {
     'same key, same message, order paid since': { event: 'claimed' },
     'same key, same message, order expired since': { event: 'expired' },
     'same key, same message, ordering switched off since': { event: 'placed' },
-    'same key, other phone': { event: 'failed', retry: false, known: true },
-    'key too short': { event: 'failed', retry: false, known: true },
+    'same key, other phone': { event: 'refused', retry: false, known: true },
+    'key too short': { event: 'refused', retry: false, known: true },
     'smallest order': { event: 'placed' },
     'fourth order from one phone in an hour': { event: 'placed' },
     'free-delivery code': { event: 'placed' },
@@ -142,7 +142,7 @@ describe('every example reply leads to the right action', () => {
     'page from another build, same prices': { event: 'placed' },
     'bad pincode': { event: 'fixForm', field: 'customer.pincode' },
     'address with only hidden characters': { event: 'fixForm', field: 'customer.address' },
-    'empty bag': { event: 'failed', retry: false },
+    'empty bag': { event: 'refused', retry: false },
     'half a piece': { event: 'fixBag', field: 'items[0].qty' },
     'initials too long for this product': { event: 'fixBag', field: 'items[0].personalisation.initials' },
     'choice left out': { event: 'fixBag', field: 'items[0].personalisation.colour' },
@@ -160,8 +160,8 @@ describe('every example reply leads to the right action', () => {
     'more than 25 pieces': { event: 'needsQuote', reason: 'quantity' },
     'too many orders': { event: 'failed', retry: true },
     'try again': { event: 'failed', retry: true },
-    'our fault, or ordering is off': { event: 'failed', retry: false },
-    'hidden field filled': { event: 'failed', retry: false },
+    'our fault, or ordering is off': { event: 'refused', retry: false },
+    'hidden field filled': { event: 'refused', retry: false },
   };
   it('has every example', () => expect(cases.map((c) => c.id).sort()).toEqual(Object.keys(wants).sort()));
 
@@ -196,7 +196,7 @@ describe('every example reply leads to the right action', () => {
     expect(step).toMatchObject({ event: 'failed', retry: true });
     expect(raw).toHaveLength(2);
     expect(raw[0]).toBe(raw[1]);
-    expect(store.pending()).toEqual(bodies[0].payload);
+    expect(store.pending()).toEqual({ key: bodies[0].key, payload: bodies[0].payload });
   });
   it('an order that comes back with another total asks for no payment', async () => {
     answer({ ...cases[0].reply, data: { ...cases[0].reply.data, total: 1 } });
@@ -248,7 +248,7 @@ describe('one order, one key, one payload (R-12)', () => {
     answer(cases.find((c) => c.id === id).reply);
     const payload = build([RAKHI]).payload;
     await send(payload);
-    expect(store.pending()).toEqual(pending && payload);
+    expect(store.pending()).toEqual(pending && { key: bodies[0].key, payload });
     vi.setSystemTime(NOW + 3_600_000);
     if (id === 'too many orders') expect(store.startSending(undefined, NOW + 3_600_000)).not.toBe(null);
     answer(cases.find((c) => c.id === 'smallest order').reply);
@@ -272,12 +272,12 @@ describe('one order, one key, one payload (R-12)', () => {
   it('no key, or nothing to send again: WhatsApp only, nothing is sent', async () => {
     answer(cases[0].reply);
     vi.stubGlobal('crypto', {});
-    expect(await send(build([RAKHI]).payload)).toMatchObject({ event: 'failed', retry: false });
+    expect(await send(build([RAKHI]).payload)).toMatchObject({ event: 'refused', retry: false });
     vi.unstubAllGlobals();
     vi.stubGlobal('localStorage', area());
     vi.stubGlobal('sessionStorage', area());
     answer(cases[0].reply);
-    expect(await send()).toMatchObject({ event: 'failed', retry: false });
+    expect(await send()).toMatchObject({ event: 'refused', retry: false });
     expect(raw).toEqual([]);
   });
 });
@@ -323,7 +323,7 @@ describe('new prices (F12)', () => {
   it('another bag is worked out as always', async () => {
     answer(up());
     await press(o.orderTotals(page()));
-    for (const more of [{ lines: [{ ...RAKHI, qty: 2 }] }, { giftWrap: true }, { lines: [RAKHI, KEYCHAIN] }, { lines: [] }])
+    for (const more of [{ lines: [KEYCHAIN] }, { lines: [KEYCHAIN], giftWrap: true }, { lines: [] }])
       expect(o.orderTotals(page(more))).toEqual(computeTotals(page(more)));
   });
   it('a code that has ended is said and not sent again', async () => {
@@ -345,6 +345,89 @@ describe('new prices (F12)', () => {
     await press(o.orderTotals(page()));
     expect((o.orderTotals(page()) as Json).offer).toMatchObject({ source: 'auto', label: 'Sample offer' });
   });
+});
+
+describe('new prices and another bag, code or quote (round 2)', () => {
+  const old = products.map((p: Json) => (p.slug === RAKHI.slug ? { ...p, price: 178 } : p)); // 10% off: 161
+  const page = (more: Json = {}): Json => ({ lines: [RAKHI], products: old, settings, now: NOW, ...more });
+  const press = (input: Json) =>
+    send((o.buildOrder({ lines: input.lines, products: input.products, form: { ...FORM, giftWrap: input.giftWrap }, totals: o.orderTotals(input) }) as Json).payload);
+  const up = (totals: Json = {}) => {
+    const r = structuredClone(cases.find((c) => c.id === 'price went up').reply);
+    Object.assign(r.error.detail.totals, totals);
+    return r;
+  };
+
+  it('a change of the bag keeps the new price of each piece, delivery charge and gift wrap fee', async () => {
+    expect(o.orderTotals(page())).toMatchObject({ itemsSubtotal: 161 });
+    answer(up({ delivery: 95, wrapFee: 40, total: 315 }));
+    await press(page({ giftWrap: true }));
+    const two: Json = o.orderTotals(page({ lines: [{ ...RAKHI, qty: 2 }], giftWrap: true }));
+    expect(two).toMatchObject({ itemsSubtotal: 360, delivery: 95, wrapFee: 40, total: 495 });
+    expect(two.lines[0]).toMatchObject({ unitPrice: 180, lineTotal: 360, fullPrice: false });
+    expect((o.orderTotals(page({ lines: [KEYCHAIN, RAKHI] })) as Json).lines.map((l: Json) => l.unitPrice)).toEqual([250, 180]);
+    expect(o.addForFreeDelivery(page({ lines: [{ ...RAKHI, qty: 2 }] }))).toBe(null);
+    expect(old[0].price).toBe(178); // the data of the page is not touched
+  });
+  it('any new unit price can be reached, with any discount', async () => {
+    for (const discountPercent of [0, 1, 10, 33, 50, 70, 99])
+      for (const unitPrice of [1, 2, 7, 180, 999]) {
+        const input = page({ products: [{ ...old[0], discountPercent }] });
+        const r = up();
+        Object.assign(r.error.detail.lines[0], { unitPrice, lineTotal: unitPrice });
+        answer(r);
+        await press(input);
+        expect((o.orderTotals({ ...input, lines: [{ ...RAKHI, qty: 2 }] }) as Json).lines[0].unitPrice).toBe(unitPrice);
+      }
+  });
+  it('the correction for one code does not touch another code with the same percentage', async () => {
+    const codes = ['SAMPLEX', 'SAMPLEY'].map((code) => ({ code, percentOff: 10 }));
+    const input = (code: string) => ({ lines: [KEYCHAIN], products, settings: { ...settings, offers: { auto: [], codes } }, now: NOW, code });
+    answer(cases.find((c) => c.id === 'code expired').reply);
+    await press(input('samplex'));
+    expect(o.orderTotals(input('SampleX '))).toMatchObject({ total: 339, codeResult: { code: 'SAMPLEX', status: 'expired' } });
+    expect(o.orderTotals(input('sampley'))).toMatchObject({ discount: 25, codeResult: { code: 'SAMPLEY', status: 'applied' } });
+    expect((o.orderTotals({ ...input('x'), code: null }) as Json).codeResult).toBe(null);
+  });
+  it('after a quote the same bag, or more of it, stays a quote; less of it can be ordered', async () => {
+    const say = (input: Json) => o.bagEvent(o.orderTotals(input));
+    expect([say(page()), say(page({ lines: [] })), say(page({ lines: [{ ...RAKHI, qty: 26 }] }))]).toEqual(['bagReady', 'bagEmpty', 'bagQuote']);
+    expect(say(page({ lines: [{ slug: 'sample-sold-out', qty: 1 }] }))).toBe('bagReady');
+    answer(cases.find((c) => c.id === 'large piece').reply);
+    const bagOf = (qty: number) => page({ lines: [{ ...RAKHI, qty }, KEYCHAIN] });
+    const step = await press(bagOf(2));
+    expect(next(next('placing', step.event), say(bagOf(2)))).toBe('quoteOnly');
+    expect(o.orderTotals(bagOf(2))).toMatchObject({ quoteOnly: true, quoteReason: 'large-item', total: null, delivery: 0 });
+    expect(say(bagOf(3))).toBe('bagQuote');
+    expect(say(bagOf(1))).toBe('bagReady');
+    expect(o.addForFreeDelivery(bagOf(2))).toBe(null);
+    expect((o.buildOrder({ lines: bagOf(2).lines, products, form: FORM, totals: o.orderTotals(bagOf(2)) }) as Json).errors).toHaveProperty('items');
+  });
+  it('a code the server refuses gives a message at the code', async () => {
+    const r = structuredClone(cases.find((c) => c.id === 'bad pincode').reply);
+    r.error.field = 'offerCode';
+    answer(r);
+    expect(await press(page())).toMatchObject({ kind: 'field', event: 'fixForm', field: 'offerCode' });
+  });
+});
+
+describe('the order for WhatsApp is the one that was sent (round 2)', () => {
+  it.each(['try again', 'our fault, or ordering is off', 'same key, other phone'])('%s: its key, total, name and city, whatever the bag and the key are today', async (id) => {
+    expect(o.unconfirmedOrder(products)).toBe(null);
+    answer(cases.find((c) => c.id === id).reply);
+    await send(build([KEYCHAIN], { city: 'Pune' }).payload);
+    bag.addLine(RAKHI);
+    store.saveDraft({ name: 'Other' });
+    expect(o.unconfirmedOrder(products)).toEqual({
+      items: o.whatsappItems([KEYCHAIN], products), total: 339, name: 'Sample Customer', city: 'Pune', key: bodies[0].key,
+    });
+  });
+  it('is gone after the order is saved', async () => {
+    answer(cases.find((c) => c.id === 'smallest order').reply);
+    await send(build([RAKHI]).payload);
+    expect(o.unconfirmedOrder(products)).toBe(null);
+  });
+  it('the text for a page that was loaded again says not to pay yet', () => expect(o.UNCONFIRMED).toMatch(/don't pay yet/));
 });
 
 describe('several tabs, one browser (F3)', () => {
@@ -391,7 +474,7 @@ describe('several tabs, one browser (F3)', () => {
     talk(handle);
     const steps: Json[] = await run(Promise.all([one.o.sendOrder(build([RAKHI]).payload), two.o.sendOrder(build([RAKHI], { note: 'x' }).payload)]));
     expect(steps[0].event).toBe('placed');
-    expect(steps[1]).toMatchObject({ event: 'failed', retry: false, known: true });
+    expect(steps[1]).toMatchObject({ event: 'refused', retry: false, known: true });
     expect(rows.size).toBe(1);
   });
   it('two real orders one after the other: two orders, without a question', async () => {
@@ -405,6 +488,7 @@ describe('several tabs, one browser (F3)', () => {
     talk((b) => (handle(b), new Error('lost')));
     await send(build([RAKHI]).payload);
     vi.setSystemTime(NOW + hours * 3_600_000);
+    const herSession = globalThis.sessionStorage;
     const two = await tab();
     talk(handle);
     const { payload } = build([KEYCHAIN], { name: 'Other Person' });
@@ -418,6 +502,7 @@ describe('several tabs, one browser (F3)', () => {
     expect(step.event).toBe('placed');
     expect(rows.size).toBe(2);
     // The first tab wakes up and presses Retry: her own order, not a third one.
+    vi.stubGlobal('sessionStorage', herSession);
     const late: Json = await send();
     expect(late.order.ref).toBe('TK-000000-FAKA');
     expect(rows.size).toBe(2);

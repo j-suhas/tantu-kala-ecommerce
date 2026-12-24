@@ -102,9 +102,19 @@ describe('changing one line', () => {
     bag.setLineQty(key(), 1001);
     expect(bag.getBag()[1].qty).toBe(1000);
   });
-  it.each([0, -1, NaN, 0.5])('quantity %s takes the line out', (qty) => {
+  it.each([0, -1, 0.5])('quantity %s takes the line out', (qty) => {
     bag.setLineQty(key(), qty);
     expect(bag.getBag()).toEqual([{ slug: 'a', qty: 1, personalisation: { initials: 'AB' } }]);
+  });
+  it.each(['', '  ', 'two', undefined, null, NaN])('an empty or odd field (%j) changes nothing', (typed) => {
+    const before = bag.getBag();
+    bag.setLineQty(key(), typed as Json);
+    expect(bag.getBag()).toEqual(before);
+    expect(heard).toEqual([]);
+  });
+  it('a typed number counts', () => {
+    bag.setLineQty(key(), ' 4 ');
+    expect(bag.getBag()[1].qty).toBe(4);
   });
   it('removes that line only', () => {
     bag.removeLine(key());

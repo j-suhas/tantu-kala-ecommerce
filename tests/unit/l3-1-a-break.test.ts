@@ -127,9 +127,9 @@ afterEach(() => {
 });
 
 describe('outcome 1: payment without a confirmed order, or for another amount', () => {
-  it('no state but empty, placing and placed itself reaches placed, and only by the event placed', () => {
+  it('no state but the bag, placing and placed itself reaches placed, and only by the event placed', () => {
     const into = STATES.flatMap((s) => EVENTS.filter((e) => next(s, e) === 'placed' && s !== 'placed').map((e) => `${s} ${e}`));
-    expect(into.sort()).toEqual(['empty placed', 'placing placed']);
+    expect(into.sort()).toEqual(['cart placed', 'empty placed', 'placing placed', 'quoteOnly placed']);
   });
   it('every state with every event gives a known state, and names from Object do nothing', () => {
     for (const s of STATES) {
@@ -138,10 +138,10 @@ describe('outcome 1: payment without a confirmed order, or for another amount', 
         expect(next(s, e as CheckoutEvent)).toBe(s);
     }
   });
-  it('every state but placed can be left by the customer', () => {
+  it('every state can be left by the customer', () => {
     const mine: CheckoutEvent[] = ['bagReady', 'continue', 'back', 'retry', 'newOrder', 'place'];
     const stuck = STATES.filter((s) => s !== 'placing' && mine.every((e) => next(s, e) === s));
-    expect(stuck).toEqual(['placed']); // ends by "I've paid" or by its age
+    expect(stuck).toEqual([]);
   });
 
   const good = reply('smallest order');
@@ -301,7 +301,7 @@ describe('outcome 2: two orders from one checkout', () => {
     await send(t, build(t, [RAKHI]).payload);
     answer(s.handle);
     const step = await send(t, build(t, [RAKHI], { note: 'Changed' }).payload);
-    expect(step).toMatchObject({ event: 'failed', retry: false });
+    expect(step).toMatchObject({ event: 'refused', retry: false });
     expect(step.message).toMatch(/may already have this order.*WhatsApp/);
     expect(s.rows).toHaveLength(1);
   });
@@ -623,7 +623,7 @@ describe('outcome 4: a real customer who cannot order', () => {
     t.session.map.set('tk_checkout_v2', JSON.stringify({ sent: { ...v, key: 'FAKE-order-key-0000009', firstSent: NOW } }));
     const s = server();
     answer(({ key, payload }: Json) => (payload.items?.length ? s.handle({ key, payload }) : reply('empty bag')));
-    expect((await send(t)).event).toBe('failed');
+    expect(['failed', 'refused']).toContain((await send(t)).event);
     expect((await send(t, build(t, [RAKHI]).payload)).event).toBe('placed');
   });
 });

@@ -88,14 +88,14 @@ describe('sending', () => {
     s.saveDraft({ name: 'Other' });
     await reload();
     expect(s.startSending(undefined, NOW + HOUR)).toEqual(first);
-    expect(JSON.stringify(s.pending())).toBe(JSON.stringify(first.payload));
+    expect(JSON.stringify(s.pending())).toBe(JSON.stringify(first));
     expect(JSON.stringify(first.payload)).toBe(JSON.stringify(payload));
   });
   it('a new payload takes the place of the one before, with the same key and first send time', () => {
     const { key } = s.startSending(payload, NOW)!;
     const edited = { ...payload, note: 'Edited' };
     expect(s.startSending(edited, NOW + HOUR)).toEqual({ key, payload: edited });
-    expect(s.pending()).toEqual(edited);
+    expect(s.pending()).toEqual({ key, payload: edited });
   });
   it('a retry without a payload sends nothing', () => expect(s.startSending(undefined, NOW)).toBe(null));
   it('the first send time stays with a second send, and starts again after a clear refusal', () => {
@@ -109,8 +109,8 @@ describe('sending', () => {
   });
   it('is pending only while the server may have it', () => {
     expect(s.pending()).toBe(null);
-    s.startSending(payload, NOW);
-    expect(s.pending()).toEqual(payload);
+    const sent = s.startSending(payload, NOW);
+    expect(s.pending()).toEqual(sent);
     s.forget('firstSent');
     expect(s.pending()).toBe(null);
   });
@@ -225,23 +225,26 @@ describe('one key for the whole browser (F2, F3)', () => {
     expect(two.s.checkoutKey(NOW)).toBe(key);
     expect(two.s.pending()).toBe(null);
   });
-  it('goes 24 hours after the first send; an unsent key stays', () => {
+  it('goes 24 hours after the first send; an unsent key stays', async () => {
     const key = s.checkoutKey(NOW);
     expect(s.checkoutKey(NOW + 9 * DAY)).toBe(key);
     s.startSending(payload, NOW);
-    expect(s.checkoutKey(NOW + DAY)).toBe(key);
-    expect(s.checkoutKey(NOW + DAY + 1)).not.toBe(key);
+    const two = await newTab();
+    expect(two.s.checkoutKey(NOW + DAY)).toBe(key);
+    expect(two.s.checkoutKey(NOW + DAY + 1)).not.toBe(key);
   });
   it('Retry keeps the key of its payload, also after 24 hours or when another tab has a newer key', async () => {
     const first = s.startSending(payload, NOW)!;
     const one = s;
+    const itsSession = session;
     const two = await newTab();
     two.s.startSending(payload, NOW);
     two.s.orderSaved(reply.data, reply.serverTime, NOW);
     const newer = two.s.checkoutKey(NOW);
     expect(newer).not.toBe(first.key);
+    vi.stubGlobal('sessionStorage', area(itsSession));
     expect(one.startSending(undefined, NOW + 2 * DAY)).toEqual(first);
-    expect(one.checkoutKey(NOW)).toBe(newer);
+    expect(one.checkoutKey(NOW)).toBe(newer); // its own key is finished
     expect(JSON.parse(local.get(KEYS)!).firstSent).toBe(undefined); // the newer key was not sent
   });
   it('an order saved in one tab gives every open tab the new key', async () => {
@@ -276,21 +279,15 @@ describe('one key for the whole browser (F2, F3)', () => {
     s.startSending(payload, NOW);
     vi.stubGlobal('sessionStorage', area(session, { setItem: boom }));
     s.startSending({ ...payload, note: 'Edited' }, NOW);
-    expect(s.pending()!.note).toBe('Edited');
+    expect(s.pending()!.payload.note).toBe('Edited');
     await reload();
     expect(s.pending()).toBe(null);
-  });
-  it('a first send time that cannot be stored still ends the key after 24 hours on this page', () => {
-    const key = s.checkoutKey(NOW);
-    vi.stubGlobal('localStorage', area(local, { setItem: boom }));
-    s.startSending(payload, NOW);
-    expect(s.checkoutKey(NOW + DAY)).toBe(key);
-    expect(s.checkoutKey(NOW + DAY + 1)).not.toBe(key);
   });
   it('a page whose write failed still sees the key of another tab', () => {
     s.checkoutKey(NOW);
     vi.stubGlobal('localStorage', area(local, { setItem: boom }));
     s.startSending(payload, NOW);
+    s.forget('firstSent');
     local.set(KEYS, JSON.stringify({ key: 'n'.repeat(22), done: [] }));
     expect(s.checkoutKey(NOW)).toBe('n'.repeat(22));
   });
@@ -349,5 +346,163 @@ describe('one key for the whole browser (F2, F3)', () => {
       expect(bag.getBag()).toEqual([{ slug: 'c', qty: 1 }]);
       expect([...local.values()].join()).not.toContain('AB');
     });
+  });
+});
+
+describe('a message without an answer keeps its key in this tab (round 2)', () => {
+  const DAY = 24 * HOUR;
+  const other = 'n'.repeat(22);
+  const replace = () => local.set('tk_checkout_key_v2', JSON.stringify({ key: other, done: [] }));
+  it('after 24 hours, and after another tab replaced the shared key, also after a reload', async () => {
+    const { key } = s.startSending(payload, NOW)!;
+    expect(s.checkoutKey(NOW + 2 * DAY)).toBe(key);
+    replace();
+    await reload();
+    expect(s.checkoutKey(NOW)).toBe(key);
+    expect(s.startSending({ ...payload, note: 'Edited' }, NOW)!.key).toBe(key);
+  });
+  it('also after a refusal: the message goes, its key stays', async () => {
+    const sent = s.startSending(payload, NOW)!;
+    s.forget('payload');
+    expect(s.lastSent()).toEqual(sent);
+    replace();
+    await reload();
+    expect([s.checkoutKey(NOW), s.pending(), s.lastSent()]).toEqual([sent.key, null, null]);
+    expect([...session.values()].join()).not.toContain(PHONE);
+  });
+  it('not when nothing can be saved under it, when it is finished, or when she wants another order', () => {
+    s.startSending(payload, NOW);
+    s.forget('firstSent');
+    replace();
+    expect(s.checkoutKey(NOW)).toBe(other);
+    const { key } = s.startSending(payload, NOW)!;
+    local.set('tk_checkout_key_v2', JSON.stringify({ key: 'm'.repeat(22), done: [key] }));
+    expect(s.checkoutKey(NOW)).toBe('m'.repeat(22));
+    expect(s.pending()).toBe(null); // another tab has the answer
+    s.startSending(payload, NOW);
+    s.freshCheckout();
+    expect(s.checkoutKey(NOW)).not.toBe('m'.repeat(22));
+  });
+  it('a full storage keeps at least the key', async () => {
+    const { key } = s.startSending(payload, NOW)!;
+    const max = JSON.stringify(payload).length;
+    const small = { setItem: (k: string, v: string) => (v.length > max ? boom() : void session.set(k, v)) };
+    vi.stubGlobal('sessionStorage', area(session, small));
+    s.startSending({ ...payload, note: 'Edited' }, NOW);
+    replace();
+    await reload();
+    expect([s.checkoutKey(NOW), s.pending()]).toEqual([key, null]);
+  });
+});
+
+describe('the first step after a load (round 2)', () => {
+  const save = (status = 'Placed') => {
+    s.startSending(payload, NOW);
+    s.orderSaved({ ...reply.data, status }, reply.serverTime, NOW);
+  };
+  const first = (bagEvent: Json, now = NOW) => s.firstStep(bagEvent, now).state;
+  it('an open order comes first, whatever is in the bag', async () => {
+    save();
+    for (const e of ['bagEmpty', 'bagReady', 'bagQuote']) expect(first(e)).toBe('placed');
+    await reload();
+    expect(s.firstStep('bagReady', NOW)).toMatchObject({ state: 'placed', order: { ref: reply.data.ref } });
+  });
+  it('a message without an answer comes before that: nobody pays the older order by mistake', () => {
+    save();
+    s.startSending(payload, NOW);
+    expect(first('bagReady')).toBe('placeFailed');
+    s.forget('payload');
+    expect(first('bagReady')).toBe('placed');
+  });
+  it.each([['Paid', 0, 'paymentClaimed'], ['Expired', 0, 'expired'], ['Cancelled', 0, 'cancelled'], ['Placed', 73 * HOUR, 'closed']])(
+    'an order that is %s, %s ms later, waits behind a bag with pieces',
+    (status, ms, state) => {
+      save(status);
+      expect([first('bagEmpty', NOW + ms), first('bagReady', NOW + ms), first('bagQuote', NOW + ms)]).toEqual([state, 'cart', 'quoteOnly']);
+      expect(s.firstStep('bagReady', NOW + ms).order).not.toBe(null);
+    },
+  );
+  it('without an order the bag decides', () =>
+    expect(['bagEmpty', 'bagReady', 'bagQuote'].map((e) => first(e))).toEqual(['empty', 'cart', 'quoteOnly']));
+  it('going to the bag or to a new order leaves the record, so a reload shows it again', async () => {
+    save();
+    const { next } = await import('../../src/lib/checkout-machine');
+    expect(next(next('placed', 'toBag'), 'bagQuote')).toBe('quoteOnly');
+    expect(next('cart', s.orderEvent(s.lastOrder(NOW)!, NOW))).toBe('placed');
+    await reload();
+    expect(first('bagReady')).toBe('placed');
+  });
+});
+
+describe('two pages of one tab: the first comes back from the memory of the browser (round 2, R-26)', () => {
+  let firstPage: typeof s;
+  const old = () => [...session.values(), ...local.values()].join();
+  /** She types on the first page, opens a second one, orders there, and goes back. */
+  beforeEach(async () => {
+    s.saveDraft(DRAFT);
+    s.startSending(payload, NOW);
+    firstPage = s;
+    await reload();
+    s.startSending(undefined, NOW);
+    s.orderSaved(reply.data, reply.serverTime, NOW);
+  });
+  it.each([true, false])('nothing comes back (page reads again: %s)', async (told) => {
+    if (told) firstPage.reread();
+    firstPage.saveDraft({ ...DRAFT, note: 'late' });
+    expect(old()).not.toContain(PHONE);
+    expect(old()).not.toContain(DRAFT.name);
+    expect([firstPage.readDraft(), firstPage.pending(), firstPage.lastSent()]).toEqual([{}, null, null]);
+    expect(firstPage.startSending(undefined, NOW)).toBe(null);
+    expect(firstPage.firstStep('bagEmpty', NOW).state).toBe('placed');
+  });
+  it('a late draft of the page that ordered does not come back either; the next checkout is kept', () => {
+    s.saveDraft(DRAFT);
+    expect(old()).not.toContain(DRAFT.name);
+    expect(s.readDraft()).toEqual({});
+    s.checkoutKey(NOW); // she enters the details again
+    s.saveDraft({ name: 'Next' });
+    expect(s.readDraft()).toEqual({ name: 'Next' });
+    firstPage.checkoutKey(NOW);
+    firstPage.saveDraft({ name: 'Third' });
+    expect(firstPage.readDraft()).toEqual({ name: 'Third' });
+  });
+  it('a page loaded after the order keeps what is typed, without any call before', async () => {
+    await reload();
+    s.saveDraft({ name: 'Next' });
+    await reload();
+    expect(s.readDraft()).toEqual({ name: 'Next' });
+  });
+});
+describe('reading again without an order in between', () => {
+  it('takes what a later page of this tab typed, and typing goes on', async () => {
+    s.saveDraft({ name: 'One' });
+    const firstPage = s;
+    await reload();
+    s.saveDraft({ name: 'Two' });
+    firstPage.reread();
+    expect(firstPage.readDraft()).toEqual({ name: 'Two' });
+    firstPage.saveDraft({ name: 'Three' });
+    expect(firstPage.readDraft()).toEqual({ name: 'Three' });
+  });
+  it('the browser says so itself: pageshow with persisted', async () => {
+    const win = new EventTarget();
+    vi.stubGlobal('window', win);
+    await reload();
+    s.saveDraft({ name: 'One' });
+    session.set('tk_checkout_v2', '{"draft":{"name":"Two"}}');
+    win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: false }));
+    expect(s.readDraft()).toEqual({ name: 'One' });
+    win.dispatchEvent(Object.assign(new Event('pageshow'), { persisted: true }));
+    expect(s.readDraft()).toEqual({ name: 'Two' });
+  });
+  it('blocked storage changes nothing; storage that was emptied does', async () => {
+    s.saveDraft({ name: 'One' });
+    vi.stubGlobal('sessionStorage', blocked);
+    s.reread();
+    expect(s.readDraft()).toEqual({ name: 'One' });
+    vi.stubGlobal('sessionStorage', area(new Map()));
+    s.reread();
+    s.saveDraft({ name: 'One' });
+    expect(s.readDraft()).toEqual({});
   });
 });

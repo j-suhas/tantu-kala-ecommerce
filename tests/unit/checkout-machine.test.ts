@@ -22,6 +22,20 @@ placing needsQuote quoteOnly
 placing failed placeFailed
 placeFailed retry placing
 placeFailed back details
+placing refused placeRefused
+placeRefused back details
+placed toBag cart
+placed newOrder empty
+cart placed placed
+cart claimed paymentClaimed
+cart expired expired
+cart cancelled cancelled
+cart tooOld closed
+quoteOnly placed placed
+quoteOnly claimed paymentClaimed
+quoteOnly expired expired
+quoteOnly cancelled cancelled
+quoteOnly tooOld closed
 empty unfinished placeFailed
 cart unfinished placeFailed
 quoteOnly unfinished placeFailed
@@ -65,7 +79,7 @@ describe('checkout machine', () => {
   });
   it('payment shows only after an order that is saved', () => {
     const into = ARROWS.filter(([, , to]) => to === 'placed').map(([from, e]) => `${from} ${e}`);
-    expect(into).toEqual(['placing placed', 'empty placed']);
+    expect(into.sort()).toEqual(['cart placed', 'empty placed', 'placing placed', 'quoteOnly placed']);
   });
 
   it('every status of the contract has its screen, and only Placed may pay (LLD-04 §4a)', () => {

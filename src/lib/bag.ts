@@ -110,8 +110,13 @@ function save(lines: CartLine[], cause: CartChangeCause): void {
 export const addLine = (line: CartLine): void =>
   save([...getBag(), { ...line, qty: wholePieces(line.qty) }], 'add');
 
-/** Below 1 takes the line out. `key` comes from `lineKey`. */
-export function setLineQty(key: string, qty: number): void {
+/**
+ * `key` comes from `lineKey`. Below 1 takes the line out. A field that is empty or holds no number changes
+ * nothing: somebody is still typing.
+ */
+export function setLineQty(key: string, typed: number | string): void {
+  const qty = typeof typed === 'string' && typed.trim() ? Number(typed) : typed;
+  if (typeof qty !== 'number' || Number.isNaN(qty)) return;
   const keep = qty >= 1;
   save(
     getBag().flatMap((l) => (lineKey(l) !== key ? [l] : keep ? [{ ...l, qty }] : [])),

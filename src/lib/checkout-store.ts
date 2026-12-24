@@ -7,7 +7,7 @@
 import { newKey } from './api.ts';
 import { checkReply } from './api-guards.ts';
 import { getBag, keepInBag, lineKey, slot } from './bag.ts';
-import { savedEvent, type CheckoutEvent } from './checkout-machine.ts';
+import { next, savedEvent, type BagEvent, type CheckoutEvent, type CheckoutState } from './checkout-machine.ts';
 import { LIMITS, cleanChoices, type FormField } from './form-checks.ts';
 import type { ApiActions, CartLine, OrderStatus } from './types.ts';
 
@@ -23,7 +23,12 @@ interface Sent {
 }
 interface Checkout {
   draft?: Draft;
-  sent?: Sent;
+  /** Without a payload in storage when Retry makes no sense: only its key still counts. */
+  sent?: Omit<Sent, 'payload'> & { payload?: Sent['payload'] };
+  /** `sent` was refused. This page still knows the payload, for WhatsApp. */
+  over?: boolean;
+  /** The key of the last order that was saved in this tab. Not personal. */
+  ended?: string;
 }
 /** The key for the next new message, in every tab. `done`: the last keys whose order is saved. */
 interface Shared {
@@ -44,25 +49,61 @@ const isObject = (v: unknown): boolean => typeof v === 'object' && v !== null &&
 const isKey = (v: unknown): v is string => typeof v === 'string' && /^[\w-]{22}$/.test(v);
 const timeOf = (v: unknown): number | undefined => (Number.isFinite(v) ? (v as number) : undefined);
 
-/** What this tab holds. Storage is read once, after a page load; from then on this is the truth. */
+/**
+ * What this page holds. It is the truth, because storage can fail or be cleared while the page is open. But
+ * two pages of one tab share `sessionStorage`, and the browser can bring an old page back with its memory (the
+ * Back button). An order saved since then leaves another `ended` in storage: the old memory then goes.
+ */
 let page: Checkout | null = null;
+/** After an order drafts are not kept until the customer enters the details again: a late one may still come. */
+let closed = false;
+/** The message on its way, or the last one. */
+let flight: Sent | null = null;
+
 function read(): Checkout {
-  if (page) return page;
   const v = checkout.get();
+  const ended = isKey(v?.ended) ? v.ended : undefined;
+  if (page && (!ended || ended === page.ended)) return page;
+  if (page) closed = true;
   const sent = v?.sent;
   page = {
     draft: isObject(v?.draft) ? v.draft : undefined,
-    sent:
-      isKey(sent?.key) && isObject(sent.payload)
-        ? { key: sent.key, payload: sent.payload, firstSent: timeOf(sent.firstSent) }
-        : undefined,
+    sent: isKey(sent?.key)
+      ? {
+          key: sent.key,
+          payload: isObject(sent.payload) ? sent.payload : undefined,
+          firstSent: timeOf(sent.firstSent),
+        }
+      : undefined,
+    ended,
   };
   return page;
 }
-function change(more: Checkout): boolean {
-  page = { ...read(), ...more };
-  return checkout.set(page);
+function change(more: Checkout): void {
+  const { draft, sent, over, ended } = (page = { ...read(), ...more });
+  const small = { ended, sent: sent && { key: sent.key, firstSent: sent.firstSent } };
+  if (checkout.set({ ...small, draft, ...(!over && { sent }) })) return;
+  // Full. An older draft may stay, but an older message may not: better none after a reload than the details
+  // from before the last edit. Its key is small and still counts.
+  if ('sent' in more) {
+    checkout.clear();
+    checkout.set(small);
+  }
+  checkout.reread();
 }
+
+/**
+ * The browser brought this page back from its memory: take what a later page of this tab left. It runs by
+ * itself on `pageshow`; the page still has to draw again, starting with `firstStep`.
+ */
+export function reread(): void {
+  const v = checkout.get();
+  if (v === undefined) return; // refused: what the page holds is all there is
+  const before = page?.ended;
+  page = null;
+  if (v === null || read().ended !== before) closed = true;
+}
+if (typeof window !== 'undefined') window.addEventListener('pageshow', (e) => e.persisted && reread());
 
 /** The shared key as this page last saw it, for when storage is empty or refuses. */
 let held: Shared | null = null;
@@ -97,13 +138,23 @@ export function readDraft(): Draft {
   if (draft.giftWrap === true) out.giftWrap = true;
   return out;
 }
-export const saveDraft = (draft: Draft): void => void change({ draft });
+/** Ignored after an order was saved in this tab, until `checkoutKey()` (R-26). */
+export function saveDraft(draft: Draft): void {
+  read();
+  if (!closed) change({ draft });
+}
+
+const finished = (key: string): boolean => !!shared()?.done.includes(key);
 
 /**
- * One key for the whole browser, until its order is saved or 24 hours after it was first sent. `null`: this
+ * Call it when the customer enters the details. One key for the whole browser, until its order is saved or 24
+ * hours after it was first sent. A tab that still waits for an answer keeps the key it sent. `null`: this
  * browser cannot make one, so WhatsApp only.
  */
 export function checkoutKey(now = Date.now()): string | null {
+  const { sent } = read();
+  closed = false;
+  if (sent?.firstSent !== undefined && !finished(sent.key)) return sent.key;
   const s = shared();
   return s && !(now - (s.firstSent ?? now) > 24 * HOUR) ? s.key : nextKey();
 }
@@ -121,39 +172,44 @@ export function freshCheckout(): void {
  * Before every send. Keeps the payload, its key and the time of the first send. Without a payload it gives
  * the one that was sent before, for Retry. `null`: there is nothing to send, or no key.
  */
-export function startSending(
-  payload: Order['payload'] | undefined,
-  now: number,
-): { key: string; payload: Order['payload'] } | null {
-  const before = read().sent;
+export function startSending(payload: Order['payload'] | undefined, now: number): Message | null {
+  const { sent: before, over } = read();
+  const send = payload ?? (over ? undefined : before?.payload);
   const key = payload ? checkoutKey(now) : before?.key;
-  if (!key) return null;
+  if (!key || !send) return null;
   const s = shared();
   const mine = s?.key === key ? s : null;
   const firstSent = (before?.key === key ? before.firstSent : undefined) ?? mine?.firstSent ?? now;
   // A copy, so that later changes to the form cannot reach it.
-  const sent: Sent = { key, payload: JSON.parse(JSON.stringify(payload ?? before!.payload)), firstSent };
-  // Better nothing after a reload than the details from before the last edit.
-  if (!change({ sent })) checkout.clear();
+  flight = { key, payload: JSON.parse(JSON.stringify(send)), firstSent };
+  change({ sent: flight, over: false });
   if (mine && mine.firstSent === undefined) share({ ...mine, firstSent });
-  return { key, payload: sent.payload };
+  return { key, payload: flight.payload };
 }
 
-/** The payload of an order that the server may have, though no confirmation came. */
-export function pending(): Order['payload'] | null {
+/** A message and the key it was sent with. */
+export type Message = Pick<Sent, 'key' | 'payload'>;
+
+/** The last message without a saved order, also a refused one: for WhatsApp. After a reload as `pending`. */
+export function lastSent(): Message | null {
   const { sent } = read();
-  return sent?.firstSent === undefined ? null : sent.payload;
+  return sent?.payload && !finished(sent.key) ? { key: sent.key, payload: sent.payload } : null;
+}
+
+/** The message of an order that the server may have, though no confirmation came. */
+export function pending(): Message | null {
+  const { sent, over } = read();
+  return over || sent?.firstSent === undefined ? null : lastSent();
 }
 
 /** `firstSent` after a refusal that proves nothing was saved, `payload` when Retry makes no sense. */
 export function forget(part: 'firstSent' | 'payload'): void {
   const { sent } = read();
-  if (part === 'payload') change({ sent: undefined });
-  else if (sent) {
-    change({ sent: { ...sent, firstSent: undefined } });
-    const s = shared();
-    if (s?.key === sent.key) share({ ...s, firstSent: undefined });
-  }
+  if (!sent || sent.key !== flight?.key) return;
+  if (part === 'payload') return change({ sent, over: true });
+  change({ sent: { ...sent, firstSent: undefined } });
+  const s = shared();
+  if (s?.key === sent.key) share({ ...s, firstSent: undefined });
 }
 
 /** Takes the pieces of an order out of the bag. What was added after it was sent stays. */
@@ -172,11 +228,16 @@ function takeOut(items: CartLine[]): void {
 
 /** The one place that ends a checkout: keeps the record, then clears the details, the key and the ordered pieces. */
 export function orderSaved(data: Order['data'], serverTime: string, now: number): LastOrder {
-  const { sent } = read();
+  // Not from storage: a later page of this tab may have changed that.
+  const sent = flight;
   const order = { ...data, serverTime, firstSent: sent?.firstSent ?? now };
   last.set(order, true); // never leave the amount of an older order behind
-  page = {};
-  checkout.clear();
+  flight = null;
+  closed = true;
+  page = { ended: sent?.key };
+  checkout.clear(); // first, so that there is room
+  checkout.set(page);
+  checkout.reread();
   const s = shared();
   if (sent && s && !s.done.includes(sent.key)) {
     takeOut(sent.payload.items ?? []);
@@ -222,4 +283,16 @@ export function orderAge(firstSent: number, now: number): 'open' | 'late' | 'clo
 export function orderEvent(order: LastOrder, now: number): CheckoutEvent {
   const event = savedEvent(order.status);
   return event === 'placed' && orderAge(order.firstSent, now) !== 'open' ? 'tooOld' : event;
+}
+
+/**
+ * What to show after a load, or after the browser brought the page back. A message without an answer comes
+ * first: with an older order on the screen she could pay that one for this one. Then an order that can still be paid,
+ * whatever is in the bag. Any other last order shows only when the bag is empty; `order` lets the bag link to it.
+ */
+export function firstStep(bag: BagEvent, now = Date.now()): { state: CheckoutState; order: LastOrder | null } {
+  const order = lastOrder(now);
+  const event = order && orderEvent(order, now);
+  const first = pending() ? 'unfinished' : event && (event === 'placed' || bag === 'bagEmpty') ? event : bag;
+  return { state: next('empty', first), order };
 }
