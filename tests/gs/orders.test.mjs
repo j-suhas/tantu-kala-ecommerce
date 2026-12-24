@@ -1,7 +1,7 @@
 // order.create from message to saved rows, through the real doPost (LLD-06 sections 2 and 3).
 import { describe, expect, test } from 'vitest';
 import { contract, load, OTHER_PHONE, PHONE } from '../contracts/load.mjs';
-import { comparable, createScript, example, HOUR, MINUTE, NOON, problemsOf, readyScript, SETUP } from './harness.mjs';
+import { comparable, createScript, example, gsFiles, HOUR, MINUTE, NOON, problemsOf, readyScript, SETUP } from './harness.mjs';
 
 const { cases } = load('order.create');
 const FULL = example('order.create', 'full order').request;
@@ -524,6 +524,7 @@ test('R-27: a customer is nowhere but in the order: not in the Log, the console 
 });
 
 test('the files work in any order of loading', () => {
-  const files = createScript().ctx && ['Tokens.gs', 'Sheet.gs', 'Router.gs', 'Pricing.gs', 'PriceList.gs', 'Orders.gs', 'Menu.gs', 'Log.gs', 'Counters.gs', 'Contract.gs', 'Code.gs', 'Checks.gs', 'Actions.gs'];
-  expect(code(post(readyScript({ files }), order()))).toBe('OK');
+  const s = readyScript({ files: gsFiles().reverse(), props: { ...SETUP, OWNER_EMAIL: 'owner (fake)' } });
+  expect(code(post(s, order()))).toBe('OK');
+  expect(s.g.mail).toHaveLength(1); // without Emails.gs the order is saved all the same, and nothing else tells
 });

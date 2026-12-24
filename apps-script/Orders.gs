@@ -230,6 +230,8 @@ function choiceProblem_(product, given) {
 
 /** Inside the lock: short, and no fetch, mail or Drive. `work` holds what createOrder_ prepared. */
 function saveOrder_(work, run) {
+  checkColumns_(work.tab);
+  checkColumns_(work.items);
   const rows = readRows_(work.tab, ['ref', 'key', 'createdAt', 'channel']);
   const known = savedAmong_(rows, work);
   if (known) return known;
@@ -252,7 +254,18 @@ function saveOrder_(work, run) {
     return row.ref;
   });
   const row = orderRow_(work, newRef_('TK', taken, now), now);
-  addRows_(work.items, itemRows_(work.priced, row.ref));
+  const reply = orderReply_(row); // before the write: it reads the secret, and that can fail too
+  const items = itemRows_(work.priced, row.ref);
+  addRows_(work.items, items);
+  run.after.push(function () {
+    // A fault right after the write can hide that the order is there. The next try then finds it and sends
+    // nothing, so this run looks once more. Not there: findOrder_ stops, and there is no email.
+    if (run.kind !== 'saved') {
+      SpreadsheetApp.flush();
+      findOrder_(work.tab, row.ref, 'order.create');
+    }
+    emailOwner_(row, items, run);
+  });
   // The key is on this row, so a key that is found means that the order is complete.
   addRows_(work.tab, [row]);
   SpreadsheetApp.flush();
@@ -281,7 +294,7 @@ function saveOrder_(work, run) {
       run.error = 'AFTER_SAVE';
     }
   });
-  return orderReply_(row);
+  return reply;
 }
 
 function orderRow_(work, ref, now) {

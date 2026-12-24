@@ -5,7 +5,7 @@ import { checkReply } from '../../src/lib/api-guards';
 import { envelope } from '../../src/lib/api-send';
 import { computeTotals } from '../../src/lib/pricing';
 import { clean, load, PHONE } from '../contracts/load.mjs';
-import { createScript, example, MINUTE, readyScript } from './harness.mjs';
+import { createScript, during, example, MINUTE, probe, readyScript } from './harness.mjs';
 
 const FULL = example('order.create', 'full order').request;
 const TABS = ['Orders', 'OrderItems', 'Customers', 'Log', 'PriceList'];
@@ -41,43 +41,6 @@ const empty = (s) => {
   for (const t of TABS) s.sheet(t).rows.length = 1;
   s.g.cache.clear();
 };
-
-/** Shows every call to a Google service to `p.hook`, before and after it. */
-function probe(s) {
-  const p = { n: 0, calls: [], hook: null };
-  const isService = (r) => r && typeof r === 'object' && !Array.isArray(r) && Object.values(r).some((x) => typeof x === 'function');
-  const wrap = (target, label) =>
-    new Proxy(target, {
-      get(t, k) {
-        if (typeof t[k] !== 'function') return t[k];
-        return (...a) => {
-          const name = `${label}.${String(k)}`;
-          const n = ++p.n;
-          p.calls.push(name);
-          p.hook?.({ n, name, when: 'before', a });
-          const r = t[k](...a);
-          p.hook?.({ n, name, when: 'after', a });
-          if (!isService(r)) return r;
-          return wrap(r, r.getName ? r.getName() : k === 'getRange' ? label : String(k).replace(/^get/, ''));
-        };
-      },
-    });
-  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp']) s.ctx[n] = wrap(s.ctx[n], n);
-  return p;
-}
-/** Runs `act` once, right before or after the n-th call with this name. */
-function during(s, name, when, act, nth = 1) {
-  const p = probe(s);
-  let seen = 0;
-  const done = { yet: false };
-  p.hook = (c) => {
-    if (c.name !== name || c.when !== when || ++seen !== nth) return;
-    p.hook = null;
-    done.yet = true;
-    act();
-  };
-  return done;
-}
 
 /* ------------------------------ Money ------------------------------ */
 
@@ -409,7 +372,7 @@ test('one order needs the same number of calls with 100 and with 5,000 saved ord
   expect(calls[1]).toEqual(calls[0]);
   const count = (re) => calls[1].filter((c) => re.test(c)).length;
   // writes: two items, the order, the customer, the Log
-  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([8, 5, 3]);
+  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([10, 5, 3]);
 });
 
 test('v1 messages of every shape never throw, with and without the v2 tabs', () => {

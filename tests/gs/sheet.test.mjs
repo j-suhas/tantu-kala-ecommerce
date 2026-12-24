@@ -17,6 +17,20 @@ describe('R-31, R-32: every cell goes through one helper', () => {
     }
     expect(s.rows('Uploads').at(-1).index).toBe(1); // a number stays a number
   });
+  test('cells of a row that is there: text stays text, one write, and only columns side by side', () => {
+    const s = readyScript();
+    s.ctx.addRows_('Uploads', [{ id: 'a', index: 1 }, { id: 'b', index: 2 }]);
+    const tab = s.ctx.openTab_('Uploads');
+    for (const text of [...HOSTILE, ...TYPED]) {
+      s.g.ops.length = 0;
+      s.ctx.setCells_(tab, 3, { photoHash: text, fileId: text });
+      expect(s.rows('Uploads')[1]).toMatchObject({ id: 'b', index: 2, photoHash: text, fileId: text });
+      expect(s.g.ops.filter((o) => o.startsWith('write'))).toHaveLength(1);
+    }
+    const before = JSON.stringify(s.sheet('Uploads').rows);
+    expect(() => s.ctx.setCells_(tab, 3, { id: 'x', fileId: 'y' })).toThrow(/side by side/);
+    expect(JSON.stringify(s.sheet('Uploads').rows)).toBe(before);
+  });
   test('a list, an object or a function in place of text cannot smuggle a formula', () => {
     const s = readyScript();
     for (const v of [['=1+1'], { toString: () => '=1+1' }]) {

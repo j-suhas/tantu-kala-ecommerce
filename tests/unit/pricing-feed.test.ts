@@ -13,7 +13,7 @@ vi.mock('../../src/data/products.json', () => ({
 }));
 
 import { GET } from '../../src/pages/pricing.json';
-import { SETTINGS } from '../../src/config/settings.mjs';
+import { settings } from '../../src/data/site-data';
 import { SITE } from '../../src/config/site.mjs';
 import { load } from '../contracts/load.mjs';
 
@@ -45,7 +45,7 @@ describe('/pricing.json', () => {
   });
 
   test('the v2 rules stand beside the v1 rules, which have not moved (R-59)', () => {
-    expect(feed.settings).toEqual(SETTINGS);
+    expect(feed.settings).toEqual(settings);
     expect(feed.coupons).toEqual(SITE.coupons);
     expect(feed.shipping).toEqual(SITE.shipping);
     expect(feed.buildId).toBe('dev');
