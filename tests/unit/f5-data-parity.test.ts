@@ -70,7 +70,9 @@ const expectAgreement = async () => {
   const { wrong, seen } = compare(await readFeed());
   expect(wrong.slice(0, 5)).toEqual([]);
   expect(seen.orders).toBe(sellable.length * 1000 + 5000);
-  if (SITE.coupons.autoOrderValue.length) expect(seen.withOffer).toBeGreaterThan(0);
+  // An offer no order here can reach (a very high minimum) is allowed; one that can be reached must show up.
+  const largest = Math.max(...sellable.map((p) => payablePrice(p))) * 1000;
+  if (SITE.coupons.autoOrderValue.some((t) => t.minSubtotal <= largest)) expect(seen.withOffer).toBeGreaterThan(0);
   else expect(seen.withOffer).toBe(0);
   return seen;
 };
@@ -91,8 +93,9 @@ describe('site and Code.gs agree today', () => {
 });
 
 describe('stays green when the owner changes a setting or a price', () => {
-  it('delivery 89, free from 599', () =>
-    withChange(SITE, { shipping: { ...SITE.shipping, flat: 89, freeAbove: 599 } }, async () => {
+  // The free line is taken from the pieces, so there are orders on both sides of it whatever they cost.
+  it('delivery 89, free from twice the cheapest piece', () =>
+    withChange(SITE, { shipping: { ...SITE.shipping, flat: 89, freeAbove: 2 * Math.min(...sellable.map((p) => payablePrice(p))) } }, async () => {
       const seen = await expectAgreement();
       expect(seen.paidDelivery).toBeGreaterThan(0);
       expect(seen.freeDelivery).toBeGreaterThan(0);

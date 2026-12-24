@@ -188,14 +188,17 @@ describe('rounding', () => {
     expect({ wrong, oldFormDiffers }).toEqual({ wrong: 0, oldFormDiffers: 2143 });
   });
 
-  it('changes no price in the current products.json', () => {
-    const changed = (realProducts as any[]).filter(
-      (p) =>
-        p.price > 0 &&
-        p.discountPercent > 0 &&
-        payablePrice(p) !== Math.ceil(p.price * (1 - p.discountPercent / 100)),
-    );
-    expect(changed.map((p) => p.slug)).toEqual([]);
+  // Holds for any catalogue. (The old comparison with the floating-point sum failed for fair discounts such
+  // as 45% off ₹100, where that sum is one rupee too high.)
+  it('charges every priced piece in the product file its price less the discount, rounded up to a whole rupee', () => {
+    const wrong = (realProducts as any[])
+      .filter((p) => Number.isInteger(p.price) && p.price > 0)
+      .filter((p) => {
+        const hundredths = p.price * (100 - (p.discountPercent ?? 0));
+        const exact = (hundredths - (hundredths % 100)) / 100 + (hundredths % 100 ? 1 : 0);
+        return payablePrice(p) !== exact;
+      });
+    expect(wrong.map((p) => p.slug)).toEqual([]);
   });
 
   it('keeps the shape of priceInfo', () => {
