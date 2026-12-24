@@ -48,3 +48,28 @@ R-10, R-14 (the answer "too many" leads to state 10), R-25, R-37 and R-40 (brows
 ## Review
 
 tk-test-breaker (Opus), tk-test-device and tk-test-look (Sonnet), tk-security and tk-reviewer (Opus).
+
+## Part B, what to build (script half)
+
+1. Own files `apps-script/Requests.gs` and `apps-script/Uploads.gs`. `request.create` for both types (`custom` and `bulk`, with the lines of the bag) and `request.uploadPhoto`, by the contract and LLD-06 §3. Save path, lock, idempotency and limits as `order.create` does them, shared and not copied.
+2. What part A needs is in `work/L4-1/handoff.md` ("part B"): look up the key before the daily limit; same key and message gives the same number and tokens; same key with another message gives `INVALID_FIELD` with `field: "key"`; a repeated photo is ok without a second file; `NOT_FOUND` after an hour; a filled hidden field gets an error, never a made-up success.
+3. Photos: check text length before decoding, then the first bytes, the decoded size, and that no EXIF is left. File name and type come from the script. The folder is made with the first photo. Reserve the Uploads row with an empty `fileId`, fill it after saving, and let a retry finish it. Nothing is ever shared.
+4. Owner email (REQ-4, D-66 B-2): request number, type, number of photos, needed-by date. No free text of the customer, no phone or address.
+5. Drive: the smallest permission that works (R-42), named in the handoff.
+
+### Threats, each with a test
+
+R-10, R-14, R-18, R-28, R-32, R-37, R-38, R-39, R-42.
+
+### Acceptance
+
+- [ ] A fault at each single Google call, then the same message again: one request, no photo twice, the reply true.
+- [ ] HTML named JPEG, a GIF, a photo with EXIF, one byte too many, a wrong or used token, index out of order: refused, no file in Drive.
+- [ ] 500 requests and 200 photos on one day: limits hold, and a real customer's repeat still works.
+- [ ] No sharing call in the script (a scan over all files).
+- [ ] The digest and the nightly check of OPS-MENU part A name a new request, and a photo that was not saved.
+- [ ] Steps for the test Sheet in the handoff (`handoff-b.md`).
+
+### Not to touch
+
+`src/`, `Menu.gs`, `Contract.gs`, `Paid.gs`, `Jobs.gs`, `Scan.gs`, `tests/contracts/`. Lines for shared files go as a patch in the handoff; if the router needs a line to reach the new handlers, make it and name it.

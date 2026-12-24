@@ -48,3 +48,10 @@ function sameText_(wanted, given) {
   for (let i = 0; i < wanted.length; i++) different |= wanted.charCodeAt(i) ^ given.charCodeAt(i);
   return different === 0;
 }
+
+/** Stops when a token is wrong. Only wrong ones are counted, so a right one always goes on. */
+function checkToken_(action, wanted, given) {
+  if (sameText_(wanted, given)) return;
+  const isPast = take_('token.wrong', action, 1) === 0;
+  stop_(isPast ? error_('RATE_LIMITED') : notFound_(action), 'TOKEN');
+}
