@@ -17,7 +17,7 @@ export interface SiteData {
   source: 'sheet' | 'defaults' | 'fallback' | 'sample';
 }
 
-/** Tests only. The generated file if there is one, else the committed settings. */
+/** The generated file if there is one, else the committed settings. Pages use the four values below. */
 export function choose(found: Record<string, SiteData>): SiteData {
   const committed: SiteData = { settings: SETTINGS, reviews: [], settingsVersion: 'committed', source: 'defaults' };
   return Object.values(found)[0] ?? committed;

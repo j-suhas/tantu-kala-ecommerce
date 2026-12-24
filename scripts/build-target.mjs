@@ -50,6 +50,20 @@ export function scriptOf(url) {
   return (id ?? at.replace(/[?#].*$/, '').replace(/\/+$/, '')).toLowerCase();
 }
 
+/** Stops on a variable that is filled in badly, before it can be taken for something else later on. */
+function checkShapes(env) {
+  const url = text(env.PREVIEW_API_URL);
+  // Real IDs have about 70 signs, so 20 lets no example such as "..." or "YOUR_SCRIPT_ID" through.
+  if (url && !(/^https:\/\/[^\s/]+\/\S+$/i.test(url) && /^[\w-]{20,}$/.test(scriptOf(url)))) {
+    throw new BuildStop('PREVIEW_API_URL is not the address of an order script. It must be the whole web app address: https, a long ID after /s/, and /exec at the end. Copy it again from Deploy > Manage deployments of the test script, or remove the variable.');
+  }
+  for (const name of ['BUILD_TOKEN', 'PREVIEW_BUILD_TOKEN']) {
+    if (env[name] && !/^[A-Za-z0-9_-]{22,64}$/.test(env[name])) {
+      throw new BuildStop(`${name} must be 22 to 64 letters, digits, hyphens or underscores, without spaces. Copy it again.`);
+    }
+  }
+}
+
 /** Do two addresses lead to the same script? /exec or /dev, a query, a port or how it is coded do not matter. */
 export const sameScript = (a, b) => scriptOf(a) !== '' && scriptOf(a) === scriptOf(b);
 
@@ -58,6 +72,7 @@ export const sameScript = (a, b) => scriptOf(a) !== '' && scriptOf(a) === script
  * @returns {{ place: 'main' | 'preview' | 'local', api: string, webhook: string, token: string, note?: string }}
  */
 export function orderAddresses(env, files) {
+  checkShapes(env);
   if (!onCloudflare(env)) {
     const [api, webhook] = NAMES.map((name) => text(env[name] ?? files[name]));
     return { place: 'local', api, webhook, token: env.BUILD_TOKEN ?? '' };
@@ -88,7 +103,6 @@ export function orderAddresses(env, files) {
     note: `This preview has no order script, so it cannot save orders: ${why}`,
   });
   if (!url) return without('PREVIEW_API_URL is not set at Cloudflare.');
-  if (!/^https:\/\/[^\s/]+\/\S+$/i.test(url)) return without('PREVIEW_API_URL is not a full https address.');
   const live = NAMES.map((name) => files[name]).filter((value) => text(value));
   if (!live.length) return without('the production settings hold no address to compare PREVIEW_API_URL with.');
   if (live.some((value) => sameScript(value, url))) {

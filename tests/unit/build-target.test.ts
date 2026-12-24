@@ -1,8 +1,8 @@
 // Which order script a build may talk to (THREATS R-43), and the build ID. Every address here is made up.
 import { describe, expect, it } from 'vitest';
-import { buildIdOf, orderAddresses, sameScript } from '../../scripts/build-target.mjs';
+import { BuildStop, buildIdOf, orderAddresses, sameScript } from '../../scripts/build-target.mjs';
 
-const at = (id: string) => `https://script.example/macros/s/${id}/exec`;
+const at = (id: string) => `https://script.example/macros/s/${id}-${'0'.repeat(20)}/exec`; // as long as a real ID must be
 const LIVE = at('LIVE-api');
 const LIVE_OLD = at('LIVE-webhook');
 const TEST = at('TEST-script');
@@ -58,9 +58,7 @@ describe('any other branch on Cloudflare', () => {
     expect(orderAddresses({ ...preview, PUBLIC_API_URL: LIVE, PUBLIC_ORDER_WEBHOOK_URL: LIVE }, files)).toMatchObject(none);
   });
 
-  it('an address that is not https, or nothing to compare it with: none', () => {
-    expect(orderAddresses({ ...preview, PREVIEW_API_URL: 'http://script.example/x' }, files)).toMatchObject(none);
-    expect(orderAddresses({ ...preview, PREVIEW_API_URL: 'nonsense' }, files)).toMatchObject(none);
+  it('nothing to compare it with: none', () => {
     expect(orderAddresses({ ...preview, PREVIEW_API_URL: TEST }, {})).toMatchObject(none);
   });
 
@@ -81,14 +79,36 @@ describe('not on Cloudflare', () => {
 });
 
 describe('the token each build may use', () => {
-  const tokens = { BUILD_TOKEN: 'live', PREVIEW_BUILD_TOKEN: 'test' };
+  const [live, test] = ['FAKE-live-token-000001', 'FAKE-test-token-000001'];
+  const tokens = { BUILD_TOKEN: live, PREVIEW_BUILD_TOKEN: test };
   it('never sends the token of the live script to the test script, or the other way round', () => {
-    expect(orderAddresses({ ...main, ...tokens }, files).token).toBe('live');
-    expect(orderAddresses({ ...preview, ...tokens, PREVIEW_API_URL: TEST }, files).token).toBe('test');
-    expect(orderAddresses({ ...preview, BUILD_TOKEN: 'live', PREVIEW_API_URL: TEST }, files).token).toBe('');
+    expect(orderAddresses({ ...main, ...tokens }, files).token).toBe(live);
+    expect(orderAddresses({ ...preview, ...tokens, PREVIEW_API_URL: TEST }, files).token).toBe(test);
+    expect(orderAddresses({ ...preview, BUILD_TOKEN: live, PREVIEW_API_URL: TEST }, files).token).toBe('');
     expect(orderAddresses({ ...preview, ...tokens }, files).token).toBe(''); // no address, nothing to ask
-    expect(orderAddresses({ ...main, PREVIEW_BUILD_TOKEN: 'test' }, files).token).toBe('');
-    expect(orderAddresses(tokens, files).token).toBe('live');
+    expect(orderAddresses({ ...main, PREVIEW_BUILD_TOKEN: test }, files).token).toBe('');
+    expect(orderAddresses(tokens, files).token).toBe(live);
+  });
+});
+
+describe('a badly filled variable stops the build, live or preview, and is named', () => {
+  it.each([
+    ['PREVIEW_API_URL', 'https://script.google.com/macros/s/.../exec'],
+    ['PREVIEW_API_URL', 'https://script.google.com/macros/s/YOUR_SCRIPT_ID/exec'],
+    ['PREVIEW_API_URL', 'https://docs.example/spreadsheets/d/abc/edit'],
+    ['PREVIEW_API_URL', TEST.replace('https:', 'http:')],
+    ['PREVIEW_API_URL', TEST.replace('TEST', 'TE\nST')],
+    ['PREVIEW_API_URL', 'nonsense'],
+    ['PREVIEW_BUILD_TOKEN', 'x'],
+    ['PREVIEW_BUILD_TOKEN', 'FAKE-build-token-00001 '],
+    ['BUILD_TOKEN', 'short'],
+  ])('%s: %s', (name, value) => {
+    for (const place of [main, preview]) {
+      const run = () => orderAddresses({ ...place, PREVIEW_API_URL: TEST, [name]: value }, files);
+      expect(run).toThrow(BuildStop);
+      expect(run).toThrow(new RegExp(`^${name} `));
+      expect(run).not.toThrow(value);
+    }
   });
 });
 

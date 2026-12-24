@@ -1,0 +1,35 @@
+diff --git a/docs/v2/architecture/lld/LLD-07-BUILD-PUBLISH.md b/docs/v2/architecture/lld/LLD-07-BUILD-PUBLISH.md
+index 5647ac2..9306da4 100644
+--- a/docs/v2/architecture/lld/LLD-07-BUILD-PUBLISH.md
++++ b/docs/v2/architecture/lld/LLD-07-BUILD-PUBLISH.md
+@@ -40,8 +40,9 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
+   A wrong token, a setting that is not allowed or an unknown field stops it.
+ - **Which script (R-43):** `main` uses the committed addresses. Any other branch at Cloudflare uses `PREVIEW_API_URL` with
+   `PREVIEW_BUILD_TOKEN`, or no address at all.
+-- **Local development and CI tests** never call Apps Script: they use committed sample data
+-  (`src/data/fixtures/site-data.sample.json`) so agents never need real data or credentials.
++- **Local development and CI builds** have no token, so they never call Apps Script: they use the committed settings
++  (`src/config/settings.mjs`) and no reviews. `SITE_DATA_FIXTURE=1` gives the sample data
++  (`src/data/fixtures/site-data.sample.json`) instead; at Cloudflare it stops the build.
+ - `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, source, productCount }`. The build ID is
+   also stamped on every page and sent with every API call (LLD-05). Another build ID only makes the server
+   read `/pricing.json` again; it never refuses an order by itself. `PRICE_CHANGED` comes from a total that
+@@ -58,7 +59,7 @@ Script (written again in `.gs`, same test cases; LLD-06 §1), so the owner sees
+ | `shipping.freeAbove`                      | integer ₹, 0 (never free) or more than `shipping.standard`, up to 10,000 (IN-06; R-48)                                                                                                      |
+ | `giftWrap.fee`                            | integer ₹, 0–500 (IN-07)                                                                                                         |
+ | `giftMessage.maxLength`                   | 500 (D-10)                                                                                                                       |
+-| `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, pitch < quote (IN-08)                                                                                                  |
++| `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, each 1–1,000 (the most pieces one order line can hold), pitch < quote (IN-08)                                                                                                  |
+ | `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, lowest minimum first, percentage never falling, no overlaps                                                                      |
+ | `offers.codes[]`                          | `{ code A–Z0–9 4–16, percentOff? \| freeDelivery?, minGoods?, validFrom?, validUntil? }` — exactly one benefit each; dates valid |
+ | `couriers[]`                              | In the Sheet, read by the script itself, **not exported**: `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
+@@ -100,7 +101,8 @@ isn't it on the site?" (CX-4 case 6).
+ ## 7. Tests
+ 
+ - Settings validator: valid sample passes; each rule in §4 has a failing case with a readable message.
+-- Build: missing/invalid generated data fails the build; fixture mode builds without network.
++- Build: a reply that is not allowed stops the build; without a generated file it uses the committed settings and does not fail;
++  fixture mode builds without network.
+ - Publish: Apps Script unit tests with a fake hook (called once, snapshot written, live check states).
+ - Release smoke (CI-4): `/build.json` matches the commit and settings version just published.
+ 

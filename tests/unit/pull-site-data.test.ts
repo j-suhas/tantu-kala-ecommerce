@@ -8,6 +8,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { SETTINGS } from '../../src/config/settings.mjs';
+import { BuildStop } from '../../scripts/build-target.mjs';
 import { GENERATED, pullSiteData, TRIES, TRY_MS, WAITS_MS } from '../../scripts/pull-site-data.mjs';
 import { load, PHONE, EMAIL } from '../contracts/load.mjs';
 
@@ -51,19 +52,19 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const file = () => join(root, GENERATED);
 const saved = () => JSON.parse(readFileSync(file(), 'utf8'));
-const pull = (env: object = {}, files: object = {}) =>
+const pull = (env: object = {}, files: object = {}, tryMs = 5000) =>
   pullSiteData({
     root,
     env: { BUILD_TOKEN: TOKEN, PUBLIC_API_URL: url, ...env },
     files,
-    tryMs: 300,
+    tryMs,
     waitsMs: [1, 1],
     log: (line: string) => said.push(line),
   });
 const stopped = async (reply: unknown, env = {}) => {
   answers = [reply];
   const error = await pull(env).then(() => null, (e: Error) => e);
-  expect(error, 'the build must stop').toBeInstanceOf(Error);
+  expect(error, 'the build must stop').toBeInstanceOf(BuildStop);
   expect(existsSync(file())).toBe(false);
   expect(error!.message).not.toContain(TOKEN);
   expect(error!.message).not.toContain(url);
@@ -71,7 +72,7 @@ const stopped = async (reply: unknown, env = {}) => {
 };
 const fellBack = async (...replies: unknown[]) => {
   answers = replies;
-  await pull();
+  await pull({}, {}, replies[0] === 'silent' ? 300 : 5000);
   expect(saved()).toEqual({ settings: SETTINGS, reviews: [], settingsVersion: 'committed', source: 'fallback' });
   expect(said.join('\n')).toContain('WARNING');
   expect(said.join('\n')).not.toContain(TOKEN);
@@ -86,7 +87,7 @@ describe('without a token', () => {
   });
 
   it('a preview never sends the token of the live script', async () => {
-    const env = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'v2', PREVIEW_API_URL: 'https://script.example/macros/s/TEST/exec' };
+    const env = { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'v2', PREVIEW_API_URL: `https://script.example/macros/s/TEST${'0'.repeat(20)}/exec` };
     expect(await pull(env, { PUBLIC_API_URL: 'https://script.example/macros/s/LIVE/exec' })).toBe('defaults');
     expect(asked).toEqual([]);
   });
@@ -168,7 +169,7 @@ describe('a refusal or a wrong reply stops the build', () => {
   });
 
   it('settings in the Sheet that are not allowed', async () => {
-    expect(await stopped(example('settings in the Sheet are not valid').reply)).toContain('Settings tab');
+    expect(await stopped(example('settings in the Sheet are not valid').reply)).toMatch(/Settings tab[^]*0 to 500[^]*more than the delivery charge, up to 10,000[^]*1 to 50[^]*twice/);
     expect(asked).toHaveLength(1);
   });
 
@@ -215,10 +216,13 @@ describe('a refusal or a wrong reply stops the build', () => {
     ['a name on two lines', { displayName: 'a\nb' }],
     ['a date that does not exist', { date: '2026-02-30' }],
     ['a slug with capitals', { productSlug: 'Sample' }],
-  ])('a review with %s', async (_name, change) => {
+  ] as [string, any][])('a review with %s', async (_name, change) => {
     const reply = good();
     Object.assign(reply.data.reviews[1], change);
-    expect(await stopped(reply)).toContain('review 2');
+    const message = await stopped(reply);
+    const { productSlug, date } = reply.data.reviews[1];
+    const about = [change.productSlug ? '' : productSlug, change.date ? '' : date].filter(Boolean).join(', ');
+    expect(message).toContain(`review 2 (${about})`);
   });
 
   it('a phone number or an email in a review, without repeating it (R-47)', async () => {

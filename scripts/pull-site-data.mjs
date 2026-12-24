@@ -85,9 +85,6 @@ export async function pullSiteData({ root, env, files, tryMs = TRY_MS, waitsMs =
     log(`Site data: defaults (no build token${place === 'preview' ? ' for the test script' : ''}). The committed settings count, without reviews.`);
     return 'defaults';
   }
-  if (!/^[A-Za-z0-9_-]{22,64}$/.test(token)) {
-    throw new BuildStop('The build token (BUILD_TOKEN, or PREVIEW_BUILD_TOKEN for a preview) must be 22 to 64 letters, digits, hyphens or underscores, without spaces. Copy it again.');
-  }
   if (!api) throw new BuildStop('BUILD_TOKEN is set, but PUBLIC_API_URL is not, so there is no order script to ask.');
   if (!/^https:\/\//i.test(api) && !IS_LOCAL.test(api)) throw new BuildStop('PUBLIC_API_URL must start with https://, or the build token could be read on its way.');
 

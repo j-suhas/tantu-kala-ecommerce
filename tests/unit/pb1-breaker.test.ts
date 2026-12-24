@@ -17,7 +17,8 @@ import { load } from '../contracts/load.mjs';
 const TOKEN = 'FAKE-build-token-00001';
 const good = () => structuredClone(load('site.export').cases[0].reply);
 const goodSettings = () => good().data.settings;
-const LIVE = 'https://script.google.com/macros/s/LIVE_example/exec';
+const PAD = '0'.repeat(20); // a real ID is long
+const LIVE = `https://script.google.com/macros/s/LIVE_example${PAD}/exec`;
 const files = { PUBLIC_API_URL: LIVE, PUBLIC_ORDER_WEBHOOK_URL: LIVE };
 
 let dir: string;
@@ -132,10 +133,10 @@ describe('PB1-B4: the live script written another way (R-43)', () => {
   };
   it('a percent sign code: a preview gets no address', () => expect(orderAddresses(preview(ways['a percent sign code']), files).api).toBe(''));
   it('a percent sign code: the last check sees it', () => expect(lastCheck(ways['a percent sign code'])).toHaveLength(1));
-  it('the other two are stopped by both checks', () => {
-    for (const name of ['a line break in the middle', 'a detour with ..'] as const) {
-      expect([name, orderAddresses(preview(ways[name]), files).api, lastCheck(ways[name]).length]).toEqual([name, '', 1]);
-    }
+  it('a detour gets no address, a line break stops the build, and the last check sees both', () => {
+    expect(orderAddresses(preview(ways['a detour with ..']), files).api).toBe('');
+    expect(lastCheck(ways['a detour with ..'])).toHaveLength(1);
+    expect(() => orderAddresses(preview(ways['a line break in the middle']), files)).toThrow('PREVIEW_API_URL');
   });
   it.each([
     ['coded twice', LIVE.replace('LIVE', '%254CIVE')],
@@ -148,7 +149,7 @@ describe('PB1-B4: the live script written another way (R-43)', () => {
     expect(lastCheck(url)).toHaveLength(1);
   });
   it('the test script written that way still works, and passes the last check', () => {
-    const url = 'https://script.google.com:443/macros/s/%54EST_example/exec';
+    const url = `https://script.google.com:443/macros/s/%54EST_example${PAD}/exec`;
     expect(orderAddresses(preview(url), files).api).toBe(url);
     expect(lastCheck(url)).toEqual([]);
   });
@@ -181,6 +182,8 @@ describe('PB1-B6: a phone or an address in disguise in a review (R-47)', () => {
   const local = (zero: number) => number.replace(/\d/g, (d) => String.fromCodePoint(zero + Number(d)));
   it.each([
     ['three groups', `${a}${b[0]} ${b.slice(1)}${c[0]} ${c.slice(1)}`],
+    ['with commas', `${a},${b},${c}`],
+    ['keycap digits', [...number].map((d) => `${d}\ufe0f\u20e3`).join('')],
     ['with a dot', `${a}${b}.${c}`],
     ['Marathi digits', local(0x966)],
     ['wide digits', local(0xff10)],
@@ -197,6 +200,8 @@ describe('PB1-B6: a phone or an address in disguise in a review (R-47)', () => {
 describe('PB1-B6: normal sentences with numbers stay allowed', () => {
   it.each([
     'Bought 3 sets for 1,188 in 2026, all 12 arrived in 4 days.',
+    'Ordered 10,000 beads and 5,500 more.',
+    'Sizes 6, 7, 8, 9, 10, 11, 12 all fit, prices 99, 199, 1,188.',
     'Paid 899 on 24.12.2026, came on 28/12/2026.',
     'Ordered 24-12-2026 at 10:30, delivered to 411001.',
     '10/10! 5 stars, 100% cotton, 7.5 cm wide.',
@@ -210,20 +215,7 @@ describe('PB1-B6: normal sentences with numbers stay allowed', () => {
   });
 });
 
-describe('PB1-B7: a label nobody can see, or that arrived damaged', () => {
-  it.each([
-    ['only a joiner', '\u200d'],
-    ['only an accent', '\u0301'],
-    ['a sign that could not be read', '10% off from \ufffd500'],
-    ['half an emoji', '10% off \ud83d'],
-    ['a joiner between Latin letters', '10% o\u200dff'],
-  ])('%s is refused', (_name, label) => {
-    const settings = goodSettings();
-    settings.offers.auto[0].label = label;
-    expect(checkSettings(settings).ok).toBe(false);
-  });
-});
-
+// The labels that are refused: tests/fixtures/settings-cases.json.
 it('PB1-B7: joiners that Marathi and family emoji need stay allowed in a label', () => {
   for (const label of ['\u0926\u0930\u094d\u200d\u092f\u093e 10%', '\u{1F468}\u200d\u{1F469}\u200d\u{1F467} 10%', 'दिवाळी \u2764\ufe0f 10%']) {
     const settings = goodSettings();

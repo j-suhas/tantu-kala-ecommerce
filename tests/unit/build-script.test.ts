@@ -42,7 +42,7 @@ describe('what astro build gets', () => {
   });
 
   test('elsewhere the addresses are left alone, and the tokens never go along', () => {
-    expect(siteEnv({ BUILD_TOKEN: 'a', PREVIEW_BUILD_TOKEN: 'b', PUBLIC_API_URL: 'x' }, files, commit)).toEqual({
+    expect(siteEnv({ BUILD_TOKEN: 'a'.repeat(22), PREVIEW_BUILD_TOKEN: 'b'.repeat(22), PUBLIC_API_URL: 'x' }, files, commit)).toEqual({
       PUBLIC_API_URL: 'x',
       PUBLIC_BUILD_ID: 'a'.repeat(12),
       PUBLIC_GIT_SHA: commit,

@@ -1,24 +1,19 @@
 // Checks the reply of `site.export` (LLD-05 §3; contract.json) before the build uses it. The Google side
 // checks too; this is the second lock, because the result goes on public pages (THREATS R-34, R-47, R-48).
 import { unhide } from '../src/lib/api-guards.ts';
-import { checkSettings } from '../src/lib/settings-schema.ts';
+import { checkSettings, isDay } from '../src/lib/settings-schema.ts';
 import { BuildStop } from './build-target.mjs';
 import { RULES } from './ci/check-pii.mjs';
 
 const isGroup = (v) => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isText = (v, rule, max) => typeof v === 'string' && v.length <= max && rule.test(v);
-const isDay = (v) => {
-  if (!isText(v, /^\d{4}-\d\d-\d\d$/, 10)) return false;
-  const day = new Date(`${v}T00:00:00Z`);
-  return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === v;
-};
 /** Text as the contract leaves it after cleaning: nothing hidden, no spaces outside, something in it. */
 const isClean = (v, max) => isText(v, /[\p{L}\p{N}\p{P}\p{S}]/u, max) && unhide(v) === v && v.trim() === v && !/[\t\r]/.test(v);
 
 /** Digits of every script as 0 to 9, wide and round signs as normal ones, invisible signs out. */
 const normal = (v) =>
   unhide(v.normalize('NFKC'))
-    .replace(/[\p{Cf}\p{Mn}]/gu, '')
+    .replace(/[\p{Cf}\p{M}]/gu, '')
     .replace(/\p{Nd}/gu, (digit) => {
       // Digits stand in rows of ten, from 0 to 9.
       let value = 0;
@@ -26,9 +21,12 @@ const normal = (v) =>
       return String(value % 10);
     });
 
-/** Groups of digits side by side that make an Indian mobile number together: "98 765-43210". */
+/**
+ * Groups of digits side by side that make an Indian mobile number together: "98 765-43210". A comma counts only
+ * before three digits or more, or a list of sizes (6, 7, 8, 9, 10, 11, 12) would be a number.
+ */
 function holdsPhone(text) {
-  for (const [run] of text.matchAll(/\d+(?:[\s.()/_+~*|·•\p{Pd}]{1,3}\d+)*/gu)) {
+  for (const [run] of text.matchAll(/\d+(?:(?:[\s.()/_+~*|·•\p{Pd}]{1,3}|,\s?(?=\d{3}))\d+)*/gu)) {
     const groups = run.match(/\d+/g);
     for (let from = 0; from < groups.length; from++) {
       let digits = '';
@@ -65,14 +63,16 @@ const REVIEW = {
 };
 
 function checkReview(review, number) {
-  const where = `review ${number}`;
-  if (!isGroup(review)) throw new BuildStop(`The order script sent a ${where} that cannot be read.`);
+  if (!isGroup(review)) throw new BuildStop(`The order script sent a review (number ${number}) that cannot be read.`);
+  // The place in the reply says little to someone looking at the tab: product and date find the row.
+  const about = ['productSlug', 'date'].map((name) => review[name]).filter((v, i) => (i ? isDay(v) : REVIEW.productSlug[1](v) && !isPersonal(v)));
+  const where = `review ${number}${about.length ? ` (${about.join(', ')})` : ''}`;
   only(review, Object.keys(REVIEW), where);
   for (const [name, [rule, isGood]] of Object.entries(REVIEW)) {
     if (!isGood(review[name])) throw new BuildStop(`${name} of ${where} must be ${rule}. Correct it in the Reviews tab, or take the tick off "approved" there.`);
   }
   if (isPersonal(review.text) || isPersonal(review.displayName ?? '')) {
-    throw new BuildStop(`The text or name of ${where} (${review.productSlug}, ${review.date}) looks like it holds a phone number or an email address. Take it out in the Reviews tab, or take the tick off "approved" there.`);
+    throw new BuildStop(`The text or name of ${where} looks like it holds a phone number or an email address. Take it out in the Reviews tab, or take the tick off "approved" there.`);
   }
 }
 
@@ -116,7 +116,14 @@ export function readReply(text) {
   const { code, retryable } = isGroup(reply.error) ? reply.error : {};
   if (code === 'SERVER' && retryable === true) return { retry: 'the order script was busy' };
   if (code === 'SERVER') {
-    throw new BuildStop('The order script says that a setting in the Sheet is not allowed or is missing. Open the Settings tab, correct it, then publish again.');
+    throw new BuildStop(
+      'The order script says that a setting in the Sheet is not allowed or is missing. It does not say which one. Look in the Settings tab, correct it, then publish again. Every amount is a whole number without a sign:\n' +
+        '  - shipping.standard: 0 to 500\n' +
+        '  - shipping.freeAbove: 0 for never free, or more than the delivery charge, up to 10,000\n' +
+        '  - giftWrap.fee: 0 to 500\n' +
+        '  - percentOff of every offer and code: 1 to 50\n' +
+        '  - no row there twice, and none missing',
+    );
   }
   // RATE_LIMITED: the script counts wrong tokens only, so a right one never gets it (LLD-06 §2a).
   if (code === 'NOT_FOUND' || code === 'RATE_LIMITED') {

@@ -44,7 +44,8 @@ const own = (group: Group, name: string): unknown => (Object.hasOwn(group, name)
 /** A joiner (U+200C, U+200D) belongs after a Marathi letter or an emoji. Anywhere else nobody can see it. */
 const STRAY_JOINER = /(?<!(?!\p{Script=Latin})[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}])[\u200C\u200D]/u;
 
-const isDay = (v: unknown): v is string => {
+/** A day that exists, written year-month-day. */
+export const isDay = (v: unknown): v is string => {
   if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
   const day = new Date(`${v}T00:00:00Z`);
   return !Number.isNaN(day.getTime()) && day.toISOString().slice(0, 10) === v;

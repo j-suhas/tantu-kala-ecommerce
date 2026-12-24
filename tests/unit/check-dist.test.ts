@@ -7,7 +7,8 @@ import { distProblems } from '../../scripts/check-dist.mjs';
 import { publicContacts } from '../../scripts/ci/check-pii.mjs';
 import { EMAIL, load } from '../contracts/load.mjs';
 
-const at = (id: string) => `https://script.google.com/macros/s/${id}/exec`;
+const PAD = '0'.repeat(20); // a real ID is long
+const at = (id: string) => `https://script.google.com/macros/s/${id}${PAD}/exec`;
 const LIVE = at('LIVE-api');
 const OLD = at('LIVE-old');
 const TEST = at('TEST-both');
@@ -58,7 +59,7 @@ describe('order addresses', () => {
   });
 
   it('finds the wrong script also at another host or in pieces', () => {
-    put('a.js', 'const id="LIVE-api"');
+    put('a.js', `const id="LIVE-api${PAD}"`);
     expect(look(preview)).toHaveLength(1);
   });
 });
