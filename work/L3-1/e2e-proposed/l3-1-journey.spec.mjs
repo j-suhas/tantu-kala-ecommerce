@@ -91,6 +91,7 @@ test('500 and 200 with 20% off, delivery 89 and wrap 30 is 679, and that is what
     note: 'नमस्ते 🎁',
     customer: { name: WHO.name, phone: '9000000001', address: WHO.address, pincode: WHO.pincode, city: 'Sample City', state: 'Sample State' },
     clientTotals: { itemsSubtotal: 700, discount: 140, delivery: 89, wrapFee: 30, total: 679 },
+    source: { landingPath: '/cart/' },
   });
   // Refused for good (R-16): WhatsApp with the order filled in, no Retry, and no phone or address in the link.
   await expect(id(page, 'retry')).toHaveCount(0);
@@ -591,7 +592,7 @@ test('source: a video link gives its name in the order, junk is left out, and a 
   const sent = await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), saved());
   await useFixture(page);
   await putBag(page, AB);
-  await page.goto('/shop/?utm_source=instagram&utm_medium=9876543210&utm_campaign=two%20words&utm_content=reel-12');
+  await page.goto('/shop/?utm_source=instagram&utm_medium=9000000001&utm_campaign=two%20words&utm_content=reel-12');
   await page.goto('/cart/');
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
@@ -622,7 +623,7 @@ test('source: the tab closes while sending; a new tab by another link gets the s
     await route.abort();
   });
   await order(page, 'reel-12');
-  await expect.poll(async () => (await sheet(request)).v2.Orders.length).toBe(1);
+  await expect.poll(async () => (await sheet(request)).v2?.Orders.length).toBe(1);
   await page.close();
   const next = await context.newPage();
   await order(next, 'reel-99');

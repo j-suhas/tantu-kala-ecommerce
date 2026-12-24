@@ -89,4 +89,3 @@
 | 60 | On screens under 340 px the links in a notice start under its icon | Room for "(WhatsApp)" when the text is twice as large | One rule |
 | 61 | After a double tap the focus is not on the notice, because the second tap moves it. The notice is an alert, so it is read out by itself | See 52 | None known |
 | 62 | `source` is tied to the key of the order: the first try writes it to `localStorage` (`tk_checkout_source_v2`), every repeat takes it from there, also in another tab, and also when the first had none | The script hashes the whole message, source included. `tk_entry` belongs to one tab, so a new tab would get "We may already have this" for the same order | One small entry; it holds link names, nothing personal |
-| 63 | A visitor whose first page is `/cart/` gives no source | The slim layout does not load `site.ts`, which writes the entry | A few orders without a source |

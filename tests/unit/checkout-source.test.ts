@@ -42,7 +42,7 @@ describe('the source of an order', () => {
 
   it.each([
     ['too long', 'a'.repeat(61)], ['a space', 'two words'], ['empty', ''], ['a tag', '<b>'], ['not text', 5], ['nothing', undefined],
-    ['a phone', '9876543210'], ['a phone with signs', '98765-43210'], ['a phone with dots', '+91.98765.43210'], ['an email', 'a@b.in'],
+    ['a phone', '9000000001'], ['a phone with signs', '90000-00001'], ['a phone with dots', '+91.90000.00001'], ['an email', 'sample@example.com'],
     ['an order number', 'TK-261224-ABCD'], ['a formula', '=1+1'], ['Marathi', 'दिवाळी'],
   ])('leaves out %s and keeps the rest', async (_, content) => {
     const { orderSource } = await load();
@@ -82,7 +82,7 @@ describe('the source of an order', () => {
   });
 
   it('checks what comes back from storage', async () => {
-    local.set('tk_checkout_source_v2', JSON.stringify({ key: K1, entry: { content: '9876543210', source: 'instagram' } }));
+    local.set('tk_checkout_source_v2', JSON.stringify({ key: K1, entry: { content: '9000000001', source: 'instagram' } }));
     expect((await load()).orderSource(K1)).toEqual({ utmSource: 'instagram' });
   });
 });
