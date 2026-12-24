@@ -1,4 +1,4 @@
-# Launch sprint state (updated 24 Dec 2026, 07:55)
+# Launch sprint state (updated 24 Dec 2026, 08:30)
 Release branch: release/launch   Wave: 1
 
 ## Done (merged)
@@ -19,11 +19,11 @@ Release branch: release/launch   Wave: 1
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 07:55).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
-  2. F-6 (Opus): two fix rounds done, code review approved, LLD-05, LLD-06 and THREATS follow the code; 2253 unit and 88 order tests, build and checks pass on my run (9d68007, `task/F-6-order-script`, pushed). tk-test-data is running (`agent-afae2adece7273e54`). Then verify.md, review.md, PR, merge, the push to the test copy and the steps in `work/F-6/handoff.md`
+- **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
+  2. F-6 (Opus): PR 97 open, everything green on my run (a8c7d0f). When CI is green: weigh comments, merge locally, log. Then the push to the test copy (its exact command, on its own) and the 28 steps in `work/F-6/handoff.md`
   3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
-  4. L2-1 part A: merged (#95). Part B (pages) is built, release merged in, 1883 unit tests pass (`task/L2-1-b-pages`, pushed). tk-test-device is testing it (`agent-ad37859eee9598d4d`) and moves the proposed browser specs into `e2e/`. Then tk-test-look and tk-reviewer, PR, merge
-  5. L3-1 part A (Opus): fix round 2 of 3 done, read by the lead, release merged in (2609898, `task/L3-1-a-logic`); my test run of the merged branch was still going at 07:55, then push. tk-security is on it (`agent-a5858b7a2ada26ca2`). Then verify.md, review.md, PR, merge. At the merge: the storage rows and §5 steps 1 and 5 of LLD-04 from `work/L3-1/handoff-a.md`. An unanswered order shows before an older unpaid one (ruling 26, confirmed)
+  4. L2-1 part B (festival pages, `task/L2-1-b-pages`): tk-test-device (`agent-ad37859eee9598d4d`, moves the browser specs into `e2e/`) and tk-test-look are running. Then tk-reviewer, PR, merge
+  5. L3-1 part A (Opus): three fix rounds done, code and security review approved, LLD-04, verify.md and review.md written (`task/L3-1-a-logic`). Next: my last full test run, fill UNIT and UAT in `work/L3-1/verify.md`, push, PR, merge. Then part B (pages, tk-frontend on Opus), after F-6 is merged, with `work/L3-1/handoff-a.md`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
@@ -63,6 +63,8 @@ Release branch: release/launch   Wave: 1
 - L3-1, L3-3: `work/API-1/handoff.md` has the call order. Payment only after `ok: true` **and** status `Placed`, with `r.data.total`; keep the key on any other result. The form checks of LLD-05 §4a still need a helper
 - LAUNCH-CHK: Cloudflare's AI Crawl Control must match `robots.txt`; read the live file once
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
+- LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
+- MIG-1: "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
 - LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
