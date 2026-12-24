@@ -1,6 +1,6 @@
 # Task brief: L3-2, "I've paid" and the owner's email for a new order
 
-- Requirements: CHK-7, OPS-1 (read them in REQUIREMENTS.md), NFR-3
+- Requirements: CHK-7 (the claim that follows the pay screen), NFR-3, NFR-5. The email itself comes from LLD-06 §3 and §7 and D-66
 - Role: tk-apps-script (Opus)   Release: launch   Risk: high (money, customer data)   Size: M
 - Branch: `task/L3-2-claim-email` · PR base: `release/launch`
 - Design: LLD-05 §2, §3, §4, §5; LLD-06 §2 (steps 4 to 10), §2a, §3 (rows `order.create` and `order.claimPaid`, Tokens, "A claim on a closed order"), §4 (statuses), §7 row "Each email send". Read `work/F-6/handoff.md` and `rulings.md` first
