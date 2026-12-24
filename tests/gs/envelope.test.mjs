@@ -247,3 +247,9 @@ test('tokens: one purpose, ID or index never works as another, and a short secre
     expect(() => ctx.token_('claim', 'TK-260101-AAAA', '')).toThrow();
   }
 });
+
+test('no name stands twice in the script: Google loads all files into one space, and the last one wins in silence', () => {
+  const names = gsFiles().flatMap((file) => [...gsSource(file).matchAll(/^(?:function|var|const|let)\s+(\w+)/gm)].map((m) => m[1]));
+  expect(names.length).toBeGreaterThan(300);
+  expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
+});
