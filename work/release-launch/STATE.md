@@ -37,11 +37,12 @@ Release branch: release/launch   Wave: 1
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
   9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
-  10. L4-1 part A (custom order page with photos, closed by a switch; `task/L4-1-a-page`, Opus, agent af15e2bc434531e75): built, last tests run. Part B (the script half) after OPS-MENU part A is merged
-  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, Opus, agent a71f19602922b5ebb): being built since 23:25, on top of the OPS-MENU branch
+  10. L4-1 part A (custom order page, closed by a switch; `task/L4-1-a-page` e08f6ed): built, 158 of 159 browser tests (one speed test near its limit). tk-test-breaker runs (agent a28f1f7b2fafb1a45); then tk-test-device and tk-test-look (Sonnet), tk-security and tk-reviewer (Opus) together, one list to the builder af15e2bc434531e75. Part B (script half) after OPS-MENU part A is merged
+      L4-1 part B (script: requests and photos to Drive, `task/L4-1-b-script`, Opus, agent a2d0ae2b0ab1af974): being built since 23:50
+  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, agent a71f19602922b5ebb): built, 16 rulings confirmed. Second step runs: builds read the last published snapshot, not the open tab. Then tests and reviews
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Mark paid, Undo, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily` 2ebde5c, pushed): testers and security review answered in two fix rounds, all tests green on 5262e12. tk-reviewer: 1 Major, 2 Minor, 4 Nit, all small, listed in `work/OPS-MENU/review.md`. Fix round 3 runs (agent aaa64c56a0b76da24), and beside it the short second look by tk-security (agent a35fab0087fcb262e, its finding 1 was Major), verify and review files, PR, merge, push to the test copy (new permission: time triggers), steps in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
-  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): PR 106 (395edaa), everything green here, design check without Blocker or Major. Merge when CI is green, then start L3-3 part A at once (`task/L3-3-a-pay`, brief has the points of all reviews)
+  8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
+  5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens, `task/L3-3-a-pay`, Opus, agent a0d681275c3f60fb6): being built since 23:35
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
@@ -64,16 +65,17 @@ Release branch: release/launch   Wave: 1
 ## Needs Suhas
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
 - F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
+- After the F-6 setup: the 15-minute steps of `work/OPS-MENU/handoff.md` (Mark paid, Undo, Mark shipped, daily jobs). Google asks for one new permission: the script runs its own daily timers
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 105)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 107)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
 ## Test Apps Script
-- @3 on 24 Dec 08:36 (F-6), @4 on 24 Dec 14:14 (L3-2). Before a smoke test in a worktree, give `npm run uat:sheet` the test address: without it the old cart shows its pay step and sends nothing
+- @3 on 24 Dec 08:36 (F-6), @4 on 24 Dec 14:14 (L3-2), @5 on 25 Dec 00:07 (OPS-MENU part A; smoke test: one order and "I've paid" from the old cart, both answered 200, `TK-2512-A050`). Before a smoke test in a worktree, give `npm run uat:sheet` the test address: without it the old cart shows its pay step and sends nothing
 
 ## Carry into later briefs
 - F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
@@ -96,7 +98,7 @@ Release branch: release/launch   Wave: 1
 - LAUNCH-CHK: Cloudflare's AI Crawl Control must match `robots.txt`; read the live file once
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
-- MIG-1: bring old orders into Orders, not only totals into Customers: Mark paid works a customer's total out again from Orders (OPS-MENU ruling 1). "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
+- MIG-1: old orders into Orders BEFORE the daily jobs run on the live Sheet, else old customers lose their totals. bring old orders into Orders, not only totals into Customers: Mark paid works a customer's total out again from Orders (OPS-MENU ruling 1). "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
 - LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - LAUNCH-CHK: `OWNER_EMAIL` too: when it is empty no order email goes out and nothing warns (L3-2)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
