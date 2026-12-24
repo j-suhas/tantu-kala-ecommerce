@@ -145,14 +145,25 @@ describe('the build check of the collection file', () => {
     expect(some.warnings).toHaveLength(1);
     expect(some.warnings[0]).toContain('no product has the tag "bleu"');
   });
-  test('one type and nothing else is the type page again', () => {
-    for (const types of [['hats'], ['hats', 'hats']]) {
-      const text = problem(withQuery({ types }));
-      expect(text).toContain('/shop/hats/');
+  test.each([
+    [{ types: ['hats'] }, ' /shop/hats/.'],
+    [{ types: ['hats', 'hats'] }, ' /shop/hats/.'],
+    [{ occasions: ['spring-fair'] }, ' /occasions/spring-fair/.'],
+    [{ types: ['hats'], occasions: ['spring-fair'] }, ' /occasions/spring-fair/hats/.'],
+  ])('a page the shop already has is refused: %j', (query, address) => {
+    expect(problem(withQuery(query))).toContain(address);
+  });
+  test('a tag or a second value makes it a page of its own', () => {
+    for (const query of [
+      { occasions: ['spring-fair'], tags: ['blue'] },
+      { types: ['hats', 'mats'], occasions: ['spring-fair'] },
+      { occasions: ['spring-fair', 'lamp-week'] },
+    ]) {
+      expect(check(withQuery(query)).problems).toEqual([]);
     }
   });
   test('no visible match is a warning, not an error', () => {
-    for (const query of [{ tags: ['secret'] }, { types: ['hats'], occasions: ['lamp-week'] }]) {
+    for (const query of [{ tags: ['secret'] }, { types: ['hats', 'mats'], occasions: ['lamp-week'] }]) {
       const { problems, warnings } = check(withQuery(query));
       expect(problems).toEqual([]);
       expect(warnings).toHaveLength(1);

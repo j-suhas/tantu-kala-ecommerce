@@ -7,6 +7,7 @@
 import type { ProductSummary } from './catalog';
 import type { Collection, CollectionQuery } from './types';
 import { sortProducts } from './filters.ts';
+import { comboPage, occasionPage, typePage } from './urls.ts';
 import { SLUG_MAX, SLUG_RE } from '../config/taxonomy.mjs';
 
 /** A product as the product file has it, untrusted. */
@@ -133,8 +134,11 @@ export function collectionProblems(list: unknown, { taxonomy, products }: CheckD
       bad("the query is empty, so it would take every piece. Write which pieces belong, such as { tags: ['blue'] }.");
       return;
     }
-    if (wantedTypes?.length === 1 && !wantedOccasions && !tags) {
-      bad(`one type and nothing else is the same page as /shop/${wantedTypes[0]}/, which the shop already has. Remove this collection, or add an occasion, a tag or a second type.`);
+    // The addresses the shop already has for one type, one occasion, and one of each.
+    if (!tags && (wantedTypes?.length ?? 1) === 1 && (wantedOccasions?.length ?? 1) === 1) {
+      const [type, occasion] = [wantedTypes?.[0], wantedOccasions?.[0]];
+      const there = occasion ? (type ? comboPage(occasion, type) : occasionPage(occasion)) : typePage(type!);
+      bad(`the shop already has this page at ${there}. Remove this collection, or add a tag, a second type or a second occasion.`);
       return;
     }
     const unused = (tags ?? []).filter((t) => !onProducts.has(t));

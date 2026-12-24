@@ -7,4 +7,4 @@ Each: what. Why. Cost if wrong.
 3. An empty query, an empty list in a field, and `type:`/`occasion:` written among `tags` are errors. Why: the first two widen silently, the third gets round the single-type rule. Cost: none found.
 4. One page needs one visible piece, not three as in LLD-01 line 57 and LLD-03 line 99, and no match is a warning, not the failure of LLD-03 section 6. Why: the brief wins. Cost: thin pages; the LLD text is out of date (docs task).
 5. The export is `COLLECTIONS`, like the other config files. `validateCollections` in `content.ts` is removed, its tests replaced. Why: two checks would disagree. Cost: none; only the content check called it.
-6. Not refused, because the brief names only the single-type rule: one type plus one occasion (same pieces as a combo address) and one occasion alone. Cost: near-copy pages if the owner writes one. Lead to decide.
+6. Lead: one occasion alone, and one type with one occasion, are refused like one type alone. Why: the shop has those pages already, and search engines treat copies as one page. Cost: such a collection needs a tag or a second value.

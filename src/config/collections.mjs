@@ -13,7 +13,7 @@
  *
  * A piece must match every part of the query you fill in; inside one list, any match counts.
  * occasions takes only pieces tagged with that occasion, not the ones tagged occasion:any.
- * One type alone is refused: the shop already has that page at /shop/<type>/.
+ * One type, one occasion, or one of each without a tag is refused: the shop already has those pages.
  * A collection with no piece to show has no page.
  *
  * @type {import('../lib/types').Collection[]}
