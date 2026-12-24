@@ -2,7 +2,7 @@
 // catalogue. The script reads fixed paths, so it is copied with what it imports into a temp folder;
 // the fixture is written there and the real catalogue is never read or changed.
 import { spawnSync } from 'node:child_process';
-import { copyFileSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterAll, describe, expect, test, vi } from 'vitest';
@@ -20,16 +20,23 @@ const entry = (over: Record<string, unknown> = {}) => ({
   ...over,
 });
 
-function checkContent(catalogue: unknown[] | string, campaigns = 'export const CAMPAIGNS = [];') {
+const SETTINGS_FILE = readFileSync('src/config/settings.mjs', 'utf8');
+
+function checkContent(catalogue: unknown[] | string, campaigns = 'export const CAMPAIGNS = [];', settings = SETTINGS_FILE) {
   const root = mkdtempSync(join(tmpdir(), 'content-check-'));
   made.push(root);
   const at = (file: string) => {
     mkdirSync(dirname(join(root, file)), { recursive: true });
     return join(root, file);
   };
-  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/lib/pricing.ts', 'src/config/taxonomy.mjs'];
+  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/components/campaign/pieces.ts', 'src/lib/pricing.ts', 'src/lib/settings-schema.ts', 'src/lib/api-guards.ts', 'src/config/taxonomy.mjs'];
   for (const f of ['scripts/validate-content.mjs', ...copied]) copyFileSync(f, at(f));
+  for (const f of ['scripts/check-season.mjs', 'src/lib/season.ts', 'src/lib/filters.ts']) copyFileSync(f, at(f));
+  for (const f of ['scripts/check-collections.mjs', 'src/lib/collections.ts', 'src/lib/urls.ts']) copyFileSync(f, at(f));
+  writeFileSync(at('src/config/collections.mjs'), 'export const COLLECTIONS = [];');
+  writeFileSync(at('src/config/seasons.mjs'), "export const activeSeason = 'diwali';");
   writeFileSync(at('src/config/campaigns.mjs'), campaigns);
+  writeFileSync(at('src/config/settings.mjs'), settings);
   writeFileSync(at('package.json'), '{"type":"module"}');
   writeFileSync(at('src/data/products.json'), typeof catalogue === 'string' ? catalogue : JSON.stringify(catalogue));
   writeFileSync(at('public/images/products/fixture.jpg'), '');
@@ -71,6 +78,23 @@ describe('the content step of the build', () => {
   });
 });
 
+// The settings in the repository pass the same check as the ones from the Sheet (PB-1).
+describe('the settings step', () => {
+  const run = (settings: string) => checkContent([entry()], undefined, settings);
+
+  test('stops on a value that is not allowed, and names the file and the setting', () => {
+    const r = run('export const SETTINGS = { shipping: { standard: 890, freeAbove: 599 } };');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/settings.mjs: shipping.standard: must be a whole number from 0 to 500');
+  });
+
+  test('gives a hint when the file cannot be read', () => {
+    const r = run('export const SETTINGS = { shipping: ');
+    expect(r.status).toBe(1);
+    expect(r.stdout).toContain('src/config/settings.mjs cannot be read. Look for a missing comma');
+  });
+});
+
 // The site's own readers, if such an entry reaches them (`astro dev`, or `astro build` on its own).
 describe('a product with no status, as the shop reads it today', () => {
   test('is buyable and reads "Made to order"', async () => {
@@ -88,6 +112,12 @@ describe('a product with no status, as the shop reads it today', () => {
 });
 
 describe('the festival list in the content step', () => {
+  test('says why a festival is hidden, without stopping', () => {
+    const r = run(festival().replaceAll('2027', '2099'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('The festival "Diwali 2099" is hidden: no piece on sale has the tag occasion:diwali. Add the tag to a product.');
+  });
+
   const festival = (extra = '') =>
     `export const CAMPAIGNS = [{ id: 'diwali-2027', name: 'Diwali 2027', occasionTag: 'occasion:diwali', ` +
     `startISO: '2027-10-01T00:00+05:30', cutoffISO: '2027-10-20T23:59+05:30', endISO: '2027-10-29T23:59+05:30', ` +

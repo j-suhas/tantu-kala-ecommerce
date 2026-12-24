@@ -185,7 +185,7 @@ Choosing personalisation in the shop: Arrives with L3-1
 
 ## A collection
 
-A collection is a page that gathers pieces by their tags. **The file for collections does not exist yet, so do not create it.** This is the planned shape.
+A collection is a page that gathers pieces by their tags. Add it in `src/config/collections.mjs`, between `[` and `]` of `COLLECTIONS`. A new product with the right tags joins by itself.
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
@@ -205,7 +205,13 @@ Two ideas to copy later (not decided): evil eye and shankh. Your products alread
 }
 ```
 
-**The shop then shows:** nothing yet. Later, one page per collection, at `/collections/shankh-rakhi/`. The check already refuses a collection that matches no visible product.
+**The shop will show:** one page per collection, at `/collections/shankh-rakhi/`.
+
+**Watch out:**
+
+- `occasions` takes only pieces tagged for that festival, not everyday pieces (`occasion:any`).
+- One type alone is refused: the shop has type pages for that. The check also tells you when a collection shows exactly the same pieces as another page.
+- A collection with nothing to show has no page. The check says so, and the rest of the shop goes live.
 
 Collection pages: Arrives with L1-4
 
@@ -237,23 +243,35 @@ Times are India time: year-month-day, `T`, 24-hour time, then `+05:30`. The orde
 }
 ```
 
-**The shop then shows:** nothing yet. The entry is checked, but no page reads it. Later: a banner, a countdown and a festival page during those dates.
+**The shop then shows**, from the start to the end you wrote, by itself:
 
-Festival pages: Arrives with L2-1
+- your banner line at the top of every page, until the cutoff;
+- on the page of that occasion, a band with the name of the occasion, the last order date and the time left. After the cutoff it says that festival orders have closed and that pieces can still be ordered.
+
+**Tag the pieces first.** A festival shows only while at least one piece that is not hidden or sold out has its occasion tag. Otherwise nothing of it appears, and `npm run check:content` says so: `The festival "Example Diwali 2027" is hidden: no piece on sale has the tag occasion:diwali.`
+
+If two festivals run at the same time, the banner shows the one with the nearest cutoff. When a festival is over, you can leave its entry in the file.
 
 ## A season
 
-The season will decide which pieces come first on the home page and in the shop. **It is not built yet, so there is nothing to edit.** The plan is one file, `src/config/seasons.mjs`.
+The season decides which pieces come first on the home page and in the shop. It is one word in `src/config/seasons.mjs`.
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
-| `activeSeason` | planned | One occasion name, without `occasion:`. | `'raksha-bandhan'` |
+| `activeSeason` | yes | One of `raksha-bandhan`, `ganesh-chaturthi`, `navratri`, `diwali`. Keep the quotes. | `'raksha-bandhan'` |
+| `SEASON_HOMES` | no | Your own choice for the home page of a season: `hero` (the piece in the big photo), `heroAlt` (one sentence that says what the photo shows) and `featured` (the pieces under it). | See the Rakhi entry in the file |
 
-No example yet: the exact shape of the file is not settled.
+A season without its own entry picks by itself: pieces of that festival first, then everyday pieces. If there are none of either, the home page shows other pieces, so it is never empty.
 
-**The shop will show:** pieces of that season first. A "Made for ..." note marks pieces that belong to another occasion.
+**The shop will show:** pieces of that season first, sold-out pieces last. A "Made for ..." note marks pieces that belong to another occasion.
 
-Seasons: Arrives with SEASON-1
+**Watch out:**
+
+- An entry in `SEASON_HOMES` is used exactly as you write it. A piece that sells out stays there, also as the big photo, until you change the entry.
+- Before you hide a product, take it out of `SEASON_HOMES`. Otherwise the check stops and names it.
+- The season does not follow the festival dates. When a festival starts, change both: the festival in `campaigns.mjs` and the season here.
+
+The pages that follow the season: Arrives with SEASON-1
 
 ## Small settings
 
@@ -268,8 +286,8 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 | Delivery charge today | `src/config/site.mjs`, `shipping` → `flat` | Rupees added to an order. |
 | Free delivery amount today | `src/config/site.mjs`, `shipping` → `freeAbove` | Order value from which delivery is free. `0` means never. |
 | Crossed-out delivery price | `src/config/site.mjs`, `strikethroughFrom` | The "was" delivery price in the cart. `0` hides it. |
-| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page follows the numbers by itself. |
-| Rakhi banner dates | `src/config/site.mjs`, `orderCutoffISO` and `rakhiDateISO` | The order-by banner and the delivery estimate. |
+| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page shows only when `src/config/settings.mjs` (`offers` → `auto`) has the same numbers and a piece without its own discount can get the offer. So change both files. |
+| Rakhi date | `src/config/site.mjs`, `rakhiDateISO` | The delivery estimate in today's cart. The banner at the top comes from "A festival". |
 | Delivery days in the cart | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMin`, `transitDaysMax` | The estimate in the cart. |
 | Delivery wording | `src/config/legal.mjs`, `deliveryTimes` | The sentence on the shipping page. |
 | Seller and care details | `src/config/legal.mjs`, `sellerName`, `sellerAddress`, `careEmail`, `carePhone`, `grievanceContact`, `grievanceTimes` | Contact and policy pages. |
@@ -279,7 +297,68 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 
 While a line in `legal.mjs` is empty (`''`), the page shows an `[OWNER: ...]` note there. Fill it only with a fact you are sure of. The payee line (`confirmPayee`) and the UPI ID decide where money is named and sent: ask a developer.
 
-`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). No page reads it today, so changing it changes nothing yet. New cart settings: Arrives with L3-1
+`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). Today only the offer bar and the price list for the new order script read it. Today's cart does not: it charges what `site.mjs` says. The new cart reads it. New cart settings: Arrives with L3-1
+
+### The Settings tab of the Google Sheet
+
+Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. This counts for the new cart. Until the new cart is switched on, customers pay what `site.mjs` says, so do not announce a new delivery charge or offer from the Sheet before that. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
+
+Anyone can read your codes: they are in a public file of the site, also before their first day. Give a code a last day and a minimum order, and do not use one for a discount meant for one person.
+
+## A link for a video
+
+Give each video its own link. A customer who taps it lands on the right page of the shop.
+
+### Make a link
+
+On Windows, right-click the shop's folder and choose **Open in Terminal**. The first time only, type `npm install` and wait until it is done (this needs Node 26 or newer). Then type the line below, with your own words in place of `<page>` and `<video name>`, and without the `<` and `>`:
+
+```
+node scripts/video-link.mjs <page> <video name>
+```
+
+- `<page>` is a festival (`raksha-bandhan`, `ganesh-chaturthi`, `navratri`, `diwali`) or a product. For a product, use the last part of its page address: for `/products/pastel-rainbow-rakhi/` it is `pastel-rainbow-rakhi`.
+- `<video name>` is your own short name, such as `reel-01`. Use English letters, numbers, hyphens, dots and underscores, with no spaces. Start with a letter or a number. Use 60 characters or fewer, and do not put a long number in it.
+
+The link appears on the next line. Copy all of it. Open it once before you post it: the command knows the products on this computer, which may be newer than the shop that is online.
+
+If you type a page that does not exist, the command lists the pages you can use. Hidden products get no link.
+
+### Three examples
+
+A Diwali reel on Instagram:
+
+```
+node scripts/video-link.mjs diwali reel-01
+```
+
+`https://tantukala.embox.in/occasions/diwali/?utm_source=instagram&utm_medium=video&utm_campaign=diwali&utm_content=reel-01`
+
+A Raksha Bandhan video sent on WhatsApp:
+
+```
+node scripts/video-link.mjs raksha-bandhan rakhi-video-02 --source whatsapp
+```
+
+`https://tantukala.embox.in/occasions/raksha-bandhan/?utm_source=whatsapp&utm_medium=video&utm_campaign=raksha-bandhan&utm_content=rakhi-video-02`
+
+A YouTube video about one product, with a campaign name of your own:
+
+```
+node scripts/video-link.mjs pastel-rainbow-rakhi unboxing-01 --source youtube --campaign rakhi-unboxing
+```
+
+`https://tantukala.embox.in/products/pastel-rainbow-rakhi/?utm_source=youtube&utm_medium=video&utm_campaign=rakhi-unboxing&utm_content=unboxing-01`
+
+`--source` can be `instagram`, `whatsapp`, `google`, `youtube` or `facebook`. Without it the link says `instagram`. Without `--campaign` the link uses the page's name.
+
+### What you will see with an order
+
+The new-order email has a "Came from" line, for example `Came from: direct  [utm: instagram/video/diwali]`. Read the part after `utm:`. It shows the source, the word `video` and the campaign. The word before it can say `direct` even when the customer came from your video.
+
+The video name (`utm_content`) is stored on the customer's phone, but today it is not sent with the order, so you will not see it. To tell two videos apart, put the video in the campaign too: `--campaign diwali-reel-01`.
+
+The shop notes only how the customer first arrived in that browser tab. If they close the tab and later come back without your link, the order will not show it.
 
 ## The check says ...
 

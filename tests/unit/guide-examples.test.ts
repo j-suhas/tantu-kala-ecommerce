@@ -2,7 +2,8 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { campaignProblems } from '../../src/lib/campaign.ts';
-import { auditProducts, validateCollections, validateProducts } from '../../src/lib/content.ts';
+import { collectionProblems } from '../../src/lib/collections.ts';
+import { auditProducts, validateProducts } from '../../src/lib/content.ts';
 import { findJsonProblem } from '../../src/lib/content-json.ts';
 import { taxonomy } from '../../src/config/taxonomy.mjs';
 
@@ -42,7 +43,7 @@ describe('the examples in the owner guide', () => {
     expect(others).toEqual([]);
     const entry = new Function(`return (${example[1].trim().replace(/,$/, '')})`)();
     const piece = { slug: 'x', name: 'X', price: 1, image: 'x.jpg', status: 'available', tags: ['type:rakhis', ...entry.query.tags] };
-    expect(validateCollections([entry], [piece] as never)).toEqual([]);
+    expect(collectionProblems([entry], { taxonomy, products: [piece, { ...piece, slug: 'y', tags: ['type:rakhis'] }] })).toEqual({ problems: [], warnings: [] });
   });
 
   test('the tag lists are the ones of taxonomy.mjs', () => {
@@ -55,6 +56,6 @@ describe('the examples in the owner guide', () => {
 
 test('the build and the check stop on a product without tags', () => {
   const { scripts } = JSON.parse(readFileSync('package.json', 'utf8'));
-  expect(scripts.build).toMatch(/^node scripts\/validate-content\.mjs --strict && /);
+  expect(scripts.build).toContain('&& node scripts/validate-content.mjs --strict && node scripts/build-site.mjs');
   expect(scripts['check:content']).toBe('node scripts/validate-content.mjs --strict');
 });

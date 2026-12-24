@@ -23,9 +23,14 @@ test('R1P-LOOK-1b the menu marks Shop as the current page on /shop/ and not on t
 
 test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the whole shop', async ({ page }) => {
   await page.goto('/');
-  const hrefFor = (name) => page.locator('main a', { hasText: name }).first().getAttribute('href');
-  expect(await hrefFor('Rakhis'), 'Rakhis tile').toBe('/shop/rakhis/');
-  expect(await hrefFor('Gifts & combos'), 'Gifts & combos tile').toBe('/shop/gifts-combos/');
+  // Whichever tiles the catalogue gives (D-139), each one opens the page of its own type.
+  const tiles = await page.locator('main a[data-testid^="tile-"]').evaluateAll((links) =>
+    links.map((a) => ({ type: a.dataset.testid.slice('tile-'.length), href: a.getAttribute('href') })));
+  expect(tiles.length, 'home has collection tiles').toBeGreaterThan(0);
+  for (const { type, href } of tiles) {
+    expect(href, `${type} tile`).toBe(`/shop/${type}/`);
+    expect((await page.request.get(href)).status(), `${type} page`).toBe(200);
+  }
 });
 
 // Carried (ticket 67): needs two-filter pages that exist without JavaScript.
