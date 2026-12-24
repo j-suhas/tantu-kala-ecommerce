@@ -68,6 +68,11 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   const totalsOf = (lines: CartLine[], form: Draft) =>
     orderTotals({ lines, products, settings, code: form.offerCode, giftWrap: onSite && form.giftWrap, now: Date.now() });
+  /** The pieces that count. */
+  const orderable = (lines: CartLine[], refused: string[]) => {
+    const issues = lineIssues(lines, products, refused);
+    return lines.filter((_, i) => !issues[i]?.gone);
+  };
 
   /** Everything again from storage: after a load, the Back button, or an order in another tab. */
   function start(): Now {
@@ -86,6 +91,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const focus = useRef<string | null>(null);
   const hp = useRef<HTMLInputElement>(null);
+  /** The total on the page, and the one that stood there when the press on "Place order" began. */
+  const shown = useRef<number | null>(null);
+  const pressed = useRef<number | null>();
+  const press = () => void (pressed.current = shown.current);
   const set = (patch: Partial<Now>) => {
     ref.current = { ...ref.current!, ...patch };
     draw(0);
@@ -117,13 +126,6 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     };
   }, []);
 
-  // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
-  useLayoutEffect(() => {
-    if (!focus.current) return;
-    document.getElementById(focus.current)?.focus();
-    focus.current = null;
-  });
-
   const { lines, form, screen, refused, round } = s;
   const { issues, totals, prices, more } = useMemo(() => {
     const issues = lineIssues(lines, products, refused);
@@ -135,6 +137,15 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     return { issues, totals, prices, more };
   }, [lines, refused, round, form.offerCode, form.giftWrap]);
   const blocked = issues.some(Boolean);
+  const total = totals.ok ? totals.total : null;
+
+  // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
+  useLayoutEffect(() => {
+    shown.current = total;
+    if (!focus.current) return;
+    document.getElementById(focus.current)?.focus();
+    focus.current = null;
+  });
 
   /** Before anything is kept: a key for this checkout. After an order the store ignores drafts until then. */
   function enter() {
@@ -223,6 +234,11 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     showProblem(pricesProblem(before, after), patch);
   }
 
+  const totalProblem = (to: number | null): Now['problem'] =>
+    to === null
+      ? { title: 'Your bag changed.', text: 'Look at it again. Nothing has been ordered yet.' }
+      : { title: `Your total is now ${inr(to)}.`, text: ' Check it, then place your order. Nothing has been ordered yet.' };
+
   function pricesProblem(before: Totals | null, after: Totals | TotalsFailure): Now['problem'] {
     const to = after.ok ? after.total : null;
     const from = before?.total ?? null;
@@ -236,23 +252,21 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   function place(e: Event) {
     e.preventDefault();
     const now = ref.current!;
+    const seen = pressed.current === undefined ? shown.current : pressed.current;
+    pressed.current = undefined;
     if (!onSite || now.screen === 'placing' || blocked || !totals.ok) return;
-    // Another tab may have ordered or changed the bag: what she sees must be what is sent.
+    // Only the total that stood on the button when the press began may be ordered. The press itself can change the
+    // bag (it takes the cursor out of a quantity), and so can another tab, or an offer that ends.
     const lines = getBag();
-    if (JSON.stringify(lines) !== JSON.stringify(now.lines)) {
-      return showProblem(
-        { title: 'Your bag changed', text: 'It was changed somewhere else, for example in another tab. Nothing has been ordered just now. Check it, then place the order.' },
-        { lines, screen: go(bagEvent(totalsOf(lines, now.form))) },
-      );
-    }
+    const fresh = totalsOf(orderable(lines, now.refused), now.form);
+    const to = fresh.ok ? fresh.total : null;
+    if (seen !== to || !sameTotals(totals, fresh) || JSON.stringify(lines) !== JSON.stringify(now.lines))
+      return showProblem(totalProblem(to), { lines, round: now.round + 1, screen: go(bagEvent(fresh)) });
+
     const typed = now.typedCode.trim();
     if (typed.toUpperCase() !== (now.form.offerCode ?? '').toUpperCase()) {
       return showProblem({ title: 'Check 1 detail', fields: ['offerCode'] }, { errors: { offerCode: 'Tap Apply to use this code, or clear the field.' } });
     }
-    // An offer can start or end while the page is open.
-    const fresh = totalsOf(lines, now.form);
-    if (!sameTotals(totals, fresh)) return showProblem(pricesProblem(totals, fresh), { round: now.round + 1 });
-
     enter();
     const built = buildOrder({ lines, products, form: ref.current!.form, totals: fresh, giftMessageMax: settings.giftMessage.maxLength });
     if (!built.ok) {
@@ -445,6 +459,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                   disabled={!placing && (blocked || !totals.ok)}
                   aria-disabled={placing ? 'true' : undefined}
                   aria-busy={placing ? 'true' : undefined}
+                  onPointerDown={press}
+                  onTouchStart={press}
+                  onKeyDown={(e) => !e.repeat && press()}
+                  onClick={(e) => e.detail > 1 && e.preventDefault()} // the second half of a double tap is not a new press
                 >
                   {placing ? <><span class="co-spin" aria-hidden="true" /> Placing your order</> : totals.ok && !blocked ? `Place order for ${inr(totals.total!)}` : 'Place order'}
                 </button>

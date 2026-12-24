@@ -334,7 +334,7 @@ test('a bag that changed without this page knowing is shown first, not ordered',
   await fill(page);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
   await place(page);
-  await expect(page.getByRole('alert')).toContainText('Your bag changed');
+  await expect(page.getByRole('alert')).toContainText('Your total is now ₹800. Check it, then place your order.');
   await expect(id(page, 'bag-line')).toHaveCount(1);
   expect(sent).toHaveLength(0);
   // 1,000 less 20% is 800: free delivery.
@@ -360,4 +360,136 @@ test('text from the server, the product data and the settings is shown as text (
   await expect(id(page, 'sum-total')).toHaveText('₹539');
   await expect(id(page, 'summary')).toContainText('<img src=x');
   expect(await page.evaluate(() => window.hacked)).toBeUndefined();
+});
+
+// Fix round 1: the findings of work/L3-1/tests/b/breaker.md.
+const told = (page) => page.getByRole('alert');
+async function filled(page, bag, change) {
+  await openBag(page, bag, change);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+}
+
+for (const how of ['click', 'tap', 'double click'])
+  test(`B1: a quantity typed, then a ${how} on the old total: nothing is ordered, the next press orders`, async ({ page, hasTouch }) => {
+    test.skip(how === 'tap' && !hasTouch, 'no touch screen');
+    const sent = await answer(page, saved());
+    await filled(page, [{ slug: 'full-200', qty: 1 }]);
+    await expect(id(page, 'place-order')).toHaveText('Place order for ₹289');
+    await id(page, 'line-qty').fill('2');
+    await id(page, 'place-order')[{ click: 'click', tap: 'tap', 'double click': 'dblclick' }[how]]();
+    await expect(told(page)).toContainText('Your total is now ₹489. Check it, then place your order.');
+    await expect(told(page)).toBeFocused();
+    await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
+    await page.waitForTimeout(300);
+    expect(sent).toHaveLength(0);
+    await place(page);
+    await expect(id(page, 'order-total')).toHaveText('₹489');
+    expect(sent).toHaveLength(1);
+  });
+
+test('B1: a quantity typed, then a press on a button that was switched off: nothing is ordered', async ({ page }) => {
+  const sent = await answer(page, saved());
+  await filled(page, [{ slug: 'two-left', qty: 3 }]);
+  await expect(id(page, 'place-order')).toBeDisabled();
+  await id(page, 'line-qty').fill('2');
+  const box = await id(page, 'place-order').boundingBox();
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2, { delay: 120 });
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹289');
+  await page.waitForTimeout(300);
+  expect(sent).toHaveLength(0);
+});
+
+for (const [name, down, up] of [
+  ['the mouse', (p) => p.mouse.down(), (p) => p.mouse.up()],
+  ['the space key', (p) => p.keyboard.down('Space'), (p) => p.keyboard.up('Space')],
+])
+  test(`B1: the bag changes in another tab while ${name} is down`, async ({ page, context }) => {
+    const sent = await answer(page, saved());
+    await filled(page, [{ slug: 'full-200', qty: 1 }]);
+    const other = await context.newPage();
+    await closeNetwork(other);
+    await other.goto('/terms/');
+    await page.bringToFront();
+    await id(page, 'place-order').focus();
+    await id(page, 'place-order').hover();
+    await down(page);
+    await other.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-200","qty":2}]'));
+    await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
+    await up(page);
+    await expect(told(page)).toContainText('Your total is now ₹489.');
+    expect(sent).toHaveLength(0);
+  });
+
+test('B1, B3: a code that ends while the page is open; the notice goes when the total is another one', async ({ page }) => {
+  await page.clock.install({ time: new Date('2026-12-24T12:00:00+05:30') });
+  const sent = await answer(page, saved());
+  await openBag(page, [{ slug: 'full-500', qty: 1 }], (shop) => ((shop.settings.offers.codes[0].validUntil = '2026-12-24'), shop));
+  await fill(page);
+  await page.clock.runFor(1000);
+  await id(page, 'code').fill('SAMPLE30');
+  await id(page, 'code-apply').click();
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹439');
+  await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+05:30'));
+  await place(page);
+  await expect(told(page)).toContainText('Your total is now ₹489.');
+  expect(sent).toHaveLength(0);
+  await id(page, 'gift-wrap').check();
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹519');
+  await expect(told(page)).toHaveCount(0);
+});
+
+test('B2: while a new pincode is looked up, the city of the old one is not sent; typed text stays', async ({ page }) => {
+  const sent = await answer(page, saved());
+  await filled(page, [{ slug: 'full-500', qty: 1 }]);
+  await id(page, 'field-state').fill('Typed State');
+  await page.route(/postalpincode/, () => {}); // never answers
+  await page.reload();
+  await id(page, 'field-pincode').fill('700001');
+  await expect(id(page, 'field-city')).toHaveValue('');
+  await expect(id(page, 'field-state')).toHaveValue('Typed State');
+  await place(page);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  expect(sent[0].payload.customer.city).toBeUndefined();
+  expect(sent[0].payload.customer.pincode).toBe('700001');
+});
+
+test('B2: a digit taken away and typed again fills the city again', async ({ page }) => {
+  await filled(page, [{ slug: 'full-500', qty: 1 }]);
+  await id(page, 'field-pincode').press('End');
+  await page.keyboard.press('Backspace');
+  await expect(id(page, 'field-city')).toHaveValue('');
+  await page.keyboard.type('8');
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+});
+
+test('B5: the other tab saved the order while this one waited: this tab shows it and keeps nothing', async ({ page, context }) => {
+  const other = await context.newPage();
+  await closeNetwork(other);
+  await answer(page, 'offline');
+  await answer(other, { ...saved()({ payload: { clientTotals: { total: 649 } } }), wait: 600 });
+  for (const p of [page, other]) await filled(p, AB);
+  await Promise.all([place(page), place(other)]);
+  await expect(id(other, 'order-screen')).toBeVisible();
+  await expect(id(page, 'order-ref')).toHaveText('TK-000000-FAKA', { timeout: 20_000 });
+  expect(await storage(page)).not.toContain(WHO.name);
+  await id(page, 'leave-order').click();
+  await expect(id(page, 'bag-empty')).toBeVisible();
+  await expect(id(page, 'last-order')).toBeVisible();
+});
+
+test('B6: the failure stays while another tab starts, fills and empties the bag', async ({ page, context }) => {
+  await answer(page, 'offline');
+  await filled(page, AB);
+  await place(page);
+  await expect(id(page, 'retry')).toBeVisible({ timeout: 20_000 });
+  const other = await context.newPage();
+  await closeNetwork(other);
+  await other.goto('/cart/');
+  await other.evaluate(() => localStorage.removeItem('tk_checkout_key_v2'));
+  await other.reload();
+  await other.evaluate(() => localStorage.setItem('tk_cart_v2', '[]'));
+  await page.waitForTimeout(400);
+  await expect(id(page, 'retry')).toBeVisible();
+  await expect(id(page, 'sent-order')).toContainText('₹649');
 });
