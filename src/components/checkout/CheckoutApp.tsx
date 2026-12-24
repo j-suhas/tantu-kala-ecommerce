@@ -88,6 +88,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   function start(): Now {
     const lines = getBag();
     const form = readDraft();
+    mine.current = lastSent()?.key;
     const { state, order } = firstStep(bagEvent(totalsOf(lines, form)));
     return {
       screen: state, order, lines, form, typedCode: form.offerCode ?? '',
@@ -127,7 +128,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const onShow = (e: PageTransitionEvent) => e.persisted && again();
     // Another tab saved the order. The store has dropped the details by now; the fields have to follow.
     const onStorage = (e: StorageEvent) => {
-      if (e.key === KEY_STORE && !busy()) set(start());
+      if (e.key !== KEY_STORE || busy()) return;
+      const ours = savedElsewhere();
+      // A failure stays until she acts, unless it is not true any more.
+      if (!ours && ['placeFailed', 'placeRefused'].includes(ref.current!.screen)) return;
+      const fresh = start();
+      if (ours || fresh.order?.ref !== ref.current!.order?.ref) set(fresh);
     };
     window.addEventListener(BAG_EVENT, onBag);
     window.addEventListener('pageshow', onShow);

@@ -478,11 +478,12 @@ test('B5: the other tab saved the order while this one waited: this tab shows it
   await expect(id(page, 'last-order')).toBeVisible();
 });
 
-test('B6: the failure stays while another tab starts, fills and empties the bag', async ({ page, context }) => {
-  await answer(page, 'offline');
+for (const [kind, reply, sign] of [['a lost answer', 'offline', 'retry'], ['a refusal', NO({ code: 'SERVER', message: 'x', retryable: false }), 'whatsapp-order']])
+test(`B6: ${kind} stays on the page while another tab starts and empties the bag`, async ({ page, context }) => {
+  await answer(page, reply);
   await filled(page, AB);
   await place(page);
-  await expect(id(page, 'retry')).toBeVisible({ timeout: 20_000 });
+  await expect(id(page, sign)).toBeVisible({ timeout: 20_000 });
   const other = await context.newPage();
   await closeNetwork(other);
   await other.goto('/cart/');
@@ -490,6 +491,6 @@ test('B6: the failure stays while another tab starts, fills and empties the bag'
   await other.reload();
   await other.evaluate(() => localStorage.setItem('tk_cart_v2', '[]'));
   await page.waitForTimeout(400);
-  await expect(id(page, 'retry')).toBeVisible();
+  await expect(id(page, sign)).toBeVisible();
   await expect(id(page, 'sent-order')).toContainText('₹649');
 });
