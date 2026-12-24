@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { AMOUNTS } from '../../src/components/policy/amounts';
 import { deliveryLines, policyDate } from '../../src/components/policy/policy';
 import { LEGAL } from '../../src/config/legal.mjs';
 import { SITE } from '../../src/config/site.mjs';
@@ -54,7 +55,7 @@ describe.skipIf(!built)('built policy pages', () => {
   });
 
   it('state the delivery charge on the shipping page', () => {
-    for (const line of deliveryLines(SITE.shipping)) expect(text('shipping-returns')).toContain(line);
+    for (const line of deliveryLines(AMOUNTS)) expect(text('shipping-returns')).toContain(line);
   });
 
   it('never leave a Seller details heading without a row under it', () => {

@@ -1,0 +1,54 @@
+/** No order yet: what was sent, Retry when it can help, and WhatsApp always. */
+import { useState } from 'preact/hooks';
+import { inr } from '../../lib/format';
+import type { OrderMessage } from '../../lib/whatsapp';
+import { Notice, WhatsApp } from './parts';
+import { splitMessage } from './view';
+
+interface Props {
+  message: string;
+  /** The order as it was sent. Null: nothing was sent, or this tab does not have it any more. */
+  sent: OrderMessage | null;
+  href: string;
+  retry: boolean;
+  /** The server may already have this order. */
+  known: boolean;
+  onRetry: () => void;
+  onBack: () => void;
+  onAnother: () => void;
+  onDone: () => void;
+}
+
+export default function Failure({ message, sent, href, retry, known, onRetry, onBack, onAnother, onDone }: Props) {
+  const [opened, setOpened] = useState(false);
+  const [title, rest] = splitMessage(message);
+  return (
+    <div class="co-narrow" data-testid="place-failed">
+      <Notice title={title} problem>{rest}</Notice>
+      {sent && (
+        <dl class="co-facts" data-testid="sent-order">
+          <div><dt>Name</dt><dd>{sent.name}</dd></div>
+          {sent.city && <div><dt>City</dt><dd>{sent.city}</dd></div>}
+          <div>
+            <dt>Pieces</dt>
+            <dd>{sent.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dd>
+          </div>
+          {sent.total !== null && <div><dt>Total</dt><dd>{inr(sent.total)}</dd></div>}
+        </dl>
+      )}
+      {retry && <button class="co-btn" type="button" data-testid="retry" onClick={onRetry}>Try again</button>}
+      <WhatsApp href={href} second={retry} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>
+      {opened && (
+        <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={onDone}>I have sent it. Empty my bag</button>
+      )}
+      {known ? (
+        <>
+          <p>Is this another order, not the one you sent before?</p>
+          <button class="co-link" type="button" data-testid="another-order" onClick={onAnother}>Yes, this is another order</button>
+        </>
+      ) : (
+        <button class="co-link" type="button" data-testid="back-to-details" onClick={onBack}>Back to your bag and details</button>
+      )}
+    </div>
+  );
+}

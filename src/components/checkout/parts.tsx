@@ -1,0 +1,52 @@
+/** Small pieces that the checkout screens share. */
+import type { ComponentChildren } from 'preact';
+
+export const Err = ({ id, children }: { id?: string; children: ComponentChildren }) => (
+  <p class="co-err" id={id}>
+    <span class="co-ic" aria-hidden="true">!</span>
+    <span>{children}</span>
+  </p>
+);
+
+export const Good = ({ children }: { children: ComponentChildren }) => (
+  <p class="co-good" role="status">
+    <span aria-hidden="true">✓</span>
+    <span>{children}</span>
+  </p>
+);
+
+export const PROBLEM = 'co-problem';
+
+/** `problem` interrupts: it is read out, and the page puts the focus on it. */
+export function Notice(props: { title: string; problem?: boolean; children?: ComponentChildren }) {
+  const { title, problem, children } = props;
+  return (
+    <div
+      class={problem ? 'co-notice co-notice-problem' : 'co-notice'}
+      role={problem ? 'alert' : 'note'}
+      id={problem ? PROBLEM : undefined}
+      tabIndex={problem ? -1 : undefined}
+    >
+      <span class="co-ic" aria-hidden="true">{problem ? '!' : 'i'}</span>
+      <div>
+        <strong>{title}</strong>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export function WhatsApp(props: { href: string; second?: boolean; testid: string; onOpen?: () => void; children: ComponentChildren }) {
+  return (
+    <a
+      class={props.second ? 'co-btn co-btn-second' : 'co-btn'}
+      href={props.href}
+      target="_blank"
+      rel="noopener noreferrer"
+      data-testid={props.testid}
+      onClick={props.onOpen}
+    >
+      {props.children}
+    </a>
+  );
+}

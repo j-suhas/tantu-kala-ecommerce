@@ -1,0 +1,103 @@
+/** The pieces: photo, name, choices, price, quantity, remove. */
+import { useState } from 'preact/hooks';
+import { lineKey, setLineQty } from '../../lib/bag';
+import { MAX_LINES } from '../../lib/checkout-order';
+import { inr } from '../../lib/format';
+import type { TotalsLine } from '../../lib/pricing';
+import type { CartLine } from '../../lib/types';
+import { product as productPath } from '../../lib/urls';
+import { Err } from './parts';
+import { bagLabel, type Issue, type Shop } from './view';
+
+interface Props {
+  shop: Shop;
+  lines: CartLine[];
+  issues: (Issue | null)[];
+  /** The price of each line, in the same order; missing for a piece that is not in the total. */
+  prices: (TotalsLine | undefined)[];
+  /** Messages of the server, by path, such as `items[0].qty`. */
+  errors: Record<string, string>;
+  onRemove: (line: CartLine) => void;
+}
+
+/** One line of notice above the pieces. The festival warning goes here: fill `bagNotice` in CheckoutPage.astro. */
+const BagNotice = ({ text }: { text: string }) => (text ? <p class="co-bag-notice" data-testid="bag-notice">{text}</p> : null);
+
+function Quantity({ line, name, max }: { line: CartLine; name: string; max?: number }) {
+  const [typed, setTyped] = useState<string | null>(null);
+  const key = lineKey(line);
+  const keep = () => {
+    if (typed !== null) setLineQty(key, typed);
+    setTyped(null); // an empty box shows the old number again
+  };
+  return (
+    <div class="co-stepper" role="group" aria-label={`Quantity of ${name}`}>
+      <button class="co-step" type="button" aria-label="One less" disabled={line.qty <= 1} onClick={() => setLineQty(key, line.qty - 1)}>−</button>
+      <input
+        class="co-qty"
+        type="text"
+        inputMode="numeric"
+        autocomplete="off"
+        aria-label="Quantity"
+        data-testid="line-qty"
+        value={typed ?? String(line.qty)}
+        onInput={(e) => setTyped(e.currentTarget.value)}
+        onBlur={keep}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter') return;
+          e.preventDefault();
+          e.stopPropagation();
+          keep();
+        }}
+      />
+      <button class="co-step" type="button" aria-label="One more" disabled={max !== undefined && line.qty >= max} onClick={() => setLineQty(key, line.qty + 1)}>+</button>
+    </div>
+  );
+}
+
+export default function Bag({ shop, lines, issues, prices, errors, onRemove }: Props) {
+  const more = lines.length - MAX_LINES;
+  return (
+    <div>
+      <BagNotice text={shop.bagNotice} />
+      <ul class="co-lines" data-testid="bag-lines">
+        {lines.slice(0, MAX_LINES).map((line, i) => {
+          const product = shop.products.find((p) => p.slug === line.slug);
+          const name = bagLabel(line.slug, shop.products);
+          const issue = issues[i];
+          const said = Object.entries(errors).find(([path]) => path.startsWith(`items[${i}]`))?.[1];
+          const chosen = (product?.personalisation ?? []).filter(({ id }) => line.personalisation?.[id]);
+          return (
+            <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} data-testid="bag-line" data-slug={line.slug}>
+              {product ? <img class="co-photo" src={product.image} alt={name} width="72" height="72" /> : <span class="co-photo" />}
+              <div>
+                <div class="co-line-top">
+                  <span class="co-name">{name}</span>
+                  <span class="co-price" data-testid="line-price">{issue?.gone ? 'Not available' : prices[i] ? inr(prices[i]!.lineTotal) : ''}</span>
+                </div>
+                {chosen.map(({ id, label }) => <p class="co-small" key={id}>{label}: {line.personalisation![id]}</p>)}
+                {(issue || said) && <Err>{issue?.text ?? said}</Err>}
+                {issue?.choices && product && (
+                  <a class="co-link" href={productPath(product.slug)}>Choose again on its page</a>
+                )}
+                <div class="co-controls">
+                  {!issue?.gone && <Quantity line={line} name={name} max={product?.stock} />}
+                  <button
+                    class={issue?.gone ? 'co-btn co-btn-second co-btn-small' : 'co-link'}
+                    type="button"
+                    aria-label={`Remove ${name}`}
+                    data-testid="line-remove"
+                    onClick={() => onRemove(line)}
+                  >
+                    Remove
+                  </button>
+                </div>
+              </div>
+            </li>
+          );
+        })}
+      </ul>
+      {more > 0 && <p class="co-small">And {more} more kinds of pieces.</p>}
+    </div>
+  );
+}
