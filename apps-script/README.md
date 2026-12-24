@@ -219,3 +219,89 @@ row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and a
 - The site does not read the script's reply. If the script rejects an order or is down, the
   customer still sees the payment screen. A payment with no matching row means the order was not
   recorded: ask the customer for the details.
+
+## Publish: from the Sheet to the site (PB-2)
+
+A change in **Settings**, or an approved row in **Reviews**, is not on the site until you publish it. The items
+are in the menu **Tantu Kala**. The code is in `SettingsCheck.gs`, `Publish.gs`, `Live.gs` and `Restore.gs`.
+
+| Menu item | What it does |
+| --- | --- |
+| **Check** | reads both tabs and names each mistake with its row and what to write. It changes nothing |
+| **Publish** | checks, shows what changes, and after Yes keeps the settings in the tab **Publish log** and starts a build of the site |
+| **Is it live?** | looks at the site and compares it with the last publish. Choose it about five minutes after Publish |
+| **Restore settings** | puts the settings of an earlier publish back in **Settings**. The site changes only after **Publish** |
+
+On the test Sheet all of this is about the TEST site; the window says so.
+
+### The Settings tab
+
+One row for each name, the name in `key` and the value in `value`. `notes` is yours.
+
+| `key` | `value` |
+| --- | --- |
+| `shipping.standard` | delivery charge, 0 to 500 |
+| `shipping.freeAbove` | free delivery from this amount: more than the delivery charge, up to 10000, or 0 for never |
+| `giftWrap.fee` | 0 to 500 |
+| `giftMessage.maxLength` | 1 to 500 |
+| `cart.bulkPitchQty` | pieces from which the cart suggests bulk rates, 1 to 1000 |
+| `cart.quoteAboveQty` | above this many pieces an order needs a quote; higher than the row above, up to 1000 |
+| `offers.auto` | offers that apply by themselves, as a list, or `[]` for none |
+| `offers.codes` | codes, as a list, or `[]` for none |
+
+Amounts are plain numbers, without ₹ or %. The two lists are text of this form, with straight quotes:
+
+```
+[{"minGoods":500,"percentOff":10,"label":"10% off from ₹500"},{"minGoods":1000,"percentOff":20,"label":"20% off from ₹1,000"}]
+[{"code":"EXAMPLE10","percentOff":10,"validFrom":"2027-01-01","validUntil":"2027-01-31"},{"code":"EXAMPLESHIP","freeDelivery":true,"minGoods":300}]
+```
+
+Offers: lowest `minGoods` first, at most 50 percent, and a bigger order never gets less off. A code gives a percentage or
+free delivery, not both; `minGoods`, `validFrom` and `validUntil` can be left out. Anyone can read your codes in a public
+file of the site. The row `couriers` is for **Mark shipped** and is never published. The UPI ID is never set here.
+
+### Setup, by Suhas only
+
+The deploy address is a secret: whoever has it can start builds. It goes only into **Project Settings → Script Properties** of
+its own script. Never into the Sheet, a chat, an email or this repository.
+
+| Property | In which script | What |
+| --- | --- | --- |
+| `DEPLOY_HOOK_TEST` | the test script only | a deploy hook for the branch of the test site |
+| `DEPLOY_HOOK_PRODUCTION` | the live script only | a deploy hook for the branch `main` |
+
+Make one at Cloudflare: **Workers & Pages →** the shop **→ Settings → Builds → Deploy Hooks**: a name, the branch, **Create**,
+copy. A script that holds the property of the other one refuses to publish: delete it there. If an address got out, delete
+that hook at Cloudflare, make a new one and put it in the property.
+
+`ENV` and `SITE_URL` must be right too (setup list above). `SITE_URL` is the site that this hook builds, or
+**Is it live?** looks at another site. Cloudflare needs the build token of this script, or the site is built without the Sheet.
+
+### What a window can say
+
+| It says | Do this |
+| --- | --- |
+| Please correct: … | correct the rows it names, then **Check** again |
+| A publish started at … already | wait until the time it names |
+| Publishing has started | wait about five minutes, then **Is it live?**. Leave **Settings** and **Reviews** alone until then: the build reads them as they are at that moment |
+| It is not known whether publishing started | **Is it live?** in five minutes; if the old version is still there, **Publish** again |
+| Cloudflare did not take the call | **Publish** again in a few minutes; if it comes back, Suhas makes a new hook |
+| … builds another site | Suhas: the hook in this script is for the wrong branch |
+| Yes | nothing |
+| Not yet | **Is it live?** again in a few minutes |
+| No … did not arrive | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
+| … Settings was changed before the build read it | look at **Settings**, then **Publish** |
+| … built without this Sheet | **Publish** again: the site has the default prices and no reviews |
+| … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing |
+| … made-up prices and reviews | Suhas, at once: `SITE_DATA_FIXTURE` is set where the site is built |
+
+### What to know
+
+- **Any new build of the site takes Settings and Reviews as they are at that moment**, also one that starts because Suhas
+  changed a product. So do not leave half a change in **Settings** overnight.
+- **Is it live?** compares version and prices. It cannot see reviews: open a product page for those.
+- Do not sort the **Publish log** or type in it: the site takes the version from its last row. `result` says `Sent`,
+  `Live`, `Not sent`, `Not known`, or `Started` when nobody knows how the call ended.
+- **Restore settings** brings back settings only, no reviews, products or texts.
+- Each of these items leaves a row in **Log**: `publish`, `publish.check`, `publish.live` or `publish.restore`, with a word for what
+  happened. No address and no text of a customer is in it.

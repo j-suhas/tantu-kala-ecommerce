@@ -146,6 +146,10 @@ describe('approved reviews', () => {
       expect(problems[0]).not.toContain(EMAIL);
     }
   });
+  test('what the export leaves out in silence is named: an order reference, a lone @, ten digits', () => {
+    for (const text of ['My order TK-260101-AAAA was lovely', 'Lovely @ home', 'Parcel 1234567890 came'])
+      expect(found({ text }), text).toEqual([expect.stringMatching(/^Reviews, row 2, the text or the name/)]);
+  });
   test('what looks like a phone, an email or a UPI ID: the same verdict as the build', () => {
     const [a, b] = [PHONE.slice(0, 5), PHONE.slice(5)];
     const texts = [PHONE, `${a} ${b}`, `${a}\u200d${b}`, `${a}\u200c \u2014 ${b}`, `${a}\u2212${b}`, `98,${PHONE.slice(2, 5)},${b}`, [...PHONE].join('\ufe0f\u20e3'), [...PHONE].map((d) => String.fromCodePoint(0x966 + Number(d))).join(''), `+91${PHONE}`, `0${PHONE}`, EMAIL, EMAIL.replace('@', '\uff20'), 'sample@upi', 'sample\uff20ybl', 'Sizes 6, 7, 8, 9, 10, 11, 12', 'Order 1234567890', 'Paid 599 in 2026', '10/10, lovely @ home', `x${a}y${b}`, `${a}\n${b}`, '12345678901234567890'];

@@ -89,6 +89,15 @@ describe('never called live when it is not', () => {
     expect(lastLog(s).error).toBe('NOT_ARRIVED');
     expect(published(s).map((r) => r.result)).toEqual(['Sent', 'Sent']);
   });
+  test('a time typed by hand, ahead or no time: no number of minutes, and still a step', () => {
+    for (const time of [(s) => s.date('2026-02-01T00:00:00Z'), () => 'yesterday']) {
+      const s = after(20);
+      site(s, { version: 'S-250101-ZZZZ' });
+      s.setCell('Publish log', 0, 'time', time(s));
+      const text = ask(s);
+      expect(text).toMatch(/^No\..*did not arrive, so.*Publish/s);
+    }
+  });
   test('the last publish was not sent: the site keeps the one before', () => {
     const s = after(20);
     site(s, { version: newest(s).version });

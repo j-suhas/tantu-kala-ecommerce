@@ -54,13 +54,14 @@ function notTheLast_(rows, last, version, place) {
   if (last.result === RESULTS_.notSent) {
     return ['NOT_SENT', 'No. The publish of ' + dayAndTime_(last.time) + ' was not sent. ' + old + ' Choose Publish.'];
   }
-  const minutes = isDate_(last.time) ? Math.floor((Date.now() - last.time.getTime()) / 60000) : BUILD_MINUTES_;
-  if (minutes >= 0 && minutes < BUILD_MINUTES_) {
+  // A time typed by hand can lie ahead, or be none: then nobody knows how long ago it was.
+  const age = isDate_(last.time) ? Math.floor((Date.now() - last.time.getTime()) / 60000) : -1;
+  if (age >= 0 && age < BUILD_MINUTES_) {
     return ['NOT_YET', 'Not yet. ' + old + ' The publish of ' + dayAndTime_(last.time) + ' is still being built. Choose Is it live? again in a few minutes.'];
   }
   return [
     'NOT_ARRIVED',
-    'No. ' + old + ' The publish of ' + dayAndTime_(last.time) + ' did not arrive in ' + minutes + ' minutes, so its build probably failed. ' +
+    'No. ' + old + ' The publish of ' + dayAndTime_(last.time) + ' did not arrive' + (age >= 0 ? ' in ' + age + ' minutes' : '') + ', so its build probably failed. ' +
       'Choose Check, correct what it names, then Publish. If this comes back, Suhas has to look at the builds at Cloudflare and at SITE_URL, see the README.',
   ];
 }

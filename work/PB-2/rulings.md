@@ -1,0 +1,18 @@
+# Rulings: PB-2
+
+1. Ruling: built on this branch alone, without the files of OPS-MENU. Why: a hook refuses a merge into a task branch, and the lead said to drop what a hook refuses. `Publish.gs` has its own small frame for windows and faults (`publishTask_`), with other names than `Owner.gs`, so both load together. Cost if wrong: about 40 lines that say the same twice.
+2. Ruling: the property names are `DEPLOY_HOOK_TEST` and `DEPLOY_HOOK_PRODUCTION`, picked by `ENV`. A script that also holds the other one refuses, in both directions. Why: R-46 asks it for the test project; the other way round is the same mix-up. Cost: one condition.
+3. Ruling: only `https://api.cloudflare.com/client/v4/workers/builds/deploy_hooks/...` is called. Why: Cloudflare's page on deploy hooks gives that form (read 24 Dec). Cost: one pattern when Cloudflare changes it.
+4. Ruling: when the reply names a branch of the other site (`main` for the test, another one for live), it is not called started. Why: the site she looks at would never change. That live is `main` is from CLAUDE.md. Cost: one condition. **Lead: please confirm.**
+5. Ruling: the two offer lists stay JSON text in one cell. Why: the export and the build read it so, and all examples can be pasted. Cost: she types quotes; a small tab for offers would be friendlier. **Lead: please confirm.**
+6. Ruling: a name in Settings that no setting reads stops Publish, also a revenue target; only `couriers` may stand there. Why: R-48 and the shared cases refuse unknown names. Cost: she deletes a row.
+7. Ruling: an approved review that would not appear on the site (no consent, no product, a phone in it) stops Publish and is named. Why: the export drops it silently and she would wait for it. The step "empty the cell approved" always works. Cost: one bad review holds back a price until that click.
+8. Ruling: three minutes between two publishes, by the time in the Publish log. One that was surely not sent does not count. Why: "not in a few minutes". Cost: one number.
+9. Ruling: Publish asks once more and shows old and new values. Why: it decides what customers pay. Cost: one click.
+10. Ruling: Restore changes the Settings tab only; Publish is a second step. LLD-07 says "and publishes". Why: she sees the values first, and there is one way to the site with one set of faults. Cost: one more click. **Lead: please confirm.**
+11. Ruling: Restore offers the last nine that may have been on the site, not only the last. Why: after a bad publish the last one is the bad one. Cost: one number.
+12. Ruling: the snapshot holds settings, not reviews. Why: reviews are words of customers, and the log should not keep a second copy. Cost: a review taken away by mistake is approved again by hand.
+13. Ruling: no automatic look three minutes later and no email (LLD-07 section 5, 3). Why: the brief asks for a menu item, and a timer needs more permissions here. Cost: she has to choose Is it live? herself.
+14. Ruling: Is it live? also compares the settings in `/pricing.json` with the snapshot. Why: the build reads the tab, not the snapshot; the version alone would say "live" for a price nobody published. Cost: one more fetch.
+15. Ruling: ten minutes after a publish that did not arrive, its build "probably failed". Why: LLD-07 expects 2 to 4 minutes, not measured. Cost: one number.
+16. Ruling: the tab Publish log is made by the first Publish, not by "make missing tabs". Why: `Sheet.gs` is not mine to change. "Empty all tabs" leaves it alone. Cost: one line in `TABS_`.

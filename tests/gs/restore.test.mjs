@@ -122,6 +122,15 @@ describe('the owner works in Settings meanwhile', () => {
     expect(values(s)).toMatchObject({ 'giftWrap.fee': 45, 'shipping.standard': 99 });
     expect(start(s, 'restoreSettings', '2', 'YES')).toMatch(/^Settings is again/);
   });
+  test('a column put in while the last window was open: nothing is written in the wrong column', () => {
+    const s = twice();
+    const { rows } = s.sheet('Settings');
+    const text = start(s, 'restoreSettings', '2', () => { rows.forEach((r) => r.splice(1, 0, 'x')); return 'YES'; });
+    expect(text).toMatch(/^Nothing was changed\. .*first row was changed/);
+    expect(rows.every((r) => r[1] === 'x')).toBe(true);
+    rows.forEach((r) => r.splice(1, 1));
+    expect(start(s, 'restoreSettings', '2', 'YES')).toMatch(/^Settings is again/);
+  });
   test('sorted while a window was open, or between two writes: each value lands at its name', () => {
     const flip = (s) => { const { rows } = s.sheet('Settings'); rows.push(...rows.splice(1).reverse()); };
     const s = twice();

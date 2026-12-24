@@ -56,6 +56,10 @@ describe('Publish', () => {
     s.web.hook = () => { seen = s.ctx.settingsVersion_(); return { code: 200, body: GOOD_REPLY }; };
     start(s, 'publishSite', 'YES');
     expect(seen).toBe(published(s)[0].version);
+    // Saved for other runs before the lock goes: write, flush, unlock.
+    const ops = s.g.ops.filter((o) => /^(write Publish log|flush|unlock)/.test(o));
+    const last = ops.lastIndexOf('write Publish log', ops.length - 1 - [...ops].reverse().indexOf('write Publish log') - 1);
+    expect(ops.slice(last, last + 3)).toEqual(['write Publish log', 'flush', 'unlock']);
   });
   test('the window before it shows what changes since the last publish, in words', () => {
     const s = shop();
@@ -129,6 +133,14 @@ describe('not twice in a few minutes', () => {
   });
 });
 
+test('a row with a time in the future, typed by hand, does not hold her up for ever', () => {
+  const s = shop();
+  start(s, 'publishSite', 'YES');
+  published(s)[0].time.setTime(s.g.now + 48 * 60 * MINUTE);
+  s.g.now += 5 * MINUTE;
+  expect(start(s, 'publishSite', 'YES')).toContain('has started');
+});
+
 describe('Settings changed while the window was open', () => {
   const changes = {
     'another price': (s) => setValue(s, 'shipping.standard', 10),
@@ -199,6 +211,7 @@ describe('what Cloudflare answers', () => {
     'no answer, with the address in the error': [quoting, 'Not known', 'NOT_KNOWN', /not known whether/],
     'a fault there': [{ code: 503, body: 'x' }, 'Not known', 'NOT_KNOWN', /not known whether/],
     'another page': [{ code: 200, body: '<html>' }, 'Not known', 'NOT_KNOWN', /not known whether/],
+    'an object that says neither yes nor no': [{ code: 200, body: {} }, 'Not known', 'NOT_KNOWN', /not known whether/],
     'null': [{ code: 200, body: 'null' }, 'Not known', 'NOT_KNOWN', /not known whether/],
     'sent somewhere else': [{ code: 302, body: '' }, 'Not known', 'NOT_KNOWN', /not known whether/],
   };
@@ -265,6 +278,12 @@ describe('faults at Google', () => {
     s.web.hook = () => { const { rows } = s.sheet('Publish log'); rows.push(...rows.splice(1).reverse()); return { code: 404, body: {} }; };
     start(s, 'publishSite', 'YES');
     expect(published(s).map((r) => r.result)).toEqual(['Not sent', 'Sent']);
+  });
+  test('she copied the new row while the call went out: neither of the two gets a guess', () => {
+    const s = shop();
+    s.web.hook = () => { const { rows } = s.sheet('Publish log'); rows.push([...rows[1]]); return { code: 200, body: GOOD_REPLY }; };
+    expect(start(s, 'publishSite', 'YES')).toContain('has started');
+    expect(published(s).map((r) => r.result)).toEqual(['Started', 'Started']);
   });
   test('the first row of Publish log was changed: refused, and both steps it names work', () => {
     for (const repair of [(s) => { s.sheet('Publish log').rows[0][1] = 'version'; }, (s) => { s.sheet('Publish log').name = 'old log'; }]) {
