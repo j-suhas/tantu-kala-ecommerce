@@ -1,6 +1,14 @@
 # Launch sprint state (updated 24 Dec 2026, 08:30)
 Release branch: release/launch   Wave: 1
 
+## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
+- Launch scope first: L3-1 B, L3-3, OPS-MENU, L4-1, L4-2, L6-1, L5-1, PB-2, then wave 7. After that, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
+- No free slot: the brief of the next task is written before a slot opens. Next in line: L3-3 A, L5-1, PB-2, L4-2, L6-1
+- Script tasks run side by side when each has its own `.gs` file. Lines for shared files (menu, router, harness) come as a patch in the handoff, the lead applies them
+- Testers and reviewers start together on the same commit, and the builder gets one list, once. A second round only for Blocker, Major, or money and customer data
+- Low-risk tasks: one reviewer, no testers. The lead does not repeat a test run that the builder just made on the same commit
+- Chat to Suhas: only what needs them or a real milestone
+
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
 - DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
