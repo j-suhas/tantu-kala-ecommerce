@@ -26,7 +26,9 @@ export function getStaticPaths() {
 }
 
 interface Props { product: Product; }
-const { product } = Astro.props;
+// Only the switch keeps new and old apart here: the old cart ignores choices and a stock of 0.
+const isNew = SITE.ordering !== 'old';
+const product: Product = isNew && Astro.props.product.stock === 0 ? { ...Astro.props.product, status: 'sold_out' } : Astro.props.product;
 const buyable = isBuyable(product);
 
 // Fields the typed catalog does not carry: extra photos (`images`, optional) and set size (`pieces`).
@@ -35,6 +37,8 @@ const images: string[] = [
   product.image,
   ...(Array.isArray(extra.images) ? extra.images.filter((f: unknown) => typeof f === 'string' && f && f !== product.image) : []),
 ];
+const Choices = SITE.ordering === 'old' ? null : (await import('../../components/product/ProductChoices.astro')).default;
+const choices = Array.isArray(extra.personalisation) ? extra.personalisation : [];
 const pieces = typeof extra.pieces === 'number' && extra.pieces > 1 ? extra.pieces : 0;
 
 const typeSlug = (product.tags ?? []).find((t) => t.startsWith('type:'))?.slice(5);
@@ -74,7 +78,7 @@ const jsonLd = [
         <ProductFacts size={typeof extra.size === 'string' ? extra.size.trim() : ''} buyable={buyable} />
 
         {buyable ? (
-          <div class="buy" data-testid="buy">
+          <div class="buy" data-testid="buy">{Choices && choices.length > 0 && <Choices slug={product.slug} fields={choices} />}
             <div>
               <label class="lbl" for="qty">Quantity</label>
               <div class="stepper">
