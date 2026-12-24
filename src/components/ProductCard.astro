@@ -11,10 +11,8 @@ interface Props {
   summary: ProductSummary;
   /** Load the photo right away (the first row of a listing). */
   eager?: boolean;
-  /** Also show the "10% off" pill. Home and product pages do, shop lists do not: kept as it was until the owner answers Q1 of the PR #79 review. */
-  pill?: boolean;
 }
-const { summary, eager = false, pill = false } = Astro.props;
+const { summary, eager = false } = Astro.props;
 const image = `/images/products/${summary.image}`;
 const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
 ---
@@ -51,7 +49,6 @@ const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
           {summary.payable < summary.price && (
             <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
           )}
-          {pill && summary.discountPercent && <span class="sh-off">{summary.discountPercent}% off</span>}
         </span>
       )}
       <span class="sh-avail">{statusLabel(summary.status)}</span>

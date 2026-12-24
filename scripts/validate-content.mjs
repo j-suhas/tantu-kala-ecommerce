@@ -62,8 +62,12 @@ if (existsSync(collectionsFile)) {
 
 const campaignFile = resolve(root, 'src/config/campaigns.mjs');
 const { campaignProblems } = await import(pathToFileURL(resolve(root, 'src/lib/campaign.ts')).href);
+const { hiddenFestivalNotices } = await import(pathToFileURL(resolve(root, 'src/components/campaign/pieces.ts')).href);
+// Not errors: the site simply leaves such a festival out, and the owner should know why.
+let notices = [];
 try {
   const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+  notices = hiddenFestivalNotices(CAMPAIGNS, list, Date.now());
   errors = errors.concat(campaignProblems(CAMPAIGNS, { occasions: taxonomy.occasions }).map((message) => ({ message })));
 } catch (error) {
   errors.push({
@@ -100,6 +104,7 @@ writeFileSync(out, report);
 
 console.log(`Report saved to ${out}`);
 console.log(report);
+for (const notice of notices) console.log(`NOTICE: ${notice}`);
 if (failures.length) {
   const untagged = failures.some((e) => e.legacy);
   console.error(
