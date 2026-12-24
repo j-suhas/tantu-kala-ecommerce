@@ -28,12 +28,14 @@ Release branch: release/launch   Wave: 1
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
   3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, Opus, `agent-a11b9fb0c8c93a8ed`): being built. L2-1 part B is merged, so its step 4 is free
   4. (free)
-  5. L3-1 part B (pages, Opus, `task/L3-1-b-pages`): being built by `agent-ae04ea345d35cef23`. It cannot edit `src/config` or `whatsapp.ts`: it hands me patches, I apply them and resume it
-  6. L3-2 (`order.claimPaid`, owner email, `task/L3-2-claim-email`): built, 3103 unit tests pass. Attack test runs (`agent-a5897c2de6a9d7d67`), then tk-security and tk-reviewer on Opus, PR, merge, push to the test copy, steps in `work/L3-2/handoff.md`
+  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`, 11f872f, pushed): built, festivals connected. Attack test runs (`agent-a8ea10e61755cdec0`, Opus). Then tk-test-device and tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
+  6. L3-2 (`order.claimPaid`, owner email, `task/L3-2-claim-email`): attack test done, 0 Blocker, 0 Major, 4 Minor, 3 Nit. Fix round 1 with the builder (`agent-acfe1c2d41b0b684a`), then tk-security and tk-reviewer on Opus, PR, merge, push to the test copy, steps in `work/L3-2/handoff.md`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
 - L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
+- L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
+- OPS-MENU digest: a list "Payment claimed, not checked yet", or a customer who paid can be the one nobody hears of (L3-2 attack test, 4)
 - SEASON-1 (ready to start), VIDEO-1 (ready), L1-4 (after SEASON-1)
 
 ## Blocked
