@@ -13,6 +13,11 @@ function onOpen() {
     .addItem('Take orders on the site', 'openOrders')
     .addItem('Stop orders on the site', 'closeOrders')
     .addSeparator()
+    .addItem('Check', 'checkBeforePublish')
+    .addItem('Publish', 'publishSite')
+    .addItem('Is it live?', 'isItLive')
+    .addItem('Restore settings', 'restoreSettings')
+    .addSeparator()
     .addItem('Set up the daily jobs', 'setUpDailyJobs')
     .addSeparator()
     .addItem('Test Sheet: make missing tabs', 'migrateTestSheet')
@@ -96,7 +101,10 @@ function changeTestSheet_(empty) {
   const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     if (book.getSpreadsheetTimeZone() !== 'Asia/Kolkata') book.setSpreadsheetTimeZone('Asia/Kolkata');
     const open = makeTabs_(book, empty);
-    if (empty) forgetTotals_();
+    if (empty) {
+      forgetTotals_();
+      props.setProperty('LAST_PUBLISHED', '');
+    }
     SpreadsheetApp.flush();
     return open;
   });

@@ -169,7 +169,7 @@ describe('a refusal or a wrong reply stops the build', () => {
   });
 
   it('settings in the Sheet that are not allowed', async () => {
-    expect(await stopped(example('settings in the Sheet are not valid').reply)).toMatch(/Settings tab[^]*0 to 500[^]*more than the delivery charge, up to 10,000[^]*1 to 50[^]*twice/);
+    expect(await stopped(example('settings in the Sheet are not valid').reply)).toMatch(/Publish log tab[^]*choose Check[^]*choose Publish/);
     expect(asked).toHaveLength(1);
   });
 
