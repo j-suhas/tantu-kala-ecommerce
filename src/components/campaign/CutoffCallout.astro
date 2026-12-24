@@ -15,7 +15,7 @@ const { day, time } = cutoffWords(campaign.cutoffISO);
   <div class="fest-cutoff" data-fest-if="open" data-testid="fest-open">
     <p class="fest-when" data-fest-count>Order by <span class="fest-br"><time datetime={campaign.cutoffISO}>{day}</time></span></p>
     <p data-fest-static>For {label}, <span class="fest-br">until {time} India time.</span></p>
-    <p data-fest-live hidden>Order by {day}, {time} <span class="fest-br">(India time) for {label}.</span></p>
+    <p data-fest-live hidden>Order by {`${day}, ${time} `}<span class="fest-br">(India time) for {label}.</span></p>
   </div>
 )}
 <p data-fest-if="closed" data-testid="fest-closed" hidden={phase !== 'closed'}>Festival orders have closed. You can still order these pieces, but they may reach you after the festival.</p>
