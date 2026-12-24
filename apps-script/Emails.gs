@@ -16,11 +16,14 @@ var CHECK_WORDS_ = {
  */
 function mailText_(value, max) {
   const line = clean_(String(value === null || value === undefined ? '' : value), 'line').replace(/\s+/g, ' ');
-  if (looksPersonal_(line)) return '(see the Sheet)';
+  // Wider than looksPersonal_, which other fields use too: any three signs between the digits of a phone,
+  // and the wide forms of @.
+  const isPhone = /(?:\p{Nd}[^\p{L}\p{Nd}]{0,3}){10}/u.test(line);
+  if (isPhone || /[\uFF20\uFE6B]/.test(line) || looksPersonal_(line)) return '(see the Sheet)';
   const signs = Array.from(line);
   return (signs.length > max ? signs.slice(0, max).join('') + '\u2026' : line)
     .replace(/:?\/\/+/g, ': /')
-    .replace(/[.\u3002\uFF0E\uFF61](?=\p{L}{2})/gu, '[.]');
+    .replace(/[.\u3002\uFF0E\uFF61](?=\p{L}[\p{L}\p{M}])/gu, '[.]');
 }
 
 /** Subject and body for one order. `row` and `items` are what was written in Orders and OrderItems. */
@@ -50,7 +53,7 @@ function orderEmail_(row, items, link) {
   const words = own_(CHECK_WORDS_, row.check || '');
   if (words) lines.push('Please check: ' + words);
   lines.push('', 'Name, phone and address are in the Sheet' + (link ? ':\n' + link : '.'), '');
-  lines.push('The customer has not paid yet. Look for the payment in your UPI app before you start.');
+  lines.push('Look for the payment in your UPI app before you start.');
   return { subject: title + ', ' + money(row.total), body: lines.join('\n') };
 }
 
@@ -78,7 +81,7 @@ function emailOwner_(row, items, run) {
     return true;
   }, false);
   if (isSent) return;
-  run.error = 'NO_EMAIL';
+  run.error = [run.error, 'NO_EMAIL'].filter(Boolean).join(' '); // AFTER_SAVE may be there already
   soft_(function () {
     inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
       markNoEmail_(row.ref);

@@ -26,20 +26,24 @@ function claimPaid_(message, run) {
     fault = err;
   }
   // The reply is what stands in the Sheet now. A fault can come after the write: then the claim is there
-  // all the same. And the owner can have sorted while it was written: then another row got it.
-  const standing = soft_(function () {
+  // all the same. And the owner can have sorted, or deleted the row, while it was written: then another
+  // row got it.
+  let isMoved = true;
+  try {
     SpreadsheetApp.flush();
     const row = findOrder_(tab, given.ref, 'order.claimPaid');
-    return { isThere: !claimCells_(row, new Date()), status: row.status };
-  }, null);
-  if (standing && standing.isThere) return ok_({ status: standing.status });
+    if (!claimCells_(row, new Date())) return ok_({ status: row.status });
+  } catch (err) {
+    isMoved = Boolean(err && err.reply); // a refusal: the order is not as it was. Else only this look failed
+  }
   if (fault) throw fault;
-  if (standing) stop_(serverError_(true), 'CLAIM_MOVED');
-  return ok_({ status: status }); // only the second look failed
+  if (isMoved) stop_(serverError_(true), 'CLAIM_MOVED');
+  return ok_({ status: status });
 }
 
 /** Inside the lock. The owner can have sorted or changed the tab since the first read, so look again. */
 function saveClaim_(tab, ref, run) {
+  checkColumns_(tab);
   const row = findOrder_(tab, ref, 'order.claimPaid');
   // The time of the write, not of the message: a job can have closed the order while this one waited.
   const cells = claimCells_(row, new Date());

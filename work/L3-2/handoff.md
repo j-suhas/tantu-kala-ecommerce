@@ -60,6 +60,9 @@ email, whole. After the patch the outbox has v2 emails too.
 
 - Digest, first list: `Expired` or `Cancelled` with `claimedAt` later than `statusAt`. Then every row with a value in `check`.
   `CHECK_WORDS_`, `mailText_` and `setCells_` are ready to use.
+- Digest, one more list (finding 4 of the breaker): **"Payment claimed, not checked yet"**, every order with that status,
+  whatever is in `check`. An order whose run ended between saving and sending has no email and no mark. Once its
+  customer claims, it is in no other list, and that customer may have paid.
 - `emailOwner_` sends to `OWNER_EMAIL` and keeps 20 emails back. The digest may use those.
 - `statusAt` when the owner changes a status by hand (`onEdit`) is still not built. Until then a second claim on an
   order that was claimed, then closed by hand, is not noted: `claimedAt` is not older than the old `statusAt`.
@@ -67,12 +70,22 @@ email, whole. After the patch the outbox has v2 emails too.
 ## Not closed
 
 - Until the digest exists, nobody is told of a marked order or of a claim on a closed one; the README says to look.
-- The owner's hand is not stopped by the lock. If she sorts in the moment between looking up the row and writing it, another
-  order gets `Payment claimed`. The script sees it, answers "try again" and writes `CLAIM_MOVED`. It does not put the other row
+- The owner's hand is not stopped by the lock. If she sorts or deletes a row in the moment between looking up the row and writing it, another
+  order gets `Payment claimed`, also one that is `Paid` or `Shipped`. The script sees it, answers "try again" and writes `CLAIM_MOVED`. It does not put the other row
   back, because it no longer knows what was there. The `no-email` mark has the same gap, without that check.
 - If Google ends the run between saving and sending, there is no email and no mark. The digest could name orders
   saved since the last one whose Log row is missing.
 - An order can take longer with email: sending comes before the reply, as LLD-06 §2 says. Not measured.
+
+- A column inserted in the moment between the check inside the lock and the write still puts values in the wrong place. The
+  check now comes right before the reads of the lock, not seconds earlier.
+- Two orders at once with 21 emails left both send one, so 19 stay.
+- A whole address typed as the city is in the email. The README says so.
+
+## Fix round 1
+
+Findings 1, 2, 3, 5, 6 and 7 of `tests/breaker.md` are repaired, with tests in `tests/gs/l3-2-break.test.mjs`. Finding 4 is
+in the list for OPS-MENU. Finding 2 also changes `order.create`: two more reads of a first row inside the lock.
 
 ## Rules broken on purpose
 

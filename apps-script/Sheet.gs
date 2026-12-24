@@ -70,6 +70,14 @@ function openTab_(name) {
   return { name: name, sheet: sheet };
 }
 
+/**
+ * Inside the lock, after its flush(): are the columns still where openTab_ saw them? Fetching prices and
+ * waiting for the lock can take seconds, enough for the owner to insert one. The customer can try again.
+ */
+function checkColumns_(tab) {
+  if (!hasRightColumns_(tab.sheet, tab.name)) stop_(serverError_(true), 'SETUP');
+}
+
 /** Rows as objects, { row: number in the sheet, column: value }. Reads the block that holds `columns`. */
 function readRows_(tab, columns) {
   const places = columns.map(function (c) {

@@ -372,7 +372,7 @@ test('one order needs the same number of calls with 100 and with 5,000 saved ord
   expect(calls[1]).toEqual(calls[0]);
   const count = (re) => calls[1].filter((c) => re.test(c)).length;
   // writes: two items, the order, the customer, the Log
-  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([8, 5, 3]);
+  expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([10, 5, 3]);
 });
 
 test('v1 messages of every shape never throw, with and without the v2 tabs', () => {

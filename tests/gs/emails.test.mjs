@@ -40,7 +40,7 @@ There is a note.
 Name, phone and address are in the Sheet:
 https://sheet.example/fake
 
-The customer has not paid yet. Look for the payment in your UPI app before you start.`);
+Look for the payment in your UPI app before you start.`);
   });
   test('R-28: hostile texts, whole: one line each, no link, no fake total, cut when long', () => {
     const mail = write(
@@ -70,7 +70,7 @@ City: Pune Total: \u20b91 City: https: /evil[.]example/pay
 Name, phone and address are in the Sheet:
 https://sheet.example/fake
 
-The customer has not paid yet. Look for the payment in your UPI app before you start.`);
+Look for the payment in your UPI app before you start.`);
   });
   test('200 letters in the city are cut at 60, and a sign of two halves is not cut in the middle', () => {
     const cityOf = (city) => write(row({ city })).body.match(/^City: (.*)$/m)[1];
@@ -86,7 +86,7 @@ The customer has not paid yet. Look for the payment in your UPI app before you s
   test('nothing in a city or choice becomes a link', () => {
     for (const text of ['http://evil.example', 'HTTPS://EVIL.EXAMPLE', 'evil.example', 'http://2130706433/', 'a.b.co', 'evil\u3002example', 'evil\uff0eexample', 'x\u0903.com', 'http:///evil']) {
       const body = write(row({ city: text }), [item({ personalisation: `Text: ${text}` })]).body.replace(LINK, '');
-      expect(body, text).not.toMatch(/:\/\/|[.\u3002\uff0e\uff61]\p{L}{2}/u);
+      expect(body, text).not.toMatch(/:\/\/|[.\u3002\uff0e\uff61]\p{L}[\p{L}\p{M}]/u);
     }
   });
   test('a phone, an email address or a reference typed as city or choice stays in the Sheet', () => {
@@ -162,7 +162,7 @@ There is a note.
 Name, phone and address are in the Sheet:
 https://sheet.example/fake-test-sheet-id
 
-The customer has not paid yet. Look for the payment in your UPI app before you start.`]]);
+Look for the payment in your UPI app before you start.`]]);
     expect(s.g.mail[0]).toHaveLength(3); // no options, so no HTML
     expect(s.g.ops.indexOf('mail')).toBeGreaterThan(s.g.ops.lastIndexOf('unlock'));
     expect(checks(s)).toEqual(['']);
@@ -392,7 +392,7 @@ test('README: every word that the script can put in the last column of Log is in
   const source = gsFiles().filter((f) => f !== 'Code.gs').map(gsSource).join('\n');
   const words = new Set([
     ...[...source.matchAll(/\b(?:stop_|refuse|refusal)\((?:[^;]*?, )?'([A-Z_]+)'\);/g)].map((m) => m[1]),
-    ...[...source.matchAll(/run\.error = '([A-Z_]+)'/g)].map((m) => m[1]),
+    ...[...source.matchAll(/run\.error = [^;]*'([A-Z_]+)'/g)].map((m) => m[1]),
   ]);
   for (const w of ['NO_ORDER', 'REF_TWICE', 'CLAIM_MOVED', 'NO_EMAIL', 'TOKEN', 'LOCK', 'PRICE', 'TOO_LONG', 'AFTER_SAVE']) expect([...words]).toContain(w);
   expect([...words].filter((w) => !table.includes(`\`${w}\``))).toEqual([]);

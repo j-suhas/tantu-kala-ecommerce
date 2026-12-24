@@ -230,6 +230,8 @@ function choiceProblem_(product, given) {
 
 /** Inside the lock: short, and no fetch, mail or Drive. `work` holds what createOrder_ prepared. */
 function saveOrder_(work, run) {
+  checkColumns_(work.tab);
+  checkColumns_(work.items);
   const rows = readRows_(work.tab, ['ref', 'key', 'createdAt', 'channel']);
   const known = savedAmong_(rows, work);
   if (known) return known;

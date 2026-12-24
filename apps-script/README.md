@@ -89,10 +89,10 @@ The last column of **Log** says why an order was refused:
 | `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
 | `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
-| `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row says `no-email` |
+| `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row says `no-email`. It can stand behind another word, such as `AFTER_SAVE NO_EMAIL` |
 | `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
 | `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself |
-| `CLAIM_MOVED` | the tab was sorted while "I've paid" was written, so another order may now say `Payment claimed` with this time in `claimedAt`. Put that one back; the customer was asked to try again |
+| `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old status is only in **File → Version history**: look there and put it back. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
@@ -109,7 +109,8 @@ for it. Orders that are `Paid` or further stay as they are. An order that is `Ex
 gets only the time in `claimedAt`: this customer may have paid, so look in your UPI app.
 
 Each new order sends one email to `OWNER_EMAIL` with the reference, pieces, amounts and city. Name, phone, address,
-note and gift message stay in the Sheet. No email comes when `check` in the order's row has one of these words:
+note and gift message stay in the Sheet. A customer who types the whole address in the city field sends it into
+the email too: the script cannot tell it from a city. No email comes when `check` in the order's row has one of these words:
 
 | `check` | Meaning |
 | --- | --- |
