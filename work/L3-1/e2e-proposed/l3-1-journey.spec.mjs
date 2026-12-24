@@ -1,7 +1,7 @@
 // L3-1 part B: from the bag to a saved order, with everything that can go wrong on the way (R-12, R-15, R-16,
 // R-26, R-34; LLD-04 section 7). Amounts typed here were worked out by hand.
 import { test, expect } from '@playwright/test';
-import { NO, TOKEN, WHO, answer, closeNetwork, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
+import { NO, TOKEN, WHO, answer, closeNetwork, festival, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];
 const OWN = [{ slug: 'own', qty: 1, personalisation: { initials: 'QZX', colour: 'Red' } }];
@@ -350,7 +350,7 @@ test('text from the server, the product data and the settings is shown as text (
   await openBag(page, [{ slug: 'full-500', qty: 1 }], (shop) => {
     shop.products[0].name = bad;
     shop.settings.offers.auto[0].label = bad;
-    shop.bagNotice = bad;
+    shop.festivals = [festival({ name: bad })];
     return shop;
   });
   await expect(id(page, 'bag-line')).toContainText('<img src=x');

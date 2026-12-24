@@ -5,7 +5,7 @@
  * The bag and the details are on one page, so there is no "Continue": the first change to the form, or "Place
  * order", enters the details.
  */
-import { useEffect, useMemo, useReducer, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'preact/hooks';
 import { BAG_EVENT, clearBag, countPieces, getBag, lineKey, removeLine } from '../../lib/bag';
 import { next, type CheckoutEvent, type CheckoutState } from '../../lib/checkout-machine';
 import {
@@ -117,7 +117,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     };
   }, []);
 
-  useEffect(() => {
+  // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
+  useLayoutEffect(() => {
     if (!focus.current) return;
     document.getElementById(focus.current)?.focus();
     focus.current = null;

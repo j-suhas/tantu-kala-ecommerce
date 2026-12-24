@@ -43,6 +43,14 @@ export const FIX = {
   },
 };
 
+const india = (days) => `${new Date(Date.now() + days * 864e5 + 5.5 * 36e5).toISOString().slice(0, 19)}+05:30`;
+/** A festival that runs now and whose order date has passed. */
+export const festival = (own = {}) => ({
+  id: 'sample', name: 'Sample festival', occasionTag: 'occasion:sample', bannerText: 'Sample',
+  startISO: india(-10), cutoffISO: india(-1), endISO: india(20), ...own,
+});
+export { india };
+
 const decode = (s) =>
   s.replace(/&(?:quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&(?:amp|#38);/g, '&');
 const encode = (s) => s.replace(/&/g, '&amp;').replace(/"/g, '&quot;');

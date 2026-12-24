@@ -2,7 +2,7 @@
 // 360 and 1280 px in work/L3-1/screens/ (only with TK_SHOTS=1).
 import { test, expect } from '@playwright/test';
 import { WHATSAPP_URL } from './playwright.config.mjs';
-import { NO, answer, closeNetwork, fill, putBag, saved, useFixture } from './bag-shop.mjs';
+import { NO, answer, closeNetwork, festival, fill, putBag, saved, useFixture } from './bag-shop.mjs';
 
 const id = (page, name) => page.getByTestId(name);
 const bag = (...slugs) => slugs.map((s) => ({ slug: s, qty: 1, ...(s === 'own' && { personalisation: { initials: 'AB', colour: 'Red' } }) }));
@@ -43,6 +43,7 @@ const STATES = {
   '17-placed': { lines: bag('full-500'), do: async (p) => { await send(saved())(p); await expect(id(p, 'order-screen')).toBeVisible(); } },
   '18-expired': { lines: bag('full-500'), do: async (p) => { await send(saved('Expired'))(p); await expect(id(p, 'order-screen')).toBeVisible(); } },
   '19-whatsapp-only': { lines: bag('full-500', 'full-200'), url: `${WHATSAPP_URL}/cart/` },
+  '21-may-miss-festival': { lines: bag('full-500'), change: (shop) => ((shop.festivals = [festival()]), shop) },
   '20-loading': { lines: bag('full-500'), do: null, noScript: true },
 };
 

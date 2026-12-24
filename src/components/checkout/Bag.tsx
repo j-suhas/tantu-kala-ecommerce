@@ -6,8 +6,9 @@ import { inr } from '../../lib/format';
 import type { TotalsLine } from '../../lib/pricing';
 import type { CartLine } from '../../lib/types';
 import { product as productPath } from '../../lib/urls';
-import { Err } from './parts';
-import { bagLabel, type Issue, type Shop } from './view';
+import { whatsappLink } from '../../lib/whatsapp';
+import { Err, Notice } from './parts';
+import { bagLabel, mayMiss, type Issue, type Shop } from './view';
 
 interface Props {
   shop: Shop;
@@ -20,8 +21,18 @@ interface Props {
   onRemove: (line: CartLine) => void;
 }
 
-/** One line of notice above the pieces. The festival warning goes here: fill `bagNotice` in CheckoutPage.astro. */
-const BagNotice = ({ text }: { text: string }) => (text ? <p class="co-bag-notice" data-testid="bag-notice">{text}</p> : null);
+/** The festival warning (mockup, state 12). It never blocks and never changes a total. */
+function BagNotice({ shop }: { shop: Shop }) {
+  const festival = mayMiss(shop, Date.now());
+  if (!festival) return null;
+  const text = `Hello, I would like to ask if an order can reach me before ${festival.name}.`;
+  return (
+    <div class="co-bag-notice" data-testid="bag-notice">
+      <Notice title={`This may not arrive before ${festival.name}`}>You can still order. If the date matters, ask us on WhatsApp first.</Notice>
+      <a class="co-link" href={whatsappLink(text)} target="_blank" rel="noopener noreferrer">Ask on WhatsApp</a>
+    </div>
+  );
+}
 
 function Quantity({ line, name, max }: { line: CartLine; name: string; max?: number }) {
   const [typed, setTyped] = useState<string | null>(null);
@@ -59,7 +70,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
   const more = lines.length - MAX_LINES;
   return (
     <div>
-      <BagNotice text={shop.bagNotice} />
+      <BagNotice shop={shop} />
       <ul class="co-lines" data-testid="bag-lines">
         {lines.slice(0, MAX_LINES).map((line, i) => {
           const product = shop.products.find((p) => p.slug === line.slug);

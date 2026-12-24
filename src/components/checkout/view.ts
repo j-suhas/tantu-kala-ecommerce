@@ -1,9 +1,10 @@
 /** What the bag and checkout page says. Pure functions, so tests can feed them samples. */
 import type { OrderProduct } from '../../lib/checkout-order';
 import { checkField, checkPersonalisation } from '../../lib/form-checks';
+import { activeCampaigns, arrivesAfterEnd, isPastCutoff } from '../../lib/campaign';
 import { inr } from '../../lib/format';
 import type { PricingSettings, Totals, TotalsFailure } from '../../lib/pricing';
-import type { CartLine } from '../../lib/types';
+import type { Campaign, CartLine } from '../../lib/types';
 
 /** `stock` is there only for a piece that is counted. */
 export type CheckoutProduct = OrderProduct & { image: string; stock?: number };
@@ -15,8 +16,9 @@ export interface Shop {
   /** The sentences about who receives the payment, or the owner's marker while that is not confirmed. */
   payee: string;
   payeeKnown: boolean;
-  /** One line above the pieces, such as a festival date. Empty: nothing shows. */
-  bagNotice: string;
+  /** The festivals the site shows, and the days a parcel may take: only for the warning in the bag. */
+  festivals: Campaign[];
+  parcelDays: number;
 }
 
 export interface Issue {
@@ -25,6 +27,12 @@ export interface Issue {
   gone: boolean;
   /** The choices have to be made again on the page of the piece. */
   choices?: boolean;
+}
+
+/** The festival an order of now may miss, or none. It only warns: no total and no button depends on it. */
+export function mayMiss({ festivals, parcelDays }: Pick<Shop, 'festivals' | 'parcelDays'>, now: number): Campaign | undefined {
+  const next = activeCampaigns(festivals, now)[0]; // the one that still takes orders comes first
+  return next && (isPastCutoff(next, now) || arrivesAfterEnd(next, parcelDays, now)) ? next : undefined;
 }
 
 export const bagLabel = (slug: string, products: CheckoutProduct[]): string =>

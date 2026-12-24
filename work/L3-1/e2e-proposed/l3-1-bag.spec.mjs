@@ -1,7 +1,7 @@
 // L3-1 part B: the bag, the offers, the form, the page without script, and the mode 'whatsapp'.
 import { test, expect } from '@playwright/test';
 import { WHATSAPP_URL } from './playwright.config.mjs';
-import { WHO, answer, closeNetwork, fill, openBag, openPieces, putBag, saved, storage, useFixture } from './bag-shop.mjs';
+import { WHO, answer, closeNetwork, festival, fill, india, openBag, openPieces, putBag, saved, storage, useFixture } from './bag-shop.mjs';
 
 const id = (page, name) => page.getByTestId(name);
 const textOf = (href) => new URL(href).searchParams.get('text');
@@ -54,6 +54,25 @@ test('two left: two can be ordered, three cannot', async ({ page }) => {
   await id(page, 'line-qty').blur();
   await expect(id(page, 'bag-line')).toContainText('only 2');
   await expect(id(page, 'place-order')).toBeDisabled();
+});
+
+test('the festival warning: only when an order may miss it, and it changes no total and no button', async ({ page }) => {
+  let festivals = [festival()];
+  await openBag(page, one('full-500'), (shop) => ({ ...shop, festivals, parcelDays: 9 }));
+  await expect(id(page, 'bag-notice')).toContainText('This may not arrive before Sample festival');
+  await expect(id(page, 'sum-total')).toHaveText('₹489'); // 400 + 89
+  await expect(id(page, 'place-order')).toBeEnabled();
+  for (const [own, shown] of [
+    [{ cutoffISO: india(5) }, 0], // in time: 9 days on the way, 20 to go
+    [{ cutoffISO: india(5), endISO: india(8) }, 1],
+    [{ startISO: india(1), cutoffISO: india(5) }, 0], // not started
+    [{ endISO: india(-0.5) }, 0], // over
+  ]) {
+    festivals = [festival(own)];
+    await page.reload();
+    await expect(id(page, 'place-order')).toBeEnabled();
+    await expect(id(page, 'bag-notice'), JSON.stringify(own)).toHaveCount(shown);
+  }
 });
 
 test('choices are shown; missing ones lead to the page of the piece', async ({ page }) => {

@@ -5,6 +5,7 @@ import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
 import { LEGAL } from '../../config/legal.mjs';
 import { SETTINGS } from '../../config/settings.mjs';
 import { SITE } from '../../config/site.mjs';
+import { deliveryEstimate } from '../../lib/delivery';
 import { whatsappLink } from '../../lib/whatsapp';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
@@ -18,7 +19,9 @@ const shop: Shop = {
   payee: LEGAL.confirmPayee
     ? 'Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.'
     : SITE.showOwnerMarkers ? "[OWNER: which name the customer's UPI app shows, and the UPI ID]" : '',
-  bagNotice: '',
+  // Festivals: `festivals` from ../campaign/view (L2-1) goes here. The browser gets this list, not that file.
+  festivals: [],
+  parcelDays: deliveryEstimate().maxDays,
 };
 const ask = whatsappLink('Hello, I would like to order from your shop.');
 ---

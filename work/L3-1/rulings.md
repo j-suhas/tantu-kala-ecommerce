@@ -61,3 +61,15 @@
 | 37 | The new checkout is started by a script (`render`) and not as an Astro island with `client:load`, which LLD-02 §4 names | An island leaves an unused file in the `'old'` build and `client:load` adds an inline script that `check-csp` refuses. Tried, see `handoff-b.md` | One file |
 | 38 | `checkout.ts` keeps its code, inside one condition on the switch | Astro 4 puts every script of a page into the build, also of parts that are not shown. L3-3 removes the file | One condition |
 | 39 | "Ask for a quote" and "Ask for bulk rates" open WhatsApp with the bag filled in | `/bulk-order/` (L4-2) does not exist on this branch | Two links |
+| 40 | Bag, details and total are one page, as in the mockup. There is no "Continue"; the first change in the form or "Place order" enters the state `details` | One button less, and the key exists before anything is sent | One function |
+| 41 | A code that is typed but not applied stops the order with "Tap Apply to use this code, or clear the field" | Otherwise she pays more than she expects | One condition |
+| 42 | More pieces than there are in stock stop the order. The line says how many there are | The server would refuse them | One condition |
+| 43 | In the mode `'whatsapp'` there are no gift fields, no form and no payee text | Nothing is saved there; she writes it in the message | One condition |
+| 44 | A switch word that nobody knows acts as `'whatsapp'` | A typing error must not start orders on the site | One word |
+| 45 | The old cart moved into `OldCartPage.astro` without a change; L3-3 removes it | With both carts in one file, Astro kept scripts and changed spaces of the old page | One file |
+| 46 | The rules of `checkout.css` carry `:global(...)` and come in through the scoped style of `CheckoutPage.astro` | The only form that disappears from an `'old'` build and still reaches the elements Preact makes. Without the mark the page works but has no design (found by the layout tests, not by the others) | One file |
+| 47 | The screens for a closed order (`Expired`, `Cancelled`) show the total of the record, but no way to pay | She may ask us about it with that number | One line |
+| 48 | A quiet "Not loading? Order on WhatsApp" link while the script loads | A slow or blocked script must not leave her with a dead button (R-25) | One link |
+| 49 | Festival warning: as the later message of the lead asks. It uses `arrivesAfterEnd` with `deliveryEstimate().maxDays`, which nobody confirmed. No number of days is shown, and it only says "may not" | A wrong number can only warn too often or too rarely | One value |
+| 50 | The warning leaves out the mockup's sentence "The order date for the festival was …" | The warning also comes when that date is still ahead | One sentence |
+| 51 | A changed focus is set in `useLayoutEffect` | On iPhone the late `useEffect` lost it at "Prices were updated", 12 of 12 times | One word |
