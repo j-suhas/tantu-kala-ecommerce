@@ -120,7 +120,10 @@ export default function RequestApp() {
     // The heading and "How it works" beside the form belong to the form only.
     document.getElementById('request-page')!.dataset.screen = s.screen;
     if (!focus.current) return;
-    document.getElementById(focus.current)?.focus();
+    const at = document.getElementById(focus.current);
+    at?.focus({ preventScroll: true });
+    // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
+    at?.scrollIntoView({ block: 'nearest', behavior: 'instant' });
     focus.current = null;
   });
   // The hour can end while the page stands open.
@@ -351,16 +354,17 @@ export default function RequestApp() {
     const { why, payload } = message!;
     const [title, words] = FAILED[why];
     const here = shots.length === payload.photoCount;
-    const again = why === 'unknown' || why === 'server' || why === 'limit';
+    const again = why === 'unknown' || why === 'server';
     return (
       <div class="rq-stack" data-testid="request-failed" data-why={why}>
         <h1 class="rq-h">Your request</h1>
         <Problem title={title}>{words} What you typed is still here.</Problem>
         <blockquote class="rq-words" data-testid="sent-words">{payload.description}</blockquote>
         {!here && <p>The page was loaded again, so your {count(payload.photoCount)} {payload.photoCount === 1 ? 'is' : 'are'} not here any more.</p>}
-        {again && <button class="rq-btn" type="button" data-testid="retry" onClick={() => void send(payload)}>{why === 'limit' ? 'Try again' : 'Retry'}</button>}
+        {again && <button class="rq-btn" type="button" data-testid="retry" onClick={() => void send(payload)}>Retry</button>}
         <WhatsApp text={failedMessage(message!)} second={again} testid="whatsapp-request" onOpen={opened}>Send it on WhatsApp</WhatsApp>
         {payload.photoCount > 0 && <p class="rq-small">Add your photos in the WhatsApp chat.</p>}
+        {why === 'limit' && <button class="rq-btn rq-btn-second" type="button" data-testid="retry" onClick={() => void send(payload)}>Try again</button>}
         {why === 'known' && <button class="rq-btn rq-btn-second" type="button" data-testid="new-request" onClick={() => void send(payload, newKey())}>Send it as a new request</button>}
         <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = HEADING; set({ screen: 'form', opened: false }); }}>Change what you wrote</button>
         {cleared}
@@ -372,13 +376,17 @@ export default function RequestApp() {
     const missing = saved!.photos - saved!.received;
     const late = shots.length > 0 && Date.now() >= s.until;
     const them = missing === 1 ? 'this photo' : 'these photos';
+    // An answer can be lost, so after a load it says what is known, and not what arrived.
+    const [reached, rest] = saved!.received
+      ? [`We know that ${saved!.received} of ${count(saved!.photos)} arrived.`, missing === 1 ? 'the other one is' : 'the others are']
+      : [`We do not know if your ${count(missing)} arrived.`, missing === 1 ? 'it is' : 'they are'];
     return (
       <div class="rq-stack" data-testid="request-photos">
         <h1 class="rq-h">Your request</h1>
         <Problem title="Your request is saved">
           {shots.length > 0
             ? `${count(missing)} did not go through. You do not need to fill the form again.`
-            : `We have ${saved!.received} of ${count(saved!.photos)}. The page was loaded again, so the ${missing === 1 ? 'other one is' : 'others are'} not here any more. Send ${missing === 1 ? 'it' : 'them'} on WhatsApp.`}
+            : `${reached} The page was loaded again, so ${rest} not here any more. Send ${missing === 1 ? 'it' : 'them'} on WhatsApp.`}
         </Problem>
         <p>Request number <b data-testid="request-number">{saved!.requestId}</b></p>
         {late && <p>Photos can be sent here for one hour. That hour is over, so send {them} on WhatsApp.</p>}

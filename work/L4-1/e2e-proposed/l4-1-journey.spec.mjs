@@ -43,6 +43,7 @@ test('words first, then each photo with its own token; then nothing is left on t
   for (const s of [WORDS, PHONE, 'Sample Customer', 'base64', 'data:image']) expect(middle).not.toContain(s);
 
   await expect(page.getByRole('heading', { name: 'Request sent' })).toBeFocused();
+  await expect(page.getByRole('heading', { name: 'Request sent' })).toBeInViewport();
   await expect(id(page, 'request-sent')).toContainText('3 photos received.');
   await expect(id(page, 'request-number')).toHaveText(server.requests[0].requestId);
   expect(creates(server)).toHaveLength(1);
@@ -146,6 +147,7 @@ for (const [name, what] of [['nothing arrived', 'offline'], ['the request was sa
     server.plan = () => 300;
     await id(page, 'retry').click();
     await expect(id(page, 'sending-text')).toBeFocused();
+    await expect(id(page, 'sending-text')).toBeInViewport();
     await expect(id(page, 'request-sent')).toContainText('2 photos received.');
     expect(new Set(creates(server).map((m) => JSON.stringify([m.key, m.payload]))).size).toBe(1);
     clean(server, 1, 2);
@@ -292,7 +294,7 @@ for (const [name, leave] of [
       await expect(failed).toContainText('The page was loaded again, so your 2 photos are not here any more.');
       await expect(id(page, 'sent-words')).toHaveText(WORDS);
       await id(page, 'retry').click();
-      await expect(page.locator('#rq-problem')).toContainText('We have 0 of 2 photos.', { timeout: 20_000 });
+      await expect(page.locator('#rq-problem')).toContainText('We do not know if your 2 photos arrived.', { timeout: 20_000 });
       await id(page, 'finish').click();
       await expect(id(page, 'request-sent')).toBeVisible();
     } else expect(name).not.toBe('reload');
@@ -308,7 +310,7 @@ test('reload between two photos: "saved" is true, the count is right, and nothin
   await page.reload();
   await expect(page.locator('#rq-problem')).toBeFocused();
   await expect(page.locator('#rq-problem')).toContainText('Your request is saved');
-  await expect(page.locator('#rq-problem')).toContainText('We have 1 of 3 photos. The page was loaded again, so the others are not here any more. Send them on WhatsApp.');
+  await expect(page.locator('#rq-problem')).toContainText('We know that 1 of 3 photos arrived. The page was loaded again, so the others are not here any more. Send them on WhatsApp.');
   await expect(id(page, 'request-number')).toHaveText(server.requests[0].requestId);
   await id(page, 'finish').click();
   await expect(id(page, 'request-sent')).toContainText('1 photo received.');
