@@ -20,7 +20,7 @@ Release branch: release/launch   Wave: 1
 
 ## In progress
 - **Restart here (24 Dec, 07:25).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
-  2. F-6 (Opus): fix round 1 done, release merged in, 2250 unit and 88 order tests, build and all checks pass on my run (31bdacc, `task/F-6-order-script`, pushed). tk-reviewer (Opus) is on it. Then tk-test-data, PR, merge, the LLD-06 §3 sentences (in the builder's report below), the push to the test copy and steps 1 to 20 in `work/F-6/handoff.md`
+  2. F-6 (Opus): fix round 1 done, release merged in, 2250 unit and 88 order tests, build and all checks pass on my run (31bdacc, `task/F-6-order-script`, pushed). tk-reviewer (Opus) approved with small points; the builder fixes them now (`agent-a01cd04b6b014626a`). Then tk-test-data, PR, merge, the LLD-06 §3 sentences (in the builder's report below), the push to the test copy and steps 1 to 20 in `work/F-6/handoff.md`
      - LLD-06 §3, price list: a list is current for 15 seconds after it was fetched without error, whatever build ID the message has. When an order does not fit it and the last try is at least 15 seconds old, the script fetches once more; the time of a try is kept before the fetch starts
      - LLD-06 §3, `event.log`: time = `at`, or the server's time when `at` is more than one hour ahead or more than 7 days old. Order items are written with one `appendRow` for each row; a site that is down costs up to four fetches a minute
   3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
@@ -65,6 +65,7 @@ Release branch: release/launch   Wave: 1
 - L3-1, L3-3: `work/API-1/handoff.md` has the call order. Payment only after `ok: true` **and** status `Placed`, with `r.data.total`; keep the key on any other result. The form checks of LLD-05 §4a still need a helper
 - LAUNCH-CHK: Cloudflare's AI Crawl Control must match `robots.txt`; read the live file once
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
+- LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
 - L3-1: the cart shows `DeliveryEstimate` day counts (`SITE.delivery`) that nobody confirmed; the new cart leaves them out (Sourcery, #94)
