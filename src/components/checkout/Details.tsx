@@ -135,8 +135,8 @@ export default function Details({ shop, form, errors, onChange, onLeave }: Props
         {field('address', { rows: 3, attrs: { autocomplete: 'street-address' } })}
         {field('pincode', { hint: pinHint, attrs: { inputmode: 'numeric', autocomplete: 'postal-code' } })}
         <div class="co-pair">
-          {field('city', { attrs: { autocomplete: 'address-level2' } })}
-          {field('state', { attrs: { autocomplete: 'address-level1' } })}
+          {field('city', { optional: true, attrs: { autocomplete: 'address-level2' } })}
+          {field('state', { optional: true, attrs: { autocomplete: 'address-level1' } })}
         </div>
         {field('note', { optional: true, rows: 2, max: LIMITS.note[1] })}
       </div>
