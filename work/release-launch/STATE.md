@@ -26,17 +26,17 @@ Release branch: release/launch   Wave: 1
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, 9a23d85, pushed): built, 3227 unit and 88 order tests and all checks pass. Attack test runs (`agent-a6e5807606e810880`, Opus). Then tk-security and tk-reviewer (Opus), PR, merge. After the merge the checkout and policy pages read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
-  4. (free)
-  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 0 Blocker, 2 Major, 4 Minor (`work/L3-1/tests/b/breaker.md`). Fix round 1 with the builder (`agent-ae04ea345d35cef23`); tk-test-device runs on 11f872f (`agent-a676033c62e7e672f`, Sonnet). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
-  6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6). Next: push to the test copy, then the 14 steps in `work/L3-2/handoff.md`
+  3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, a8d661c, pushed): security approves; the reviewer wants small changes: fix round 2 with the builder (`agent-a11b9fb0c8c93a8ed`). Lead: `ADD-CONTENT.md` (the Sheet tab counts for the new cart only until the switch; the offer bar and `/pricing.json` read the settings; the script does not always name the row), and `verify.md` with the comparison: 157 pages before and after identical, except the build ID in `/pricing.json` and Astro's island numbers. Then PR, merge
+  4. SEASON-1 part A (one value switches the season, `task/SEASON-1-a-data`, tk-data, Sonnet): being built, started 14:40. Part B (pages) after L3-1 part B is merged
+  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 2 Major, 4 Minor; device test 1 Blocker (the same fault as the first Major: an order at a total not shown), 1 Major, 4 Minor, 1 Nit. All in fix round 1 with the builder (`agent-ae04ea345d35cef23`). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
+  6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
 - L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
 - L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
 - OPS-MENU digest, acceptance lines: it names **every order saved since the last digest** (a rare Google fault can lose the email without a mark), and has a list "Payment claimed, not checked yet". `openOrders` warns when `OWNER_EMAIL` is empty (L3-2 tests and security review)
-- SEASON-1 (ready to start), VIDEO-1 (ready), L1-4 (after SEASON-1)
+- VIDEO-1 (ready), L1-4 (after SEASON-1)
 
 ## Blocked
 - 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
@@ -52,14 +52,15 @@ Release branch: release/launch   Wave: 1
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
 - F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
 - Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
-- After PB-1: in Cloudflare set `PREVIEW_API_URL` to the test script's address, so previews can take test orders. Until then previews offer WhatsApp only
+- After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
+- Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83, 84, 85, 86, 87, 88, 89, 90, 91, 92, 93, 94, 95, 96)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 101)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
 ## Test Apps Script
-- not pushed yet this sprint
+- @3 on 24 Dec 08:36 (F-6), @4 on 24 Dec 14:14 (L3-2). Before a smoke test in a worktree, give `npm run uat:sheet` the test address: without it the old cart shows its pay step and sends nothing
 
 ## Carry into later briefs
 - F-6: `Code.gs` must use the F-5 whole-number rounding and run `tests/fixtures/pricing-cases.json`; keep the "changes no price" unit test until the new production script is confirmed live, then remove it. Until then, new products should use a discount of 5, 10, 12, 15, 20, 25, 30, 33, 35, 40, 50, 60, 75, 80 or 90%: at others, such as 18% or 45%, site and Sheet can disagree
