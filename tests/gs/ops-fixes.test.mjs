@@ -191,3 +191,151 @@ describe('a payment number on an order that is not paid', () => {
     expect(s.g.mail[0][2]).not.toContain('reminder');
   });
 });
+
+/** Runs a job and gives the texts it sent, also when it says that it failed. */
+const job = (s, name) => {
+  const n = s.g.mail.length;
+  try { s.ctx[name](); } catch (err) { s.failed = err.message; }
+  return s.g.mail.slice(n).map((m) => m[2]).join('\n\n');
+};
+const refOf = (i) => `TK-260101-${[...String(1000 + i)].map((d) => 'ABCDEFGHJK'[d]).join('')}`;
+const listOf = (text, title) => text.split('\n\n').find((p) => p.startsWith(title))?.split('\n').slice(1) ?? [];
+const CLOSED = 'Closed since the last list';
+
+describe('B4, D5: a line that comes only once is never cut', () => {
+  test('new orders, reminders and closed orders, also hundreds; and the other lists stop at 30', () => {
+    const cases = [
+      [320, { createdAt: at(-HOUR), statusAt: at(-HOUR), check: 'many' }, 'New orders'],
+      [45, { createdAt: at(-30 * HOUR), statusAt: at(-30 * HOUR) }, 'Not paid yet'],
+      [45, { createdAt: at(-9 * DAY), statusAt: at(-4 * DAY) }, CLOSED],
+    ];
+    for (const [n, over, title] of cases) {
+      const s = shop({ LAST_DIGEST: at(-DAY).toISOString() });
+      s.g.quota = 100;
+      for (let i = 0; i < n; i++) put(s, refOf(i), over);
+      const lines = listOf(job(s, 'dailyJob'), title);
+      expect(new Set(lines.map((l) => l.slice(2, 16))).size, title).toBe(n);
+    }
+  });
+  test('a very long email goes out in parts, each short enough for Google, with every line', () => {
+    const s = shop();
+    s.sheet('Orders').maxRows = 4000;
+    const refs = Array.from({ length: 1500 }, (_, i) => refOf(i));
+    for (const ref of refs) put(s, ref, { createdAt: at(-HOUR), statusAt: at(-HOUR), check: 'many' }, 0);
+    const text = job(s, 'dailyJob');
+    expect(s.g.mail.length).toBeGreaterThan(1);
+    for (const m of s.g.mail) expect(Buffer.byteLength(m[2])).toBeLessThan(200_000);
+    expect(s.g.mail[0][1]).toMatch(/\(1 of \d\)$/);
+    expect(new Set(text.match(/TK-260101-\w{4}/g)).size).toBe(1500);
+  });
+});
+
+describe('D10: closed orders are named', () => {
+  test('two mornings without an email: every order closed since the last list, once', () => {
+    const s = put(shop(), ME, { createdAt: at(0), statusAt: at(0) });
+    s.g.now += 21 * HOUR;
+    job(s, 'dailyJob');
+    s.g.fail.mail = () => { throw new Error('away'); };
+    for (let i = 0; i < 3; i++) { s.g.now += DAY; expect(job(s, 'dailyJob')).toBe(''); }
+    expect(row(s, ME).status).toBe('Expired');
+    s.g.fail = {};
+    s.g.now += DAY;
+    expect(listOf(job(s, 'dailyJob'), CLOSED)).toEqual([`- ${ME}, \u20b9519, Expired, ordered 2026-01-01 12:00`]);
+    s.g.now += DAY;
+    expect(job(s, 'dailyJob')).toBe('');
+  });
+  test('closed in this run is in this email; with a claim after it, only among the claims', () => {
+    const s = put(put(shop(), ME, { statusAt: at(-4 * DAY) }), NEXT, { status: 'Expired', statusAt: at(-HOUR), claimedAt: at(-MINUTE) });
+    const text = job(s, 'dailyJob');
+    expect(listOf(text, CLOSED).join()).toContain(ME);
+    expect(listOf(text, CLOSED).join()).not.toContain(NEXT);
+    expect(listOf(text, 'Says they paid').join()).toContain(NEXT);
+  });
+});
+
+test('D9: the reminder says when it was ordered, and since when it is open again', () => {
+  const s = put(shop(), ME, { createdAt: at(-6 * DAY), statusAt: at(0) });
+  s.g.now += 25 * HOUR;
+  expect(listOf(job(s, 'dailyJob'), 'Not paid yet')).toEqual([`- ${ME}, \u20b9519, Placed, ordered 2025-12-26 12:00, open again since 2026-01-01 12:00`]);
+});
+
+describe('B3: the request of a closed quote', () => {
+  const quote = () => {
+    const s = put(shop(), ME, { quoteValidUntil: '2025-12-20' });
+    s.seed('Requests', { id: 'RQ-260101-AAAA', status: 'Quoted', orderRef: ME });
+    return s;
+  };
+  test('a fault at any call of the job: the next morning sets it, and only it', () => {
+    const count = (() => { const s = quote(); const p = probe(s); job(s, 'dailyJob'); return p.n; })();
+    for (let k = 1; k <= count; k++) {
+      const s = quote();
+      s.seed('Requests', { id: 'RQ-260101-BBBB', status: 'Quoted', orderRef: NEXT });
+      put(s, NEXT, { quoteValidUntil: '2026-01-09' });
+      const p = probe(s);
+      p.hook = (c) => { if (c.n === k && c.when === 'after') throw new Error('away'); };
+      job(s, 'dailyJob');
+      p.hook = null;
+      s.g.locked = false;
+      s.g.now += DAY;
+      job(s, 'dailyJob');
+      expect([row(s, ME).status, ...s.rows('Requests').map((r) => r.status)], `call ${k}: ${p.calls[k - 1]}`).toEqual(['Expired', 'Expired', 'Quoted']);
+    }
+  });
+  test('a fault in the middle of a round does not hide that another order was written', () => {
+    const s = put(put(shop(), ME, { statusAt: at(-4 * DAY) }), NEXT, { status: 'Shipped', paymentRef: UTR });
+    let n = 0;
+    const p = probe(s);
+    p.hook = (c) => {
+      if (c.name !== 'Orders.setValues') return;
+      if (c.when === 'before' && n++ === 0) { const { rows } = s.sheet('Orders'); rows.push(...rows.splice(1).reverse()); }
+      if (c.when === 'after') { p.hook = null; throw new Error('away'); }
+    };
+    expect(job(s, 'dailyJob')).toMatch(new RegExp(`${ME}[^\\n]*Version history[^\\n]*status and statusAt`));
+    expect(s.failed).toMatch(/EXPIRE_MOVED/);
+  });
+});
+
+describe('the night', () => {
+  const night = (s) => job(s, 'nightlyJob');
+  test('D3: an open copy that still has the time of the order it was copied from', () => {
+    const copy = { key: '', status: 'Placed' };
+    const s = put(put(shop(), ME, { createdAt: at(-2 * DAY), statusAt: at(-2 * DAY), status: 'Payment claimed' }), 'TK-260101-WWWW', { ...copy, createdAt: at(-2 * DAY), statusAt: at(-2 * DAY) });
+    expect(listOf(night(s), 'A copied row')).toEqual(['- TK-260101-WWWW']);
+    const t = put(put(shop(), ME), 'TK-260101-WWWW', { ...copy, createdAt: at(0), statusAt: at(0) });
+    expect(night(t)).toBe('');
+  });
+  test('D4: a lost photo for a week, leftover items until they are deleted', () => {
+    const s = shop();
+    s.seed('Uploads', { id: 'RQ-260101-AAAA', index: 0, createdAt: at(-2 * HOUR), fileId: '' });
+    let mails = 0;
+    for (let i = 0; i < 30; i++, s.g.now += DAY) if (night(s)) mails++;
+    expect(mails).toBe(1);
+    s.seed('OrderItems', { ref: ME, lineTotal: 5 });
+    expect(night(s)).toMatch(/^Rows in OrderItems without an order[^\n]*Delete these rows in OrderItems/);
+    s.sheet('OrderItems').rows.pop();
+    for (let i = 0; i < 9; i++, s.g.now += DAY) expect(night(s)).toBe('');
+  });
+  test('D8: a time that cannot be read', () => {
+    for (const over of [{ createdAt: '24/12/2026 10:00' }, { createdAt: '' }, { status: 'Cancelled', claimedAt: 'yesterday' }]) {
+      expect(listOf(night(put(shop(), ME, over)), 'A time that cannot be read'), JSON.stringify(over)).toEqual([`- ${ME}`]);
+    }
+  });
+  test('B6: "couriers" with a space or a capital counts', () => {
+    for (const key of ['couriers ', 'Couriers', ' COURIERS']) {
+      const s = put(shop(), ME, { status: 'Paid', paymentRef: UTR });
+      s.seed('Settings', { key, value: '[{"name":"DTDC","trackingPageUrl":"https://www.dtdc.com/"}]' });
+      expect(start(s, 'markShipped', ME, '2', 'D00000001'), key).toContain('https://www.dtdc.com/');
+      s.setCell('Settings', 0, 'value', 'x');
+      expect(night(s), key).toContain('couriers');
+    }
+  });
+  test('D6: after a changed first row the Log row and the error of both jobs say SETUP', () => {
+    for (const name of ['dailyJob', 'nightlyJob']) {
+      const s = put(shop(), ME);
+      s.sheet('Orders').rows[0][3] = 'moved';
+      job(s, name);
+      expect(s.failed).toContain('SETUP');
+      expect(s.rows('Log').at(-1).error.split(' ').filter((w) => w === 'SETUP')).toHaveLength(1);
+    }
+  });
+});

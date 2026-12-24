@@ -6,23 +6,37 @@
 var EXPIRE_AT_ONCE_ = 10; // orders for each hold of the lock, so that a customer waits a few seconds at most
 var EXPIRE_MINUTES_ = 3; // of the 6 that Google gives a run
 var SAVE_MINUTES_ = 10; // an order is in the Sheet at the latest this long after its createdAt
-var LIST_MAX_ = 30; // lines of one list
+var LIST_MAX_ = 30; // lines of a list that comes again the next day; the others are never cut
+var MAIL_MAX_ = 60000; // signs of one email: at most 180 KB, and Google takes 200
 
 function dailyJob() {
   const startedAt = Date.now();
   const words = [];
   const notes = [];
-  try {
-    expireOrders_(startedAt, words, notes);
-  } catch (err) {
-    words.push('EXPIRE_FAILED');
-  }
-  try {
-    sendDigest_(notes);
-  } catch (err) {
-    words.push('DIGEST_FAILED');
-  }
+  runSteps_(words, {
+    EXPIRE_FAILED: function () {
+      expireOrders_(startedAt, words, notes);
+    },
+    REQUESTS_FAILED: function () {
+      expireRequests_(words, notes);
+    },
+    DIGEST_FAILED: function () {
+      sendDigest_(notes);
+    },
+  });
   endJob_('dailyJob', startedAt, words);
+}
+
+/** Runs each step, also after one that fails. `words` gets its name, and SETUP or LOCK when that is the reason. */
+function runSteps_(words, steps) {
+  Object.keys(steps).forEach(function (name) {
+    try {
+      steps[name]();
+    } catch (err) {
+      words.push(name);
+      if (err && err.reply && words.indexOf(err.name) === -1) words.push(err.name);
+    }
+  });
 }
 
 /** One Log row for each run. After a fault the run ends as failed, and Google writes to its owner. */
@@ -77,47 +91,64 @@ function expireSome_(tab, tried, words, notes) {
   if (due.length === 0) return false;
 
   const written = {};
-  due.forEach(function (place) {
-    SpreadsheetApp.flush();
-    const row = readRowAt_(tab, place.row)[0];
-    const now = new Date();
-    if (!row || row.ref === '' || !expires_(row, now) || own_(tried, row.ref)) return; // moved: the next round finds it
-    tried[row.ref] = true;
-    written[row.ref] = true;
-    setCells_(tab, row.row, { status: 'Expired', statusAt: now });
-    if (row.quoteValidUntil !== '') expireRequest_(row.ref, words, notes);
-  });
+  let fault = null;
+  try {
+    due.forEach(function (place) {
+      SpreadsheetApp.flush();
+      const row = readRowAt_(tab, place.row)[0];
+      const now = new Date();
+      if (!row || row.ref === '' || !expires_(row, now) || own_(tried, row.ref)) return; // moved: the next round finds it
+      tried[row.ref] = true;
+      written[row.ref] = true;
+      setCells_(tab, row.row, { status: 'Expired', statusAt: now });
+    });
+  } catch (err) {
+    fault = err; // some may be written all the same, so look first
+  }
 
   // The lock does not hold back the owner's hand: did each of them get it?
   SpreadsheetApp.flush();
   const after = readRows_(tab, columns);
   Object.keys(written).forEach(function (ref) {
-    const mine = after.filter(function (row) {
-      return row.ref === ref;
-    });
-    const isClosed = mine.some(function (row) {
-      return !expires_(row, new Date());
+    const isClosed = after.some(function (row) {
+      return row.ref === ref && !expires_(row, new Date());
     });
     if (isClosed) return;
     words.push('EXPIRE_MOVED');
     notes.push(
-      safeRef_({ ref: ref }) + ' was to be closed while Orders was sorted or a row deleted. Another order may say Expired now. ' +
+      safeRef_({ ref: ref }) + ' was not closed. If Orders was sorted or a row deleted at that moment, another order may say Expired now. ' +
         'Look in File, Version history, and put back status and statusAt of that order.',
     );
   });
+  if (fault) throw fault;
   return true;
 }
 
-function expireRequest_(ref, words, notes) {
-  let text;
-  try {
-    text = setRequest_(ref, ['Quoted'], 'Expired');
-  } catch (err) {
-    text = 'The request of ' + safeRef_({ ref: ref }) + ' may not say Expired yet: set it by hand in Requests.';
-  }
-  if (!text) return;
-  words.push('REQUEST_NOT_SET');
-  notes.push(text);
+/**
+ * The request of each expired quote, also of one that was closed on another day: then a fault came in between.
+ * A request that is not Quoted any more stays as it is.
+ */
+function expireRequests_(words, notes) {
+  const expired = {};
+  const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+    const quoted = readRows_(openTab_('Requests'), ['status', 'orderRef']).filter(function (row) {
+      return row.status === 'Quoted' && row.orderRef !== '';
+    });
+    if (quoted.length === 0) return true;
+    readRows_(openTab_('Orders'), ['ref', 'status']).forEach(function (row) {
+      if (row.status === 'Expired') expired[row.ref] = true;
+    });
+    quoted.forEach(function (row) {
+      if (!own_(expired, row.orderRef)) return;
+      expired[row.orderRef] = false; // once
+      const text = setRequest_(row.orderRef, ['Quoted'], 'Expired');
+      if (!text) return;
+      words.push('REQUEST_NOT_SET');
+      notes.push(text);
+    });
+    return true;
+  });
+  if (!isDone) stop_(serverError_(true), 'LOCK');
 }
 
 /* ------------------------------ Digest ------------------------------ */
@@ -142,7 +173,7 @@ function sendDigest_(notes) {
     return list.lines.length > 0;
   });
   if (lists.length === 0) return;
-  MailApp.sendEmail(to, 'Tantu Kala, daily list of ' + indiaDay_(now), listsText_(lists));
+  sendLists_(to, 'Tantu Kala, daily list of ' + indiaDay_(now), lists);
 
   // An order can be saved some minutes after its createdAt, behind the back of this run. So the next email
   // looks again at the last minutes, and these are the ones it knows already.
@@ -190,13 +221,12 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
     });
 
   return [
-    { title: 'While closing unpaid orders something went wrong', lines: notes },
+    { title: 'While closing unpaid orders something went wrong', lines: notes, isOnce: true },
     {
       title: 'Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid or a refund; not found, then a WhatsApp message',
       lines: pick(function (row) {
         if ((row.status !== 'Expired' && row.status !== 'Cancelled') || !isDate_(row.claimedAt)) return false;
-        // Claimed first and closed later is settled. A statusAt still to come is a slip and settles nothing.
-        if (isDate_(row.statusAt) && row.statusAt <= now && row.claimedAt < row.statusAt) return false;
+        if (isSettled_(row, now)) return false;
         return row.claimedAt > now - NUMBERS_.lateClaimDays * 24 * hour || row.claimedAt > last.at;
       }, since),
     },
@@ -211,7 +241,7 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
       lines: fresh.map(function (row) {
         return orderLine_(row) + checkWords_(row.check);
       }),
-      max: LIMITS_['order.day'].count,
+      isOnce: true,
     },
     {
       title: 'Not paid yet. Send the customer a WhatsApp reminder',
@@ -222,9 +252,18 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
           return due <= now && due > last.at;
         },
         function (row) {
-          return ', placed ' + timeWords_(row.statusAt);
+          return orderedWords_(row) + (row.statusAt - row.createdAt > hour ? ', open again since ' + timeWords_(row.statusAt) : '');
         },
       ),
+      isOnce: true,
+    },
+    {
+      title: 'Closed since the last list, because nobody paid',
+      lines: pick(function (row) {
+        if (row.status !== 'Expired' || !isDate_(row.statusAt) || row.statusAt <= last.at || row.statusAt > now) return false;
+        return !isDate_(row.claimedAt) || isSettled_(row, now); // else it is in the first list
+      }, orderedWords_),
+      isOnce: true,
     },
     {
       title: 'Quotes that end soon and are not paid. Send the customer a reminder',
@@ -237,6 +276,7 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
           return dayOf_(row.quoteValidUntil) === today ? ', today is its last day' : ', its last day is ' + dayOf_(row.quoteValidUntil);
         },
       ),
+      isOnce: true,
     },
     {
       title: 'Requests without an answer',
@@ -252,6 +292,15 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
     },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];
+}
+
+/** Claimed first and closed later. A statusAt still to come is a slip and settles nothing. */
+function isSettled_(row, now) {
+  return isDate_(row.statusAt) && row.statusAt <= now && row.claimedAt < row.statusAt;
+}
+
+function orderedWords_(row) {
+  return ', ordered ' + timeWords_(row.createdAt);
 }
 
 /** Reference, amount and status. Each of them only in the form the script gives it. */
@@ -275,14 +324,32 @@ function checkWords_(check) {
   return '. Please check: ' + (own_(CHECK_WORDS_, check) || 'see "check" in its row.');
 }
 
-/** The text of an email made of lists. Each is cut after its `max` lines, with a count of the rest. */
+/**
+ * Sends the lists as one email, or as a few when it would be too long for Google. A fault in one of them stops the
+ * job, and all of it comes again the next day.
+ */
+function sendLists_(to, subject, lists) {
+  const parts = [];
+  let rest = listsText_(lists);
+  while (rest.length > MAIL_MAX_) {
+    const end = rest.lastIndexOf('\n', MAIL_MAX_);
+    parts.push(rest.slice(0, end));
+    rest = rest.slice(end + 1);
+  }
+  parts.push(rest);
+  parts.forEach(function (text, i) {
+    MailApp.sendEmail(to, subject + (parts.length > 1 ? ' (' + (i + 1) + ' of ' + parts.length + ')' : ''), text);
+  });
+}
+
+/** The text of an email made of lists. One that comes again is cut after some lines, with a count of the rest. */
 function listsText_(lists) {
   const link = soft_(function () {
     return SpreadsheetApp.getActiveSpreadsheet().getUrl();
   }, '');
   return lists
     .map(function (list) {
-      const max = list.max || LIST_MAX_;
+      const max = list.isOnce ? list.lines.length : LIST_MAX_;
       const lines = list.lines.slice(0, max).map(function (line) {
         return '- ' + line;
       });

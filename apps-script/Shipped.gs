@@ -99,7 +99,7 @@ function askConsignment_(ui, order, courier) {
  */
 function readCouriers_() {
   const cells = readRows_(openTab_('Settings'), ['key', 'value']).filter(function (row) {
-    return row.key === 'couriers';
+    return String(row.key).trim().toLowerCase() === 'couriers';
   });
   if (cells.length === 0) return { list: [INDIA_POST_], isBad: false };
   const list = soft_(function () {

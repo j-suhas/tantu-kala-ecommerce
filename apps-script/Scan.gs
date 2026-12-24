@@ -8,11 +8,11 @@ var SCAN_AGAIN_DAYS_ = 7; // the same list comes again after this many days
 function nightlyJob() {
   const startedAt = Date.now();
   const words = [];
-  const steps = {
+  runSteps_(words, {
     COUNTS_FAILED: keepSkipped_,
     SCAN_FAILED: function () {
       const lists = inLock_(NUMBERS_.lockWaitSeconds * 1000, findProblems_);
-      if (!lists) throw new Error('busy');
+      if (!lists) stop_(serverError_(true), 'LOCK');
       mailProblems_(lists);
     },
     LOG_FAILED: function () {
@@ -20,15 +20,8 @@ function nightlyJob() {
         deleteOldLogRows_(startedAt - NUMBERS_.logKeepDays * 24 * 60 * 60 * 1000);
         return true;
       });
-      if (!isDone) throw new Error('busy');
+      if (!isDone) stop_(serverError_(true), 'LOCK');
     },
-  };
-  Object.keys(steps).forEach(function (name) {
-    try {
-      steps[name]();
-    } catch (err) {
-      words.push(name);
-    }
   });
   endJob_('nightlyJob', startedAt, words);
 }
@@ -50,7 +43,7 @@ function mailProblems_(lists) {
   const print = hash_(JSON.stringify(lists));
   const days = (Date.parse(today) - Date.parse(seen[1])) / (24 * 60 * 60 * 1000);
   if (seen[0] === print && days >= 0 && days < SCAN_AGAIN_DAYS_) return;
-  MailApp.sendEmail(to, 'Tantu Kala, rows to put right in the Sheet', listsText_(lists));
+  sendLists_(to, 'Tantu Kala, rows to put right in the Sheet', lists);
   props.setProperties({ SCAN_SEEN: print + ' ' + today });
 }
 
@@ -58,15 +51,18 @@ function mailProblems_(lists) {
 function findProblems_() {
   const now = Date.now();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'channel', 'itemsSubtotal', 'discount', 'delivery', 'wrapFee', 'total', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil',
+    'ref', 'key', 'createdAt', 'channel', 'itemsSubtotal', 'discount', 'delivery', 'wrapFee', 'total', 'status', 'statusAt', 'claimedAt', 'paidAt',
+    'paymentRef', 'shippedAt', 'deliveredAt', 'quoteValidUntil',
   ]).filter(function (row) {
     return row.ref !== '' || row.status !== '' || row.total !== '';
   });
   const items = groupItems_();
   const refs = {};
   const payments = {};
+  const siteTimes = {}; // createdAt of the orders from the site: no two are the same to the millisecond
   orders.forEach(function (row) {
     refs[row.ref] = (own_(refs, row.ref) || 0) + 1;
+    if (row.key !== '' && isDate_(row.createdAt)) siteTimes[row.createdAt.getTime()] = true;
     paymentKeys_(row.paymentRef).forEach(function (key) {
       payments[key] = (own_(payments, key) || 0) + 1;
     });
@@ -102,7 +98,7 @@ function findProblems_() {
       return hasRef(row) && !own_(items, row.ref);
     }),
     {
-      title: 'Rows in OrderItems without an order. An order broke off while it was saved, or its row was deleted',
+      title: 'Rows in OrderItems without an order: it broke off while it was saved, or its row was deleted. Delete these rows in OrderItems',
       lines: Object.keys(items)
         .filter(function (ref) {
           return !own_(refs, ref);
@@ -127,8 +123,18 @@ function findProblems_() {
       if (row.quoteValidUntil !== '') return dayOf_(row.quoteValidUntil) === null;
       return !isDate_(row.statusAt) || row.statusAt > now + 24 * 60 * 60 * 1000;
     }),
+    list('A time that cannot be read, in createdAt, claimedAt, paidAt, shippedAt or deliveredAt. Type it like 2026-01-31 09:30', function (row) {
+      const isBad = function (time) {
+        return time !== '' && !isDate_(time);
+      };
+      return !isDate_(row.createdAt) || [row.claimedAt, row.paidAt, row.shippedAt, row.deliveredAt].some(isBad);
+    }),
+    list('A copied row that still has the times of the other order. Type createdAt, empty the status, then choose it again', function (row) {
+      const isOpen = row.status === 'Placed' || row.status === 'Payment claimed';
+      return isOpen && row.key === '' && isDate_(row.createdAt) && own_(siteTimes, row.createdAt.getTime()) === true;
+    }),
     { title: 'A request with a status that is not on the list', lines: badRequests_() },
-    { title: 'A photo that was not saved', lines: lostPhotos_(now) },
+    { title: 'A photo that was not saved. Ask the customer to send it on WhatsApp', lines: lostPhotos_(now) },
     { title: 'The row "couriers" in Settings has a mistake, so only India Post is offered', lines: readCouriers_().isBad ? ['Settings'] : [] },
   ].filter(function (found) {
     return found.lines.length > 0;
@@ -157,12 +163,15 @@ function badRequests_() {
     });
 }
 
-/** A photo has its row first and its file a moment later. After an hour it will not come any more. */
+/**
+ * A photo has its row first and its file a moment later. After an hour it will not come any more. Named for a week:
+ * by then the owner has asked for it, and the row can stay.
+ */
 function lostPhotos_(now) {
   return readRows_(openTab_('Uploads'), ['id', 'index', 'createdAt', 'fileId'])
     .filter(function (row) {
-      const isYoung = isDate_(row.createdAt) && row.createdAt > now - NUMBERS_.uploadTokenHours * 60 * 60 * 1000;
-      return row.id !== '' && row.fileId === '' && !isYoung;
+      const hours = isDate_(row.createdAt) ? (now - row.createdAt) / (60 * 60 * 1000) : 0;
+      return row.id !== '' && row.fileId === '' && hours >= NUMBERS_.uploadTokenHours && hours < 7 * 24;
     })
     .map(function (row) {
       const id = matches_('uploadId', String(row.id)) ? row.id : 'Uploads, row ' + row.row;
