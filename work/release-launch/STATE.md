@@ -26,9 +26,9 @@ Release branch: release/launch   Wave: 1
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1 (build reads settings and reviews from the Sheet): reviewed, everything green, PR #102 waits for CI. Then merge (lead, locally); the checkout and policy pages then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
+  3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A (one value switches the season): built and reviewed, points fixed, efe8f9b on `worktree-agent-a503abf65edfe5ed9` (its base is PB-1). After PB-1 is merged: cherry-pick the commits after a8d661c onto `task/SEASON-1-a-data` from `release/launch`, full tests, PR. Part B (pages) after L3-1 part B is merged
-  7. VIDEO-1 (one link per video, `task/VIDEO-1-links`, tk-data, Sonnet): being built
+  7. VIDEO-1 (one link per video): built, 4a3dc6d on `worktree-agent-a63fed50be1008cb4` (its base is PB-1). Move to `task/VIDEO-1-links`, review, PR. The order does not carry the video name yet: the new checkout must send `utmContent` (contract and script know it)
   8. OPS-MENU part A (Mark paid, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily`, Opus): being built, brief and plan on the branch. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
   5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 2 Major, 4 Minor; device test 1 Blocker (the same fault as the first Major: an order at a total not shown), 1 Major, 4 Minor, 1 Nit. All in fix round 1 with the builder (`agent-ae04ea345d35cef23`). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
@@ -56,7 +56,7 @@ Release branch: release/launch   Wave: 1
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 101)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 102)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
