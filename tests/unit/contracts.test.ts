@@ -192,11 +192,22 @@ describe('replies', () => {
     ['order.payInfo', { payeeName: 'Sample Payee' }],
     ['order.claimPaid', { customer: { city: 'Sample City' } }],
     ['order.status', { courier: `Sample ${PHONE}` }],
+    ['order.status', { trackingNumber: PHONE }],
+    ['order.status', { trackingNumber: `91-${PHONE}` }],
+    ['order.status', { trackingNumber: 'SAMPLE000000IN', trackingUrl: `https://courier.example/${PHONE}` }],
     ['order.status', { somethingNew: 1 }],
   ])('the guard refuses %s with %o added', (action, extra) => {
     const good = casesOf(action).find((c) => c.reply.ok && !isSpam(c))!;
     expect(replyProblems(action, good.reply)).toEqual([]);
     expect(replyProblems(action, { ...good.reply, data: { ...good.reply.data, ...extra } }).length).toBeGreaterThan(0);
+  });
+
+  it('a long tracking number is not taken for a phone, nor is its link', () => {
+    const good = casesOf('order.status')[0].reply;
+    for (const trackingNumber of ['1490812345678', `SRTP${PHONE}`]) {
+      const data = { ...good.data, status: 'Shipped', trackingNumber, trackingUrl: `https://courier.example/${trackingNumber}` };
+      expect(replyProblems('order.status', { ...good, data }), trackingNumber).toEqual([]);
+    }
   });
 
   it('listing a personal field in contract.json does not get it past the guard', () => {
