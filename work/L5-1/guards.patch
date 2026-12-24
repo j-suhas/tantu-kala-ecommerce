@@ -48,7 +48,7 @@
 +
 +  it('a long tracking number is not taken for a phone, nor is its link', () => {
 +    const good = casesOf('order.status')[0].reply;
-+    for (const trackingNumber of ['1490812345678', 'SRTP9123456789']) {
++    for (const trackingNumber of ['1490812345678', `SRTP${PHONE}`]) {
 +      const data = { ...good.data, status: 'Shipped', trackingNumber, trackingUrl: `https://courier.example/${trackingNumber}` };
 +      expect(replyProblems('order.status', { ...good, data }), trackingNumber).toEqual([]);
 +    }

@@ -65,3 +65,4 @@ Anything at Google: how long one read of 32 columns takes in a large tab, and wh
 - Concept: "looks like a phone" depends on the cell. In a review ten digits are a phone; in a tracking number they are often the number itself. One rule for both hides something real or lets something private out.
 - What to check: ask which mistake each rule prefers, and who notices it. Here a number held back leaves a word in the Log.
 - Mistakes: my first version would have shown the word "tomorrow", typed in `consignment`, as a tracking number. A test with odd cells found it. I also started a type check that is not installed and waited for an answer; I stopped it.
+- `check:pii` reads only files that git knows. My first green run had not seen the new files; after the commit it found two made-up values. So run it after `git add`.

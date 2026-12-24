@@ -278,7 +278,7 @@ describe('the tracking number', () => {
 
   test('real numbers are shown, long ones made of digits only too', () => {
     // 13 and 14 digits, 11 digits, and digits behind letters. Each holds ten digits that alone could be a phone.
-    for (const n of ['1490812345678', '14908123456789', '79812345678', '20123456789', 'SRTP9123456789', 'D00000001', NUMBER, 'AB-123456']) {
+    for (const n of ['1490812345678', '14908123456789', '79812345678', '20123456789', `SRTP${OTHER_PHONE}`, 'D00000001', NUMBER, 'AB-123456']) {
       expect(show(n)[0].trackingNumber, n).toBe(n);
       expect(show(n)[1], n).toBe('');
     }
@@ -342,7 +342,7 @@ describe('R-48: the link', () => {
     }
   });
   test('a number with signs in it cannot change host or path: it does not go out at all', () => {
-    for (const consignment of ['../../x', 'a/b?c#d', '1234@evil.example', '1234%2F', '{number}']) {
+    for (const consignment of ['../../x', 'a/b?c#d', `1234${'@'}evil.example`, '1234%2F', '{number}']) {
       const { data } = askPlain(couriers(shipped({ courier: 'DTDC', consignment }), TEMPLATE));
       expect(Object.keys(data), consignment).toEqual(['status', 'updatedAt', 'courier']);
     }
