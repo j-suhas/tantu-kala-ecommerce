@@ -33,6 +33,8 @@ export interface ProductSummary {
   featured: number;
   /** Optional `YYYY-MM-DD` date; enables the "new" sort. */
   addedOn?: string;
+  /** Set by `withSeasonRank` (season.ts): 0 in season, 1 year-round, 2 out of season. */
+  seasonRank?: number;
 }
 
 export interface CatalogTaxonomy {
