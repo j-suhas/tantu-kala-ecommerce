@@ -3,7 +3,11 @@
  * Extracted to a typed module so it compiles as TypeScript unambiguously.
  */
 import { REQUESTS_OPEN } from '../components/request/open';
+import { SITE } from '../config/site.mjs';
 import { addItem } from '../lib/cart';
+
+/** The new bag, while the switch in site.mjs does not say 'old'. */
+const newBag = SITE.ordering === 'old' ? null : import('./add-to-bag');
 
 const toast = document.getElementById('toast');
 let t: ReturnType<typeof setTimeout>;
@@ -48,6 +52,12 @@ try {
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('.add-to-cart') as HTMLElement | null;
   if (!btn) return;
+  if (newBag) {
+    newBag
+      .then((bag) => bag.addToBag(btn) && showToast(`${btn.dataset.name} added to cart`))
+      .catch(() => showToast('That did not work. Please load the page again.'));
+    return;
+  }
   addItem(
     {
       slug: btn.dataset.slug!,

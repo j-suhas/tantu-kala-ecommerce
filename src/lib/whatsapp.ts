@@ -81,9 +81,12 @@ function build(top: string[], items: Line[], bottom: string[]): string {
   return [...top, lines.join('\n'), bottom.join('\n')].filter(Boolean).join('\n\n');
 }
 
-export function orderMessage(m: OrderMessage): string {
+const NO_ANSWER = 'Hello, I tried to place an order on your site, but I did not get a confirmation.';
+
+/** `first`: the opening sentence when nothing went wrong, such as an order that starts on WhatsApp. */
+export function orderMessage(m: OrderMessage, first = NO_ANSWER): string {
   return build(
-    ['Hello, I tried to place an order on your site, but I did not get a confirmation.'],
+    [first],
     m.items,
     [...labelled([['Total shown', Number.isFinite(m.total) ? inr(m.total as number) : '']]), ...sender(m)],
   );

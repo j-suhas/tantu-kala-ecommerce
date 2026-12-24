@@ -378,14 +378,16 @@ function tagValues_(product, start) {
     .join(', ');
 }
 
+/** The ten digits of a phone, whether the cell says +91…, 0… or is a number. */
+function phoneDigits_(value) {
+  return String(value).replace(/\D/g, '').slice(-10);
+}
+
 /** A phone that is there is never changed: anyone can order with any name (R-29). */
 function addCustomer_(order, now) {
-  const digits = function (value) {
-    return String(value).replace(/\D/g, '').slice(-10);
-  };
   const tab = openTab_('Customers');
   const isThere = readRows_(tab, ['phone']).some(function (row) {
-    return digits(row.phone) === digits(order.phone);
+    return phoneDigits_(row.phone) === phoneDigits_(order.phone);
   });
   if (isThere) return;
   const row = { phone: order.phone, name: order.name, firstOrderAt: now, paidOrders: 0, netRevenue: 0 };
