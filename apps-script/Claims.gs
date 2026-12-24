@@ -28,17 +28,16 @@ function claimPaid_(message, run) {
   // The reply is what stands in the Sheet now. A fault can come after the write: then the claim is there
   // all the same. And the owner can have sorted, or deleted the row, while it was written: then another
   // row got it.
-  let isMoved = true;
   try {
     SpreadsheetApp.flush();
     const row = findOrder_(tab, given.ref, 'order.claimPaid');
     if (!claimCells_(row, new Date())) return ok_({ status: row.status });
   } catch (err) {
-    isMoved = Boolean(err && err.reply); // a refusal: the order is not as it was. Else only this look failed
+    // A refusal: the order is not as it was. Any other error: only this look failed.
+    if (!fault && !(err && err.reply)) return ok_({ status: status });
   }
   if (fault) throw fault;
-  if (isMoved) stop_(serverError_(true), 'CLAIM_MOVED');
-  return ok_({ status: status });
+  stop_(serverError_(true), 'CLAIM_MOVED');
 }
 
 /** Inside the lock. The owner can have sorted or changed the tab since the first read, so look again. */

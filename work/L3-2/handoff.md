@@ -48,13 +48,7 @@ const claim = (r, token) => send({ v: 1, action: 'order.claimPaid', buildId: fee
 | 11 | `await place('four', 'x')` | `check` is `phone`, no email |
 | 12 | One hour later: `OWNER_EMAIL` set to `not an address`, `await place('five', 'x')` | `ok: true`, `check` is `no-email`, Log `OK` and `NO_EMAIL`. **Put the address back** |
 | 13 | Copy the row of `r2` whole, `await claim(r2)` | `SERVER`, Log `REF_TWICE`. Delete the copy |
-
-## Patch outside my scope
-
-`work/L3-2/fake-apps-script.patch` for `scripts/uat/fake-apps-script.mjs`. The local fake already answers
-`order.claimPaid`. For the emails it needs `OWNER_EMAIL`, the count of emails left and the address of the
-Sheet. Without the patch nothing breaks, but no v2 email shows. I ran a patched copy outside the repository: one
-email, whole. After the patch the outbox has v2 emails too.
+| 14 | Set the status of `r3` to `Expired`, format `claimedAt` as plain text, claim twice | Not known: if the second claim says `SERVER` and Log `CLAIM_MOVED`, the format breaks the comparison. Tell me, then set the format back |
 
 ## For OPS-MENU
 
@@ -63,6 +57,9 @@ email, whole. After the patch the outbox has v2 emails too.
 - Digest, one more list (finding 4 of the breaker): **"Payment claimed, not checked yet"**, every order with that status,
   whatever is in `check`. An order whose run ended between saving and sending has no email and no mark. Once its
   customer claims, it is in no other list, and that customer may have paid.
+- **Every order saved since the last digest is named in it**, whatever its status or `check`. In rare Google faults an order
+  is saved, its email is lost and no mark is left (security review, traces B to D).
+- `openOrders` warns when `OWNER_EMAIL` is empty.
 - `emailOwner_` sends to `OWNER_EMAIL` and keeps 20 emails back. The digest may use those.
 - `statusAt` when the owner changes a status by hand (`onEdit`) is still not built. Until then a second claim on an
   order that was claimed, then closed by hand, is not noted: `claimedAt` is not older than the old `statusAt`.

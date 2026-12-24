@@ -46,7 +46,8 @@ function orderEmail_(row, items, link) {
     'Gift wrap: ' + money(row.wrapFee),
     'Total: ' + money(row.total),
     '',
-    'City: ' + (mailText_(row.city, 60) || 'not given'),
+    // Some people type the pincode behind the city; it stays in the Sheet like the rest of the address.
+    'City: ' + (mailText_(row.city, 60).replace(/(?<!\p{Nd})\p{Nd}{3}[\s-]?\p{Nd}{3}(?!\p{Nd})/gu, '(pincode)') || 'not given'),
   );
   if (row.giftMessage) lines.push('There is a gift message.');
   if (row.note) lines.push('There is a note.');

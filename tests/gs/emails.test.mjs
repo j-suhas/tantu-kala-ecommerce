@@ -79,6 +79,8 @@ Look for the payment in your UPI app before you start.`);
     expect(cityOf('\u{1f600}'.repeat(100))).toBe(`${'\u{1f600}'.repeat(60)}\u2026`);
     expect(cityOf(`a${' '.repeat(50)}Total: 1`)).toBe('a Total: 1');
     expect(cityOf('')).toBe('not given');
+    expect(['Pune 411038', 'Pune-411 038', 'Pune, 411-038.'].map(cityOf)).toEqual(['Pune (pincode)', 'Pune-(pincode)', 'Pune, (pincode).']);
+    expect(cityOf('Sector 12345, Block 1234567')).toBe('Sector 12345, Block 1234567');
     expect(cityOf('\u200b')).toBe('not given');
     expect(cityOf('\u092a\u0941\u0923\u0947')).toBe('\u092a\u0941\u0923\u0947');
     expect(cityOf('St. Mary, A.B. Road 1.5')).toBe('St. Mary, A.B. Road 1.5');
