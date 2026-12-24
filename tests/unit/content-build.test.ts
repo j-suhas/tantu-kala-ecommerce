@@ -27,7 +27,7 @@ function checkContent(catalogue: unknown[] | string, campaigns = 'export const C
     mkdirSync(dirname(join(root, file)), { recursive: true });
     return join(root, file);
   };
-  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/lib/pricing.ts', 'src/config/taxonomy.mjs'];
+  const copied = ['src/lib/content.ts', 'src/lib/content-json.ts', 'src/lib/campaign.ts', 'src/components/campaign/pieces.ts', 'src/lib/pricing.ts', 'src/config/taxonomy.mjs'];
   for (const f of ['scripts/validate-content.mjs', ...copied]) copyFileSync(f, at(f));
   writeFileSync(at('src/config/campaigns.mjs'), campaigns);
   writeFileSync(at('package.json'), '{"type":"module"}');

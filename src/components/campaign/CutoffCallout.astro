@@ -1,6 +1,7 @@
 ---
-// The cutoff inside the festival band (CMP-3). Without script the date line stands on its own; the
-// countdown is filled in by /festival/countdown.js, which also swaps the two states.
+// The cutoff inside the festival band (CMP-3). Without script the date is the large line. With it,
+// /festival/countdown.js puts the countdown there and the date in the small line. `fest-br` breaks
+// both versions in the same place on a phone, so nothing below moves when the script runs.
 import { cutoffWords } from './view';
 import type { Campaign } from '../../lib/types';
 import type { Phase } from '../../scripts/countdown';
@@ -12,8 +13,9 @@ const { day, time } = cutoffWords(campaign.cutoffISO);
 
 {phase !== 'closed' && (
   <div class="fest-cutoff" data-fest-if="open" data-testid="fest-open">
-    <p class="fest-when" data-fest-count hidden></p>
-    <p>Order by <time datetime={campaign.cutoffISO}>{day}, {time}</time> (India time) for {label}.</p>
+    <p class="fest-when" data-fest-count>Order by <span class="fest-br"><time datetime={campaign.cutoffISO}>{day}</time></span></p>
+    <p data-fest-static>For {label}, <span class="fest-br">until {time} India time.</span></p>
+    <p data-fest-live hidden>Order by {day}, {time} <span class="fest-br">(India time) for {label}.</span></p>
   </div>
 )}
 <p data-fest-if="closed" data-testid="fest-closed" hidden={phase !== 'closed'}>Festival orders have closed. You can still order these pieces, but they may reach you after the festival.</p>

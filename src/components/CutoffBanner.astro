@@ -4,15 +4,14 @@
 // This is also the one place that asks for the festival script and style, so a site with no
 // festival loads neither.
 import products from '../data/products.json';
-import { CAMPAIGNS } from '../config/campaigns.mjs';
 import { SETTINGS } from '../config/settings.mjs';
 import { SITE } from '../config/site.mjs';
 import { promoBarText } from './campaign/promo';
-import { hasLive, headerLines } from './campaign/view';
+import { festivals, hasLive, headerLines } from './campaign/view';
 
 const now = Date.now();
-const live = hasLive(CAMPAIGNS, now);
-const lines = headerLines(CAMPAIGNS, now);
+const live = hasLive(festivals, now);
+const lines = headerLines(festivals, now);
 const promo = promoBarText(products as Parameters<typeof promoBarText>[0], SETTINGS, SITE.coupons?.autoOrderValue ?? [], now, SITE.currencySymbol);
 ---
 

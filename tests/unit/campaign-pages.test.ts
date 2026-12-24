@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { countdownText, phaseOf } from '../../src/scripts/countdown';
-import { hasLive, headerLines, pageCampaign, cutoffWords } from '../../src/components/campaign/view';
+import { hiddenFestivalNotices, withPieces } from '../../src/components/campaign/pieces';
+import { hasLive, headerLines, pageCampaigns, cutoffWords } from '../../src/components/campaign/view';
 import { timeLeft } from '../../src/lib/campaign';
 import type { Campaign } from '../../src/lib/types';
 
@@ -77,19 +78,19 @@ describe('what a built page holds', () => {
   it('has nothing for an empty list, so no script or style is published', () => {
     expect(hasLive([], START)).toBe(false);
     expect(headerLines([], START)).toEqual([]);
-    expect(pageCampaign([], 'diwali', START)).toBeNull();
+    expect(pageCampaigns([], 'diwali', START)).toEqual([]);
   });
 
   it('has nothing once a festival is over', () => {
     expect(hasLive([diwali], END)).toBe(false);
     expect(headerLines([diwali], END)).toEqual([]);
-    expect(pageCampaign([diwali], 'diwali', END)).toBeNull();
+    expect(pageCampaigns([diwali], 'diwali', END)).toEqual([]);
   });
 
   it('keeps a festival that has not started, hidden, for the browser to open', () => {
     expect(hasLive([diwali], START - MIN)).toBe(true);
     expect(headerLines([diwali], START - MIN)).toEqual([{ campaign: diwali, hidden: true }]);
-    expect(pageCampaign([diwali], 'diwali', START - MIN)).toEqual({ campaign: diwali, phase: 'before' });
+    expect(pageCampaigns([diwali], 'diwali', START - MIN)).toEqual([{ campaign: diwali, phase: 'before' }]);
   });
 
   it('shows one header line, the nearest cutoff first', () => {
@@ -101,17 +102,50 @@ describe('what a built page holds', () => {
 
   it('drops the header line at the cutoff, but keeps the festival page', () => {
     expect(headerLines([diwali], CUTOFF)).toEqual([]);
-    expect(pageCampaign([diwali], 'diwali', CUTOFF)).toEqual({ campaign: diwali, phase: 'closed' });
+    expect(pageCampaigns([diwali], 'diwali', CUTOFF)).toEqual([{ campaign: diwali, phase: 'closed' }]);
   });
 
-  it('gives each occasion page its own festival, the earliest first', () => {
+  it('gives each occasion page every run still to show, the earliest first', () => {
     const next: Campaign = { ...diwali, id: 'diwali-2028', startISO: '2028-10-01T00:00+05:30', cutoffISO: '2028-10-20T23:59+05:30', endISO: '2028-10-29T23:59+05:30' };
-    expect(pageCampaign([next, diwali, navratri], 'diwali', START)?.campaign.id).toBe('diwali-2027');
-    expect(pageCampaign([diwali], 'navratri', START)).toBeNull();
+    expect(pageCampaigns([next, diwali, navratri], 'diwali', START)).toEqual([
+      { campaign: diwali, phase: 'open' },
+      { campaign: next, phase: 'before' },
+    ]);
+    expect(pageCampaigns([diwali], 'navratri', START)).toEqual([]);
   });
 
   it('writes the cutoff in India time, wherever the site is built', () => {
     expect(cutoffWords('2027-10-20T23:59+05:30')).toEqual({ day: '20 October', time: '11:59 pm' });
     expect(cutoffWords('2027-10-21T00:00+05:30')).toEqual({ day: '21 October', time: '12:00 am' });
+  });
+});
+
+describe('a festival with nothing to sell is hidden', () => {
+  const piece = (status: string | undefined, tags: string[] = ['occasion:diwali']) => ({ status, tags });
+
+  it.each([
+    ['a piece made to order', [piece('made_to_order')], true],
+    ['a piece with no status', [piece(undefined)], true],
+    ['only a sold-out piece', [piece('sold_out'), piece('sold-out')], false],
+    ['only a hidden piece', [piece('hidden')], false],
+    ['only pieces for another festival', [piece('available', ['occasion:navratri', 'occasion:any'])], false],
+    ['a piece with no tags', [{ status: 'available' }], false],
+  ])('%s', (_name, products, shown) => {
+    expect(withPieces([diwali], products)).toEqual(shown ? [diwali] : []);
+  });
+
+  it('tells the owner what to do, while the festival is still to show', () => {
+    const list = [{ ...diwali, name: 'Diwali' }];
+    expect(hiddenFestivalNotices(list, [], START)).toEqual([
+      'The festival "Diwali" is hidden: no piece on sale has the tag occasion:diwali. Add the tag to a product.',
+    ]);
+    expect(hiddenFestivalNotices(list, [piece('available')], START)).toEqual([]);
+    expect(hiddenFestivalNotices(list, [], END)).toEqual([]);
+  });
+
+  it('leaves a badly written list to the other check', () => {
+    for (const list of [null, 'x', [null, 5, {}, { occasionTag: 'occasion:diwali', endISO: 'soon' }]]) {
+      expect(hiddenFestivalNotices(list, [], START)).toEqual([]);
+    }
   });
 });

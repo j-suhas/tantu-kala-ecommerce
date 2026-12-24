@@ -11,7 +11,7 @@ const { campaign, phase, label } = Astro.props;
 
 <section
   class="fest-band"
-  aria-labelledby="fest-title"
+  aria-labelledby={`fest-title-${campaign.id}`}
   data-fest
   data-start={campaign.startISO}
   data-cutoff={campaign.cutoffISO}
@@ -20,9 +20,9 @@ const { campaign, phase, label } = Astro.props;
   hidden={phase === 'before'}
 >
   <div class="wrap">
-    <h2 class="fest-title" id="fest-title">{label}, made by hand</h2>
-    {phase !== 'closed' && <p data-fest-if="open">Crochet, macramé and pipe cleaner pieces for the festival, each made to order.</p>}
+    <h2 class="fest-title" id={`fest-title-${campaign.id}`}>{label}, made by hand</h2>
+    {phase !== 'closed' && <p data-fest-if="open">Handmade pieces for the festival, each made to order.</p>}
     <CutoffCallout campaign={campaign} phase={phase} label={label} />
-    <a class="fest-more" href="/shop/">See all pieces</a>
+    <a class="fest-more" href="#pieces">See the pieces</a>
   </div>
 </section>

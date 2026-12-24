@@ -43,9 +43,16 @@ function apply(now: number) {
     }
     el.hidden = phase === 'before' || phase === 'over';
     for (const part of el.querySelectorAll<HTMLElement>('[data-fest-if]')) part.hidden = part.dataset.festIf !== phase;
+    if (phase !== 'open') continue;
+    for (const part of el.querySelectorAll<HTMLElement>('[data-fest-static]')) part.hidden = true;
+    for (const part of el.querySelectorAll<HTMLElement>('[data-fest-live]')) part.hidden = false;
     for (const count of el.querySelectorAll<HTMLElement>('[data-fest-count]')) {
-      count.textContent = phase === 'open' ? countdownText(cutoff!, now) : '';
-      count.hidden = phase !== 'open';
+      // "... left to order" is its own line on a phone, as the date is before the script runs.
+      const [, head, tail] = /^(.*?) ((?:left )?to order)$/.exec(countdownText(cutoff!, now))!;
+      const end = document.createElement('span');
+      end.className = 'fest-br';
+      end.textContent = tail;
+      count.replaceChildren(`${head} `, end);
     }
   }
 }

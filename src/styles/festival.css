@@ -4,11 +4,12 @@
   component. Rosewood is for the band only. Tokens only.
 */
 .fest-announce {
-  background: var(--umber); color: var(--ivory); text-align: center; overflow-wrap: anywhere;
+  background: var(--umber); color: var(--ivory); text-align: center; overflow-wrap: anywhere; text-wrap: balance;
   font-size: var(--text-small); font-weight: 600; padding: var(--s2) var(--s4); margin: 0;
 }
 .fest-band { background: var(--rosewood); color: var(--ivory); padding: var(--s5) 0; overflow-wrap: anywhere; }
 .fest-band .fest-title { margin: 0; color: var(--ivory); font: 600 var(--text-h1)/var(--lh-h1) var(--font-display); }
+.fest-band .fest-title, .fest-band p { text-wrap: balance; }
 .fest-band p { margin: var(--s2) 0 0; }
 .fest-cutoff { border-top: 2px solid var(--mustard); margin-top: var(--s4); padding-top: var(--s3); }
 .fest-cutoff p { margin: 0; }
@@ -18,5 +19,12 @@
   color: var(--ivory); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
 }
 .fest-band a:focus-visible { outline: var(--focus-width) solid var(--ivory); outline-offset: var(--focus-offset); }
+/* On a phone the date and the countdown both take two lines, so the swap moves nothing. */
+@media (max-width: 30rem) { .fest-br { display: block; } }
+/* Under the band the list heading is a second-level one (mockup: 22 px, 24 px on a wide screen). */
+.fest-band:not([hidden]) ~ .sh-page .sh-head h1 { font-size: 1.375rem; line-height: 1.25; }
 .fest-announce[hidden], .fest-band[hidden], .fest-band [hidden] { display: none; }
-@media (min-width: 1024px) { .fest-band { padding: var(--s7) 0; } }
+@media (min-width: 1024px) {
+  .fest-band { padding: var(--s7) 0; }
+  .fest-band:not([hidden]) ~ .sh-page .sh-head h1 { font-size: 1.5rem; }
+}

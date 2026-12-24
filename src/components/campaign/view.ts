@@ -1,7 +1,13 @@
 /** What a page holds at build time. The browser checks the moment again (src/scripts/countdown.ts). */
+import { CAMPAIGNS } from '../../config/campaigns.mjs';
+import { products } from '../../data/products';
 import { parseIndiaTime } from '../../lib/campaign';
 import type { Campaign } from '../../lib/types';
 import { phaseOf, type Phase } from '../../scripts/countdown';
+import { withPieces } from './pieces';
+
+/** The festivals the site shows. The header, the occasion pages and the /festival/ files all start here. */
+export const festivals: Campaign[] = withPieces<Campaign>(CAMPAIGNS, products);
 
 const phaseAt = (c: Campaign, now: number): Phase => phaseOf(c.startISO, c.cutoffISO, c.endISO, now);
 
@@ -23,16 +29,16 @@ export function headerLines(campaigns: readonly Campaign[], now: number): { camp
     });
 }
 
-/** The festival for an occasion page: the running one, else the next one, else none. */
-export function pageCampaign(
+/** Every run of an occasion still to show, earliest first: the browser opens the one whose time it is. */
+export function pageCampaigns(
   campaigns: readonly Campaign[],
   occasion: string,
   now: number,
-): { campaign: Campaign; phase: Phase } | null {
-  const [campaign] = campaigns
+): { campaign: Campaign; phase: Phase }[] {
+  return campaigns
     .filter((c) => c.occasionTag === `occasion:${occasion}` && phaseAt(c, now) !== 'over')
-    .sort((a, b) => parseIndiaTime(a.startISO)! - parseIndiaTime(b.startISO)!);
-  return campaign ? { campaign, phase: phaseAt(campaign, now) } : null;
+    .sort((a, b) => parseIndiaTime(a.startISO)! - parseIndiaTime(b.startISO)!)
+    .map((campaign) => ({ campaign, phase: phaseAt(campaign, now) }));
 }
 
 const INDIA = 'Asia/Kolkata';

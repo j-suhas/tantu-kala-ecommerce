@@ -4,13 +4,12 @@
  */
 import type { APIRoute } from 'astro';
 import { transformWithEsbuild } from 'vite';
-import { CAMPAIGNS } from '../../config/campaigns.mjs';
-import { hasLive } from '../../components/campaign/view';
+import { festivals, hasLive } from '../../components/campaign/view';
 import script from '../../scripts/countdown.ts?raw';
 import style from '../../styles/festival.css?raw';
 
 export function getStaticPaths() {
-  return hasLive(CAMPAIGNS, Date.now()) ? [{ params: { file: 'countdown.js' } }, { params: { file: 'festival.css' } }] : [];
+  return hasLive(festivals, Date.now()) ? [{ params: { file: 'countdown.js' } }, { params: { file: 'festival.css' } }] : [];
 }
 
 export const GET: APIRoute = async ({ params }) => {
