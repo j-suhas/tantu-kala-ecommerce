@@ -14,7 +14,7 @@ export const SETTINGS = {
     // Delivery charge added to an order, packaging included.
     standard: 89,
     // Delivery is free when the goods, after any offer, come to this much or more.
-    // 0 means delivery is never free automatically.
+    // 0 means delivery is never free automatically. Any other amount must be more than `standard`.
     freeAbove: 599,
   },
 

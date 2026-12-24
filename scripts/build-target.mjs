@@ -18,13 +18,39 @@ const text = (value) => (typeof value === 'string' ? value.trim() : '');
 
 export const onCloudflare = (env) => Boolean(text(env.WORKERS_CI) || text(env.WORKERS_CI_BRANCH));
 
-/** What tells one script from another: the ID after /s/, or else host and path. '' for no address. */
-export function scriptOf(url) {
-  const id = /\/s\/([^/?#]+)/i.exec(text(url))?.[1];
-  return (id ?? text(url).replace(/^https?:\/\/|[?#].*$/gi, '').replace(/\/+$/, '')).toLowerCase();
+/** Host and path as a browser reads them: "..", ports, capitals of the host and percent codes worked out. */
+function hostAndPath(url) {
+  let at = /^[a-z][a-z\d+.-]*:\/\//i.test(url) ? url : `https://${url}`;
+  // Codes can hide other codes or a "..", so again until nothing changes.
+  for (let i = 0; i < 5; i++) {
+    const { hostname, pathname } = new URL(at);
+    let path = pathname;
+    try {
+      path = decodeURIComponent(pathname);
+    } catch {
+      path = pathname.replace(/%[2-7][0-9a-f]/gi, (code) => String.fromCharCode(parseInt(code.slice(1), 16)));
+    }
+    const next = `https://${hostname}${path}`;
+    if (next === at) break;
+    at = next;
+  }
+  return at.slice('https://'.length);
 }
 
-/** Do two addresses lead to the same script? /exec or /dev, a query or a slash at the end do not matter. */
+/** What tells one script from another: the ID after /s/, or else host and path. '' for no address. */
+export function scriptOf(url) {
+  let at = text(url);
+  if (!at) return '';
+  try {
+    at = hostAndPath(at);
+  } catch {
+    // Not an address: compared as it is written.
+  }
+  const id = /\/s\/([^/?#]+)/i.exec(at)?.[1];
+  return (id ?? at.replace(/[?#].*$/, '').replace(/\/+$/, '')).toLowerCase();
+}
+
+/** Do two addresses lead to the same script? /exec or /dev, a query, a port or how it is coded do not matter. */
 export const sameScript = (a, b) => scriptOf(a) !== '' && scriptOf(a) === scriptOf(b);
 
 /**
@@ -62,7 +88,7 @@ export function orderAddresses(env, files) {
     note: `This preview has no order script, so it cannot save orders: ${why}`,
   });
   if (!url) return without('PREVIEW_API_URL is not set at Cloudflare.');
-  if (!/^https:\/\/[^\s/]+\/\S/i.test(url)) return without('PREVIEW_API_URL is not a full https address.');
+  if (!/^https:\/\/[^\s/]+\/\S+$/i.test(url)) return without('PREVIEW_API_URL is not a full https address.');
   const live = NAMES.map((name) => files[name]).filter((value) => text(value));
   if (!live.length) return without('the production settings hold no address to compare PREVIEW_API_URL with.');
   if (live.some((value) => sameScript(value, url))) {

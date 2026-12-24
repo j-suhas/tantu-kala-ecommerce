@@ -28,6 +28,15 @@ export const WAITS_MS = [1_000, 3_000];
 
 const IS_LOCAL = /^http:\/\/(?:127\.0\.0\.1|localhost)[:/]/;
 
+/** Is the token in this answer, also when some of its signs are written as codes? */
+function holds(text, token) {
+  try {
+    return text.includes(token) || JSON.stringify(JSON.parse(text)).includes(token);
+  } catch {
+    return false; // not JSON: never used
+  }
+}
+
 /** Asks the order script. Gives { data }, or { retry } with the last reason after every try failed. */
 async function ask({ url, token, buildId, tryMs, waitsMs }) {
   const body = envelope('site.export', { buildToken: token }, { buildId });
@@ -37,7 +46,13 @@ async function ask({ url, token, buildId, tryMs, waitsMs }) {
     const answer = await post(url, body, tryMs);
     if (answer === 'TIMEOUT') result = { retry: 'the order script took too long' };
     else if (answer === 'OFFLINE') result = { retry: 'the order script could not be reached' };
-    else result = readReply(answer.text);
+    else {
+      // Before anything of it is read: a value of the reply can end up in the build output or on the site.
+      if (holds(answer.text, token)) {
+        throw new BuildStop('The answer of the order script holds the build token itself, so nothing of it is used. Look for it in the Settings and Reviews tabs and take it out. Then make a new token, in the Script Properties and at Cloudflare.');
+      }
+      result = readReply(answer.text);
+    }
     if (result.data) return result;
   }
   return result;

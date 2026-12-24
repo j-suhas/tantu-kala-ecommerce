@@ -15,12 +15,38 @@ const isDay = (v) => {
 /** Text as the contract leaves it after cleaning: nothing hidden, no spaces outside, something in it. */
 const isClean = (v, max) => isText(v, /[\p{L}\p{N}\p{P}\p{S}]/u, max) && unhide(v) === v && v.trim() === v && !/[\t\r]/.test(v);
 
+/** Digits of every script as 0 to 9, wide and round signs as normal ones, invisible signs out. */
+const normal = (v) =>
+  unhide(v.normalize('NFKC'))
+    .replace(/[\p{Cf}\p{Mn}]/gu, '')
+    .replace(/\p{Nd}/gu, (digit) => {
+      // Digits stand in rows of ten, from 0 to 9.
+      let value = 0;
+      while (/\p{Nd}/u.test(String.fromCodePoint(digit.codePointAt(0) - value - 1))) value++;
+      return String(value % 10);
+    });
+
+/** Groups of digits side by side that make an Indian mobile number together: "98 765-43210". */
+function holdsPhone(text) {
+  for (const [run] of text.matchAll(/\d+(?:[\s.()/_+~*|·•\p{Pd}]{1,3}\d+)*/gu)) {
+    const groups = run.match(/\d+/g);
+    for (let from = 0; from < groups.length; from++) {
+      let digits = '';
+      for (let to = from; to < groups.length && digits.length < 12; to++) {
+        digits += groups[to];
+        if (/^(?:91|0)?[6-9]\d{9}$/.test(digits)) return true;
+      }
+    }
+  }
+  return false;
+}
+
 /**
  * The rules of check:pii, without its list of allowed values: that list is for the shop's own pages. They
  * see a line break as a space, so a number split over two lines is found too.
  */
 const PERSONAL = RULES.filter((rule) => ['phone', 'email', 'upi-id'].includes(rule.name));
-const isPersonal = (v) => PERSONAL.some((rule) => rule.re.test(v));
+const isPersonal = (v) => holdsPhone(normal(v)) || [v, normal(v)].some((text) => PERSONAL.some((rule) => rule.re.test(text)));
 
 function only(group, names, where) {
   // Names are not shown: a name nobody expects could hold anything.

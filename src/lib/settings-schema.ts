@@ -41,6 +41,9 @@ const isGroup = (v: unknown): v is Group => typeof v === 'object' && v !== null 
 const isMissing = (v: unknown) => v === undefined || v === null;
 const own = (group: Group, name: string): unknown => (Object.hasOwn(group, name) ? group[name] : undefined);
 
+/** A joiner (U+200C, U+200D) belongs after a Marathi letter or an emoji. Anywhere else nobody can see it. */
+const STRAY_JOINER = /(?<!(?!\p{Script=Latin})[\p{L}\p{M}\p{Extended_Pictographic}\p{Emoji_Modifier}])[\u200C\u200D]/u;
+
 const isDay = (v: unknown): v is string => {
   if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false;
   const day = new Date(`${v}T00:00:00Z`);
@@ -106,7 +109,9 @@ export function checkSettings(given: unknown): SettingsCheck {
     else if (typeof label !== 'string') bad(place, `must be text in quotes. ${example}`);
     else if (/[\r\n]/.test(label)) bad(place, `must be one line, without a line break. ${example}`);
     else if (/[<>]/.test(label)) bad(place, `must be plain words, without < or >. ${example}`);
-    else if (unhide(label) !== label || /\t/.test(label)) bad(place, `holds a hidden character, often from copying. Type it again by hand. ${example}`);
+    else if (/[\uFFFD\p{Cs}]/u.test(label)) bad(place, `holds a damaged sign that cannot be shown. Type it again by hand. ${example}`);
+    else if (!/[\p{L}\p{N}\p{P}\p{S}]/u.test(label)) bad(place, `has nothing to read in it. ${example}`);
+    else if (unhide(label) !== label || STRAY_JOINER.test(label) || /\t/.test(label)) bad(place, `holds a hidden character, often from copying. Type it again by hand. ${example}`);
     else if (label !== label.trim()) bad(place, `has a space at the start or the end. Take it out. ${example}`);
     else if (label.length > MAX_LABEL) bad(place, `is ${label.length} long. Shorten it to ${MAX_LABEL} characters or fewer. ${example}`);
   }
@@ -180,7 +185,10 @@ export function checkSettings(given: unknown): SettingsCheck {
     refuseUnknown(group, name, fields.map(([field]) => field));
     for (const field of fields) numbers[field[0]] = whole(group, name, field);
   }
-  const { bulkPitchQty: hint, quoteAboveQty: quote } = numbers;
+  const { standard, freeAbove, bulkPitchQty: hint, quoteAboveQty: quote } = numbers;
+  if (typeof standard === 'number' && typeof freeAbove === 'number' && freeAbove > 0 && freeAbove <= standard) {
+    bad('shipping.freeAbove', `₹${freeAbove} would make delivery free for nearly every order. Write an amount more than the delivery charge, which is ₹${standard}, such as 599, or 0 for never free.`);
+  }
   if (typeof hint === 'number' && typeof quote === 'number' && hint >= quote) {
     bad('cart.bulkPitchQty', `${hint} must be lower than cart.quoteAboveQty, which is ${quote}, or the bulk hint comes too late, such as 10 and 25.`);
   }

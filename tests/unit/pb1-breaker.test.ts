@@ -1,5 +1,5 @@
 // PB-1, breaker: what the build lets through, and what it stops without need. Report: work/PB-1/tests/breaker.md.
-// `it.fails` is an open finding: take ".fails" away with the repair. Every address, token and number is made up.
+// All findings are repaired, or accepted by the lead (B8, B9). Every address, token and number is made up.
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createServer, type RequestListener, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -27,13 +27,28 @@ afterEach(() => rmSync(dir, { recursive: true, force: true }));
 describe('PB1-B1: a commit number that looks like a phone number stops the build', () => {
   // Ten digits in a row that start with 6 to 9: about 1 commit in 65. Built from parts for check:pii.
   const sha = ['31bdacc678343df39592dad057c9bb', '64690', '00690'].join('');
-  const look = (name: string, body: object) => {
+  const look = (name: string, body: object, commit = sha) => {
     writeFileSync(join(dir, name), JSON.stringify(body));
-    return distProblems({ dist: dir, env: { WORKERS_CI_BRANCH: 'main' }, files });
+    return distProblems({ dist: dir, env: { WORKERS_CI_BRANCH: 'main' }, files, commit });
   };
   it('the number is a possible commit', () => expect(sha).toMatch(/^[0-9a-f]{40}$/));
-  it.fails('as gitSha in /build.json', () => expect(look('build.json', { gitSha: sha })).toEqual([]));
-  it.fails('as build ID in /pricing.json', () => expect(look('pricing.json', { buildId: ['ab', '64690', '00690'].join('') })).toEqual([]));
+  it('as gitSha in /build.json', () => expect(look('build.json', { gitSha: sha })).toEqual([]));
+  it('as build ID in /pricing.json', () => {
+    const commit = ['ab', '64690', '00690', 'c'.repeat(28)].join('');
+    expect(look('pricing.json', { buildId: commit.slice(0, 12) }, commit)).toEqual([]);
+  });
+  it('a phone number beside the commit, or inside a longer one, is still found', () => {
+    const phone = ['98', '765', '43210'].join('');
+    expect(look('build.json', { gitSha: sha, settingsVersion: phone })).toHaveLength(1);
+    expect(look('build.json', { gitSha: sha, note: `Call ${phone}` })).toHaveLength(1);
+    expect(look('build.json', { gitSha: `x${sha}` })).toHaveLength(1);
+    expect(look('build.json', { gitSha: sha }, '')).toHaveLength(1);
+  });
+  it('a build ID somebody typed in gets no exception', () => {
+    const PUBLIC_BUILD_ID = ['98', '765', '43210'].join('');
+    writeFileSync(join(dir, 'build.json'), JSON.stringify({ buildId: PUBLIC_BUILD_ID }));
+    expect(distProblems({ dist: dir, env: { WORKERS_CI_BRANCH: 'main', PUBLIC_BUILD_ID }, files, commit: sha })).toHaveLength(1);
+  });
   it('a real phone number in the same files is still found', () => {
     expect(look('build.json', { gitSha: 'a'.repeat(40), settingsVersion: ['64690', '00690'].join('') })).toHaveLength(1);
   });
@@ -46,7 +61,7 @@ describe('PB1-B2: free delivery by accident (R-48 names "free delivery from ₹1
     const totals = computeTotals({ lines: [{ slug: 'p', qty: 1 }], products: [{ slug: 'p', price: 99 }], settings, now: '2026-12-24T10:00:00Z' });
     expect(totals).toMatchObject({ ok: true, delivery: 0, total: 99 });
   });
-  it.fails('a limit below the delivery charge itself is refused', () => expect(checkSettings(settings).ok).toBe(false));
+  it('a limit below the delivery charge itself is refused', () => expect(checkSettings(settings).ok).toBe(false));
 });
 
 describe('PB1-B3: the token in a reply', () => {
@@ -77,11 +92,16 @@ describe('PB1-B3: the token in a reply', () => {
     }
     return { said: said.join('\n'), file };
   };
-  it.fails('as settings version: not printed in the build output', async () => {
+  it('as settings version: not printed in the build output', async () => {
     expect((await pull((r) => (r.data.settingsVersion = TOKEN))).said).not.toContain(TOKEN);
   });
-  it.fails('as review text: not in the generated file', async () => {
+  it('as review text: not in the generated file', async () => {
     expect((await pull((r) => (r.data.reviews[0].text = TOKEN))).file).not.toContain(TOKEN);
+  });
+  it('written with codes, it is found too', async () => {
+    answer = (_req, res) => res.end(JSON.stringify(good()).replace('Sample review text.', TOKEN.replace('F', '\\u0046')));
+    const env = { BUILD_TOKEN: TOKEN, PUBLIC_API_URL: url };
+    await expect(pullSiteData({ root: dir, env, files: {}, tryMs: 2000, waitsMs: [1, 1], log: () => {} })).rejects.toThrow('build token');
   });
   it('as a field name or an error text: stops, and is not repeated', async () => {
     for (const change of [(r: any) => (r.data[TOKEN] = 1), (r: any) => (r.data.settings[TOKEN] = 1), (r: any) => Object.assign(r, { ok: false, error: { code: TOKEN, message: TOKEN } })]) {
@@ -110,23 +130,40 @@ describe('PB1-B4: the live script written another way (R-43)', () => {
     writeFileSync(join(dir, 'a.js'), `fetch(${JSON.stringify(url)})`);
     return distProblems({ dist: dir, env: preview(url), files });
   };
-  it.fails('a percent sign code: a preview gets no address', () => expect(orderAddresses(preview(ways['a percent sign code']), files).api).toBe(''));
-  it.fails('a percent sign code: the last check sees it', () => expect(lastCheck(ways['a percent sign code'])).toHaveLength(1));
-  it('the other two pass the first check, and the last one stops them', () => {
-    for (const name of ['a line break in the middle', 'a detour with ..'] as const) expect([name, lastCheck(ways[name]).length]).toEqual([name, 1]);
+  it('a percent sign code: a preview gets no address', () => expect(orderAddresses(preview(ways['a percent sign code']), files).api).toBe(''));
+  it('a percent sign code: the last check sees it', () => expect(lastCheck(ways['a percent sign code'])).toHaveLength(1));
+  it('the other two are stopped by both checks', () => {
+    for (const name of ['a line break in the middle', 'a detour with ..'] as const) {
+      expect([name, orderAddresses(preview(ways[name]), files).api, lastCheck(ways[name]).length]).toEqual([name, '', 1]);
+    }
+  });
+  it.each([
+    ['coded twice', LIVE.replace('LIVE', '%254CIVE')],
+    ['a coded slash', LIVE.replace('/s/', '%2Fs%2F')],
+    ['with a port and a host in capitals', LIVE.replace('script.google.com', 'SCRIPT.Google.com:443')],
+    ['a coded detour', LIVE.replace('/s/', '/s/x%2F..%2F')],
+    ['a broken code behind it', `${LIVE}/%`],
+  ])('%s: no address either', (_name, url) => {
+    expect(orderAddresses(preview(url), files).api).toBe('');
+    expect(lastCheck(url)).toHaveLength(1);
+  });
+  it('the test script written that way still works, and passes the last check', () => {
+    const url = 'https://script.google.com:443/macros/s/%54EST_example/exec';
+    expect(orderAddresses(preview(url), files).api).toBe(url);
+    expect(lastCheck(url)).toEqual([]);
   });
 });
 
 describe('PB1-B8: main without PREVIEW_API_URL', () => {
-  // Then a committed test address cannot be told from the live one, so the output should say so.
-  it.fails('the build says that it could not compare its address', () => {
-    expect(orderAddresses({ WORKERS_CI_BRANCH: 'main' }, files).note).toBeTruthy();
+  // Accepted (lead): a build cannot know which script an address belongs to. The launch checklist does it.
+  it('takes the committed address without comparing', () => {
+    expect(orderAddresses({ WORKERS_CI_BRANCH: 'main' }, files)).toMatchObject({ place: 'main', api: LIVE });
   });
 });
 
 describe('PB1-B5: the last check and an unknown script in a coded address', () => {
   const OTHER = 'https://script.google.com/macros/s/NOBODY_KNOWS/exec';
-  it.fails.each([
+  it.each([
     ['percent codes', encodeURIComponent(OTHER)],
     ['HTML codes', OTHER.replaceAll('/', '&#x2F;')],
     ['JavaScript codes', OTHER.replaceAll('/', '\\u002F')],
@@ -142,7 +179,7 @@ describe('PB1-B6: a phone or an address in disguise in a review (R-47)', () => {
   const [a, b, c] = ['98', '765', '43210'];
   const number = a + b + c;
   const local = (zero: number) => number.replace(/\d/g, (d) => String.fromCodePoint(zero + Number(d)));
-  it.fails.each([
+  it.each([
     ['three groups', `${a}${b[0]} ${b.slice(1)}${c[0]} ${c.slice(1)}`],
     ['with a dot', `${a}${b}.${c}`],
     ['Marathi digits', local(0x966)],
@@ -157,17 +194,42 @@ describe('PB1-B6: a phone or an address in disguise in a review (R-47)', () => {
   });
 });
 
+describe('PB1-B6: normal sentences with numbers stay allowed', () => {
+  it.each([
+    'Bought 3 sets for 1,188 in 2026, all 12 arrived in 4 days.',
+    'Paid 899 on 24.12.2026, came on 28/12/2026.',
+    'Ordered 24-12-2026 at 10:30, delivered to 411001.',
+    '10/10! 5 stars, 100% cotton, 7.5 cm wide.',
+    'Order from 2025 and 2026: 8 rakhis, then 25 more.',
+    'दिवाळीसाठी ५ राख्या घेतल्या, २०२६ मध्ये पुन्हा घेणार.',
+    'I <3 it \u{1F468}\u200D\u{1F469}\u200D\u{1F467} 9/10',
+  ])('%s', (text) => {
+    const { data } = good();
+    data.reviews[0].text = text;
+    expect(checkExport(data).reviews[0].text).toBe(text);
+  });
+});
+
 describe('PB1-B7: a label nobody can see, or that arrived damaged', () => {
-  it.fails.each([
+  it.each([
     ['only a joiner', '\u200d'],
     ['only an accent', '\u0301'],
     ['a sign that could not be read', '10% off from \ufffd500'],
     ['half an emoji', '10% off \ud83d'],
+    ['a joiner between Latin letters', '10% o\u200dff'],
   ])('%s is refused', (_name, label) => {
     const settings = goodSettings();
     settings.offers.auto[0].label = label;
     expect(checkSettings(settings).ok).toBe(false);
   });
+});
+
+it('PB1-B7: joiners that Marathi and family emoji need stay allowed in a label', () => {
+  for (const label of ['\u0926\u0930\u094d\u200d\u092f\u093e 10%', '\u{1F468}\u200d\u{1F469}\u200d\u{1F467} 10%', 'दिवाळी \u2764\ufe0f 10%']) {
+    const settings = goodSettings();
+    settings.offers.auto[0].label = label;
+    expect([label, checkSettings(settings).ok]).toEqual([label, true]);
+  }
 });
 
 describe('held', () => {
