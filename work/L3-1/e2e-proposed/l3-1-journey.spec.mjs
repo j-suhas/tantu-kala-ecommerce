@@ -12,6 +12,11 @@ const place = async (page) => {
   await page.waitForTimeout(750);
   await id(page, 'place-order').click();
 };
+/** A press right after a new screen does not count (L3-3, ruling 17). */
+const leave = async (page) => {
+  await page.waitForTimeout(750);
+  await id(page, 'leave-order').click();
+};
 const textOf = (href) => new URL(href).searchParams.get('text');
 
 test.beforeEach(async ({ page, request }) => {
@@ -70,7 +75,7 @@ for (const from of ['the shop', 'samples']) test(`a real order, pieces from ${fr
 
   await page.reload();
   await expect(id(page, 'order-ref')).toHaveText(ref);
-  await id(page, 'leave-order').click();
+  await leave(page);
   await expect(id(page, 'bag-empty')).toBeVisible();
   await id(page, 'last-order').click();
   await expect(id(page, 'order-ref')).toHaveText(ref);
@@ -139,7 +144,7 @@ test('no answer: do not pay, and Retry sends the same bytes with the same key, a
   await expect(id(page, 'order-items')).toContainText('Sample piece B');
   await expect(id(page, 'order-items')).not.toContainText('long name');
   await expect(id(page, 'still-in-bag')).toContainText('1 piece');
-  await id(page, 'leave-order').click();
+  await leave(page);
   await expect(id(page, 'bag-line')).toHaveCount(1);
   await expect(id(page, 'field-name')).toHaveValue('');
 });
@@ -316,11 +321,11 @@ test('after an order with engraved text: Back, a load and storage show none of i
   await page.goto('/about/');
   await page.goBack();
   await expect(id(page, 'order-screen')).toBeVisible();
-  await id(page, 'leave-order').click();
+  await leave(page);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-500","qty":1}]'));
   await page.reload();
   // The order that waits for its payment comes first; from there back to the new bag.
-  await id(page, 'leave-order').click();
+  await leave(page);
   for (const f of [...Object.keys(WHO), 'city', 'state']) await expect(id(page, `field-${f}`), f).toHaveValue('');
   const kept = await storage(page);
   for (const v of [...Object.values(WHO), 'QZX', 'Sample City']) expect(kept).not.toContain(v);
@@ -348,7 +353,7 @@ test('a bag that changed without this page knowing is shown first, not ordered',
   await fill(page);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
   await place(page);
-  await expect(page.getByRole('alert')).toContainText('Your total is now ₹800Check it, then place your order.');
+  await expect(page.getByRole('alert')).toContainText('Your total is now ₹800 Check it, then place your order.');
   await expect(id(page, 'bag-line')).toHaveCount(1);
   expect(sent).toHaveLength(0);
   // 1,000 less 20% is 800: free delivery.
@@ -392,7 +397,7 @@ for (const how of ['click', 'tap', 'double click'])
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹289');
     await id(page, 'line-qty').fill('2');
     await id(page, 'place-order')[{ click: 'click', tap: 'tap', 'double click': 'dblclick' }[how]]();
-    await expect(told(page)).toContainText('Your total is now ₹489Check it, then place your order.');
+    await expect(told(page)).toContainText('Your total is now ₹489 Check it, then place your order.');
     // The second half of a double tap moves the focus itself; the notice was read out before that.
     if (how !== 'double click') await expect(told(page)).toBeFocused();
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
@@ -488,7 +493,7 @@ test('B5: the other tab saved the order while this one waited: this tab shows it
   await expect(id(other, 'order-screen')).toBeVisible();
   await expect(id(page, 'order-ref')).toHaveText('TK-000000-FAKA', { timeout: 20_000 });
   expect(await storage(page)).not.toContain(WHO.name);
-  await id(page, 'leave-order').click();
+  await leave(page);
   await expect(id(page, 'bag-empty')).toBeVisible();
   await expect(id(page, 'last-order')).toBeVisible();
 });

@@ -13,13 +13,21 @@
 
 ## Not done / known gaps
 
-- The checkout's own script is @MOUNT@ bytes, L3-1 ended at 17,711. Patch 1 brings most of it back (measured: 61 bytes less, and 284 less in `form-checks`, which the checkout also loads)
+- The checkout's own script is 18,044 bytes, L3-1 ended at 17,711. Patch 1 brings most of it back (measured: 61 bytes less, and 284 less in `form-checks`, which the checkout also loads)
 - Nothing was tried on a real phone with a real UPI app, nor in the browsers inside WhatsApp and Instagram
 - The QR code was read by our own reader, not by a payment app
 
 ## Verified by
 
-@VERIFY@
+Product code at commit 23866dd (`build` and the comparison ran at fb02c9a, vitest too; only a test constant changed after it):
+
+- `npm run build`: exit 0, 42 pages. Against the build from before my changes: only the build number and time differ
+- `npx vitest run`: 86 files, 3,600 passed, 1 todo
+- `check:` scope, deps, pii, seo, urls, csp, content: exit 0. `check:ui` was not run
+- `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
+- Browser, L3-3: 109 of 109 on android-small, on desktop and on iphone
+- Browser, L3-1: 103 passed on each device; the others (9, 8 and 9) failed on old expectations. After the changes listed below those tests were run again: 10, 9 and 10 passed
+- Size, gzip: `mount` 18,044; only with an order: `Placed` 5,604 and the QR maker 9,523
 
 - Pictures: `work/L3-3/screens/` (360 px, 1280 px, 320 px with text at 200%). Opened and looked at
 
@@ -27,6 +35,7 @@
 
 - `l3-1-journey`, `l3-1-press`: "Your total is now ₹…" without the full stop (N6), six places
 - `l3-1-journey`: "no way to pay here yet" is gone, because there is one now
+- `l3-1-journey`: five presses on "Start a new order" or "Back to your bag" now wait 0.75 seconds after the screen appeared (ruling 17)
 - `tests/unit/checkout-view.test.ts`: two titles without the full stop
 
 ## Patches for files outside my scope (`work/L3-3/patches/`)
