@@ -72,10 +72,12 @@ describe.skipIf(!built)('built policy pages', () => {
   });
 
   it('keeps the promises of the old page and drops the festival date', () => {
-    const t = text('shipping-returns');
+    let t = text('shipping-returns');
     for (const s of ['within 48 hours of delivery with a photo', 'replace it or refund you in full', '5 to 7 working days']) {
-      expect(t).toContain(s);
+      expect(t, 'a promise to customers changed on the shipping page: a developer has to confirm it').toContain(s);
     }
+    // What the shop team typed in legal.mjs may say what it likes about delivery.
+    for (const value of Object.values(LEGAL)) if (typeof value === 'string' && value) t = t.split(value.replace(/\s+/g, ' ')).join(' ');
     expect(t).not.toMatch(/Raksha|please order by/i);
   });
 

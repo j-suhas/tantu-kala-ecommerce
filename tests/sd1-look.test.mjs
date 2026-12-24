@@ -38,9 +38,7 @@ describe('SD-1 look findings', () => {
     expect(read('src/components/checkout/OldCartPage.astro')).not.toMatch(/within a few hours/);
   });
 
-  // Needs the owner to say what is in the set.
-  it.fails('L4 Bhaiya Bhabhi set says what the bhabhi piece actually is', () => {
-    const set = JSON.parse(read('src/data/products.json')).find((p) => p.slug === 'bhaiya-bhabhi-rakhi-set');
-    expect(set.description).not.toMatch(/Lumba-inspired or matching/);
-  });
+  // Needs the owner to say what is in the set. Product text is the owner's (D-133): this is only a
+  // reminder, so rewriting or removing the set never turns the build red.
+  it.todo('L4 Bhaiya Bhabhi set says what the bhabhi piece actually is');
 });

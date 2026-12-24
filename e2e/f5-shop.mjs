@@ -12,6 +12,18 @@ export const up = (amount, percent) => {
   return (h - (h % 100)) / 100 + (h % 100 ? 1 : 0);
 };
 
+/** Offer, delivery and total for goods worth `sub`, as the site charges today: the highest offer reached, on the
+ * whole bag; free delivery judged before the offer. Worked out here, apart from the site's own functions. */
+export function costOf(feed, sub) {
+  const tiers = [...(feed.coupons?.autoOrderValue ?? [])].sort((a, b) => a.minSubtotal - b.minSubtotal);
+  const percent = tiers.filter((t) => sub >= t.minSubtotal).at(-1)?.percentOff ?? 0;
+  const goods = up(sub, percent);
+  const { flat, freeAbove } = feed.shipping;
+  const delivery = freeAbove && sub >= freeAbove ? 0 : flat || 0;
+  const discount = sub - goods;
+  return { sub, percent, discount, delivery, total: goods + delivery, coupon: percent ? `${percent}% (-${discount})` : '' };
+}
+
 /** Pieces with a stock number have a quantity limit that the feed doesn't show; the picks leave them out. */
 const limited = new Set(
   JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'))
@@ -28,17 +40,9 @@ export async function loadShop(request) {
   const tiers = [...(feed.coupons?.autoOrderValue ?? [])].sort((a, b) => a.minSubtotal - b.minSubtotal);
   /** The lowest offer, or null when the shop has none. */
   const offer = tiers[0] ?? null;
-  const { flat, freeAbove } = feed.shipping;
 
   const subtotalOf = (bag) => bag.reduce((n, [p, q]) => n + p.unit * q, 0);
-  /** What the site charges today: the offer on the whole bag, free delivery judged before the offer. */
-  const cost = (bag) => {
-    const sub = subtotalOf(bag);
-    const percent = tiers.filter((t) => sub >= t.minSubtotal).at(-1)?.percentOff ?? 0;
-    const goods = up(sub, percent);
-    const delivery = freeAbove && sub >= freeAbove ? 0 : flat || 0;
-    return { sub, percent, discount: sub - goods, delivery, total: goods + delivery };
-  };
+  const cost = (bag) => costOf(feed, subtotalOf(bag));
 
   /** Two different pieces, up to 6 of each, closest to the offer line on the side asked for. Null if there are none. */
   const pairNear = (side) => {

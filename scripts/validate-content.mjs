@@ -3,7 +3,7 @@
 // node_modules/.cache/tantu-kala/content-audit.md (never into dist/, which is public).
 //
 //   node scripts/validate-content.mjs            legacy (untagged) products are WARNINGS, exit 0
-//   node scripts/validate-content.mjs --strict   every error fails, exit 1 (wired into build by C-1)
+//   node scripts/validate-content.mjs --strict   every error fails, exit 1 (the build and check:content use this)
 //
 // Needs a Node that runs .ts files directly (Node 22.18+ / 23.6+).
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
@@ -62,8 +62,12 @@ if (existsSync(collectionsFile)) {
 
 const campaignFile = resolve(root, 'src/config/campaigns.mjs');
 const { campaignProblems } = await import(pathToFileURL(resolve(root, 'src/lib/campaign.ts')).href);
+const { hiddenFestivalNotices } = await import(pathToFileURL(resolve(root, 'src/components/campaign/pieces.ts')).href);
+// Not errors: the site simply leaves such a festival out, and the owner should know why.
+let notices = [];
 try {
   const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+  notices = hiddenFestivalNotices(CAMPAIGNS, list, Date.now());
   errors = errors.concat(campaignProblems(CAMPAIGNS, { occasions: taxonomy.occasions }).map((message) => ({ message })));
 } catch (error) {
   errors.push({
@@ -100,11 +104,12 @@ writeFileSync(out, report);
 
 console.log(`Report saved to ${out}`);
 console.log(report);
+for (const notice of notices) console.log(`NOTICE: ${notice}`);
 if (failures.length) {
   const untagged = failures.some((e) => e.legacy);
   console.error(
     `Content check FAILED: ${failures.length} error(s), listed just above.` +
-      (untagged ? ' Products without type: tags need tagging: run task C-1.' : ''),
+      (untagged ? ' Every product needs a type: tag, such as "type:rakhis".' : ''),
   );
   process.exit(1);
 }

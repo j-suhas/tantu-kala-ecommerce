@@ -16,7 +16,7 @@ const heading = type && items.every((i) => i.types.includes(type)) ? `More ${lab
     <div class="wrap">
       <h2 id="h-rel">{heading}</h2>
       <ul class="grid">
-        {items.map((p) => <ProductCard summary={p} pill />)}
+        {items.map((p) => <ProductCard summary={p} />)}
       </ul>
     </div>
   </section>
