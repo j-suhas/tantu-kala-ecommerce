@@ -20,6 +20,10 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
 | `Emails.gs` | the email to you for each new order |
+| `Owner.gs` | what the menu items share: which order, the windows, one safe change |
+| `Paid.gs`, `Shipped.gs` | **Mark paid** and **Mark shipped** |
+| `Edit.gs` | the times, when you change a status by hand |
+| `Jobs.gs`, `Scan.gs` | the job of each morning with its email, and the check of each night |
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
@@ -39,7 +43,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
-| `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent**, and nothing says so |
+| `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
 | `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
@@ -118,14 +122,95 @@ the email too: the script cannot tell it from a city. No email comes when `check
 | `many` | more than 30 orders in the shop within one hour |
 | `no-email` | the email could not go out. The last 20 emails of a day are kept for warnings |
 
-Until the daily digest is built (task OPS-MENU), look at the `check` column yourself.
+The daily list names these orders, with the reason in words.
+
+### Mark paid
+
+Click any cell in the row of the order in **Orders**, then **Tantu Kala → Mark paid**. With no order selected it asks for
+the reference.
+
+1. The window shows reference, customer and the exact total. Look for that amount in **your own** bank or UPI app. A
+   screenshot is not proof.
+2. Type the UPI transaction number from your app: 12 digits, also called UTR. Some apps show a longer ID too; do not
+   take that one. For other payments type `cash`, or `bank` and the reference of the transfer.
+3. The row gets `Paid`, the time and the number. **Customers** gets the name, number of paid orders and amount
+   (without delivery and gift wrap). The request of a quote becomes `Accepted`.
+
+It works from `Placed`, `Payment claimed`, `Expired` and `Cancelled`. A number that is already on another order is
+refused, and the window names that order. Choosing it again for a paid order changes nothing in the row and works
+the customer's totals out again, so nothing counts twice.
+
+**A wrong number typed?** Set the status back to `Payment claimed`, then Mark paid again. **Set to `Paid` by hand?** Do the
+same: without Mark paid there is no number, and the nightly check names the order. When you cancel a paid
+order by hand, **Customers** still counts it until the next Mark paid for the same phone.
+
+### Mark shipped
+
+Select the order, then **Tantu Kala → Mark shipped**. It works only from `Paid` and `In making`. Choose the courier (empty
+means India Post Speed Post) and type the tracking number. Then it shows a message for the customer: select the text, copy
+it, and send it on WhatsApp. For the same message again, choose Mark shipped again: a shipped order is not
+changed. If the number was wrong, correct it in `consignment` first.
+
+Other couriers go in the **Settings** tab: `couriers` in the column `key`, and in `value` a list like this one:
+
+```
+[{"name":"DTDC","trackingPageUrl":"https://www.dtdc.com/"}]
+```
+
+A courier whose site takes the number in its address has `trackingUrlTemplate` with `{number}` in it, in place of
+`trackingPageUrl`. Try it with a real number first. Only the sites in `COURIER_HOSTS_` in `Shipped.gs` are allowed. With a
+mistake in the list, the window says so and only India Post is offered.
+
+### A status changed by hand
+
+`statusAt` gets the time by itself, and `paidAt`, `shippedAt` or `deliveredAt` too if it is still empty. An unpaid
+order closes 72 hours after `statusAt`, so an order you set back to `Placed` gets three new days. When you paste old
+values back, paste `status` and `statusAt` together: then your old time stays.
+
+Sheets asks "are you sure" in columns the script fills in. The columns for you are `status`, `courier`, `consignment`
+and `ownerNotes`.
+
+### Set up the daily jobs
+
+Choose **Tantu Kala → Set up the daily jobs** once, **from one Google account only**. Google asks for one new permission: to
+let the script run when you are not there. Twice is harmless; from a second account every job would run twice.
+
+**Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired`, and quotes the day after their last
+day. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it:
+
+| List | What to do |
+| --- | --- |
+| Says they paid, but the order was closed | look in your UPI app. Found: Mark paid, or a refund. Not found: a WhatsApp message. The line stays for 7 days, or until you change the status |
+| Payment claimed, not checked yet | look in your UPI app, then Mark paid |
+| New orders since the last list | compare with your emails: an order without one is only here |
+| Not paid yet | send the customer a WhatsApp reminder. Each order is here once |
+| Quotes that end soon | the same, on the last two days |
+| Requests without an answer | answer them |
+| Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
+| While closing unpaid orders something went wrong | do what the line says |
+
+**Each night, at about 23:30,** the script looks for rows that cannot be right: a wrong status, a total that does not add
+up, an order without items, `Paid` without a number, one number on two orders, a photo that is missing. It
+repairs nothing and sends one email. The same list comes again only when something in it changes, or after a week. Log rows
+older than 90 days are deleted.
+
+If a job fails, Google sends an email about it to the account that set it up, and **Log** has a row `dailyJob` or `nightlyJob`:
+
+| Word | Meaning |
+| --- | --- |
+| `EXPIRE_FAILED`, `EXPIRE_NOT_ALL` | not every unpaid order was closed; the next morning goes on |
+| `EXPIRE_MOVED` | the tab was sorted, or a row deleted, while an order was closed. Another order may say `Expired`: put back its `status` and `statusAt` from **File → Version history** |
+| `REQUEST_NOT_SET` | an expired quote whose row in **Requests** may not say `Expired`: set it by hand |
+| `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
+| `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
 
 What to know when you work in these tabs:
 
 - Do not move, rename or insert columns, and keep the column names in row 1: no title above them.
 - Own columns go on the right, as plain cells you type in. No tick boxes and no formulas filled down the
   whole tab: Google counts those rows as used, so new orders land below them, out of sight.
-- When you copy a row to write down another order, empty `key` in the copy and give it another `ref`.
+- When you copy a row to write down another order, empty `key` and `paymentRef` in the copy, give it another `ref`, and
+  choose its status again so that `statusAt` is new.
 - **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
   the customer was asked to try again. You need to do nothing: nothing counts these rows.
 

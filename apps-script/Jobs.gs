@@ -81,7 +81,7 @@ function expireSome_(tab, tried, words, notes) {
     SpreadsheetApp.flush();
     const row = readRowAt_(tab, place.row)[0];
     const now = new Date();
-    if (!row || row.ref !== place.ref || !expires_(row, now) || own_(tried, row.ref)) return; // moved: the next round finds it
+    if (!row || row.ref === '' || !expires_(row, now) || own_(tried, row.ref)) return; // moved: the next round finds it
     tried[row.ref] = true;
     written[row.ref] = true;
     setCells_(tab, row.row, { status: 'Expired', statusAt: now });
