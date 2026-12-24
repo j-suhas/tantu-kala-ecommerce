@@ -260,7 +260,7 @@ describe('the last words of the security review', () => {
 });
 
 describe('many refunds on one morning', () => {
-  const phoneOf = (i) => `+91${7000000000 + i}`;
+  const phoneOf = (i) => `+91${Number(OTHER.slice(3)) + i}`;
   const many = (n) => {
     const s = shop();
     for (let i = 0; i < n; i++) {
