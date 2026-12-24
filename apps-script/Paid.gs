@@ -142,7 +142,7 @@ function askPayment_(ui, order) {
 /** 91 and a phone are 12 digits too, and stand next to the payment in many apps. */
 function isOwnPhone_(order, number) {
   const phone = phoneDigits_(order.phone);
-  return phone.length === 10 && paymentKeys_(number).some(function (key) {
+  return paymentKeys_(number).some(function (key) {
     return key.replace(/^(?:91|0)(?=[0-9]{10}$)/, '') === phone;
   });
 }

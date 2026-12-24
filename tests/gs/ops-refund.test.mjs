@@ -58,6 +58,16 @@ describe('1. a refund is Cancelled with its number', () => {
     job(s, 'dailyJob');
     expect(customer(s).paidOrders).toBe(0);
   });
+  test('it makes no customer row, also when another order of the phone is paid; a typing slip in the status takes nothing away', () => {
+    const s = put(put(shop(), ME, { status: 'Cancelled', paymentRef: UTR }), NEXT, { status: 'Paid', paymentRef: SECOND });
+    job(s, 'dailyJob');
+    expect(s.rows('Customers')).toEqual([]);
+    const t = put(shop(), ME);
+    start(t, 'markPaid', ME, UTR);
+    t.setCell('Orders', 0, 'status', 'Shiped');
+    job(t, 'dailyJob');
+    expect(customer(t).paidOrders).toBe(1);
+  });
   test('a fault there does not stop the email, and the next morning puts it right', () => {
     const s = closed();
     s.g.fail.write = (tab) => { if (tab === 'Customers') throw new Error('away'); };
