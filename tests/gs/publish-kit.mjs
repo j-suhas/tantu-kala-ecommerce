@@ -60,6 +60,11 @@ export function shop({ props = {}, settings = BASE, now } = {}) {
   };
   return s;
 }
+/** A publish of these settings, whatever they are, as if the menu had made it. */
+export function putPublish(s, { version, settings, time = NOON, result = 'Sent' }) {
+  s.seed('Publish log', { time: new Date(time), version, snapshot: JSON.stringify(settings), result });
+  s.g.props.LAST_PUBLISHED = JSON.stringify([{ version, hash: s.ctx.hash_(s.ctx.sortedJson_(settings)) }]);
+}
 /** Starts a menu item and answers its windows. Gives the text of the last one, '' when none opened. */
 export function start(s, item, ...answers) {
   s.answers = answers;

@@ -18,7 +18,8 @@ function isItLive_() {
   const build = readBuild_(url);
   const place = isTestCopy_() ? 'The TEST site' : 'The live site';
   checkConnected_(build);
-  if (!newestSent_(rows)) {
+  const last = provenPublish_(rows, place);
+  if (!last) {
     endWith_(
       'NEVER',
       'Nothing was published from this Sheet yet. Until the first publish the site has the default prices and no reviews. ' +
@@ -26,11 +27,10 @@ function isItLive_() {
     );
   }
   checkAnswered_(build);
-  const last = newestRow_(rows);
+  checkLastTryWasSent_(rows, last, build.settingsVersion, place);
   if (build.settingsVersion !== last.version) return endWith_.apply(null, notTheLast_(rows, last, build.settingsVersion, place));
 
   const snapshot = snapshotOf_(last);
-  if (!snapshot) endWith_('SNAPSHOT', 'The site has the last version, but its snapshot in the tab Publish log cannot be read, so the prices were not compared. Choose Publish again.');
   const shown = readShownSettings_(url, build);
   if (changedKeys_(shown, snapshot).length > 0) {
     endWith_(
@@ -43,15 +43,42 @@ function isItLive_() {
   return { word: 'LIVE', text: 'Yes. ' + place + ' shows what was published on ' + dayAndTime_(last.time) + '.' + notPublishedYet_(snapshot) };
 }
 
-/** Why the site has another version than the last publish, as [word, text]. */
-function notTheLast_(rows, last, version, place) {
+/** The publish that a build gets, chosen in the same way, or null before the first one. */
+function provenPublish_(rows, place) {
+  try {
+    return lastPublish_(rows);
+  } catch (err) {
+    if (!err || err.name !== 'PUBLISH_LOG') throw err;
+    return endWith_(
+      'PUBLISH_LOG',
+      'It cannot be said. The row of the last publish in the tab Publish log was changed, copied or deleted. ' +
+        place + ' stays as it is, and no new build of it works until you publish again. Look at Settings, then choose Publish.',
+    );
+  }
+}
+
+/** Stops when the newest row is later than the last publish and says "Not sent": what she wanted last is not there. */
+function checkLastTryWasSent_(rows, last, version, place) {
+  const failed = rows.filter(function (row) {
+    return wasNotSent_(row) && isDate_(row.time) && isDate_(last.time) && row.time > last.time && row.time.getTime() <= Date.now();
+  });
+  if (failed.length === 0) return;
+  const newest = failed.reduce(function (a, b) {
+    return b.time > a.time ? b : a;
+  });
+  endWith_('NOT_SENT', 'No. The publish of ' + dayAndTime_(newest.time) + ' was not sent. ' + shownPublish_(rows, version, place) + ' Choose Publish.');
+}
+
+function shownPublish_(rows, version, place) {
   const shown = rows.filter(function (row) {
     return row.version === version;
   })[0];
-  const old = shown ? place + ' shows the publish of ' + dayAndTime_(shown.time) + '.' : place + ' shows a version that this Sheet does not know.';
-  if (wasNotSent_(last)) {
-    return ['NOT_SENT', 'No. The publish of ' + dayAndTime_(last.time) + ' was not sent. ' + old + ' Choose Publish.'];
-  }
+  return shown ? place + ' shows the publish of ' + dayAndTime_(shown.time) + '.' : place + ' shows a version that this Sheet does not know.';
+}
+
+/** Why the site has another version than the last publish, as [word, text]. */
+function notTheLast_(rows, last, version, place) {
+  const old = shownPublish_(rows, version, place);
   // A time typed by hand can lie ahead, or be none: then nobody knows how long ago it was.
   const age = isDate_(last.time) ? Math.floor((Date.now() - last.time.getTime()) / 60000) : -1;
   if (age >= 0 && age < BUILD_MINUTES_) {

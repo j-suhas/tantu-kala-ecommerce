@@ -311,7 +311,7 @@ function holdsPhone_(text) {
 function contentCheck_() {
   const settings = settingsInTab_();
   const reviews = reviewsInTab_();
-  return { settings: settings.settings, reviews: reviews.count, problems: settings.problems.concat(reviews.problems) };
+  return { settings: settings.settings, reviews: reviews.count, reviewsHash: reviews.hash, problems: settings.problems.concat(reviews.problems) };
 }
 
 /** The names of the rows that are published. */
@@ -423,14 +423,15 @@ function personalLabels_(settings) {
 function reviewsInTab_() {
   const columns = ['createdAt', 'productSlug', 'rating', 'text', 'displayName', 'consent', 'approved'];
   const problems = [];
-  let count = 0;
+  const approved = [];
   readRows_(openTab_('Reviews'), columns).forEach(function (row) {
     if (row.approved === '' || row.approved === false) return;
     const problem = reviewProblem_(row);
     if (problem) problems.push('Reviews, row ' + row.row + ', ' + problem);
-    else count++;
+    else approved.push(sortedJson_([row.createdAt.getTime(), row.productSlug, row.rating, row.text, row.displayName]));
   });
-  return { count: count, problems: problems };
+  // The hash tells whether they are the same ones, in any order: she may sort the tab.
+  return { count: approved.length, hash: hash_(approved.sort().join('\n')), problems: problems };
 }
 
 function reviewProblem_(row) {

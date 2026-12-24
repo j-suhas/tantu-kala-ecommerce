@@ -149,13 +149,29 @@ describe('never called live when it is not', () => {
     site(s, { version });
     expect(ask(s)).toMatch(/^Yes\..*12:20/s);
   });
-  test('the snapshot cannot be read, so nothing can be compared', () => {
-    const s = after(5);
-    s.setCell('Publish log', 0, 'snapshot', 'oops');
-    site(s, { version: newest(s).version });
+  test('R-48: somebody changed the snapshot, and the site shows just that: never Yes', () => {
+    const edited = { ...BASE, shipping: { standard: 10, freeAbove: 599 } };
+    for (const snapshot of ['oops', JSON.stringify(edited)]) {
+      const s = after(5);
+      s.setCell('Publish log', 0, 'snapshot', snapshot);
+      site(s, { version: newest(s).version, settings: edited });
+      const text = ask(s);
+      not(text);
+      expect(text).toMatch(/^It cannot be said\..*was changed.*Settings.*Publish/s);
+      expect([newest(s).result, lastLog(s).error]).toEqual(['Sent', 'PUBLISH_LOG']);
+      expect(start(s, 'publishSite', 'YES')).toContain('has started');
+      site(s, { version: newest(s).version });
+      expect(ask(s)).toMatch(/^Yes\./);
+    }
+  });
+  test('the time of the last publish became text and the site shows the older one: No', () => {
+    const s = after(20);
+    const first = newest(s).version;
+    after(20, s);
+    s.setCell('Publish log', 1, 'time', 'yesterday');
+    site(s, { version: first });
     const text = ask(s);
-    not(text);
-    expect(text).toMatch(/snapshot.*cannot be read.*Publish/s);
+    expect(text).toMatch(/^No\..*did not arrive.*Publish/s);
   });
 });
 

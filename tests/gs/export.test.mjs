@@ -3,6 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { contract, EMAIL, load, PHONE } from '../contracts/load.mjs';
 import { settingsCases } from '../fixtures/settings-cases.mjs';
 import { comparable, example, NOON, problemsOf, readyScript } from './harness.mjs';
+import { putPublish } from './publish-kit.mjs';
 
 const ASK = example('site.export', 'settings and reviews').request;
 const GOOD = example('site.export', 'settings and reviews').reply.data;
@@ -13,7 +14,7 @@ const script = ({ settings = GOOD.settings, reviews = [] } = {}) => {
   s.seed('Settings', { key: 'shipping.standard', value: 5, notes: '' });
   for (const r of reviews) s.seed('Reviews', r);
   s.seed('Publish log', { time: new Date(NOON - 1000), version: 'older', snapshot: '{}', result: 'Live' });
-  s.seed('Publish log', { time: new Date(NOON), version: 'sample-settings-1', snapshot: JSON.stringify(settings), result: 'Sent' });
+  putPublish(s, { version: 'sample-settings-1', settings });
   return s;
 };
 const post = (s, r = ASK) => {
@@ -93,6 +94,7 @@ test('no publish yet: "try again", which the build takes as "use the values of t
   for (const s of [readyScript(), script()]) {
     const tab = s.sheet('Publish log');
     if (tab.rows.length > 1) s.g.sheets.splice(s.g.sheets.indexOf(tab), 1);
+    delete s.g.props.LAST_PUBLISHED;
     expect(comparable(post(s))).toEqual(comparable(example('site.export', 'try again').reply));
   }
 });

@@ -13,6 +13,8 @@
 var RESULTS_ = { started: 'Started', sent: 'Sent', notSent: 'Not sent', notKnown: 'Not known', live: 'Live' };
 
 var PUBLISH_WAIT_MINUTES_ = 3;
+/** In LAST_PUBLISHED: the last one, and earlier ones for when it was not sent. */
+var PUBLISHES_KEPT_ = 10;
 var NOTHING_SENT_ = 'Nothing was sent to the site. ';
 var NOTHING_CHANGED_ = 'Nothing was changed. ';
 
@@ -90,17 +92,16 @@ function publish_(ui) {
   const rows = open ? publishRows_(open) : [];
   checkNotTooSoon_(rows);
   const wanted = goodContent_();
-  const last = newestSent_(rows);
+  const last = soft_(function () {
+    return lastPublish_(rows);
+  }, null);
   const question =
     changesInWords_(wanted.settings, last) + '\n' + reviewsInWords_(wanted.reviews) + '\n\nPut this on ' + siteInWords_() + '?';
   if (!saysYes_(ui, 'Publish', question)) return null;
   const saved = savePublish_(wanted);
   const outcome = callDeploy_(address);
-  const isNoted = setResult_(saved.version, outcome.result);
-  if (outcome.result === RESULTS_.notSent) {
-    rememberLast_(saved.before);
-    if (!isNoted) endWith_(outcome.word, outcome.text + '\n\n' + leftRow_(saved.time));
-  }
+  const isNoted = outcome.result === RESULTS_.notSent ? takeBack_(saved) : setResult_(saved.version, outcome.result);
+  if (outcome.result === RESULTS_.notSent && !isNoted) endWith_(outcome.word, outcome.text + '\n\n' + leftRow_(saved.time));
   if (outcome.result !== RESULTS_.sent) endWith_(outcome.word, outcome.text);
   return outcome;
 }
@@ -120,7 +121,7 @@ function goodContent_() {
 function leftRow_(time) {
   return (
     'One thing is left: the row of ' + clockTime_(time) + ' in the tab Publish log should say "Not sent" in the column result. ' +
-    'Type that there, or the next build of the site takes these settings.'
+    'Type that there. Until then the next build of the site may take these settings, or stop.'
   );
 }
 
@@ -141,28 +142,31 @@ function checkNotTooSoon_(rows) {
 
 /**
  * The snapshot, before the call: the build asks for its version. Everything is read again inside the lock,
- * because the window can have been open for minutes. Gives { version, time, before }, before being the version
- * of the publish before this one, or stops with nothing sent.
+ * because the window can have been open for minutes. Gives { version, time, before }, before being what
+ * LAST_PUBLISHED held until then, or stops with nothing sent.
  */
 function savePublish_(wanted) {
-  const before = lastPublished_();
+  const props = PropertiesService.getScriptProperties();
   const time = new Date();
   let version = '';
+  let before = '';
   try {
     const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
       const tab = openPublishLog_(true);
       const rows = publishRows_(tab);
       checkNotTooSoon_(rows);
       const now = goodContent_();
-      if (sortedJson_(now.settings) !== sortedJson_(wanted.settings) || now.reviews !== wanted.reviews) {
+      if (sortedJson_(now.settings) !== sortedJson_(wanted.settings) || now.reviewsHash !== wanted.reviewsHash) {
         endWith_('CHANGED', NOTHING_SENT_ + 'Settings or Reviews changed while the window was open. Choose Publish again.');
       }
+      before = props.getProperty('LAST_PUBLISHED') || '';
       version = newRef_('S', rows.map(function (row) {
         return row.version;
       }), time);
       addRows_(tab, [{ time: time, version: version, snapshot: JSON.stringify(now.settings), result: RESULTS_.started }]);
       SpreadsheetApp.flush();
-      PropertiesService.getScriptProperties().setProperty('LAST_PUBLISHED', version);
+      const publishes = [{ version: version, hash: hash_(sortedJson_(now.settings)) }].concat(publishesIn_(before));
+      props.setProperty('LAST_PUBLISHED', JSON.stringify(publishes.slice(0, PUBLISHES_KEPT_)));
       return true;
     });
     if (!done) stop_(serverError_(true), 'LOCK');
@@ -175,33 +179,66 @@ function savePublish_(wanted) {
   } catch (err) {
     if (!version) throw err;
     // The row may be there: it must say that nothing went out, or the next build takes it.
-    rememberLast_(before);
-    if (setResult_(version, RESULTS_.notSent)) throw err;
+    if (takeBack_({ version: version, before: before })) throw err;
     return endWith_('LEFT', NOTHING_SENT_ + 'Something went wrong at Google.\n\n' + leftRow_(time) + ' If there is no such row, all is well. Then choose Publish again after three minutes.');
   }
 }
 
 /**
- * The version of the last publish, '' before the first. Only to notice that its row is gone: the site must then
- * not fall back to older prices in silence.
+ * What LAST_PUBLISHED holds: [{ version, hash }], the last publish first, [] before the first one. The hash is of its
+ * settings. The Publish log is only cells, and anybody with the Sheet can change them; nobody changes this by hand.
+ * The earlier ones are for when the last one was not sent. Something unreadable counts as a publish without a row.
  */
-function lastPublished_() {
-  return PropertiesService.getScriptProperties().getProperty('LAST_PUBLISHED') || '';
+function publishesIn_(text) {
+  if (!text) return [];
+  const list = soft_(function () {
+    return JSON.parse(text);
+  }, null);
+  const isGood = Array.isArray(list) && list.length > 0 && list.every(isObject_);
+  return isGood ? list : [{ version: '', hash: '' }];
 }
 
-function rememberLast_(version) {
-  soft_(function () {
-    PropertiesService.getScriptProperties().setProperty('LAST_PUBLISHED', version);
+/**
+ * The row of the last publish that may have reached the site, or null before the first one. It is found by its
+ * version and proven by its hash, never by its time or its place. Only when it says "Not sent" does the one before
+ * it count, proven in the same way. Stops when a row is gone, is there twice or holds other settings: older or
+ * changed prices would go out in silence.
+ */
+function lastPublish_(rows) {
+  const publishes = publishesIn_(PropertiesService.getScriptProperties().getProperty('LAST_PUBLISHED'));
+  for (let i = 0; i < publishes.length; i++) {
+    const found = rows.filter(function (row) {
+      return row.version === publishes[i].version;
+    });
+    const settings = found.length === 1 ? snapshotOf_(found[0]) : null;
+    if (!settings || hash_(sortedJson_(settings)) !== publishes[i].hash) stop_(serverError_(false), 'PUBLISH_LOG');
+    if (!wasNotSent_(found[0])) return found[0];
+  }
+  // None is known. A row that says something else came from another copy of the script, or by hand.
+  if (!rows.every(wasNotSent_)) stop_(serverError_(false), 'PUBLISH_LOG');
+  return null;
+}
+
+/**
+ * Nothing went out: the row says "Not sent", and LAST_PUBLISHED is as it was before, unless somebody else has
+ * published since. One of the two is enough for the next build. True when the row says so.
+ */
+function takeBack_(saved) {
+  return setResult_(saved.version, RESULTS_.notSent, function () {
+    const props = PropertiesService.getScriptProperties();
+    const last = publishesIn_(props.getProperty('LAST_PUBLISHED'))[0];
+    if (last && last.version === saved.version) props.setProperty('LAST_PUBLISHED', saved.before);
   });
 }
 
 /**
  * Writes the result in the row of this version, wherever it is now. Is it true now that no row of this version says
- * something else? A row that is gone, or is there twice, needs nothing more.
+ * something else? A row that is gone, or is there twice, needs nothing more. `also` runs in the same lock.
  */
-function setResult_(version, result) {
+function setResult_(version, result, also) {
   return soft_(function () {
     return inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+      if (also) soft_(also);
       const tab = openPublishLog_(false);
       const rows = (tab ? publishRows_(tab) : []).filter(function (row) {
         return row.version === version;
@@ -326,8 +363,8 @@ function makeLogTab_(sheet, name) {
 }
 
 /**
- * For the build (site.export): { version, settings } of the newest publish that may have reached the site, or null
- * before the first one. When there was one and it cannot be read, this stops with an answer that stops the build
+ * For the build (site.export): { version, settings } of the last publish that may have reached the site, or null
+ * before the first one. When there was one and it cannot be proven, this stops with an answer that stops the build
  * too: the site then stays as it is, and does not go back to older prices.
  */
 function publishedSettings_() {
@@ -335,17 +372,11 @@ function publishedSettings_() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
   const isThere = sheet && sheet.getLastRow() > 0;
   if (isThere && !hasRightColumns_(sheet, name)) stop_(serverError_(false), 'SETUP');
-  const rows = isThere ? publishRows_({ name: name, sheet: sheet }) : [];
-  const last = lastPublished_();
-  const isGone = last && !rows.some(function (row) {
-    return row.version === last;
-  });
-  if (isGone) stop_(serverError_(false), 'PUBLISH_LOG');
-  const row = newestSent_(rows);
+  const row = lastPublish_(isThere ? publishRows_({ name: name, sheet: sheet }) : []);
   if (!row) return null;
+  // It was allowed when she published. The rules can be stricter since.
   const settings = snapshotOf_(row);
-  const isGood = settings && settingsProblems_(settings).length === 0 && personalLabels_(settings).length === 0;
-  if (!isGood || !cleanValue_(row.version, ENVELOPE_.buildId)) stop_(serverError_(false), 'SETTINGS');
+  if (settingsProblems_(settings).length > 0 || personalLabels_(settings).length > 0) stop_(serverError_(false), 'SETTINGS');
   return { version: row.version, settings: settings };
 }
 
@@ -353,24 +384,6 @@ function publishedSettings_() {
 function publishRows_(tab) {
   return readRows_(tab, TABS_['Publish log']).filter(function (row) {
     return typeof row.version === 'string' && row.version !== '';
-  });
-}
-
-/** The newest row that may have reached the site, or null. */
-function newestSent_(rows) {
-  const sent = rows.filter(function (row) {
-    return !wasNotSent_(row);
-  });
-  return sent.length > 0 ? newestRow_(sent) : null;
-}
-
-/** By time, not by place: the owner may have sorted the tab. A time typed by hand that is still to come is none. */
-function newestRow_(rows) {
-  const hasTime = function (row) {
-    return isDate_(row.time) && row.time.getTime() <= Date.now();
-  };
-  return rows.reduce(function (best, row) {
-    return hasTime(row) && (!hasTime(best) || row.time >= best.time) ? row : best;
   });
 }
 

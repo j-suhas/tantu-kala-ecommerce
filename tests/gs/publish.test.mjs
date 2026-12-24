@@ -90,10 +90,17 @@ describe('Publish', () => {
     expect(text).toContain('Reviews, row 2');
     expect([s.calls, published(s)]).toEqual([[], []]);
   });
-  test('R-32: a hostile label stays text in the snapshot', () => {
+  test('R-32: the snapshot is written as text, with the apostrophe in front that keeps Sheets from reading it', () => {
     const s = shop({ settings: { ...BASE, offers: { auto: [{ minGoods: 1, percentOff: 5, label: '=HYPERLINK("x")' }], codes: [] } } });
+    const sheet = s.ctx.SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Publish log');
+    const written = [];
+    const real = sheet.appendRow;
+    sheet.appendRow = (values) => { written.push(values); return real(values); };
+    const book = s.ctx.SpreadsheetApp.getActiveSpreadsheet();
+    s.ctx.SpreadsheetApp.getActiveSpreadsheet = () => ({ ...book, getSheetByName: (n) => (n === 'Publish log' ? sheet : book.getSheetByName(n)) });
     start(s, 'publishSite', 'YES');
-    expect(JSON.parse(published(s)[0].snapshot).offers.auto[0].label).toBe('=HYPERLINK("x")');
+    expect(written).toHaveLength(1);
+    expect(written[0][2]).toMatch(/^'\{.*=HYPERLINK/);
   });
 });
 
@@ -123,6 +130,41 @@ describe('not twice in a few minutes', () => {
     expect(published(s)).toHaveLength(1);
     expect(text).toMatch(/12:03/);
   });
+  test('the first call hangs, meanwhile somebody else publishes, then the first is refused: the site gets the second', () => {
+    const s = shop();
+    let isFirst = true;
+    s.web.hook = () => {
+      if (!isFirst) return { code: 200, body: GOOD_REPLY };
+      isFirst = false;
+      s.g.now += 4 * MINUTE;
+      setValue(s, 'giftWrap.fee', 40);
+      s.answers = ['YES'];
+      s.ctx.publishSite();
+      return { code: 404, body: {} };
+    };
+    start(s, 'publishSite', 'YES');
+    expect(published(s).map((r) => r.result)).toEqual(['Not sent', 'Sent']);
+    expect(s.ctx.publishedSettings_()).toMatchObject({ version: published(s)[1].version, settings: { giftWrap: { fee: 40 } } });
+  });
+  test('as before, and the second is refused too: the site keeps what was published before both', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES');
+    s.g.now += 5 * MINUTE;
+    let isFirst = true;
+    s.web.hook = () => {
+      if (isFirst) {
+        isFirst = false;
+        s.g.now += 4 * MINUTE;
+        s.answers = ['YES'];
+        s.ctx.publishSite();
+      }
+      return { code: 404, body: {} };
+    };
+    setValue(s, 'giftWrap.fee', 40);
+    start(s, 'publishSite', 'YES');
+    expect(published(s).map((r) => r.result)).toEqual(['Sent', 'Not sent', 'Not sent']);
+    expect(s.ctx.publishedSettings_()).toMatchObject({ version: published(s)[0].version, settings: BASE });
+  });
   test('after a publish that was not sent she need not wait', () => {
     const s = shop();
     s.web.hook = { code: 404, body: {} };
@@ -146,17 +188,22 @@ describe('Settings changed while the window was open', () => {
     'another price': (s) => setValue(s, 'shipping.standard', 10),
     'a mistake': (s) => setValue(s, 'shipping.standard', 900),
     'one review more': (s) => approve(s),
+    'another review in place of the one she saw': (s) => { s.setCell('Reviews', 0, 'approved', ''); s.setCell('Reviews', 1, 'approved', true); },
+    'another text in the review she saw': (s) => s.setCell('Reviews', 0, 'text', 'Another text.'),
   };
   for (const [name, change] of Object.entries(changes)) test(name, () => {
-    const s = shop();
+    const s = approve(approve(shop()), { text: 'The other one.', approved: '' });
     const text = start(s, 'publishSite', () => { change(s); return 'YES'; });
     expect(text).toContain(NOTHING);
     expect(posts(s)).toEqual([]);
     expect(s.sheet('Publish log')?.rows.length ?? 0).toBeLessThan(2);
   });
-  test('sorted meanwhile: nothing of it changes, so it goes on', () => {
-    const s = shop();
-    const text = start(s, 'publishSite', () => { const { rows } = s.sheet('Settings'); rows.push(...rows.splice(1).reverse()); return 'YES'; });
+  test('both tabs sorted meanwhile: nothing of it changes, so it goes on', () => {
+    const s = approve(approve(shop()), { text: 'The other one.' });
+    const text = start(s, 'publishSite', () => {
+      for (const { rows } of [s.sheet('Settings'), s.sheet('Reviews')]) rows.push(...rows.splice(1).reverse());
+      return 'YES';
+    });
     expect(text).toContain('started');
     expect(JSON.parse(published(s)[0].snapshot)).toEqual(BASE);
   });

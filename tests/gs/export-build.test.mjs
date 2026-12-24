@@ -74,6 +74,34 @@ describe('a build gets the last publish, never the open tab', () => {
     publishNow(s);
     expect(await build(s)).toMatchObject({ settings: { giftWrap: { fee: 40 } }, settingsVersion: newest(s).version });
   });
+  test('the time of the last publish became text, or lies ahead: still the last one, not the older one', async () => {
+    for (const time of ['yesterday', '', new Date('2027-01-01T00:00:00Z')]) {
+      const s = shop();
+      publishNow(s);
+      setValue(s, 'giftWrap.fee', 40);
+      publishNow(s);
+      s.setCell('Publish log', 1, 'time', time instanceof Date ? s.date(time) : time);
+      const { version } = newest(s);
+      expect(await build(s)).toMatchObject({ settingsVersion: version, settings: { giftWrap: { fee: 40 } } });
+      expect(publishNow(s)).toContain('has started');
+      expect((await build(s)).settingsVersion).toBe(newest(s).version);
+    }
+  });
+  test('she typed "Not sent" in the last rows: the one before counts, and its row must be right too', async () => {
+    const s = shop();
+    for (const fee of [30, 40, 50]) { setValue(s, 'giftWrap.fee', fee); publishNow(s); }
+    s.setCell('Publish log', 2, 'result', 'Not sent');
+    s.setCell('Publish log', 1, 'result', 'not sent ');
+    expect(await build(s)).toMatchObject({ settingsVersion: published(s)[0].version, settings: BASE });
+    s.setCell('Publish log', 0, 'snapshot', JSON.stringify({ ...BASE, giftWrap: { fee: 5 } }));
+    expect(await build(s)).toEqual({ stopped: true });
+  });
+  test('a year of publishes: the property stays small, and the last one counts', async () => {
+    const s = shop();
+    for (let i = 0; i < 200; i++) publishNow(s);
+    expect(s.g.props.LAST_PUBLISHED.length).toBeLessThan(2000);
+    expect((await build(s)).settingsVersion).toBe(newest(s).version);
+  });
   test('only a publish that was not sent: as before the first one', async () => {
     const s = shop();
     s.web.hook = refused;
@@ -104,6 +132,9 @@ describe('the last publish cannot be read: the build stops and the site stays, n
     'the snapshot is no JSON': (s) => s.setCell('Publish log', 0, 'snapshot', 'x'),
     'somebody made it 100 percent off': (s) => s.setCell('Publish log', 0, 'snapshot', JSON.stringify({ ...BASE, offers: { auto: [{ minGoods: 0, percentOff: 100, label: 'x' }], codes: [] } })),
     'a phone in a label': (s) => s.setCell('Publish log', 0, 'snapshot', JSON.stringify({ ...BASE, offers: { auto: [{ minGoods: 0, percentOff: 5, label: `Call ${PHONE}` }], codes: [] } })),
+    // R-48: an amount that is allowed, but that nobody published.
+    'the snapshot has another allowed amount': (s) => s.setCell('Publish log', 0, 'snapshot', JSON.stringify({ ...BASE, shipping: { standard: 10, freeAbove: 599 } })),
+    'the row is there twice': (s) => { const { rows } = s.sheet('Publish log'); rows.push([...rows[1]]); },
     'the version is no name': (s) => s.setCell('Publish log', 0, 'version', 'a b'),
     'the first row was changed': (s) => { s.sheet('Publish log').rows[0][1] = 'mine'; },
     'the tab was renamed': (s) => { s.sheet('Publish log').name = 'old log'; },
@@ -119,6 +150,36 @@ describe('the last publish cannot be read: the build stops and the site stays, n
     if (name === 'the first row was changed') { expect(publishNow(s)).toMatch(/rename/); s.sheet('Publish log').name = 'old log'; }
     expect(publishNow(s)).toContain('has started');
     expect(await build(s)).toMatchObject({ settings: BASE, source: 'sheet' });
+  });
+  test('with an older publish in the log: a damaged last row never lets the older one out', async () => {
+    const damage = {
+      deleted: (s) => s.sheet('Publish log').rows.splice(2, 1),
+      copied: (s) => { const { rows } = s.sheet('Publish log'); rows.push([...rows[2]]); },
+      edited: (s) => s.setCell('Publish log', 1, 'snapshot', JSON.stringify(BASE)),
+      'another version': (s) => s.setCell('Publish log', 1, 'version', 'S-260101-ZZZZ'),
+      'the property is unreadable': (s) => { s.g.props.LAST_PUBLISHED = '{'; },
+      'the property is gone, as in a copy of the Sheet': (s) => { delete s.g.props.LAST_PUBLISHED; },
+    };
+    for (const [name, change] of Object.entries(damage)) {
+      const s = shop();
+      publishNow(s);
+      setValue(s, 'giftWrap.fee', 40);
+      publishNow(s);
+      change(s);
+      expect(await build(s), name).toEqual({ stopped: true });
+      expect(s.rows('Log').at(-1)).toMatchObject({ code: 'SERVER', error: 'PUBLISH_LOG' });
+      const { version } = newest(s);
+      s.web.site = (url) => ({ code: 200, body: url.includes('build.json') ? { buildId: 'b1', source: 'sheet', settingsVersion: version } : { settings: BASE, buildId: 'b1' } });
+      const said = start(s, 'isItLive');
+      expect(said, name).toMatch(/^It cannot be said\. .*Publish/s);
+      // A refused publish repairs nothing, one that works does.
+      s.web.hook = refused;
+      publishNow(s);
+      expect(await build(s), name).toEqual({ stopped: true });
+      s.web.hook = { code: 200, body: { success: true } };
+      expect(publishNow(s), name).toContain('has started');
+      expect(await build(s), name).toMatchObject({ settings: { giftWrap: { fee: 40 } }, settingsVersion: newest(s).version });
+    }
   });
   test('the row of the last publish was deleted and the next one was refused: still no first prices', async () => {
     const s = shop();

@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { EMAIL, load, OTHER_PHONE, PHONE } from '../contracts/load.mjs';
 import { createScript, gsFiles, gsSource, HOUR, MINUTE, NOON, readyScript, SETUP } from './harness.mjs';
+import { putPublish } from './publish-kit.mjs';
 
 const DAY = 24 * HOUR;
 const FEED = load('pricing-feed').feed;
@@ -572,7 +573,7 @@ describe('6. site.export and the price list tab', () => {
     s.seed('Settings', { key: 'shipping.costToUs', value: 61, notes: '' });
     s.seed('Settings', { key: 'revenueTarget', value: 77777, notes: '' });
     for (const r of reviews) s.seed('Reviews', r);
-    s.seed('Publish log', { time: new Date(NOON), version: 'S-260101-AAAA', snapshot: JSON.stringify(PUBLISHED), result: 'Live' });
+    putPublish(s, { version: 'S-260101-AAAA', settings: PUBLISHED, result: 'Live' });
     return s;
   };
 

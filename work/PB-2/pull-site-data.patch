@@ -1,0 +1,66 @@
+--- a/scripts/pull-site-data.mjs
++++ b/scripts/pull-site-data.mjs
+@@ -2,7 +2,8 @@
+ //
+ //   no build token (a laptop, CI)      nothing is asked, no file; the committed settings count
+ //   a good reply                       src/data/generated/site-data.json, source "sheet"
+-//   no usable reply, 3 times           committed settings, no reviews, source "fallback", a warning
++//   no usable reply, 3 times           committed settings, no reviews, source "fallback", a warning;
++//                                      on main only while the live site has nothing from the Sheet, else it stops
+ //   a refusal, or a wrong reply        the build stops; the live site stays as it is
+ //   SITE_DATA_FIXTURE=1                made-up data, source "sample"; never on Cloudflare
+ //
+@@ -21,7 +22,7 @@
+ export const GENERATED = 'src/data/generated/site-data.json';
+ const SAMPLE = join(REPO, 'src/data/fixtures/site-data.sample.json');
+ 
+-// Together under 60 seconds, also when every try runs out of time.
++// Together under 60 seconds, also when every try runs out of time. On main one look at the live site can follow.
+ export const TRIES = 3;
+ export const TRY_MS = 17_000;
+ export const WAITS_MS = [1_000, 3_000];
+@@ -58,6 +59,36 @@
+   return result;
+ }
+ 
++/** What /build.json calls a build that has nothing from the Sheet. */
++const NOT_FROM_SHEET = ['fallback', 'defaults', 'sample'];
++
++/**
++ * For main, when the Sheet did not answer (THREATS R-49). The committed prices may go online only while the live site
++ * has none from the Sheet: it has no /build.json yet, or that names another source. Anything else stops the build,
++ * also no answer, so the live site keeps the prices that were published.
++ */
++async function checkNeverFromSheet({ site, tryMs, retry }) {
++  const stop = (why) => {
++    throw new BuildStop(
++      `The Google Sheet was not read: ${retry}. ${why}\n` +
++        'With the committed settings it could go back to old prices and lose its reviews, so this build is not used.\n' +
++        'In a few minutes start this build again at Cloudflare, or choose Publish in the Sheet. If it stops again, open the Sheet, choose Check, and look at the runs of the order script (Executions).',
++    );
++  };
++  if (!/^https?:\/\/[^\s/]+/i.test(site ?? '')) stop('PUBLIC_SITE_URL is missing or wrong in the committed production settings, so it cannot be seen what the live site has.');
++  let source;
++  try {
++    // A new address each time, so that no copy on the way answers. The time covers reading too.
++    const reply = await fetch(new URL(`/build.json?t=${Date.now()}`, site), { cache: 'no-store', signal: AbortSignal.timeout(tryMs) });
++    if (reply.status === 404) return;
++    if (reply.status === 200) source = JSON.parse(await reply.text())?.source;
++  } catch {
++    // No answer, or no JSON.
++  }
++  if (source === 'sheet') stop('The live site has settings that were published from the Sheet.');
++  if (!NOT_FROM_SHEET.includes(source)) stop('It could not be seen which settings the live site has.');
++}
++
+ /** Leaves the data of this build in GENERATED, or no file, and gives its source. */
+ export async function pullSiteData({ root, env, files, tryMs = TRY_MS, waitsMs = WAITS_MS, log = console.log }) {
+   const file = join(root, GENERATED);
+@@ -90,6 +121,7 @@
+ 
+   const { data, retry } = await ask({ url: api, token, buildId: buildIdOf(env, commitOf(env, root)), tryMs, waitsMs });
+   if (data) return save(data, 'sheet');
++  if (place === 'main') await checkNeverFromSheet({ site: files.PUBLIC_SITE_URL, tryMs, retry });
+   log(
+     `\nWARNING: the Google Sheet was not read: ${retry}.\n` +
+       'This site is built with the committed settings (src/config/settings.mjs) and WITHOUT reviews.\n' +
