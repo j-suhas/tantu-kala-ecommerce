@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { SITE } from '../../src/config/site.mjs';
 import { upiLink } from '../../src/lib/upi';
 import { checkReply, noReply } from '../../src/lib/api-guards';
-import { amounts, canPay, claimResult, closedText, question, titleOf, viewOf, type View } from '../../src/components/checkout/pay';
+import { amounts, canPay, claimResult, closedText, follow, question, titleOf, viewOf, type View } from '../../src/components/checkout/pay';
 
 const HOUR = 3_600_000;
 const NOW = Date.parse('2026-01-05T06:30:00.000Z');
@@ -31,6 +31,26 @@ describe('the way to pay shows only for an order that is placed, and only for 72
       expect(canPay({ vpa, payeeName })).toBe(false);
       expect(view('Placed', 0, 'none', { vpa, payeeName })).toBe('noUpi');
     });
+});
+
+describe('the order on the page stays the same order', () => {
+  const other = { ...order('Placed'), ref: 'TK-000000-FAKB', total: 1 };
+  it('a new status of the same order moves it on', () => {
+    for (const [status, screen] of [['Payment claimed', 'paymentClaimed'], ['Paid', 'paymentClaimed'], ['Expired', 'expired'], ['Cancelled', 'cancelled']])
+      expect(follow(order(), order(status), NOW)).toEqual({ order: order(status), screen, newer: null });
+  });
+  it('an old record never brings the way to pay back, and changes neither total nor token', () => {
+    expect(follow(order('Payment claimed'), order(), NOW).screen).toBe('paymentClaimed');
+    expect(follow(order(), { ...order('Paid'), total: 1, claimToken: 'x' }, NOW).order).toEqual(order('Paid'));
+  });
+  it('another order is named and never shown', () => {
+    expect(follow(order(), other, NOW)).toEqual({ order: order(), screen: 'placed', newer: 'TK-000000-FAKB' });
+    expect(follow(order(), { ...other, status: 'Paid' }, NOW).order).toEqual(order());
+  });
+  it('without a record it stays, and closes after 72 hours', () => {
+    expect(follow(order(), null, NOW)).toEqual({ order: order(), screen: 'placed', newer: null });
+    expect(follow(order('Placed', 73), null, NOW).screen).toBe('closed');
+  });
 });
 
 describe('the payee (R-05)', () => {

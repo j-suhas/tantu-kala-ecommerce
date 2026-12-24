@@ -46,33 +46,29 @@ const ORDER_SCREENS: CheckoutState[] = ['placed', 'paymentClaimed', 'closed', 'e
 /** For an order that waits for its answer where nothing can be sent again. */
 const ASK_US = "We don't know yet if your order reached us. Send it to us on WhatsApp and we'll check for you.";
 const LAST_ORDER = 'tk_last_order_v2';
+const lastRecord = slot('localStorage', LAST_ORDER);
 /** The screens of an order come when there is one. They start to load with "Place order", so that they are there in time. */
 let orderScreens: typeof import('./Placed') | undefined;
-let loading: Promise<boolean> | undefined;
+let loading: Promise<void> | undefined;
 const loadOrderScreens = () =>
-  (loading ??= import('./Placed').then(
-    (m) => !!(orderScreens = m),
-    () => (loading = undefined, false),
-  ));
-/** There is a record of an order, but `lastOrder` refuses it. */
-const isUnreadable = (order: LastOrder | null): boolean => {
-  try {
-    return !order && localStorage.getItem(LAST_ORDER) !== null;
-  } catch {
-    return false;
-  }
-};
+  (loading ??= import('./Placed').then((m) => void (orderScreens = m)).catch(() => void (loading = undefined)));
 /** Which of city and state came from the pincode: `{ city: true }`. Beside the draft in this tab, nothing personal. */
 const looked = slot('sessionStorage', 'tk_checkout_looked_v2');
 
+export interface Own {
+  ref: string;
+  items: { name: string; qty: number }[];
+  sums?: OrderTotals;
+}
 interface Now {
   screen: CheckoutState;
   /** The last order of this phone. On its own screens it stays the order they opened with. */
   order: LastOrder | null;
   /** The number of the order this page got an answer for, and what it sent. */
-  own: { ref: string; items: { name: string; qty: number }[]; sums?: OrderTotals } | null;
+  own: Own | null;
   /** Another order that took the place of `order` in storage. */
   newer: string | null;
+  /** There is a record of an order, but it does not fit the rules. */
   unreadable: boolean;
   /** The screens of the order did not load. */
   stuck: boolean;
@@ -150,7 +146,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     return {
       screen: result === 'other' ? next('empty', bag) : first.state,
       own: result === 'same' && first.order ? { ref: first.order.ref, items: [] } : null, newer: null, stuck: false,
-      unreadable: result !== 'other' && first.state !== 'placeFailed' && isUnreadable(first.order),
+      unreadable: result !== 'other' && first.state !== 'placeFailed' && !first.order && !!lastRecord.get(),
       order: first.order, lines, form, typedCode: form.offerCode ?? '',
       problem: result === 'other' ? anotherOrder(first.order) : null,
       errors: {}, refused: [], failed: null, resent: null, round: 0, changed: false, opened: false,
@@ -181,18 +177,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     set(start());
   };
 
+  /** The screens of an order follow its record themselves, and never become another order. */
   const showsOrder = ({ order, screen } = ref.current!) => !!order && ORDER_SCREENS.includes(screen);
-  /** The order on the page stays this one. Only its own record moves it on, and never back to paying (LLD-04 §4a). */
-  function follow(): LastOrder {
-    const now = ref.current!;
-    const kept = lastOrder(Date.now());
-    const same = kept?.ref === now.order!.ref;
-    const order = same && kept!.status !== 'Placed' && kept!.status !== now.order!.status ? { ...now.order!, status: kept!.status } : now.order!;
-    const newer = kept && !same ? kept.ref : null;
-    const screen = next('empty', orderEvent(order, Date.now()));
-    if (order !== now.order || newer !== now.newer || screen !== now.screen) set({ order, newer, screen });
-    return order;
-  }
 
   useEffect(() => {
     const busy = () => ref.current!.screen === 'placing';
@@ -201,11 +187,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const lines = getBag();
       set({ lines, changed: true, screen: go(bagEvent(totalsOf(lines, ref.current!.form))) });
     };
-    const onShow = (e: PageTransitionEvent) => e.persisted && (showsOrder() ? follow() : again());
+    const onShow = (e: PageTransitionEvent) => e.persisted && !showsOrder() && again();
     // Another tab saved an order, or got a new status for one.
     const onStorage = (e: StorageEvent) => {
-      if (busy()) return;
-      if (showsOrder()) return void follow();
+      if (busy() || showsOrder()) return;
       const { screen, order: old } = ref.current!;
       if (e.key === LAST_ORDER) {
         const kept = lastOrder(Date.now());
@@ -248,6 +233,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const placing = screen === 'placing';
   const orderScreen = showsOrder(s);
   const needsOrder = orderScreen || s.unreadable;
+  /** Not `orderScreens` itself: that can arrive between this drawing and the effect, and then nobody would draw again. */
+  const drawn = !!orderScreens;
   const failure = screen === 'placeFailed' || screen === 'placeRefused';
   const quote = screen === 'quoteOnly' || (totals.ok && totals.quoteOnly);
   const kind = needsOrder ? 'order' : failure ? 'failure' : placing ? 'placing' : screen === 'empty' ? 'empty' : quote ? 'quote' : 'form';
@@ -266,10 +253,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   });
 
   useEffect(() => {
-    if (!needsOrder || orderScreens || s.stuck) return;
-    void loadOrderScreens().then((ok) => {
+    if (!needsOrder || drawn || s.stuck) return;
+    void loadOrderScreens().then(() => {
       if (document.activeElement?.id === HEADING) focus.current = HEADING;
-      set({ stuck: !ok });
+      set({ stuck: !orderScreens });
     });
   });
 
@@ -469,48 +456,32 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
-    if (ref.current!.unreadable) localStorage.removeItem(LAST_ORDER); // or it would stand in front of every bag
+    if (ref.current!.unreadable) lastRecord.clear(); // or it would stand in front of every bag
     set({ lines, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: next('empty', bagEvent(totalsOf(lines, ref.current!.form))) });
   }
 
   if (needsOrder) {
-    const inBag = countPieces(lines);
-    if (!orderScreens) {
+    if (!orderScreens || !drawn) {
+      const number = s.order?.ref ?? '';
       return (
         <div class="co-narrow" data-testid="order-loading">
-          <h1 id={HEADING} tabIndex={-1}>Your order</h1>
-          {orderScreen && <p>Order number <strong class="co-whole">{s.order!.ref}</strong></p>}
-          {s.stuck ? (
-            <>
-              <Notice title="This page did not load completely">Your order is saved. Load the page again, or message us on WhatsApp.</Notice>
-              <a class="co-btn" href="/cart/">Load the page again</a>
-              <WhatsApp href={whatsappLink(`Hello, I have a question about ${s.order ? `order ${s.order.ref}` : 'my order'}.`)} second testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
-              <button class="co-link" type="button" data-testid="leave-order" onClick={leaveOrder}>Go to your bag</button>
-            </>
-          ) : <p role="status">Getting your order ready.</p>}
+          <h1 id={HEADING} tabIndex={-1}>Your order {number}</h1>
+          <p role="status">{s.stuck ? 'Your order is saved, but this page did not load completely.' : 'Getting your order ready.'}</p>
+          {s.stuck && <a class="co-btn" href="/cart/">Load the page again</a>}
+          <WhatsApp href={whatsappLink(`Hello, I have a question about my order ${number}`)} second testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
         </div>
       );
     }
     const { default: Placed, Unreadable } = orderScreens;
-    if (s.unreadable) return <Unreadable onLeave={leaveOrder} />;
-    const order = s.order!;
-    const own = s.own?.ref === order.ref ? s.own : null;
-    return (
+    return s.unreadable ? <Unreadable onLeave={leaveOrder} /> : (
       <Placed
-        key={order.ref}
-        order={order}
-        own={!!own}
-        items={own?.items ?? []}
-        sums={own?.sums}
+        key={s.order!.ref}
+        order={s.order!}
+        own={s.own?.ref === s.order!.ref ? s.own : null}
         newer={s.newer}
-        inBag={inBag}
-        payee={shop.payee}
-        payeeKnown={shop.payeeKnown}
-        onCheck={follow}
-        onStatus={(number, status) => {
-          const { order } = ref.current!;
-          if (order?.ref === number) set({ order: { ...order, status }, screen: next('empty', orderEvent({ ...order, status }, Date.now())) });
-        }}
+        inBag={countPieces(lines)}
+        shop={shop}
+        onChange={set}
         onLeave={leaveOrder}
       />
     );

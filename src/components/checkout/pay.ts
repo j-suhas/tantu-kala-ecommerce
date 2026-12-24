@@ -3,6 +3,7 @@
  * again before every way to pay. Payee and UPI ID come only from the shop's settings (R-05).
  */
 import { SITE } from '../../config/site.mjs';
+import { next, type CheckoutState } from '../../lib/checkout-machine';
 import { orderAge, orderEvent, type LastOrder } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
 import type { ApiResult, ClientErrorCode, ErrorCode, OrderStatus, OrderTotals } from '../../lib/types';
@@ -24,6 +25,21 @@ export function viewOf(order: LastOrder, now: number, claim: Claim, upi = SITE.u
   if (event === 'tooOld') return orderAge(order.firstSent, now) === 'clock' ? 'clock' : 'late';
   if (claim === 'unsaved') return 'unsaved';
   return canPay(upi) ? 'pay' : 'noUpi';
+}
+
+export interface Followed {
+  order: LastOrder;
+  screen: CheckoutState;
+  newer: string | null;
+}
+/**
+ * The order on the page stays this one. Only its own record (`kept`, the last order in storage) moves it on, and never
+ * back to paying. A record of another order is only named.
+ */
+export function follow(order: LastOrder, kept: LastOrder | null, now: number): Followed {
+  const same = kept?.ref === order.ref;
+  const moved = same && kept!.status !== 'Placed' ? { ...order, status: kept!.status } : order;
+  return { order: moved, screen: next('empty', orderEvent(moved, now)), newer: kept && !same ? kept.ref : null };
 }
 
 /** Only a status other than `Placed` is an answer. The rest goes to the error log as a code. */

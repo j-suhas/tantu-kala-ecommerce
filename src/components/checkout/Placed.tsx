@@ -7,14 +7,15 @@ import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
 import { slot } from '../../lib/bag';
 import { next } from '../../lib/checkout-machine';
-import { orderEvent, saveStatus, type LastOrder } from '../../lib/checkout-store';
+import { lastOrder, orderEvent, saveStatus, type LastOrder } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
-import type { OrderStatus, OrderTotals } from '../../lib/types';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
 import { Err, Notice, PROBLEM, WhatsApp } from './parts';
-import { amounts, claimResult, closedText, question, titleOf, viewOf, type Claim } from './pay';
+import type { Own } from './CheckoutApp';
+import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Claim, type Followed } from './pay';
+import type { Shop } from './view';
 
 /** The order for which "I've paid" was tapped without an answer yet. After a load she must not be asked to pay again. */
 const tapped = slot('localStorage', 'tk_claim_v2');
@@ -26,22 +27,18 @@ const TOO_SOON = 700;
 interface Props {
   order: LastOrder;
   /** This page got the order itself, and this is what it sent. */
-  own: boolean;
-  items: { name: string; qty: number }[];
-  sums?: OrderTotals;
-  /** Another order of this phone, by its number. */
+  own: Own | null;
+  /** Another order that took the place of this one in storage, by its number. */
   newer: string | null;
   inBag: number;
-  payee: string;
-  payeeKnown: boolean;
-  /** The order as it stands now. It never becomes another one. */
-  onCheck: () => LastOrder;
-  onStatus: (ref: string, status: OrderStatus) => void;
+  shop: Pick<Shop, 'payee' | 'payeeKnown'>;
+  /** A new status, or another screen. Never another order. */
+  onChange: (now: Followed) => void;
   onLeave: () => void;
 }
 
 export default function Placed(props: Props) {
-  const { order, own, items, sums, newer, inBag, onCheck, onStatus, onLeave } = props;
+  const { order, own, newer, inBag, shop, onChange, onLeave } = props;
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
   /** "I've paid" on its way, and whether it failed on this page. */
@@ -55,9 +52,10 @@ export default function Placed(props: Props) {
 
   /** Before every way to pay: may this order still be paid here? Draws the page again if not. */
   const check = (): boolean => {
-    const may = viewNow(onCheck()) === view;
+    const now = follow(order, lastOrder(Date.now()), Date.now());
+    onChange(now);
     draw(0);
-    return may;
+    return viewNow(now.order) === view;
   };
   const again = useRef(check);
   again.current = check;
@@ -67,26 +65,40 @@ export default function Placed(props: Props) {
     document.addEventListener('visibilitychange', look);
     window.addEventListener('focus', look);
     window.addEventListener('storage', look);
+    window.addEventListener('pageshow', look);
+    look(); // something may have changed while this file was loading
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', look);
       window.removeEventListener('focus', look);
       window.removeEventListener('storage', look);
+      window.removeEventListener('pageshow', look);
     };
   }, []);
 
-  // A tap that began before this screen stood still does nothing.
+  // A tap that began before this screen stood still does nothing. On the whole page, because a shorter screen can put the
+  // header or nothing at all under her finger; the second half of a double tap must not take the focus away either.
   const at = useRef(0);
-  const down = useRef<number>();
-  const press = () => void (down.current = performance.now());
   const moved = () => void (at.current = performance.now());
-  const click = (e: Event) => {
-    const early = down.current !== undefined && down.current < at.current + TOO_SOON;
-    down.current = undefined;
-    if (!early) return;
-    e.preventDefault();
-    e.stopPropagation();
-  };
+  useLayoutEffect(() => {
+    let down: number | undefined;
+    const early = () => down !== undefined && down < at.current + TOO_SOON;
+    const press = () => void (down = performance.now());
+    const cancel = () => void (down = undefined);
+    const hold = (e: Event) => void (early() && e.preventDefault());
+    const click = (e: Event) => {
+      if (early()) {
+        e.preventDefault();
+        e.stopPropagation();
+      }
+      cancel();
+    };
+    const all = Object.entries({ pointerdown: press, touchstart: press, pointercancel: cancel, mousedown: hold, click });
+    for (const [name, f] of all) document.addEventListener(name, f, true);
+    return () => {
+      for (const [name, f] of all) document.removeEventListener(name, f, true);
+    };
+  }, []);
 
   const before = useRef<string>();
   useLayoutEffect(() => {
@@ -128,7 +140,7 @@ export default function Placed(props: Props) {
     if ('status' in result) {
       saveStatus(ref, result.status);
       tapped.clear();
-      onStatus(ref, result.status);
+      onChange(follow({ ...order, status: result.status }, lastOrder(Date.now()), Date.now()));
     } else {
       failed.current = result;
       logEvent('client_error', { action: 'order.claimPaid', code: result.code });
@@ -168,18 +180,18 @@ export default function Placed(props: Props) {
   const paying = view === 'pay' || view === 'noUpi';
   const late = view === 'late' || view === 'clock';
   const closed = late || view === 'expired' || view === 'cancelled';
-  const rows = own && paying ? amounts(sums, order.total) : [];
+  const rows = paying ? amounts(own?.sums, order.total) : [];
   const whatsapp = (label: string, second = true) => (
     <WhatsApp href={whatsappLink(question(view, order, said.current))} second={second} testid="order-whatsapp">{label}</WhatsApp>
   );
   const retry = <button class={failed.current?.retry === false ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="claim-retry" onClick={() => void claim()}>Try again</button>;
 
   return (
-    <div ref={root} onPointerDownCapture={press} onTouchStartCapture={press} onPointerCancelCapture={() => void (down.current = undefined)} onClickCapture={click}>
+    <div ref={root}>
       <p class="co-unseen" role="status" data-testid="copied">{copied ? (copied.ok ? 'Copied' : 'Copying did not work. We marked the text for you.') : ''}</p>
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
-        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, own)}</h1>
+        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
         {paying && (own ? <p>Your order is saved. It is not paid yet.</p> : <p>If you just tried to place another order, that one is not confirmed.</p>)}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">Please keep this page open. This can take up to half a minute.</p>}
         {view === 'unsaved' && (
@@ -203,8 +215,8 @@ export default function Placed(props: Props) {
         {!late && view !== 'claimed' && view !== 'done' && (
           <div class="co-sum">
             <dl>
-              {own && paying && items.length > 0 && (
-                <div data-testid="order-items"><dt>{items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dt></div>
+              {paying && !!own?.items.length && (
+                <div data-testid="order-items"><dt>{own.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dt></div>
               )}
               {rows.map(([name, value]) => <div key={name}><dt>{name}</dt><dd>{value}</dd></div>)}
               <div class="co-total"><dt>{paying ? 'Total to pay' : 'Total'}</dt><dd data-testid="order-total">{inr(order.total)}</dd></div>
@@ -213,7 +225,7 @@ export default function Placed(props: Props) {
         )}
         {paying && <p class="co-small">You pay in full in advance. No refund once we start making your order.</p>}
         {view === 'pay' && (
-          <UpiPay order={order} payee={props.payee} payeeKnown={props.payeeKnown} check={check} moved={moved} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
+          <UpiPay order={order} payee={shop.payee} payeeKnown={shop.payeeKnown} check={check} moved={moved} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
             {whatsapp('Confirm my payment on WhatsApp')}
           </UpiPay>
         )}

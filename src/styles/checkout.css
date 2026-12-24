@@ -104,7 +104,6 @@
 :global(.co-facts dd) { margin: 0; font-weight: 600; color: var(--umber); }
 
 /* An order that is placed (mockup order-placed.html) */
-:global(.co-whole) { white-space: nowrap; }
 :global(.co-ref) { padding: var(--s4) 0; text-align: center; border-top: 3px solid var(--mustard); border-bottom: 3px solid var(--mustard); }
 :global(.co-ref > .co-small) { display: block; }
 :global(.co-num) { display: block; font: 700 min(1.875rem, 9vw)/1.2 var(--font-display); color: var(--umber); white-space: nowrap; user-select: all; }
