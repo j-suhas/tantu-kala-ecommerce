@@ -25,3 +25,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L3-2 | #101 | 29dbfa6 | none | Build, 3164 unit and 88 order tests, every `check:*` pass on the merged code; CI all green. Sourcery: no review, no free lines left this month. Not run on Google yet |
 | PB-1 | #102 | 83c6686 | none | Build, 3408 unit and 88 order tests, every `check:*`; 157 pages compared before and after: identical; CI all green. No Cloudflare build with the Sheet yet |
 | SEASON-1 A | #103 | 43efb1f | none | Build, 3451 unit and 88 order tests, every `check:*`; pages unchanged; CI all green |
+| VIDEO-1 | #104 | 446da6c | none | Build, 3470 unit and 88 order tests, every `check:*`; CI all green |
