@@ -250,7 +250,7 @@ first photo and its link goes on the request or review row.
 closed", one line for each: reference, status, total, time of the claim. No name or phone (B-2). An order that
 was claimed first and closed by the owner later is not listed. A line stays in the digest for `lateClaimDays`,
 or until the owner changes the status. The owner looks for the payment in the UPI app: found → Mark paid, which
-works from `Expired` and `Cancelled`, or a refund; not found → a WhatsApp message to the customer.
+works from `Expired` and `Cancelled`. If the money goes back, also **Mark paid** first and then the refund (§6), so that its number is noted; not found → a WhatsApp message to the customer.
 
 **Writing cells.** Every value goes to the Sheet through one helper; no other code writes there (R-32).
 
@@ -268,7 +268,7 @@ works from `Expired` and `Cancelled`, or a refund; not found → a WhatsApp mess
 
 | Tab                 | Key columns                                                                                                                                                                                                                                                                                                                                                                                         | Notes                                                                                                               |
 | ------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| Orders              | ref · key (idempotency) · payloadHash · createdAt · channel · source · campaign · name · phone (+91…) · address · pincode · city · state · note · giftMessage · giftWrap · itemsSubtotal · offerLabel · discount · delivery · wrapFee · total · **status** · statusAt · claimedAt · paidAt · shippedAt · deliveredAt · quoteValidUntil · courier · consignment · receiptUrl · labelUrl · ownerNotes · check | Owner edits only the bold/editable columns (B-5). `channel`: `website`, `whatsapp`, `instagram`, `in-person` or `legacy`. `source`: the filled fields as `utmSource=…; landingPath=…`. `campaign` stays empty until L2-2 says what goes in. `quoteValidUntil` only for orders made from a quote. `check` is empty, `phone`, `many` or `no-email` (§2a) |
+| Orders              | ref · key (idempotency) · payloadHash · createdAt · channel · source · campaign · name · phone (+91…) · address · pincode · city · state · note · giftMessage · giftWrap · itemsSubtotal · offerLabel · discount · delivery · wrapFee · total · **status** · statusAt · claimedAt · paidAt · paymentRef · shippedAt · deliveredAt · quoteValidUntil · courier · consignment · receiptUrl · labelUrl · ownerNotes · check | Owner edits only the bold/editable columns (B-5). `channel`: `website`, `whatsapp`, `instagram`, `in-person` or `legacy`. `source`: the filled fields as `utmSource=…; landingPath=…`. `campaign` stays empty until L2-2 says what goes in. `quoteValidUntil` only for orders made from a quote. `check` is empty, `phone`, `many` or `no-email` (§2a). `paymentRef`: the 12 digits of the UPI payment, `cash`, or `bank` with its reference; only Mark paid fills it |
 | OrderItems          | ref · slug · name · type · occasion · qty · pieces · units · unitPrice · lineTotal · personalisation                                                                                                                                                                                                                                                                                                | One row per line (METRICS units). `type` and `occasion` from the product's tags, several joined by a comma; `units` = qty × pieces; `personalisation` as `Initials: AB; Thread colour: …` |
 | Customers           | phone · name · firstOrderAt · paidOrders · netRevenue · lastOrderAt · channelFirst                                                                                                                                                                                                                                                                                                                  | `order.create` adds a missing row with phone, name, `firstOrderAt` and `channelFirst`, amounts 0; only Mark paid changes one (R-29). Loyalty fields later (D-51)       |
 | Requests            | id · key · payloadHash · type (custom/bulk) · createdAt · name · phone · email · company · quantity · budget · occasion · neededBy · description · cart · address · pincode · city · state · photosFolderUrl · photoCount · **status** · quotedValue · quoteValidUntil · orderRef · check                                                                                                                   | Quote valid `quoteDays` (D-07). `cart` is text, one line per piece: `2 × slug (initials: AB)`; address only when a cart became a quote |
@@ -285,7 +285,7 @@ works from `Expired` and `Cancelled`, or a refund; not found → a WhatsApp mess
 `Declined` / `Expired` (the quote is past its last day). Status columns use dropdown validation.
 
 **When an order expires.** One rule, used by the daily job and by nothing else. Only `Placed` orders expire,
-never `Payment claimed`; the job takes the script lock, so a claim at the same moment is not lost.
+never `Payment claimed`, and never one with a value in `paymentRef`; the job takes the script lock, so a claim at the same moment is not lost.
 
 | The order                    | Expires                                                                                      | Pay link (`order.payInfo`)                         |
 | ---------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
@@ -323,22 +323,24 @@ would be: for a quote, use **Quote a request** again.
 | -------------------------------- | --------------------------------------------------------------------------------------------------------------- |
 | Log off-site order               | Sidebar form → same validation and pricing as `order.create`, with channel WhatsApp/Instagram/in-person (OPS-1) |
 | Make payment link                | `https://tantukala.embox.in/pay/#ref=…&t=<token>` + a ready WhatsApp message to copy (OPS-2, R-24). Only for a `Placed` order that is not past its quote date; for a quote the message names the last day |
-| Mark paid                        | Status `Paid` + `paidAt`; adds to Customers totals. Works from `Placed`, `Payment claimed`, `Expired` and `Cancelled` (§3), for quotes too, whatever the date. Sets the request of a quote to `Accepted` |
-| Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`                       |
+| Mark paid                        | Status `Paid` + `paidAt` + `paymentRef`; works the Customers totals out from all paid orders of that phone. Works from `Placed`, `Payment claimed`, `Expired` and `Cancelled` (§3), for quotes too, whatever the date. On an order that is `Paid` or further without a number it adds only the number. Refuses a payment number that another order has, whatever its status, and the customer's own phone. An order that has a number and is not paid takes only the same number. Sets the request of a quote to `Accepted` |
+| Undo Mark paid                   | Only for a payment noted by mistake, never for a refund. Only from `Paid`: back to `Payment claimed` or `Placed` (by `claimedAt`), empties `paidAt` and `paymentRef`, works the customer out again, and sets the request of a quote back to `Quoted`. From another status the owner sets `Paid` first and the old status back afterwards; for an order with `shippedAt` the window says that it was shipped already |
+| Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`. Refused when the order's payment number is on another order too                       |
 | Receipt PDF / Shipping label PDF | From Docs templates into Drive; link saved on the row; receipt is not a GST invoice (OPS-4/5)                   |
 | Request a review                 | Opens a WhatsApp message with the review link for delivered orders                                              |
 | Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `qty` 1, the goods price, and `pieces` and `units` = the quantity asked for (1 if none). Name, phone and address come from the request; an empty address the owner fills in later. `key` and `payloadHash` stay empty. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request, while its order is `Placed` or `Expired`: with the same price it renews the date and sets the order to `Placed`; with another price it sets the old order to `Cancelled`, so its link says `CLOSED`, makes a new order with a new link and puts the new reference in `orderRef`. The total of a recorded order never changes |
 
 A status can also be changed by hand in the cell. An `onEdit` function then writes the time in `statusAt`, and in
 `paidAt`, `shippedAt` or `deliveredAt` when that fits. The expiry rule and the claim rule depend on `statusAt`.
-Customers amounts change only through **Mark paid**; the nightly scan lists an order that somebody set to `Paid` by
+A refund is the status `Cancelled` by hand: the number stays in `paymentRef`, so it stays used, and the daily job takes the
+order out of the Customers totals. Customers amounts change only through **Mark paid**, **Undo Mark paid** and that job; the nightly scan lists an order that somebody set to `Paid` by
 hand, so its amount is not forgotten.
 
 ## 7. Scheduled jobs (time-driven triggers)
 
 | When            | Job                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then orders and requests saved since the last digest with a value in `check`, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
+| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Work out the Customers totals again for each customer of a `Cancelled` order, or of an unpaid one with a payment number: a cancelled order is never counted. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, saying when a payment is noted on the order already, then every new order since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
 | Nightly         | Sanity scan (bad statuses, missing totals, rows edited into invalid values, items without an order) → one summary email if anything is wrong        |
 | Weekly          | Copy the spreadsheet to a private dated backup folder; keep the last 8                                                      |
 | Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email (R-18). A failed email never fails a saved order. In both cases `check` becomes `no-email` if it was empty, and the digest lists the order |
@@ -350,7 +352,10 @@ hand, so its amount is not forgotten.
 - *Quotes:* `Placed` with a `quoteValidUntil` that is today or `remindQuoteDays` away. A customer with 10 days to
   decide is not reminded after one.
 
-The time of the last digest is in the Script Property `LAST_DIGEST`, so a day without a run loses nothing. The nightly
+The time of the last digest is in the Script Property `LAST_DIGEST`, so a day without a run loses nothing.
+`LAST_DIGEST_REFS` holds the orders it named from the last minutes, `SKIPPED` the counts of refused messages of each day, and
+`SCAN_SEEN` what the nightly email said last, so that the same list comes again only after a week. A list whose lines
+come only once is never cut. The nightly
 scan also lists rows in Uploads with an empty `fileId`, checks each total against its parts and its items
 (R-08), and removes Log rows older than `logKeepDays`.
 

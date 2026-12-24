@@ -1,0 +1,65 @@
+# Rulings: OPS-MENU part A
+
+1. Ruling: Customers is worked out again from all paid orders of the phone, not added to. Why: twice, two owners, or a fault between two writes then counts nothing twice, and one more press repairs a fault. Cost if wrong: when paid orders are deleted from Orders, the next Mark paid of that phone lowers its total. **MIG-1 must bring old orders into Orders, not only totals into Customers. Lead: please confirm.**
+2. Ruling: the name in Customers is that of the newest paid order. Why: marking an old order late must not bring an old name back. Cost: one line.
+3. Ruling: a UPI number is exactly 12 digits; an app's longer ID is refused. Why: one payment could otherwise come in twice under two names. That UPI numbers have 12 digits is from my own knowledge, not looked up. Cost: one rule in `readPayment_`.
+4. Ruling: other payments are `cash`, `bank`, or `bank` with a reference of 8 to 30 signs. The reference is checked for reuse too, `cash` and `bank` alone are not. Cost: a repeated transfer typed as `bank` alone is not noticed.
+5. Ruling: one payment for two orders is refused, as R-07 says. The owner notes the second one as `bank`. Cost: one more word in a cell.
+6. Ruling: Mark paid refuses an order whose amounts do not add up. Why: the owner compares the shown total with the money (R-08). Cost: she repairs the amounts first.
+7. Ruling: an order set to `Paid` by hand can be shipped; the window says that no payment number is there. Why: the brief says from `Paid`. Cost: one line to refuse it.
+8. Ruling: the built-in courier is India Post with its start page and no link with a number: no template was checked (OPS-8). "Another courier" takes a name and gives no link. Cost: one row in Settings.
+9. Ruling: `couriers` is JSON text in one Settings row, like the offers, until PB-2. One mistake and the whole list is unused, and window and nightly check say so. **The hosts (India Post, DTDC, Delhivery, Blue Dart) are my list. Lead: please confirm.** Cost: one list.
+10. Ruling: by hand, `paidAt`, `shippedAt` and `deliveredAt` are only filled when empty; `statusAt` always. A pasted block that holds `statusAt` keeps its own. Why: a slip back and forth must not destroy a time, and old values must be able to go back. Cost: a row copied whole keeps an old `statusAt`; the README says to choose the status again.
+11. Ruling: 72 hours means more than 72 hours, as the LLD says. An order whose time or quote date cannot be read never expires; the nightly check names it. Cost: one sign.
+12. Ruling: ten orders for each hold of the lock, three minutes in all. Why: a customer waits 10 seconds at most for the lock. Cost: two numbers.
+13. Ruling: `LAST_DIGEST` moves only after an email went out, so not on a day without lines. Without it, or with a time still to come, the list starts 7 days back. Two more properties: `LAST_DIGEST_REFS` (orders of the last 10 minutes, so that none is missed or named twice) and `SKIPPED`. Cost: some lines twice.
+14. Ruling: at most one digest a day. Why: a trigger from a second account would send it twice. Cost: for a second test on one day, delete `LAST_DIGEST`.
+15. Ruling: lists stop at 30 lines, new orders at 300 (the most orders of one day). Why: a new order that is cut would never be named again. Cost: two numbers.
+16. Ruling: the email has no city, although B-2 allows it. Why: a customer types it. Cost: one word a line.
+17. Ruling: refused messages are kept in a property at 23:30, because the cache forgets them at midnight. So the numbers are those of closed days, "at least". Cost: the last half hour is not counted.
+18. Ruling: the nightly list comes again when anything in it changes, or after 7 days. Cost: one number.
+19. Ruling: orders with channel `legacy` need no payment number in the nightly check. Why: v1 had none. Cost: one condition.
+20. Ruling: a job that fails ends with an error after its Log row. Why: Google then writes to the account that made the trigger, also when our own email is what failed. Cost: an extra email.
+21. Ruling: if protecting a new tab fails, the tab is still made and the message names it. Why: a warning is only a help. The local fake has no protection, so it takes this way. Cost: none seen.
+
+## Confirmed by the lead, 24 Dec
+
+Rulings 1, 3, 5, 9 and 14 stand. MIG-1 has the note of ruling 1; the courier list is a row in DEFAULTS.md.
+
+## Fix round 1
+
+Ruling 15 is replaced by 24. Ruling 4 now also takes words around a bank reference in a cell typed by hand.
+
+22. Ruling: a run of 12 digits counts only when no other digit touches it; with no such run, digits with spaces or dashes between them count as one. Two different numbers in the window are asked again, a longer number too. In a cell, each number counts. Why: 12 digits cut out of a longer number would block an honest payment. Cost: one rule in `upiNumbers_`.
+23. Ruling: after Undo the customer's row stays in Customers with 0 orders and its name, and an `Accepted` request is `Quoted` again. Why: the first order and channel are still true. Cost: a customer with 0 orders in the tab.
+24. Ruling: new orders, reminders, closed orders, ending quotes and faults are never cut. An email over 60,000 signs goes out in parts. Why: Google refuses one that is too long, and then no line would arrive. Cost: when one part fails, all come again the next day.
+25. Ruling: the list is called "Closed since the last list, because nobody paid", not "Closed today". Why: after two mornings without an email "today" would be untrue. An order she set to `Expired` by hand is in it too. **Lead: please confirm the title.**
+26. Ruling: a phone corrected later is a README line (Undo, correct, Mark paid), no automatic repair. Why: a repair would have to guess which row of Customers was meant. Cost: when she forgets, the order counts for the old phone, and for both after another Mark paid.
+27. Ruling: the night knows a copy with old times by a `createdAt` that is the same, to the millisecond, as that of an order from the site. Why: she types whole minutes, the site saves milliseconds. Cost: a copy of an order she wrote down herself is not noticed.
+28. Ruling: every morning each `Quoted` request whose order is `Expired` is set, not only those of today. Why: that also repairs an earlier fault. Cost: a request she keeps at `Quoted` by hand while its order is `Expired` is set the next morning.
+29. Ruling: Mark paid that only adds a number asks for amounts that add up, like every Mark paid. Why: the amount goes into Customers. Cost: she repairs the amounts first.
+
+Confirmed by the lead: 22 to 29.
+
+## Fix round 2
+
+30. Ruling: a refund is only `Cancelled` by hand. The daily job takes the order out of the Customers totals: it looks at the customers of orders that have a number and are not paid, and writes only a row that is wrong. Why: she has no step to forget, and Undo and Mark paid keep one meaning each. Cost: the totals are late by up to a day.
+31. Ruling: `Expired` with a number is treated the same in the totals and the number stays used, but the night still names it, with three steps (paid, sent back, mistake). Why: only a hand can make it, and it does not say what happened to the money. Cost: one line in an email.
+32. Ruling: when an order has a number and is not paid, only the same payment goes through Mark paid. If the cell holds two numbers, one of them is not enough. Why: the other would be free. Cost: Undo first.
+33. Ruling: a customer who pays again after a refund gets a new order row. Why: the row can hold one payment, and the old one must stay used. Cost: one copied row.
+34. Ruling: the customer's own phone is also refused after `bank`, and with 0 in front. Only in the window: a number typed into the cell by hand is not compared with the phone. Cost: one more list in the night.
+35. Ruling: a payment that came late and is sent back goes through Mark paid first, then the refund. Why: else its number is noted nowhere. Cost: two steps for her.
+36. Ruling: each list of the night now ends with its step. Cost: longer titles.
+
+Confirmed by the lead: 30 to 36.
+
+## Fix round 3
+
+37. Ruling: the daily job looks at the customer of every `Cancelled` order, not only of those with a number, and of closed or reopened ones that show a payment. Why: "a cancelled order is never counted" has to hold as she would say it. Cost: some more comparing, no more reads.
+38. Ruling: each refusal that leads to Undo names the way back to the old status too, also for `In making`. Why: Undo leaves the order open, and an open order that was sent looks unsent. Cost: longer sentences. Mark shipped itself does not refuse an order with a `shippedAt`: the texts warn.
+39. Ruling: two numbers in one cell go through Mark paid when both are typed, and the cell stays as it is. Why: then "only the same one goes through" is true. Cost: one function.
+40. Ruling: `Cancelled` with `paidAt` and no number is named by the night, not for channel `legacy`. An order that went from unpaid to `Delivered` by hand and then to `Cancelled` has no `paidAt`, so it is not named; it is not counted either. Cost: one condition.
+41. Ruling: Undo's last text shows the number it took out, and its window counts a wrong phone as a mistake. Cost: one sentence.
+42. Ruling: Mark paid asks "Did you send it back? Then go on only for a refund: right after this, set the status to Cancelled", not a plain "not sent back". Why: the night and the README send her to Mark paid for a refund whose number is missing, and a plain no would stop that road. Cost: one sentence.
+43. Ruling: money sent back without Mark paid (paid twice, wrong amount) is noted in `ownerNotes`, and the script does not check it. Why: the row has one place for a payment, and that is for the right one. Cost: only the README keeps her from using that number again.
+44. Ruling: the customers of refunds are put right ten for each hold of the lock, until 4 minutes after the start (expiry until 3), then `CUSTOMERS_NOT_ALL` and the next morning. Why: customers wait 10 seconds at most, and the email needs the rest. Cost: two numbers.
