@@ -71,6 +71,31 @@ test('a real order: the amount is the same in the total, the button, the link, t
   await noWayToPay(page);
 });
 
+// R-06: the script itself refuses; the page neither thanks nor asks to pay again.
+test('"I\'ve paid" with a wrong token: the sheet does not change, and there is no thank-you', async ({ page, request }) => {
+  const { pieces } = await openPieces(request);
+  await putBag(page, [{ slug: pieces[0].slug, qty: 1 }]);
+  await page.goto('/cart/');
+  await fill(page);
+  await page.waitForTimeout(750);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await page.evaluate(() => {
+    const rec = JSON.parse(localStorage.getItem('tk_last_order_v2'));
+    localStorage.setItem('tk_last_order_v2', JSON.stringify({ ...rec, claimToken: `${rec.claimToken[0] === 'A' ? 'B' : 'A'}${rec.claimToken.slice(1)}` }));
+  });
+  await page.reload();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await id(page, 'ive-paid').click();
+  await expect(page.getByRole('alert')).toContainText('We could not save this just now', { timeout: 20_000 });
+  expect(await saysThanks(page)).toBe(false);
+  await noWayToPay(page);
+  const now = await sheet(request);
+  expect(now.requests.filter((r) => r.body.includes('order.claimPaid')).length).toBeGreaterThan(0); // it did arrive
+  expect(now.v2.Orders[0].status).toBe('Placed');
+});
+
 // ---- Every status × "Place order" again × "I've paid" ----
 const VIEW = { Placed: 'pay', 'Payment claimed': 'claimed', Paid: 'done', 'In making': 'done', Shipped: 'done', Delivered: 'done', Expired: 'expired', Cancelled: 'cancelled' };
 for (const [status, view] of Object.entries(VIEW)) {

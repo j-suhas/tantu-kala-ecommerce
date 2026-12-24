@@ -37,6 +37,9 @@ interface Props {
   onLeave: () => void;
 }
 
+/** Order numbers stay in one piece, as long as there is room for one on a line. */
+const whole = (text: string) => text.split(/(TK-[\dA-Z-]+[.,]?)/).map((t, i) => (i % 2 ? <span class="co-whole" key={i}>{t}</span> : t));
+
 export default function Placed(props: Props) {
   const { order, own, newer, inBag, shop, onChange, onLeave } = props;
   const [, draw] = useReducer((n: number) => n + 1, 0);
@@ -197,12 +200,12 @@ export default function Placed(props: Props) {
         {view === 'unsaved' && (
           <Notice title={failed.current ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
             {failed.current ? '' : "You tapped “I've paid” for this order, and no answer came. "}
-            If you have paid, please don't pay again. Try again, or message us on WhatsApp with order {ref}.
+            {whole(`If you have paid, please don't pay again. Try again, or message us on WhatsApp with order ${ref}.`)}
           </Notice>
         )}
         {newer && (
           <Notice title="There is another order from this phone">
-            Its number is {newer}. This page is about order {ref}. If you have already paid for {ref}, please don't pay again.
+            {whole(`Its number is ${newer}. This page is about order ${ref}. If you have already paid for ${ref}, please don't pay again.`)}
           </Notice>
         )}
         <div class="co-ref">
@@ -211,7 +214,7 @@ export default function Placed(props: Props) {
           <button class="co-link" type="button" data-testid="copy-ref" onClick={() => void copy('ref', ref)}>{copied?.what === 'ref' && copied.ok ? '✓ Copied' : 'Copy order number'}</button>
           {copyError('ref')}
         </div>
-        {closed && <p>{closedText(view, ref)}</p>}
+        {closed && <p>{whole(closedText(view, ref))}</p>}
         {!late && view !== 'claimed' && view !== 'done' && (
           <div class="co-sum">
             <dl>

@@ -94,7 +94,7 @@ export default function UpiPay({ order, payee, payeeKnown, check, moved, onPaid,
   const row = (what: string, name: string, shown: string, text: string, label: string) => (
     <div>
       <div class="co-copy">
-        <span><span class="co-small">{name}</span><b data-copy={what} data-testid={`pay-${what}`}>{shown}</b></span>
+        <span><span class="co-small">{name}</span><b class="co-whole" data-copy={what} data-testid={`pay-${what}`}>{shown}</b></span>
         {copyButton(what, text, label)}
       </div>
       {copyError(what)}

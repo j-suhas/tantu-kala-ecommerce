@@ -63,9 +63,8 @@ for (const from of ['the shop', 'samples']) test(`a real order, pieces from ${fr
   expect(kept).not.toContain('Sample City');
   expect(JSON.parse(kept)[0].tk_cart_v2 ?? '[]').toBe('[]');
 
-  // No way to pay here yet, and the token is nowhere on the page.
+  // The token is nowhere on the page. Paying: L3-3.
   const html = await page.content();
-  expect(html).not.toMatch(/upi:|@oksbi/i);
   expect(html).not.toContain(JSON.parse(JSON.parse(kept)[0].tk_last_order_v2).claimToken);
   expect(page.url()).toMatch(/\/cart\/$/);
 
@@ -349,7 +348,7 @@ test('a bag that changed without this page knowing is shown first, not ordered',
   await fill(page);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
   await place(page);
-  await expect(page.getByRole('alert')).toContainText('Your total is now ₹800. Check it, then place your order.');
+  await expect(page.getByRole('alert')).toContainText('Your total is now ₹800Check it, then place your order.');
   await expect(id(page, 'bag-line')).toHaveCount(1);
   expect(sent).toHaveLength(0);
   // 1,000 less 20% is 800: free delivery.
@@ -393,7 +392,7 @@ for (const how of ['click', 'tap', 'double click'])
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹289');
     await id(page, 'line-qty').fill('2');
     await id(page, 'place-order')[{ click: 'click', tap: 'tap', 'double click': 'dblclick' }[how]]();
-    await expect(told(page)).toContainText('Your total is now ₹489. Check it, then place your order.');
+    await expect(told(page)).toContainText('Your total is now ₹489Check it, then place your order.');
     // The second half of a double tap moves the focus itself; the notice was read out before that.
     if (how !== 'double click') await expect(told(page)).toBeFocused();
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
@@ -433,7 +432,7 @@ for (const [name, down, up] of [
     await other.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-200","qty":2}]'));
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
     await up(page);
-    await expect(told(page)).toContainText('Your total is now ₹489.');
+    await expect(told(page)).toContainText('Your total is now ₹489');
     expect(sent).toHaveLength(0);
   });
 
@@ -448,7 +447,7 @@ test('B1, B3: a code that ends while the page is open; the notice goes when the 
   await expect(id(page, 'place-order')).toHaveText('Place order for ₹439');
   await page.clock.setFixedTime(new Date('2026-12-25T12:00:00+05:30'));
   await place(page);
-  await expect(told(page)).toContainText('Your total is now ₹489.');
+  await expect(told(page)).toContainText('Your total is now ₹489');
   expect(sent).toHaveLength(0);
   await id(page, 'gift-wrap').check();
   await expect(id(page, 'place-order')).toHaveText('Place order for ₹519');

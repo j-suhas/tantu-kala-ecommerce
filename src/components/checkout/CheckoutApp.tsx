@@ -465,7 +465,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const number = s.order?.ref ?? '';
       return (
         <div class="co-narrow" data-testid="order-loading">
-          <h1 id={HEADING} tabIndex={-1}>Your order {number}</h1>
+          <h1 id={HEADING} tabIndex={-1}>Your order <span class="co-whole">{number}</span></h1>
           <p role="status">{s.stuck ? 'Your order is saved, but this page did not load completely.' : 'Getting your order ready.'}</p>
           {s.stuck && <a class="co-btn" href="/cart/">Load the page again</a>}
           <WhatsApp href={whatsappLink(`Hello, I have a question about my order ${number}`)} second testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
