@@ -112,7 +112,7 @@ test('the hidden field gets filled (a browser may do that): no order, WhatsApp, 
   await openBag(page, AB);
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
-  await page.evaluate(() => { document.querySelector('[name=company]').value = 'Sample Company'; });
+  await page.evaluate(() => { document.querySelector('[name=website]').value = 'Sample Company'; });
   await id(page, 'place-order').click();
   await expect(id(page, 'place-failed')).toBeVisible();
   console.log('hidden field filled:', (await id(page, 'place-failed').innerText()).replace(/\s+/g, ' ').slice(0, 170));

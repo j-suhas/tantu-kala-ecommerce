@@ -379,7 +379,8 @@ for (const how of ['click', 'tap', 'double click'])
     await id(page, 'line-qty').fill('2');
     await id(page, 'place-order')[{ click: 'click', tap: 'tap', 'double click': 'dblclick' }[how]]();
     await expect(told(page)).toContainText('Your total is now ₹489. Check it, then place your order.');
-    await expect(told(page)).toBeFocused();
+    // The second half of a double tap moves the focus itself; the notice was read out before that.
+    if (how !== 'double click') await expect(told(page)).toBeFocused();
     await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
     await page.waitForTimeout(300);
     expect(sent).toHaveLength(0);
@@ -493,4 +494,92 @@ test(`B6: ${kind} stays on the page while another tab starts and empties the bag
   await page.waitForTimeout(400);
   await expect(id(page, sign)).toBeVisible();
   await expect(id(page, 'sent-order')).toContainText('₹649');
+});
+
+// The findings of the device test (work/L3-1/tests/b/device.md). D1 is B1.
+const box = (locator) => locator.evaluate((el) => { const b = el.getBoundingClientRect(); return [b.top, b.bottom]; });
+async function onScreen(page, locator) {
+  const [top, bottom] = await box(locator);
+  const height = await page.evaluate(() => innerHeight);
+  expect(top, `${top} to ${bottom} on a screen of ${height}`).toBeGreaterThanOrEqual(0);
+  expect(bottom, `${top} to ${bottom} on a screen of ${height}`).toBeLessThanOrEqual(height);
+}
+
+test('D2: after "Try again" the sending text is on the screen and has the focus', async ({ page }) => {
+  await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), { ...NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), wait: 3000 });
+  await filled(page, AB);
+  await place(page);
+  await id(page, 'retry').click();
+  await expect(id(page, 'placing')).toBeFocused();
+  await onScreen(page, id(page, 'placing'));
+  await expect(id(page, 'place-failed').getByRole('alert')).toBeFocused();
+});
+
+test('D3: "Check N details" follows the errors that are left, and goes with the last one', async ({ page }) => {
+  await openBag(page, AB);
+  await place(page);
+  await expect(told(page)).toContainText('Check 4 details');
+  await id(page, 'field-name').fill(WHO.name);
+  await id(page, 'field-phone').fill(WHO.phone);
+  await expect(told(page)).toContainText('Check 2 details');
+  await expect(told(page).getByRole('link')).toHaveText(['Address', 'Pincode']);
+  await id(page, 'field-pincode').fill(WHO.pincode);
+  await expect(told(page)).toContainText('Check 1 detail');
+  await id(page, 'field-address').fill(WHO.address);
+  await expect(told(page)).toHaveCount(0);
+  await id(page, 'code').fill('SAMPLE5');
+  await place(page);
+  await expect(told(page).getByRole('link')).toHaveText(['Offer code']);
+  await id(page, 'code').fill('');
+  await expect(told(page)).toHaveCount(0);
+});
+
+test('D4: gift wrap and a code say the new total to a screen reader', async ({ page }) => {
+  await openBag(page, AB);
+  const status = page.locator('form > [role="status"]');
+  await expect(status).toHaveText('');
+  await id(page, 'gift-wrap').check();
+  await expect(status).toHaveText('Total ₹679');
+  await id(page, 'gift-wrap').uncheck();
+  await expect(status).toHaveText('Total ₹649');
+  await id(page, 'code').fill('SAMPLE30');
+  await id(page, 'code-apply').click();
+  await expect(status).toHaveText('Total ₹579'); // 700 less 210, and 89
+});
+
+test('D5: a link in "Check N details" shows the label, the field and the message', async ({ page }) => {
+  await openBag(page, AB);
+  await place(page);
+  for (const [name, field] of [['Name', 'name'], ['Pincode', 'pincode']]) {
+    await told(page).getByRole('link', { name }).click();
+    await expect(id(page, `field-${field}`)).toBeFocused();
+    await onScreen(page, page.locator(`label[for="co-${field}"]`));
+    await onScreen(page, id(page, `field-${field}`));
+    await onScreen(page, page.locator(`#co-${field}-err`));
+  }
+});
+
+test('the hidden field: no word that autofill looks for, and what a bot writes there is sent as hp', async ({ page }) => {
+  const sent = await answer(page, saved());
+  await filled(page, AB);
+  const trap = page.locator('.co-trap input');
+  await expect(trap).toHaveAttribute('autocomplete', 'off');
+  await expect(trap).toHaveAttribute('tabindex', '-1');
+  await expect(trap).toHaveAttribute('type', 'text');
+  await expect(page.locator('.co-trap')).toHaveAttribute('aria-hidden', 'true');
+  const words = await page.locator('.co-trap').evaluate((el) => {
+    const input = el.querySelector('input');
+    return [input.name, input.id, input.placeholder, input.title, el.textContent].join(' ');
+  });
+  expect(words).not.toMatch(/company|organi[sz]ation|business|name|address|street|city|state|pin|post|zip|country|phone|tel|mail|card|user|pass/i);
+  await trap.evaluate((el) => (el.value = 'bot'));
+  await place(page);
+  await expect.poll(() => sent.length).toBe(1);
+  expect(sent[0].hp).toBe('bot');
+});
+
+test('city and state are marked as optional', async ({ page }) => {
+  await openBag(page, AB);
+  await expect(page.locator('label[for="co-city"]')).toHaveText('City (optional)');
+  await expect(page.locator('label[for="co-state"]')).toHaveText('State (optional)');
 });

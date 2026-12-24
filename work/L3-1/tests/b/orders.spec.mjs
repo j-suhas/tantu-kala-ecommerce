@@ -94,7 +94,6 @@ test('two tabs press together and one never gets its answer: it does not say "no
   await expect(id(other, 'placing')).toBeHidden({ timeout: 30_000 });
   console.log('other tab says:', (await other.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 400));
   expect(await orders(request)).toHaveLength(1);
-  console.log('its WhatsApp text:', JSON.stringify(new URL(await id(other, 'whatsapp-order').getAttribute('href')).searchParams.get('text')), 'retry:', await id(other, 'retry').isVisible());
   await expect(id(other, 'order-ref')).toHaveText(ref);
 });
 

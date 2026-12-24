@@ -164,7 +164,7 @@ test('two tabs, one order, one answer lost: the tab without an answer keeps noth
   await expect(id(page, 'order-screen')).toBeVisible();
   await expect(id(other, 'placing')).toBeHidden({ timeout: 30_000 });
   const left = await found(other);
-  await id(other, 'back-to-details').click();
+  await expect(id(other, 'order-screen')).toBeVisible(); // before the fix: a failure screen with "Back"
   const next = (await other.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 200);
   console.log('left in the other tab:', left, '| after Back:', next);
   expect(left).toEqual([]);

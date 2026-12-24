@@ -57,7 +57,7 @@ test('a code that ends while the page is open: the next press shows the new tota
   const before = await amount(page);
   await page.clock.runFor(15 * 60_000);
   await id(page, 'place-order').click();
-  await expect(id(page, 'checkout')).toContainText('Prices were updated');
+  await expect(id(page, 'checkout')).toContainText('Your total is now');
   expect(sent).toHaveLength(0);
   const after = await amount(page);
   expect(after).toBeGreaterThan(before);

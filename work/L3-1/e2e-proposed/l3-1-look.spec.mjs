@@ -60,6 +60,19 @@ const tooWide = () => {
   }
   return out;
 };
+/** "WhatsApp" on two lines, cut inside the word (D7). */
+const broken = () => {
+  const out = [];
+  const walk = document.createTreeWalker(document.querySelector('#checkout'), NodeFilter.SHOW_TEXT);
+  for (let node; (node = walk.nextNode()); )
+    for (const m of node.data.matchAll(/WhatsApp/g)) {
+      const range = document.createRange();
+      range.setStart(node, m.index);
+      range.setEnd(node, m.index + 8);
+      if (new Set([...range.getClientRects()].map((r) => Math.round(r.top))).size > 1) out.push(node.data);
+    }
+  return out;
+};
 const small = () =>
   [...document.querySelectorAll('button, input, textarea, a[href]')]
     .filter((el) => !el.closest('.co-trap, .skip-link, noscript'))
@@ -81,6 +94,7 @@ for (const [name, s] of Object.entries(STATES))
         await page.setViewportSize({ width, height: 800 });
         await page.evaluate((t) => (document.documentElement.style.fontSize = t), text);
         expect(await page.evaluate(tooWide), `${width} px, text ${text}`).toEqual([]);
+        expect(await page.evaluate(broken), `${width} px, text ${text}`).toEqual([]);
         expect(await page.evaluate(small), `${width} px, text ${text}`).toEqual([]);
         if (process.env.TK_SHOTS && info.project.name === 'android-small' && ((text === '100%' && (width === 360 || width === 1280)) || (width === 320 && text === '200%')))
           await page.screenshot({ path: `work/L3-1/screens/${name}-${width}${text === '200%' ? '-text200' : ''}.jpg`, type: 'jpeg', quality: 60, fullPage: true, scale: 'css' });
