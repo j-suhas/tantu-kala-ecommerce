@@ -38,11 +38,7 @@ describe('SD-1 look findings', () => {
     expect(read('src/pages/cart.astro')).not.toMatch(/within a few hours/);
   });
 
-  // Needs the owner to say what is in the set. Product text is the owner's (D-133): while that is unanswered this
-  // shows as skipped, and rewriting or removing the set never turns the build red.
-  const set = JSON.parse(read('src/data/products.json')).find((p) => p.slug === 'bhaiya-bhabhi-rakhi-set');
-  const why = !set ? 'no such set' : /Lumba-inspired or matching/.test(set.description ?? '') ? 'the owner has not said yet' : '';
-  it.skipIf(why)(`L4 Bhaiya Bhabhi set says what the bhabhi piece actually is${why && ` (skipped: ${why})`}`, () => {
-    expect(set.description).not.toMatch(/Lumba-inspired or matching/);
-  });
+  // Needs the owner to say what is in the set. Product text is the owner's (D-133): this is only a
+  // reminder, so rewriting or removing the set never turns the build red.
+  it.todo('L4 Bhaiya Bhabhi set says what the bhabhi piece actually is');
 });

@@ -16,4 +16,19 @@ tk-reviewer, three rounds, by reading. The lead ran the examples.
 
 The fixes of round 3 (aa7e503) were read by the lead, not by the reviewer, because three rounds is the limit.
 
+# Part 2: owner guide and tests
+
+tk-reviewer, two looks, by reading.
+
+| Look | Finding | Severity | Now |
+| --- | --- | --- | --- |
+| 1 | Ten points: saving on the wrong branch, contacts refused, no way to undo, and others | Major and Minor | Gone, confirmed in look 2 |
+| 2 | The guide adds the product on GitHub, but the photo command reads the laptop's copy | Major | Fixed: a step of its own |
+| 2 | No test pinned today's live offer any more | Minor | Fixed: `money-decisions.test.ts` pins ₹0 delivery and 20% from ₹500 |
+| 2 | A test that could never fail (Bhaiya Bhabhi set) | Minor | Now a reminder |
+| 2 | Two test details (block comments, photo fingerprint) | Nit | Left |
+
+The wider rule in `check:pii` was reviewed: payment IDs and tokens cannot get through; a phone or email only when it stands in one of five fields that the site publishes anyway.
+The fixes of look 2 were read by the lead only.
+
 Verdict: approve

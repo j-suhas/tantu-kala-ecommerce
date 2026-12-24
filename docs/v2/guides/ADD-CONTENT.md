@@ -87,9 +87,10 @@ Do these in order.
 
 1. Put the original photo in the `image-masters/` folder on your laptop, with the same name as in the product. JPG, PNG and WebP work. HEIC (some phone photos) does not, so save those as JPG first. This folder is not uploaded to GitHub, so keep your own backup.
 2. Write the name ending `.jpg` in the product, even if the original is a PNG.
-3. Run `npm run optimize`. It makes the two web copies in `public/images/products/`. For the main photo it also makes the picture shown when the link is shared, in `public/og/`. That picture is wide, so its top and bottom may be cut off.
-4. Run `npm run check:content`.
-5. Add the new files to the branch of your change: `<name>.jpg` and `<name>.webp` from `public/images/products/`, and `<slug>.jpg` from `public/og/`. Upload each file into the same folder on GitHub.
+3. Paste the same product into `src/data/products.json` on the laptop too. `npm run optimize` reads the laptop's copy, and without the product there it makes no photos for it. Do not upload that laptop file: the one on GitHub already has your change.
+4. Run `npm run optimize`. It makes the two web copies in `public/images/products/`. For the main photo it also makes the picture shown when the link is shared, in `public/og/`. That picture is wide, so its top and bottom may be cut off.
+5. Run `npm run check:content`.
+6. Add the new files to the branch of your change: `<name>.jpg` and `<name>.webp` from `public/images/products/`, and `<slug>.jpg` from `public/og/`. Upload each file into the same folder on GitHub.
 
 `no master in image-masters/` in the list means that you do not have the original of that piece on this laptop. For pieces you did not change, that is normal.
 
