@@ -1,0 +1,51 @@
+---
+// /cart/ when `SITE.ordering` is not 'old'. What is here shows before the script runs: a button that cannot be
+// tapped and a way to WhatsApp, so no name or phone can ever end up in the address (R-25).
+import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
+import { LEGAL } from '../../config/legal.mjs';
+import { settings } from '../../data/site-data';
+import { SITE } from '../../config/site.mjs';
+import { deliveryEstimate } from '../../lib/delivery';
+import { whatsappLink } from '../../lib/whatsapp';
+import { festivals } from '../campaign/view';
+import { checkoutProducts } from './shop-data';
+import type { Shop } from './view';
+
+const shop: Shop = {
+  // A word nobody knows must not take orders on the site.
+  mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
+  products: checkoutProducts(),
+  settings,
+  payeeKnown: LEGAL.confirmPayee,
+  payee: LEGAL.confirmPayee
+    ? 'Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.'
+    : SITE.showOwnerMarkers ? "[OWNER: which name the customer's UPI app shows, and the UPI ID]" : '',
+  // Only the festivals the site shows. The browser gets this list, not the file it comes from.
+  festivals,
+  parcelDays: deliveryEstimate().maxDays,
+};
+const ask = whatsappLink('Hello, I would like to order from your shop.');
+---
+<TransactionalLayout title="Your bag" description="Look at the pieces in your bag and see the final total before you order.">
+  <div class="wrap co-page" id="checkout" data-shop={JSON.stringify(shop)}>
+    <noscript>
+      <style>.co-wait { display: none; }</style>
+      <div class="co-narrow">
+        <h1>Your bag needs JavaScript</h1>
+        <p>We can't show your bag or take the order on this page without it. Message us on WhatsApp and we will take your order there.</p>
+        <a class="co-btn" href={ask}>Order on WhatsApp</a>
+      </div>
+    </noscript>
+    <form class="co-narrow co-wait" method="post" data-testid="loading">
+      <h1>Your bag</h1>
+      <div class="co-notice" role="note"><span class="co-ic" aria-hidden="true">i</span><div><strong>Getting your bag ready</strong>This takes a moment.</div></div>
+      <button class="co-btn" type="submit" disabled>Place order</button>
+      <a class="co-link" href={ask}>Not loading? Order on WhatsApp</a>
+    </form>
+  </div>
+</TransactionalLayout>
+
+<style>
+  /* Here and not in an import or "is:global": Astro leaves out only this kind of style when the page is not used. */
+  @import '../../styles/checkout.css';
+</style>

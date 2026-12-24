@@ -5,6 +5,9 @@ import PolicyPage from '../components/policy/PolicyPage.astro';
 import LegalFact from '../components/policy/LegalFact.astro';
 import { LEGAL } from '../config/legal.mjs';
 import { SITE } from '../config/site.mjs';
+
+// What the site keeps and sends depends on the cart that is switched on (src/lib/checkout-store.ts for the new one).
+const old = SITE.ordering === 'old';
 ---
 <PolicyPage
   heading="Privacy"
@@ -14,8 +17,10 @@ import { SITE } from '../config/site.mjs';
   <p>What we collect, why, and how to have it deleted.</p>
 
   <h2>What we collect</h2>
-  <p>For an order: your name, phone number, address, pincode, city, state and any note you add.</p>
-  <p>With your order we also receive your browser and device type, screen size, language, time zone, how long you took to fill in the form, the page you opened first, and the site or link that brought you here.</p>
+  {old ? <Fragment><p>For an order: your name, phone number, address, pincode, city, state and any note you add.</p>
+  <p>With your order we also receive your browser and device type, screen size, language, time zone, how long you took to fill in the form, the page you opened first, and the site or link that brought you here.</p></Fragment>
+  : <Fragment><p>For an order: your name, phone number, address, pincode, city, state, what you choose for a piece, and any gift message or note you add.</p>
+  <p>With your order we also receive the site you came from, the page you opened first, and the names in the link you tapped, such as the name of a post or a video.</p></Fragment>}
   <p>If you message us on WhatsApp, Instagram or email, for example about a custom order, we see what you send there.</p>
 
   <h2>Why</h2>
@@ -29,7 +34,8 @@ import { SITE } from '../config/site.mjs';
   )}
 
   <h2>On your device</h2>
-  <p>Your cart is saved in your browser, and so are your last order's number and amount, so the payment screen can open again. The link that brought you here is kept while the tab is open. The order form is not saved in your browser.</p>
+  {old ? <p>Your cart is saved in your browser, and so are your last order's number and amount, so the payment screen can open again. The link that brought you here is kept while the tab is open. The order form is not saved in your browser.</p>
+  : <p>Your cart is saved in your browser, with what you chose for a piece. So are your last order's number, amount, status and time, so that order can open again. The site and link that brought you here are kept while the tab is open. When you place an order, they also stay on your phone until that order is saved. If it is not saved, they stay until your next order. What you type in the order form is kept in this tab until your order is saved or you close the tab. We also keep a number that stops two tabs from placing the same order twice. It does not hold your details.</p>}
 
   <h2>Keeping and deleting your details</h2>
   <p>We do not delete records automatically. To have your details deleted, message us on WhatsApp. We delete your personal details from our order records and order emails. We keep the order reference, pieces and total.</p>
