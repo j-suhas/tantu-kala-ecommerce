@@ -28,6 +28,16 @@
 10. Focus goes to the heading when the screen changes; one polite live region says "Copied". Works at 200% text and 320 px.
 11. **Error log (CHK-8):** `logEvent` for a failed claim, a blocked copy and a closed screen, with the fields the contract lists. No reference, amount or name in an event.
 
+### From the reviews of L3-1 part B (required, each with a test)
+
+- a. "Your order is placed" only on a page that got the order itself. After a load, `firstStep` can show an order of another tab: then "An order from this phone is not paid yet", with number and total, and "If you just tried to place another order, that one is not confirmed."
+- b. An open order screen never changes to another order by itself when another tab saves one (`CheckoutApp.tsx` near line 167). Else she pays X and taps "I've paid" on Y.
+- c. A listener for `tk_last_order_v2`, so that an open page follows a new status of the **same** order. The 72-hour check also while the page stays open.
+- d. The build stops when the switch says `'site'` and `PUBLIC_API_URL` is missing.
+- e. The pay screen and the QR maker load only when an order is placed. The checkout's own script was 17.7 KB at the end of L3-1 part B and does not grow; cuts in `src/lib` (reply rules of other actions, unused event queue) come as a patch in the handoff.
+- f. The patches for CutoffBanner and ProductCard from `work/L3-1/handoff-b.md`: part B.
+- g. Real-phone tries for the owner's list: double tap, the 700 ms pause after a change, autofill of the hidden field.
+
 ## Part B: switch on, old cart out
 
 12. `ordering: 'site'` becomes the default. `'whatsapp'` keeps working. `OldCartPage.astro`, `src/scripts/checkout.ts`, `src/lib/{cart,order,coupon}.ts` go as far as nothing uses them. The local site and the browser tests use the new fake endpoints.
