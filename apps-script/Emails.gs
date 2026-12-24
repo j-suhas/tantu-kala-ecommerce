@@ -53,3 +53,44 @@ function orderEmail_(row, items, link) {
   lines.push('The customer has not paid yet. Look for the payment in your UPI app before you start.');
   return { subject: title + ', ' + money(row.total), body: lines.join('\n') };
 }
+
+/* ------------------------------ Sending ------------------------------ */
+
+/**
+ * Sends the email for an order that was just saved, after the lock. It goes to OWNER_EMAIL and nobody
+ * else; empty means that the owner wants none. A marked order gets none, the digest has it. Never throws:
+ * the order is saved, and nothing here may change the reply (R-14, R-18).
+ */
+function emailOwner_(row, items, run) {
+  if (row.check) return;
+  const to = soft_(function () {
+    return (PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim();
+  }, null);
+  if (to === '') return;
+  const isSent = soft_(function () {
+    // Google counts recipients. What is kept back is for the digest and the warnings.
+    if (MailApp.getRemainingDailyQuota() - to.split(',').length < NUMBERS_.emailReserve) return false;
+    const link = soft_(function () {
+      return SpreadsheetApp.getActiveSpreadsheet().getUrl();
+    }, '');
+    const mail = orderEmail_(row, items, link);
+    MailApp.sendEmail(to, mail.subject, mail.body);
+    return true;
+  }, false);
+  if (isSent) return;
+  run.error = 'NO_EMAIL';
+  soft_(function () {
+    inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+      markNoEmail_(row.ref);
+    });
+  });
+}
+
+/** Inside the lock: puts the order in the digest, unless something else did already. */
+function markNoEmail_(ref) {
+  const tab = openTab_('Orders');
+  const row = findOrder_(tab, ref, 'order.create');
+  if (row.check !== '') return;
+  setCells_(tab, row.row, { check: 'no-email' });
+  SpreadsheetApp.flush();
+}

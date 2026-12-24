@@ -143,7 +143,10 @@ function inLock_(ms, work) {
     SpreadsheetApp.flush();
     return work();
   } finally {
-    lock.releaseLock();
+    // What was saved stays saved when this fails, and Google frees the lock when the run ends.
+    soft_(function () {
+      lock.releaseLock();
+    });
   }
 }
 

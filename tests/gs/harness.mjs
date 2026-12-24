@@ -63,6 +63,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     sheets: [], // { name, rows, maxRows, maxCols, hidden }
     cache: new Map(),
     mail: [],
+    quota: 100, // emails left today
     toasts: [],
     console: [],
     fetches: [],
@@ -187,6 +188,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   };
   const book = {
     getId: () => sheetId,
+    getUrl: () => (g.fail.url?.(), `https://sheet.example/${sheetId}`),
     getSheetByName: (n) => {
       g.fail.open?.(n);
       const s = g.sheets.find((x) => x.name === n);
@@ -263,7 +265,15 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       }),
     },
     MailApp: {
-      sendEmail: (...a) => (notInLock('mail'), op('mail'), void g.mail.push(a)),
+      getRemainingDailyQuota: () => (g.fail.quota?.(), g.quota),
+      sendEmail: (...a) => {
+        notInLock('mail');
+        op('mail');
+        const count = String(a[0]).split(',').length; // Google counts recipients, not emails
+        if (count > g.quota) throw new Error('harness: no emails left today');
+        g.quota -= count;
+        g.mail.push(a);
+      },
     },
     UrlFetchApp: {
       fetch: (url) => {

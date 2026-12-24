@@ -18,6 +18,8 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Checks.gs` | cleaning and checking each field |
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
+| `Claims.gs` | "I've paid" |
+| `Emails.gs` | the email to you for each new order |
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
@@ -37,7 +39,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
-| `OWNER_EMAIL` | who gets emails (from task L3-2) | no email |
+| `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent**, and nothing says so |
 | `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
@@ -87,7 +89,35 @@ The last column of **Log** says why an order was refused:
 | `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
 | `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
+| `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row says `no-email` |
+| `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
+| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself |
+| `CLAIM_MOVED` | the tab was sorted while "I've paid" was written, so another order may now say `Payment claimed` with this time in `claimedAt`. Put that one back; the customer was asked to try again |
+| `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
+| `NOT_BUILT` | this part of the shop is not built yet |
+| `ENGINE` | the price list has settings the total cannot be worked out with |
+| `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: a value in **Settings** is wrong or missing; an approved review holds a phone or an email address and was left out |
+| `CAMPAIGN_ALL`, `EVENT_DAY` | too many questions about campaign places, or too many visit events |
+| `TOO_LONG`, `NOT_JSON`, `NOT_A_MESSAGE`, `TOO_DEEP`, `OLD_FORMAT`, `NO_ACTION` | not a message of the shop; `OLD_FORMAT` can be a page that has been open since before the change |
 | `UNEXPECTED` | a fault at Google or in the script |
+
+### "I've paid", and the email
+
+When a customer presses "I've paid", the status goes from `Placed` to `Payment claimed` and `claimedAt` gets the
+time. **That is not proof of payment.** Look for the amount in your UPI app before you set `Paid`. No email comes
+for it. Orders that are `Paid` or further stay as they are. An order that is `Expired` or `Cancelled` keeps its status and
+gets only the time in `claimedAt`: this customer may have paid, so look in your UPI app.
+
+Each new order sends one email to `OWNER_EMAIL` with the reference, pieces, amounts and city. Name, phone, address,
+note and gift message stay in the Sheet. No email comes when `check` in the order's row has one of these words:
+
+| `check` | Meaning |
+| --- | --- |
+| `phone` | more than three orders from this phone within one hour |
+| `many` | more than 30 orders in the shop within one hour |
+| `no-email` | the email could not go out. The last 20 emails of a day are kept for warnings |
+
+Until the daily digest is built (task OPS-MENU), look at the `check` column yourself.
 
 What to know when you work in these tabs:
 
