@@ -1,23 +1,51 @@
-// R1-VERFIX: `npm run build` is the one command that makes the shipped site, so it must run the
-// content check first (a typo in products.json stops the build) and the CSP hashing last.
+// R1-VERFIX: `npm run build` is the one command that makes the shipped site. PB-1: it first reads the
+// Sheet, and looks at the result last.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
+import { siteEnv } from '../../scripts/build-site.mjs';
 
 const pkg = JSON.parse(readFileSync('package.json', 'utf8'));
-const steps: string[] = pkg.scripts.build.split('&&').map((s: string) => s.trim());
 
 describe('npm run build', () => {
-  test('checks content, builds, writes the CSP hashes, then checks them', () => {
-    expect(steps).toHaveLength(4);
-    expect(steps[0]).toMatch(/validate-content\.mjs/);
-    expect(steps[1]).toMatch(/^astro build/);
-    expect(steps[2]).toMatch(/csp-hashes\.mjs/);
-    expect(steps[3]).toBe('node scripts/check-csp.mjs');
+  test('pulls, checks content, builds, writes the CSP hashes, checks them, then looks at dist/', () => {
+    expect(pkg.scripts.build.split('&&').map((s: string) => s.trim())).toEqual([
+      'node scripts/pull-site-data.mjs',
+      'node scripts/validate-content.mjs --strict',
+      'node scripts/build-site.mjs',
+      'node scripts/csp-hashes.mjs',
+      'node scripts/check-csp.mjs',
+      'node scripts/check-dist.mjs',
+    ]);
   });
   test('no step is the forgiving kind that ignores errors', () => {
     expect(pkg.scripts.build).not.toMatch(/\|\||;/);
   });
   test('check:csp exists', () => {
     expect(pkg.scripts['check:csp']).toMatch(/check-csp\.mjs/);
+  });
+  test('the development server never shows data left from a build', () => {
+    expect(pkg.scripts.dev).toBe('node scripts/pull-site-data.mjs --no-sheet && astro dev');
+  });
+});
+
+describe('what astro build gets', () => {
+  const files = { PUBLIC_API_URL: 'https://script.example/s/LIVE/exec', PUBLIC_ORDER_WEBHOOK_URL: 'https://script.example/s/OLD/exec' };
+  const commit = 'a'.repeat(40);
+
+  test('a preview without its own address gets empty ones, not the live ones', () => {
+    const env = siteEnv({ WORKERS_CI_BRANCH: 'v2', PATH: 'x' }, files, commit);
+    expect(env).toEqual({ WORKERS_CI_BRANCH: 'v2', PATH: 'x', PUBLIC_API_URL: '', PUBLIC_ORDER_WEBHOOK_URL: '', PUBLIC_BUILD_ID: 'a'.repeat(12), PUBLIC_GIT_SHA: commit });
+  });
+
+  test('main gets the live ones', () => {
+    expect(siteEnv({ WORKERS_CI_BRANCH: 'main' }, files, commit)).toMatchObject(files);
+  });
+
+  test('elsewhere the addresses are left alone, and the tokens never go along', () => {
+    expect(siteEnv({ BUILD_TOKEN: 'a'.repeat(22), PREVIEW_BUILD_TOKEN: 'b'.repeat(22), PUBLIC_API_URL: 'x' }, files, commit)).toEqual({
+      PUBLIC_API_URL: 'x',
+      PUBLIC_BUILD_ID: 'a'.repeat(12),
+      PUBLIC_GIT_SHA: commit,
+    });
   });
 });

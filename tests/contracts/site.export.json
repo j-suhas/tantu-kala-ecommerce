@@ -156,7 +156,7 @@
     },
     {
       "id": "settings in the Sheet are not valid",
-      "given": "The build uses its fallback settings (PB-1).",
+      "given": "The build stops and the live site stays as it is (PB-1).",
       "request": {
         "v": 1,
         "action": "site.export",

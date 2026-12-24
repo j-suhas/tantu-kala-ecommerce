@@ -79,6 +79,21 @@ if (/revenue[\s_-]*target/i.test(readFileSync(campaignFile, 'utf8'))) {
   errors.push({ message: 'src/config/campaigns.mjs mentions a revenue target. This file is public: take it out.' });
 }
 
+const { seasonErrors } = await import('./check-season.mjs');
+errors = errors.concat(await seasonErrors(root, list, taxonomy.occasions));
+
+const settingsFile = 'src/config/settings.mjs';
+const { checkSettings } = await import(pathToFileURL(resolve(root, 'src/lib/settings-schema.ts')).href);
+try {
+  const { SETTINGS } = await import(pathToFileURL(resolve(root, settingsFile)).href);
+  const checked = checkSettings(SETTINGS);
+  if (!checked.ok) errors = errors.concat(checked.problems.map((message) => ({ message: `${settingsFile}: ${message}` })));
+} catch (error) {
+  errors.push({
+    message: `${settingsFile} cannot be read. Look for a missing comma, a bracket that is not closed, or an apostrophe inside '...' text. Details: ${error.message}`,
+  });
+}
+
 const failures = strict ? errors : errors.filter((e) => !e.legacy);
 const legacy = strict ? [] : errors.filter((e) => e.legacy);
 const warnings = auditProducts(products, taxonomy);
