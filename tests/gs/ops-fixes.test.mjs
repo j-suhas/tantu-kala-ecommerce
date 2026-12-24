@@ -183,8 +183,10 @@ describe('a payment number on an order that is not paid', () => {
       const s = put(shop(), ME, { statusAt: at(-9 * DAY), ...over, paymentRef: UTR });
       s.ctx.dailyJob();
       expect(row(s, ME).status).toBe(over.status);
+      const mails = s.g.mail.length;
       s.ctx.nightlyJob();
-      expect(s.g.mail.at(-1)[2], over.status).toMatch(new RegExp(`^A payment number on an order that is not paid[^\\n]*\\n- ${ME}`));
+      if (over.status === 'Cancelled') expect(s.g.mail, 'a refund').toHaveLength(mails);
+      else expect(s.g.mail.at(-1)[2], over.status).toMatch(new RegExp(`^A payment number on an order that is not paid[^\\n]*\\n- ${ME}`));
     }
     const s = put(shop(), ME, { statusAt: at(-25 * HOUR), paymentRef: 'cash' });
     s.ctx.dailyJob();

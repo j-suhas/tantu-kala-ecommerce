@@ -20,6 +20,9 @@ function dailyJob() {
     REQUESTS_FAILED: function () {
       expireRequests_(words, notes);
     },
+    CUSTOMERS_FAILED: function () {
+      uncountOrders_(words, notes);
+    },
     DIGEST_FAILED: function () {
       sendDigest_(notes);
     },
@@ -141,7 +144,8 @@ function expireRequests_(words, notes) {
     quoted.forEach(function (row) {
       if (!own_(expired, row.orderRef)) return;
       expired[row.orderRef] = false; // once
-      const text = setRequest_(row.orderRef, ['Quoted'], 'Expired');
+      const name = safeRef_({ ref: row.orderRef, row: row.row }).replace('the order in row', 'the order in Requests, row');
+      const text = setRequest_(row.orderRef, ['Quoted'], 'Expired', name);
       if (!text) return;
       words.push('REQUEST_NOT_SET');
       notes.push(text);
@@ -221,14 +225,16 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
     });
 
   return [
-    { title: 'While closing unpaid orders something went wrong', lines: notes, isOnce: true },
+    { title: 'Something went wrong this morning', lines: notes, isOnce: true },
     {
-      title: 'Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid or a refund; not found, then a WhatsApp message',
+      title: 'Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid, also when you will send it back (see Refund in the README); not found, then a WhatsApp message',
       lines: pick(function (row) {
         if ((row.status !== 'Expired' && row.status !== 'Cancelled') || !isDate_(row.claimedAt)) return false;
         if (isSettled_(row, now)) return false;
         return row.claimedAt > now - NUMBERS_.lateClaimDays * 24 * hour || row.claimedAt > last.at;
-      }, since),
+      }, function (row) {
+        return since(row) + (row.paymentRef === '' ? '' : '. A payment is noted in its row already: if you sent it back, do not send it again');
+      }),
     },
     {
       title: 'Payment claimed, not checked yet. Look in your UPI app, then Mark paid',
@@ -260,7 +266,7 @@ function digestLists_(orders, requests, skipped, notes, last, now) {
     {
       title: 'Closed since the last list, because nobody paid',
       lines: pick(function (row) {
-        if (row.status !== 'Expired' || !isDate_(row.statusAt) || row.statusAt <= last.at || row.statusAt > now) return false;
+        if (row.status !== 'Expired' || row.paymentRef !== '' || !isDate_(row.statusAt) || row.statusAt <= last.at || row.statusAt > now) return false;
         return !isDate_(row.claimedAt) || isSettled_(row, now); // else it is in the first list
       }, orderedWords_),
       isOnce: true,

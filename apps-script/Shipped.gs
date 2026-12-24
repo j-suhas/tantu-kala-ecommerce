@@ -26,8 +26,9 @@ function markShipped_(ui) {
   if (courier === null) return '';
   const number = askConsignment_(ui, order, courier);
   if (number === null) return '';
-  const row = changeOrder_(order.ref, function (now) {
+  const row = changeOrder_(order.ref, function (now, tab) {
     checkShippable_(now);
+    checkUnused_(tab, now, now.paymentRef); // a copied row does not ship on the payment of another order
     const time = new Date();
     const changes = { status: 'Shipped', statusAt: time, shippedAt: time, courier: courier, consignment: number };
     return cellsBetween_(now, 'status', 'consignment', changes);

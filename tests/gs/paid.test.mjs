@@ -64,6 +64,7 @@ describe('what it refuses, with nothing changed', () => {
   test('R-07: a number that is on another order, however it stands in the cell', () => {
     for (const cell of [UTR, Number(UTR), '6001 1234 5678'])
       refused({}, [UTR], new RegExp(`already used for ${NEXT}`), (s) => put(s, NEXT, { status: 'Cancelled', paymentRef: cell }));
+    refused({}, [UTR], /also after a refund/, (s) => put(s, NEXT, { status: 'Cancelled', paymentRef: UTR }));
     refused({}, ['012345678901'], new RegExp(NEXT), (s) => put(s, NEXT, { paymentRef: 12345678901 }));
     refused({}, ['bank AXISN52026010112345'], new RegExp(NEXT), (s) => put(s, NEXT, { paymentRef: 'axisn52026010112345' }));
   });
@@ -98,16 +99,17 @@ describe('what it refuses, with nothing changed', () => {
 });
 
 describe('R-29: Customers counts an order once', () => {
-  test('twice in a row, and set back by hand with another number', () => {
+  test('twice in a row, and set back by hand: only the same number goes through', () => {
     const s = put(shop(), ME);
     pay(s, ME, UTR);
     const before = all(s);
     expect(pay(s, ME, '600199999999')).toMatch(/already Paid/);
     expect(all(s)).toBe(before);
     s.setCell('Orders', 0, 'status', 'Placed');
-    pay(s, ME, '600199999999');
+    expect(pay(s, ME, '600199999999')).toContain(`already has the payment "${UTR}"`);
+    pay(s, ME, UTR);
     expect(customer(s)).toMatchObject({ paidOrders: 1, netRevenue: 400 });
-    expect(row(s, ME).paymentRef).toBe('600199999999');
+    expect(row(s, ME)).toMatchObject({ status: 'Paid', paymentRef: UTR });
   });
   test('two owners at once: the second one is told, and nothing is counted twice', () => {
     const s = put(shop(), ME);

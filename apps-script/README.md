@@ -139,25 +139,38 @@ the reference.
 It works from `Placed`, `Payment claimed`, `Expired` and `Cancelled`. An order you set to `Paid` or further by hand has no
 number yet: choose Mark paid for it too. Then only the number is added, and status and times stay.
 
-A number that is already on another order is refused, and the window names that order. Choosing Mark paid again for an order
-that has its number changes nothing in the row and works the customer's totals out again, so nothing counts twice.
+A number that is already on another order is refused, and the window names that order. One payment is for one order, also after
+a refund. If the customer paid for both orders with one transfer of both totals, type `bank` for the second and note why in `ownerNotes`. The
+customer's own phone number is refused too: with 91 in front it has 12 digits.
+
+Choosing Mark paid again for an order that has its number changes nothing in the row and works the customer's totals out again.
+An order with a number that was set back or cancelled takes only the same number again.
 
 ### Undo Mark paid
 
-For a wrong order or a wrong number. Select the order, then **Tantu Kala → Undo Mark paid**. The window shows the order and its
-payment, and asks. **Yes** sets it back to `Payment claimed` or `Placed`, empties the number, and works the customer out again.
-The number is free then: choose Mark paid for the right order. It works only from `Paid`; from another status, set the order
-to `Paid` first.
+**Only for a payment noted by mistake**: the wrong order or a wrong number. Not for a refund. Select the order, then
+**Tantu Kala → Undo Mark paid**. The window shows the order and its payment, and asks. **Yes** sets it back to
+`Payment claimed` or `Placed`, empties the number, and works the customer out again. The number is free then: choose Mark paid
+for the right order. It works only from `Paid`; from another status, set the order to `Paid` first.
 
-- **Wrong phone on a paid order:** first Undo Mark paid, then correct `phone`, then Mark paid again. In another order
-  the old phone keeps counting it.
-- **A paid order is cancelled and refunded:** first Undo Mark paid, then set `Cancelled`. Note the payment number in
-  `ownerNotes` before, if you want to keep it.
+**Wrong phone on a paid order:** Undo Mark paid, correct `phone`, then Mark paid with the same number. In another order the old
+phone keeps counting it.
+
+### Refund
+
+1. Send the money back. Set the status to `Cancelled` and leave `paymentRef` as it is: so the payment stays used, and no
+   second order can be sent on it. Note the refund in `ownerNotes`.
+2. That is all. The next morning the order leaves the totals in **Customers**. The nightly check does not name it.
+
+- The customer pays again later: write that down as a new order (at the end: a copied row).
+- Cancelled by mistake, and no money went back: choose Mark paid and type the same number.
+- Do not delete the row of an order with a payment number: then nothing remembers that the payment was used.
 
 ### Mark shipped
 
 Select the order, then **Tantu Kala → Mark shipped**. It works only from `Paid` and `In making`. Choose the courier (empty
-means India Post Speed Post) and type the tracking number. Then it shows a message for the customer: select the text, copy
+means India Post Speed Post) and type the tracking number. An order with a payment number that
+another order has is refused. Then it shows a message for the customer: select the text, copy
 it, and send it on WhatsApp. For the same message again, choose Mark shipped again: a shipped order is not
 changed. If the number was wrong, correct it in `consignment` first.
 
@@ -192,7 +205,7 @@ long one comes in parts:
 
 | List | What to do |
 | --- | --- |
-| Says they paid, but the order was closed | look in your UPI app. Found: Mark paid, or a refund. Not found: a WhatsApp message. The line stays for 7 days, or until you change the status |
+| Says they paid, but the order was closed | look in your UPI app. Found: Mark paid. Do you send it back instead? Also Mark paid first, then the steps under Refund: so its number is used. When the line says that a payment is noted already, look first whether you sent it back before. Not found: a WhatsApp message. The line stays for 7 days, or until you change the status |
 | Payment claimed, not checked yet | look in your UPI app, then Mark paid |
 | New orders since the last list | compare with your emails: an order without one is only here |
 | Not paid yet | send the customer a WhatsApp reminder. Each order is here once, one day after it was placed |
@@ -200,10 +213,10 @@ long one comes in parts:
 | Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
-| While closing unpaid orders something went wrong | do what the line says |
+| Something went wrong this morning | do what the line says |
 
 **Each night, at about 23:30,** the script looks for rows that cannot be right: a wrong status, a total that does not add
-up, an order without items, `Paid` without a number, one number on two orders, a copied row with old times, a photo that is
+up, an order without items, `Paid` without a number, one number on two orders, a number on an order that is not paid (not `Cancelled`: that is a refund), a copied row with old times, a photo that is
 missing. It repairs nothing and sends one email that says what to do. The same list comes again only when something in it changes, or
 after a week. A missing photo is named for a week only: ask the customer to send it on WhatsApp. Log rows older than 90 days are deleted.
 
@@ -216,6 +229,8 @@ If a job fails, Google sends an email about it to the account that set it up, an
 | `EXPIRE_MOVED` | the tab was sorted, or a row deleted, while an order was closed. Another order may say `Expired`: put back its `status` and `statusAt` from **File → Version history** |
 | `REQUESTS_FAILED` | an expired quote may still say `Quoted` in **Requests**; the next morning goes on |
 | `REQUEST_NOT_SET` | the request of an expired quote could not be set: do what the email says |
+| `CUSTOMERS_FAILED` | a refunded order may still count in **Customers**; the next morning goes on |
+| `CUSTOMER_NOT_SET` | the same for one customer: do what the email says |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
 

@@ -10,17 +10,24 @@ function markPaid() {
 function markPaid_(ui) {
   const order = chosenOrder_(ui, 'Mark paid');
   if (!order) return '';
-  if (isMarkedPaid_(order)) return alreadyPaid_(order) + settlePaid_(order);
+  if (isMarkedPaid_(order)) {
+    checkUnused_(openTab_('Orders'), order, order.paymentRef);
+    return alreadyPaid_(order) + settlePaid_(order);
+  }
   checkPayable_(order);
 
   const number = askPayment_(ui, order);
   if (number === null) return '';
   let isPaidBefore = false;
   const paid = changeOrder_(order.ref, function (row, tab) {
-    if (isMarkedPaid_(row)) say_(alreadyPaid_(row));
+    if (isMarkedPaid_(row)) {
+      checkUnused_(tab, row, row.paymentRef);
+      say_(alreadyPaid_(row));
+    }
     checkPayable_(row);
     if (row.total !== order.total) say_('Nothing was changed: the total changed while this window was open. Start again.');
-    checkUnused_(tab, order.ref, number);
+    checkSame_(row, number);
+    checkUnused_(tab, row, number);
     isPaidBefore = PAID_STATUSES_.indexOf(row.status) !== -1;
     if (isPaidBefore) return { paymentRef: number }; // set by hand: only the number was missing
     const now = new Date();
@@ -51,7 +58,33 @@ function checkPayable_(row) {
   }
 }
 
+/**
+ * An order that was set back or cancelled by hand keeps its number, and another one may not take its place: the old
+ * number would be free for a second order, also after a refund. Only Undo Mark paid frees it.
+ */
+function checkSame_(row, number) {
+  if (row.paymentRef === '' || isSamePayment_(row.paymentRef, number)) return;
+  say_(
+    'Nothing was changed: ' + row.ref + ' already has the payment "' + row.paymentRef + '". If that was noted by mistake, set it to Paid, ' +
+      'choose Undo Mark paid, then Mark paid again. If you sent it back and the customer paid again, write that down as a new order.',
+  );
+}
+
+/** Does the new number hold all of the old one? cash, bank and other words have no number: then the word counts. */
+function isSamePayment_(old, number) {
+  const [was, is] = [paymentKeys_(old), paymentKeys_(number)];
+  if (was.length === 0 && is.length === 0) return readPayment_(old) === number;
+  return was.length > 0 && was.every(function (key) {
+    return is.indexOf(key) !== -1;
+  });
+}
+
 /* ------------------------------ Undo ------------------------------ */
+
+var UNDO_WORDS_ =
+  '\n\nUndo is only for a payment that was noted by mistake: it makes the number free for another order.\n' +
+  'Did the money come for this order, and you sent it back? Then choose No, set the status to Cancelled, and leave the number.\n\n' +
+  'Was this payment noted by mistake?';
 
 function undoMarkPaid() {
   ownerTask_('Undo Mark paid', undoMarkPaid_);
@@ -63,7 +96,7 @@ function undoMarkPaid_(ui) {
   if (!order) return '';
   checkUndo_(order);
   const text = orderWords_(order) + '\nPayment: ' + (order.paymentRef === '' ? 'no number' : order.paymentRef);
-  const answer = ui.alert('Undo Mark paid', text + '\n\nIs this order not paid after all?', ui.ButtonSet.YES_NO);
+  const answer = ui.alert('Undo Mark paid', text + UNDO_WORDS_, ui.ButtonSet.YES_NO);
   if (answer !== ui.Button.YES) return '';
   const row = changeOrder_(order.ref, function (now) {
     checkUndo_(now);
@@ -78,7 +111,8 @@ function checkUndo_(row) {
   if (row.status === 'Paid') return;
   say_(
     'Nothing was changed: ' + row.ref + ' is "' + row.status + '", and Undo Mark paid works only from Paid. ' +
-      'If its payment was noted by mistake, set its status to Paid first.',
+      'If its payment was noted by mistake, set its status to Paid first. ' +
+      'After a refund there is nothing to undo: the order stays Cancelled and keeps its number.',
   );
 }
 
@@ -88,15 +122,29 @@ function askPayment_(ui, order) {
   const text =
     orderWords_(order) + '\n\nLook in your own bank or UPI app, not at a screenshot. Did exactly \u20b9' + order.total +
     ' arrive?\nThen type the UPI transaction number, 12 digits (also called UTR).\n' +
-    'Not paid by UPI? Type cash, or bank and its reference.';
+    'Not paid by UPI? Type cash, or bank and its reference.' +
+    (order.paymentRef === ''
+      ? ''
+      : '\n\nThis order already has the payment "' + order.paymentRef + '", and only the same one goes through. ' +
+        'If you sent it back, the order is not paid: close this window.');
   let problem = '';
   for (;;) {
     const typed = ask_(ui, 'Mark paid', problem + text);
     if (typed === null) return null;
     const number = readPayment_(typed);
-    if (number) return number;
-    problem = 'That is not a UPI transaction number: it has 12 digits. Some apps also show a longer ID, do not take that one.\n\n';
+    if (number && !isOwnPhone_(order, number)) return number;
+    problem = number
+      ? 'That is the phone number of this customer, not a payment number. Look for the UPI transaction number (UTR).\n\n'
+      : 'That is not a UPI transaction number: it has 12 digits. Some apps also show a longer ID, do not take that one.\n\n';
   }
+}
+
+/** 91 and a phone are 12 digits too, and stand next to the payment in many apps. */
+function isOwnPhone_(order, number) {
+  const phone = phoneDigits_(order.phone);
+  return phone.length === 10 && paymentKeys_(number).some(function (key) {
+    return key.replace(/^(?:91|0)(?=[0-9]{10}$)/, '') === phone;
+  });
 }
 
 /**
@@ -154,13 +202,13 @@ function paymentKeys_(cell) {
   return [longest || word.replace(/^BANK/, '')];
 }
 
-/** Inside the lock: refuses a number that another order has, whatever its status is. */
-function checkUnused_(tab, ref, number) {
+/** Refuses a number that another order has, whatever its status is: after a refund it stays used. */
+function checkUnused_(tab, mine, number) {
   const keys = paymentKeys_(number);
   if (keys.length === 0) return;
   const other = readRows_(tab, ['ref', 'status', 'paymentRef']).filter(function (row) {
     return (
-      row.ref !== ref &&
+      row.ref !== mine.ref &&
       paymentKeys_(row.paymentRef).some(function (key) {
         return keys.indexOf(key) !== -1;
       })
@@ -169,27 +217,36 @@ function checkUnused_(tab, ref, number) {
   if (!other) return;
   const name = other.ref || 'row ' + other.row;
   say_(
-    'Nothing was changed: this payment number is already used for ' + name + '. If it was noted there by mistake, ' +
-      (other.status === 'Paid' ? 'select ' + name : 'set ' + name + ' to Paid') + ', then choose Undo Mark paid.',
+    'Nothing was changed: this payment number is already used for ' + name + '. One payment is for one order, also after a refund. ' +
+      'Only if it was noted there by mistake, ' + undoWords_(other.status, name) +
+      (mine.paymentRef === '' ? '' : ' If it is in ' + mine.ref + ' by mistake, ' + undoWords_(mine.status, mine.ref)),
   );
+}
+
+function undoWords_(status, name) {
+  return (status === 'Paid' ? 'select ' + name : 'set ' + name + ' to Paid') + ', then choose Undo Mark paid.';
 }
 
 /* ------------------------------ Customers and the request ------------------------------ */
 
 function settlePaid_(order) {
-  const again = ': choose Mark paid once more for ' + order.ref + '.';
+  const again = 'choose Mark paid once more for ' + order.ref + '.';
+  const refresh = function () {
+    return refreshCustomer_(order, again);
+  };
   return settle_(order, [
-    [refreshCustomer_, 'Its customer in Customers may not be up to date' + again],
-    [acceptRequest_, 'Its row in Requests may not say Accepted yet' + again],
+    [refresh, 'Its customer in Customers may not be up to date: ' + again],
+    [acceptRequest_, 'Its row in Requests may not say Accepted yet: ' + again],
   ]);
 }
 
 function settleUnpaid_(order) {
+  const again = 'set ' + order.ref + ' to Paid, and choose Undo Mark paid once more.';
+  const refresh = function () {
+    return refreshCustomer_(order, again);
+  };
   return settle_(order, [
-    [
-      refreshCustomer_,
-      'Its customer in Customers may not be up to date. Set ' + order.ref + ' to Paid, then choose Undo Mark paid once more.',
-    ],
+    [refresh, 'Its customer in Customers may not be up to date: ' + again],
     [quoteRequest_, 'Its row in Requests may still say Accepted: set it to Quoted by hand.'],
   ]);
 }
@@ -215,16 +272,41 @@ function settle_(order, steps) {
     .join('');
 }
 
+var COUNTED_COLUMNS_ = ['ref', 'createdAt', 'channel', 'name', 'phone', 'itemsSubtotal', 'discount', 'status', 'paymentRef'];
+
 /**
  * Inside the lock. Works the customer's row out again from all paid orders of this phone. Nothing is added
- * to what stands there, so doing it twice, or again after a fault, counts no order twice.
+ * to what stands there, so doing it twice, or again after a fault, counts no order twice. `again` is what to do
+ * after a fault, for the owner.
  */
-function refreshCustomer_(order) {
+function refreshCustomer_(order, again) {
   const phone = phoneDigits_(order.phone);
   if (phone.length < 10) return 'It has no phone, so Customers was not changed.';
   const tab = openTab_('Customers');
+  const paid = paidOrders_(readRows_(openTab_('Orders'), COUNTED_COLUMNS_), phone);
+  const mine = findCustomers_(tab, phone);
+  if (paid.length === 0 && mine.length === 0) return '';
+  if (mine.length > 1) return 'Its phone is in two rows of Customers, so neither was changed. Delete one, then ' + again;
+  const totals = customerTotals_(paid, mine[0]);
+  if (mine.length === 0) {
+    addRows_(tab, [Object.assign({ phone: '+91' + phone, channelFirst: paid[0].channel }, totals)]);
+    SpreadsheetApp.flush();
+    return '';
+  }
+  setCells_(tab, mine[0].row, totals);
+  SpreadsheetApp.flush();
+  const now = findCustomers_(tab, phone);
+  if (now.length === 1 && holds_(now[0], totals)) return '';
+  return (
+    'Customers was sorted or changed at that moment, and another customer may have got the new values. Look in File, Version ' +
+    'history, and put back these cells of that customer: ' + Object.keys(totals).join(', ') + '. Then ' + again
+  );
+}
+
+/** The paid orders of a phone, each once, the oldest first. */
+function paidOrders_(orders, phone) {
   const seen = {};
-  const paid = readRows_(openTab_('Orders'), ['ref', 'createdAt', 'channel', 'name', 'phone', 'itemsSubtotal', 'discount', 'status'])
+  return orders
     .filter(function (row) {
       if (PAID_STATUSES_.indexOf(row.status) === -1 || phoneDigits_(row.phone) !== phone || own_(seen, row.ref)) return false;
       seen[row.ref] = true;
@@ -233,42 +315,65 @@ function refreshCustomer_(order) {
     .sort(function (a, b) {
       return (isDate_(a.createdAt) ? a.createdAt : 0) - (isDate_(b.createdAt) ? b.createdAt : 0);
     });
-  const mine = findCustomers_(tab, phone);
-  if (paid.length === 0 && mine.length === 0) return '';
+}
+
+/** Nothing paid any more: the row stays, with its name and first order, and counts nothing. */
+function customerTotals_(paid, old) {
   const first = paid[0];
   const last = paid[paid.length - 1];
-  // Nothing paid any more: the row stays, with its name and first order, and counts nothing.
-  const totals = {
-    name: last ? last.name : '',
-    firstOrderAt: first && isDate_(first.createdAt) ? first.createdAt : '',
+  const timeOf = function (row) {
+    return row && isDate_(row.createdAt) ? row.createdAt : '';
+  };
+  return {
+    name: (last && last.name) || (old ? old.name : ''),
+    firstOrderAt: old && isDate_(old.firstOrderAt) ? old.firstOrderAt : timeOf(first),
     paidOrders: paid.length,
     // Without delivery and gift wrap (METRICS section 1).
     netRevenue: paid.reduce(function (sum, row) {
       return isWhole_(row.itemsSubtotal, 0) && isWhole_(row.discount, 0) ? sum + row.itemsSubtotal - row.discount : sum;
     }, 0),
-    lastOrderAt: last && isDate_(last.createdAt) ? last.createdAt : '',
+    lastOrderAt: timeOf(last),
   };
-
-  if (mine.length > 1) return 'Its phone is in two rows of Customers, so neither was changed. Delete one, then choose Mark paid for one of its paid orders once more.';
-  if (mine.length === 0) {
-    addRows_(tab, [Object.assign({ phone: '+91' + phone, channelFirst: first.channel }, totals)]);
-    SpreadsheetApp.flush();
-    return '';
-  }
-  if (isDate_(mine[0].firstOrderAt)) totals.firstOrderAt = mine[0].firstOrderAt;
-  if (totals.name === '') totals.name = mine[0].name;
-  setCells_(tab, mine[0].row, totals);
-  SpreadsheetApp.flush();
-  const now = findCustomers_(tab, phone);
-  if (now.length === 1 && holds_(now[0], totals)) return '';
-  return (
-    'Customers was sorted or changed at that moment, and another customer may have got the new values. Look in File, Version ' +
-    'history, and put back these cells of that customer: ' + Object.keys(totals).join(', ') + '. Then choose Mark paid for one of its paid orders once more.'
-  );
 }
 
+/**
+ * Each morning. A refund is Cancelled by hand and keeps its number, so it has to leave the totals of its customer
+ * here. Only customers of such orders are looked at, and only a wrong row is written.
+ */
+function uncountOrders_(words, notes) {
+  const again = 'the next morning the job tries again.';
+  const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+    const orders = readRows_(openTab_('Orders'), COUNTED_COLUMNS_);
+    const customers = readRows_(openTab_('Customers'), CUSTOMER_COLUMNS_);
+    const seen = {};
+    orders.filter(isUnpaidWithNumber_).forEach(function (order) {
+      const phone = phoneDigits_(order.phone);
+      if (phone.length < 10 || own_(seen, phone)) return;
+      seen[phone] = true;
+      const mine = customers.filter(function (row) {
+        return phoneDigits_(row.phone) === phone;
+      });
+      if (mine.length === 0) return;
+      if (mine.length === 1 && holds_(mine[0], customerTotals_(paidOrders_(orders, phone), mine[0]))) return;
+      const text = refreshCustomer_(order, again);
+      if (!text) return;
+      words.push('CUSTOMER_NOT_SET');
+      notes.push(safeRef_(order) + ': ' + text.replace(/^Its/, 'its'));
+    });
+    return true;
+  });
+  if (!isDone) stop_(serverError_(true), 'LOCK');
+}
+
+/** Cancelled after a refund, or set back or closed by hand. */
+function isUnpaidWithNumber_(row) {
+  return row.paymentRef !== '' && STATUSES_.Orders.indexOf(row.status) !== -1 && PAID_STATUSES_.indexOf(row.status) === -1;
+}
+
+var CUSTOMER_COLUMNS_ = ['phone', 'name', 'firstOrderAt', 'paidOrders', 'netRevenue', 'lastOrderAt'];
+
 function findCustomers_(tab, phone) {
-  return readRows_(tab, ['phone', 'name', 'firstOrderAt', 'paidOrders', 'netRevenue', 'lastOrderAt']).filter(function (row) {
+  return readRows_(tab, CUSTOMER_COLUMNS_).filter(function (row) {
     return phoneDigits_(row.phone) === phone;
   });
 }
@@ -283,8 +388,8 @@ function quoteRequest_(order) {
   return setRequest_(order.ref, ['Accepted'], 'Quoted');
 }
 
-/** Inside the lock. Sets the request of a quote when its status is one of `from`. Gives a text or ''. */
-function setRequest_(ref, from, to) {
+/** Inside the lock. Sets the request of a quote when its status is one of `from`. Gives a text, with `name` in it, or ''. */
+function setRequest_(ref, from, to, name) {
   const tab = openTab_('Requests');
   const find = function () {
     return readRows_(tab, ['status', 'orderRef']).filter(function (row) {
@@ -292,7 +397,7 @@ function setRequest_(ref, from, to) {
     });
   };
   const mine = find();
-  if (mine.length > 1) return ref + ' is in two rows of Requests: set their status by hand.';
+  if (mine.length > 1) return (name || ref) + ' is in two rows of Requests: set their status by hand.';
   if (mine.length === 0 || mine[0].status === to || from.indexOf(mine[0].status) === -1) return '';
   setCells_(tab, mine[0].row, { status: to });
   SpreadsheetApp.flush();
@@ -300,6 +405,6 @@ function setRequest_(ref, from, to) {
   if (now.length === 1 && now[0].status === to) return '';
   return (
     'Requests was sorted or changed at that moment, and another request may now say ' + to + '. Look in File, Version history, ' +
-    'put back its status, and set the request of ' + ref + ' to ' + to + ' by hand.'
+    'put back its status, and set the request of ' + (name || ref) + ' to ' + to + ' by hand.'
   );
 }

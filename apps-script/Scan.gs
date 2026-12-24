@@ -75,26 +75,26 @@ function findProblems_() {
   };
 
   return [
-    list('A status that is not on the list', function (row) {
+    list('A status that is not on the list. Choose the right one', function (row) {
       return STATUSES_.Orders.indexOf(row.status) === -1;
     }),
-    list('No reference', function (row) {
+    list('No reference. Put it back from File, Version history', function (row) {
       return !hasRef(row);
     }),
-    list('A reference that is in two rows', function (row) {
+    list('A reference that is in two rows. Give the copy another ref', function (row) {
       return hasRef(row) && refs[row.ref] > 1;
     }),
-    list('No total, or a total that is not a whole number', function (row) {
+    list('No total, or a total that is not a whole number. Put it back from File, Version history', function (row) {
       return !isWhole_(row.total, 0);
     }),
-    list('A total that is not itemsSubtotal less discount, plus delivery and wrapFee', function (row) {
+    list('A total that is not itemsSubtotal less discount, plus delivery and wrapFee. Put the amounts back from File, Version history', function (row) {
       return isWhole_(row.total, 0) && !addsUp_(row);
     }),
-    list('itemsSubtotal is not the sum of its rows in OrderItems', function (row) {
+    list('itemsSubtotal is not the sum of its rows in OrderItems. Put the amounts back from File, Version history', function (row) {
       const mine = own_(items, row.ref);
       return hasRef(row) && mine !== undefined && mine.sum !== row.itemsSubtotal;
     }),
-    list('An order without rows in OrderItems', function (row) {
+    list('An order without rows in OrderItems. Put them back from File, Version history, or type them', function (row) {
       return hasRef(row) && !own_(items, row.ref);
     }),
     {
@@ -110,15 +110,20 @@ function findProblems_() {
     list('Paid without a payment number. Choose Mark paid', function (row) {
       return PAID_STATUSES_.indexOf(row.status) !== -1 && row.paymentRef === '' && row.channel !== 'legacy';
     }),
-    list('A payment number on an order that is not paid. If it is paid, choose Mark paid. If not, set it to Paid, then choose Undo Mark paid', function (row) {
-      return row.paymentRef !== '' && STATUSES_.Orders.indexOf(row.status) !== -1 && PAID_STATUSES_.indexOf(row.status) === -1;
-    }),
-    list('One payment number on two orders', function (row) {
+    // Cancelled with its number is a refund, and right so.
+    list(
+      'A payment number on an order that is not paid. If it is paid, choose Mark paid and type the same number. If you sent the money back, set it to Cancelled. ' +
+        'Only if the number was noted by mistake, set it to Paid, then choose Undo Mark paid',
+      function (row) {
+        return isUnpaidWithNumber_(row) && row.status !== 'Cancelled';
+      },
+    ),
+    list('One payment number on two orders. Look in your UPI app which one it paid, also when you sent it back. Set the other one to Paid, then choose Undo Mark paid', function (row) {
       return paymentKeys_(row.paymentRef).some(function (key) {
         return payments[key] > 1;
       });
     }),
-    list('Never closes by itself: statusAt or quoteValidUntil cannot be right', function (row) {
+    list('Never closes by itself: statusAt or quoteValidUntil cannot be right. Type them like 2026-01-31 09:30 and 2026-01-31', function (row) {
       if (row.status !== 'Placed') return false;
       if (row.quoteValidUntil !== '') return dayOf_(row.quoteValidUntil) === null;
       return !isDate_(row.statusAt) || row.statusAt > now + 24 * 60 * 60 * 1000;
@@ -133,9 +138,9 @@ function findProblems_() {
       const isOpen = row.status === 'Placed' || row.status === 'Payment claimed';
       return isOpen && row.key === '' && isDate_(row.createdAt) && own_(siteTimes, row.createdAt.getTime()) === true;
     }),
-    { title: 'A request with a status that is not on the list', lines: badRequests_() },
+    { title: 'A request with a status that is not on the list. Choose the right one', lines: badRequests_() },
     { title: 'A photo that was not saved. Ask the customer to send it on WhatsApp', lines: lostPhotos_(now) },
-    { title: 'The row "couriers" in Settings has a mistake, so only India Post is offered', lines: readCouriers_().isBad ? ['Settings'] : [] },
+    { title: 'The row "couriers" in Settings has a mistake, so only India Post is offered. See Mark shipped in the README', lines: readCouriers_().isBad ? ['Settings'] : [] },
   ].filter(function (found) {
     return found.lines.length > 0;
   });

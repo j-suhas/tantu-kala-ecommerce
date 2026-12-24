@@ -4,9 +4,7 @@ Branch `task/OPS-MENU-a-daily`. Decisions are in `rulings.md`, the owner's text 
 
 ## For the lead
 
-LLD-06 has `paymentRef`. Still to say there: section 6, "Undo Mark paid", and Mark paid on an order that is already Paid or further
-without a number, and Mark paid **works out** the Customers totals instead of adding; section 7, the list of closed orders, every new order in the
-digest, and the properties `LAST_DIGEST_REFS`, `SKIPPED` and `SCAN_SEEN`; section 4, an order with a payment number never expires.
+LLD-06 is outside my write scope. The text for sections 6 and 7 after fix round 2 is `work/OPS-MENU/lld-06-round-2.patch` (`git apply` it).
 
 ## New permission
 
@@ -26,12 +24,13 @@ deployment, `OWNER_EMAIL` set to your inbox. "First" to "fourth" are the four or
 | 4 | Select the first, **Mark paid**, type `bank UTR 6001 1234 5678` | A window with reference, customer, total. Then `Paid`, both times, and only `600112345678` in `paymentRef`. Customers: 1 order, amount without delivery |
 | 5 | **Mark paid** on the second with `600112345678` | Refused; the text names the first and "Undo Mark paid" |
 | 6 | **Undo Mark paid** on the first, Yes. Then **Mark paid** on the second with `600112345678`, and on the first with `600199999999` | The first is `Placed` and Customers 0; at the end both are `Paid` and Customers has 2 |
+| 6b | Set the second to `Cancelled` by hand (a refund), then **Mark paid** on the third with `600112345678` | Refused; the text names the second and "also after a refund". Customers still says 2 |
 | 7 | **Mark shipped** on the third, then on the first: Enter, `EM000000000IN` | Refused in one sentence; then `Shipped`, courier, number. **Can you select and copy the message in the window?** If not, tell me |
 | 8 | **Paste one status.** Choose `Payment claimed` for the third. Copy that cell, paste it on the status of the fourth | A few seconds later both have a new `statusAt`. **If the fourth has not, stop and tell me** |
 | 9 | Click the status of the third, hold Ctrl, click the status of the fourth, type `Payment claimed` and press Ctrl+Enter | Not known: does `statusAt` move for both? Tell me |
 | 10 | Choose `Placed` for the third, then type a time four days back in its `statusAt` | The warning, then your time |
 | 11 | **Set up the daily jobs** twice, agree. In the editor open Triggers | One `dailyJob`, one `nightlyJob` |
-| 12 | In the editor run `dailyJob` | The third is `Expired`. One email: the fourth under "Payment claimed", four new orders, the third under "Closed since the last list"; no name, phone or city; the link opens the Sheet. Log has `dailyJob`, `OK` and the milliseconds |
+| 12 | In the editor run `dailyJob` | The third is `Expired`. One email: the fourth under "Payment claimed", four new orders, the third under "Closed since the last list"; no name, phone or city; the link opens the Sheet. Customers says 1 now, because of the refund. Log has `dailyJob`, `OK` and the milliseconds |
 | 13 | Add 100 to the `total` of the fourth, run `nightlyJob` twice | One email naming only the fourth, not two |
 | 14 | Next morning | Triggers, Executions: the job ran at about 9:15 without anybody. Write down its seconds |
 
@@ -62,7 +61,9 @@ trigger reaches the bound Sheet with `spreadsheets.currentonly`.
   The script sees it, does not say "done", and names every cell to put back. It does not repair the other row.
 - `onEdit` cannot see a sort: after a sort within that second, an order of the same status at that place gets the time.
 - Protected columns cover the rows a new tab has (1,000). Whether Google extends them for later rows is not known.
-- Cancelling a paid order by hand without Undo first does not lower Customers until the next Mark paid of that phone. The night names the order, because its number is still there.
+- A refunded order leaves Customers the next morning, not at once. Set back to `Paid` by hand it counts again only after Mark paid.
+- A paid order whose row is deleted frees its number. The README says not to; nothing stops it.
+- `Shipped` chosen by hand is not checked for a used number. The night names it.
 - After Undo, a request that said `Accepted` is `Quoted` again; a quote past its last day closes the next morning.
 - Orders of the old checkout are not in the morning email, and the README does not say so.
 - Notes about a moved row come from one run. If that day's email fails too, only the Log row `EXPIRE_MOVED` tells.

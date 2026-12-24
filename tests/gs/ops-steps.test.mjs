@@ -35,6 +35,10 @@ test('the steps for the test Sheet, on a Sheet with old tabs', () => {
   start(s, 'markPaid', second, UTR);
   start(s, 'markPaid', first, '600199999999');
   expect(customer(s).paidOrders).toBe(2);
+  // 6b
+  choose(s, second, 'Cancelled');
+  expect(start(s, 'markPaid', third, UTR)).toMatch(new RegExp(`${second}[\\s\\S]*also after a refund`));
+  expect(customer(s).paidOrders).toBe(2);
   expect(start(s, 'markShipped', third)).toMatch(/works only from Paid/);
   expect(start(s, 'markShipped', first, '', 'EM000000000IN')).toContain('is Shipped');
   // 8, 10
@@ -51,6 +55,7 @@ test('the steps for the test Sheet, on a Sheet with old tabs', () => {
   s.g.mail.length = 0;
   s.ctx.dailyJob();
   expect(row(s, third).status).toBe('Expired');
+  expect(customer(s).paidOrders).toBe(1);
   const lists = s.g.mail[0][2].split('\n\n').map((p) => [p.split(/[.,(]/)[0].trim(), refs.map((r, i) => (p.includes(r) ? i + 1 : '')).join('')]);
   expect(lists.slice(0, 3)).toEqual([['Payment claimed', '4'], ['New orders since the last list', '1234'], ['Closed since the last list', '3']]);
   s.setCell('Orders', 3, 'total', row(s, fourth).total + 100);
@@ -88,14 +93,18 @@ describe('the README', () => {
       expect(s.rows('Customers').find((c) => c.phone === OTHER)).toMatchObject({ paidOrders: 1, lastOrderAt: at(0) });
     }
   });
-  test('cancelled and refunded: first Undo, then Cancelled: Customers is right and the night is quiet', () => {
-    expect(advice('first Undo Mark paid, then set `Cancelled`')).toBe(true);
-    const s = put(shop(), ME);
+  test('cancelled and refunded: only the status; the number stays used, the next morning Customers is right, the night is quiet', () => {
+    expect(advice('Set the status to `Cancelled` and leave `paymentRef` as it is')).toBe(true);
+    const s = put(put(shop(), ME), 'TK-260101-BBBB', { phone: OTHER });
     start(s, 'markPaid', ME, UTR);
-    start(s, 'undoMarkPaid', ME, 'YES');
     choose(s, ME, 'Cancelled');
+    s.g.now += DAY;
+    s.ctx.dailyJob();
+    expect([customer(s).paidOrders, customer(s).netRevenue]).toEqual([0, 0]);
+    const mails = s.g.mail.length;
     s.ctx.nightlyJob();
-    expect([s.g.mail, customer(s).paidOrders, customer(s).netRevenue]).toEqual([[], 0, 0]);
+    expect(s.g.mail).toHaveLength(mails);
+    expect(start(s, 'markPaid', 'TK-260101-BBBB', UTR)).toContain(`already used for ${ME}`);
   });
   test('it explains each word of the jobs, and every menu item for an order', () => {
     const source = ['Jobs.gs', 'Scan.gs'].filter((f) => gsFiles().includes(f)).map(gsSource).join('\n');

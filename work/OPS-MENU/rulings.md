@@ -38,3 +38,15 @@ Ruling 15 is replaced by 24. Ruling 4 now also takes words around a bank referen
 27. Ruling: the night knows a copy with old times by a `createdAt` that is the same, to the millisecond, as that of an order from the site. Why: she types whole minutes, the site saves milliseconds. Cost: a copy of an order she wrote down herself is not noticed.
 28. Ruling: every morning each `Quoted` request whose order is `Expired` is set, not only those of today. Why: that also repairs an earlier fault. Cost: a request she keeps at `Quoted` by hand while its order is `Expired` is set the next morning.
 29. Ruling: Mark paid that only adds a number asks for amounts that add up, like every Mark paid. Why: the amount goes into Customers. Cost: she repairs the amounts first.
+
+Confirmed by the lead: 22 to 29.
+
+## Fix round 2
+
+30. Ruling: a refund is only `Cancelled` by hand. The daily job takes the order out of the Customers totals: it looks at the customers of orders that have a number and are not paid, and writes only a row that is wrong. Why: she has no step to forget, and Undo and Mark paid keep one meaning each. Cost: the totals are late by up to a day.
+31. Ruling: `Expired` with a number is treated the same in the totals and the number stays used, but the night still names it, with three steps (paid, sent back, mistake). Why: only a hand can make it, and it does not say what happened to the money. Cost: one line in an email.
+32. Ruling: when an order has a number and is not paid, only the same payment goes through Mark paid. If the cell holds two numbers, one of them is not enough. Why: the other would be free. Cost: Undo first.
+33. Ruling: a customer who pays again after a refund gets a new order row. Why: the row can hold one payment, and the old one must stay used. Cost: one copied row.
+34. Ruling: the customer's own phone is also refused after `bank`, and with 0 in front. Only in the window: a number typed into the cell by hand is not compared with the phone. Cost: one more list in the night.
+35. Ruling: a payment that came late and is sent back goes through Mark paid first, then the refund. Why: else its number is noted nowhere. Cost: two steps for her.
+36. Ruling: each list of the night now ends with its step. Cost: longer titles.
