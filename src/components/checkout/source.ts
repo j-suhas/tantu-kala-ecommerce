@@ -19,8 +19,19 @@ export const RULES: [string, keyof OrderSource, RegExp, number][] = [
 const PERSONAL = /@|(?:\d[\s.()/_-]*){10}|TK-\d{6}/i;
 
 const entry = slot('sessionStorage', 'tk_entry');
-/** The entry of the first try, by the key of the order. */
+/** The source of the first try, by the key of the order. Goes when that order is saved. */
 const first = slot('localStorage', 'tk_checkout_source_v2');
+
+/** Only what the contract allows. `name`: 0 reads the names of the entry, 1 those of the message. */
+function allowed(from: any, name: 0 | 1): OrderSource {
+  const out: OrderSource = {};
+  for (const rule of RULES) {
+    const [, to, text, max] = rule;
+    const v = from?.[rule[name]];
+    if (typeof v === 'string' && v.length <= max && text.test(v) && !PERSONAL.test(v)) out[to] = v;
+  }
+  return out;
+}
 
 /**
  * The script compares the whole message with the one it saved under this key. So a repeat, also from another tab
@@ -28,11 +39,12 @@ const first = slot('localStorage', 'tk_checkout_source_v2');
  */
 export function orderSource(key: string | null): OrderSource | undefined {
   let kept = first.get();
-  if (key && kept?.key !== key) first.set((kept = { key, entry: entry.get() ?? null }));
-  const out: OrderSource = {};
-  for (const [from, to, rule, max] of RULES) {
-    const v = kept?.entry?.[from];
-    if (typeof v === 'string' && v.length <= max && rule.test(v) && !PERSONAL.test(v)) out[to] = v;
-  }
+  if (key && kept?.key !== key) first.set((kept = { key, source: allowed(entry.get(), 0) }));
+  const out = allowed(kept?.source, 1);
   return Object.keys(out).length ? out : undefined;
+}
+
+/** The order with this key is saved or given up. A source that another tab keeps for the next key stays. */
+export function dropSource(key: string | undefined): void {
+  if (first.get()?.key === key) first.clear();
 }

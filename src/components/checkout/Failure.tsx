@@ -19,23 +19,26 @@ interface Props {
   onDone: () => void;
 }
 
+/** The order as it was sent. */
+export const SentOrder = ({ sent }: { sent: OrderMessage }) => (
+  <dl class="co-facts" data-testid="sent-order">
+    <div><dt>Name</dt><dd>{sent.name}</dd></div>
+    {sent.city && <div><dt>City</dt><dd>{sent.city}</dd></div>}
+    <div>
+      <dt>Pieces</dt>
+      <dd>{sent.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dd>
+    </div>
+    {sent.total !== null && <div><dt>Total</dt><dd>{inr(sent.total)}</dd></div>}
+  </dl>
+);
+
 export default function Failure({ message, sent, href, retry, known, onRetry, onBack, onAnother, onDone }: Props) {
   const [opened, setOpened] = useState(false);
   const [title, rest] = splitMessage(message);
   return (
     <div class="co-narrow" data-testid="place-failed">
       <Notice title={title} problem>{rest}</Notice>
-      {sent && (
-        <dl class="co-facts" data-testid="sent-order">
-          <div><dt>Name</dt><dd>{sent.name}</dd></div>
-          {sent.city && <div><dt>City</dt><dd>{sent.city}</dd></div>}
-          <div>
-            <dt>Pieces</dt>
-            <dd>{sent.items.map((i, n) => <span class="co-row" key={n}>{i.qty} × {i.name}</span>)}</dd>
-          </div>
-          {sent.total !== null && <div><dt>Total</dt><dd>{inr(sent.total)}</dd></div>}
-        </dl>
-      )}
+      {sent && <SentOrder sent={sent} />}
       {retry && <button class="co-btn" type="button" data-testid="retry" onClick={onRetry}>Try again</button>}
       <WhatsApp href={href} second={retry} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>
       {opened && (

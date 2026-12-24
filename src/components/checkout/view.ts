@@ -85,13 +85,8 @@ export const progress = (goods: number, freeAbove: number): number =>
   Math.max(0, Math.min(99, Math.floor((goods * 100) / freeAbove)));
 
 /** Would the customer read the same numbers? */
-export function sameTotals(a: Totals | TotalsFailure, b: Totals | TotalsFailure): boolean {
-  const shown = (t: Totals | TotalsFailure) =>
-    t.ok
-      ? [t.total, t.itemsSubtotal, t.discount, t.delivery, t.wrapFee, t.offer?.label, ...t.lines.flatMap((l) => [l.slug, l.qty, l.lineTotal])]
-      : [];
-  return a.ok && b.ok && JSON.stringify(shown(a)) === JSON.stringify(shown(b));
-}
+export const sameTotals = (a: Totals | TotalsFailure, b: Totals | TotalsFailure): boolean =>
+  a.ok && b.ok && JSON.stringify(a) === JSON.stringify(b);
 
 /** City and state from api.postalpincode.in. Anything that would not pass our own form is ignored. */
 export function placeFrom(reply: any): { city: string; state: string } | null {

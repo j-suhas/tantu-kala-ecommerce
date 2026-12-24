@@ -34,7 +34,11 @@ function BagNotice({ shop }: { shop: Shop }) {
   );
 }
 
-function Quantity({ line, name, max }: { line: CartLine; name: string; max?: number }) {
+/** Where a message about the piece in this place leads. */
+export const lineId = (place: number): string => `co-line-${place}`;
+
+/** `wrong`: the id of the message about this quantity. */
+function Quantity({ line, name, max, wrong }: { line: CartLine; name: string; max?: number; wrong?: string }) {
   const [typed, setTyped] = useState<string | null>(null);
   const key = lineKey(line);
   const keep = () => {
@@ -50,6 +54,8 @@ function Quantity({ line, name, max }: { line: CartLine; name: string; max?: num
         inputMode="numeric"
         autocomplete="off"
         aria-label="Quantity"
+        aria-invalid={wrong ? 'true' : undefined}
+        aria-describedby={wrong}
         data-testid="line-qty"
         value={typed ?? String(line.qty)}
         onInput={(e) => setTyped(e.currentTarget.value)}
@@ -79,7 +85,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
           const said = errors[lineKey(line)];
           const chosen = (product?.personalisation ?? []).filter(({ id }) => line.personalisation?.[id]);
           return (
-            <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} data-testid="bag-line" data-slug={line.slug}>
+            <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} id={lineId(i)} tabIndex={-1} data-testid="bag-line" data-slug={line.slug}>
               {product ? <img class="co-photo" src={product.image} alt={name} width="72" height="72" loading={i > 2 ? 'lazy' : undefined} decoding="async" /> : <span class="co-photo" />}
               <div>
                 <div class="co-line-top">
@@ -87,12 +93,12 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
                   <span class="co-price" data-testid="line-price">{issue?.gone ? 'Not available' : prices[i] ? inr(prices[i]!.lineTotal) : ''}</span>
                 </div>
                 {chosen.map(({ id, label }) => <p class="co-small" key={id}>{label}: {line.personalisation![id]}</p>)}
-                {(issue || said) && <Err>{issue?.text ?? said}</Err>}
+                {(issue || said) && <Err id={`${lineId(i)}-said`}>{issue?.text ?? said}</Err>}
                 {issue?.choices && product && (
                   <a class="co-link" href={productPath(product.slug)}>Choose again on its page</a>
                 )}
                 <div class="co-controls">
-                  {!issue?.gone && <Quantity line={line} name={name} max={product?.stock} />}
+                  {!issue?.gone && <Quantity line={line} name={name} max={product?.stock} wrong={issue && !issue.choices ? `${lineId(i)}-said` : undefined} />}
                   <button
                     class={issue?.gone ? 'co-btn co-btn-second co-btn-small' : 'co-link'}
                     type="button"

@@ -82,7 +82,23 @@ describe('the source of an order', () => {
   });
 
   it('checks what comes back from storage', async () => {
-    local.set('tk_checkout_source_v2', JSON.stringify({ key: K1, entry: { content: '9000000001', source: 'instagram' } }));
+    local.set('tk_checkout_source_v2', JSON.stringify({ key: K1, source: { utmContent: '9000000001', utmSource: 'instagram' } }));
     expect((await load()).orderSource(K1)).toEqual({ utmSource: 'instagram' });
+  });
+
+  it('keeps only what it sends: nothing raw stays on the phone', async () => {
+    enter({ utm: 'x/y', source: 'instagram', content: '9000000001', campaign: 'a@b', more: 'else' });
+    expect((await load()).orderSource(K1)).toEqual({ utmSource: 'instagram' });
+    expect(JSON.parse(local.get('tk_checkout_source_v2')!)).toEqual({ key: K1, source: { utmSource: 'instagram' } });
+  });
+
+  it('goes with its own order, not with that of another key', async () => {
+    enter({ source: 'instagram' });
+    const { orderSource, dropSource } = await load();
+    orderSource(K2);
+    dropSource(K1);
+    expect(local.has('tk_checkout_source_v2')).toBe(true);
+    dropSource(K2);
+    expect(local.has('tk_checkout_source_v2')).toBe(false);
   });
 });
