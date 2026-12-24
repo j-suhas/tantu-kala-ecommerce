@@ -11,9 +11,6 @@ import { BuildStop } from '../../scripts/build-target.mjs';
 import { GENERATED, pullSiteData } from '../../scripts/pull-site-data.mjs';
 import { load } from '../contracts/load.mjs';
 
-// The rule is in work/PB-2/pull-site-data.patch until the lead applies it. Then these tests run by themselves.
-const isInPlace = readFileSync('scripts/pull-site-data.mjs', 'utf8').includes('checkNeverFromSheet');
-
 const TOKEN = 'FAKE-build-token-00001';
 const example = (id: string) => load('site.export').cases.find((c: any) => c.id === id).reply;
 type Page = { code: number; body?: unknown } | 'cut' | 'silent';
@@ -53,14 +50,14 @@ beforeEach(() => {
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const file = () => join(root, GENERATED);
-const build = (branch: string | null, over: object = {}) => {
+const build = (branch: string | null, over: object = {}, token: string | undefined = TOKEN) => {
   const api = `${base}/macros/s/FAKE/exec`;
   const files = { PUBLIC_API_URL: api, PUBLIC_ORDER_WEBHOOK_URL: api, PUBLIC_SITE_URL: base, ...over };
-  const env = branch ? { WORKERS_CI: '1', WORKERS_CI_BRANCH: branch, BUILD_TOKEN: TOKEN } : { BUILD_TOKEN: TOKEN };
+  const env = branch ? { WORKERS_CI: '1', WORKERS_CI_BRANCH: branch, BUILD_TOKEN: token } : { BUILD_TOKEN: TOKEN };
   return pullSiteData({ root, env, files, tryMs: 400, waitsMs: [1, 1], log: (line: string) => said.push(line) });
 };
-const stops = async (over = {}) => {
-  const error = await build('main', over).then(() => null, (e: Error) => e);
+const stops = async (over = {}, token?: string) => {
+  const error = await build('main', over, token).then(() => null, (e: Error) => e);
   expect(error, 'the build must stop').toBeInstanceOf(BuildStop);
   expect(existsSync(file())).toBe(false);
   for (const secret of [TOKEN, '127.0.0.1']) expect(error!.message + said.join()).not.toContain(secret);
@@ -68,7 +65,14 @@ const stops = async (over = {}) => {
 };
 const online = (source: unknown) => ({ code: 200, body: { buildId: 'b1', settingsVersion: 'v', source, productCount: 3 } });
 
-describe.runIf(isInPlace)('main, and the Sheet does not answer', () => {
+describe('main, and the Sheet does not answer', () => {
+  it('no build token at Cloudflare: published prices stay, and before the first publish the build goes on', async () => {
+    page = online('sheet');
+    expect(await stops({}, '')).toMatch(/BUILD_TOKEN is not set/);
+    page = { code: 404 };
+    expect(await build('main', {}, '')).toBe('defaults');
+    expect(asked).toEqual(['GET /build.json', 'GET /build.json']);
+  });
   it('the live site has prices from the Sheet: the build stops, and says what to do', async () => {
     page = online('sheet');
     expect(await stops()).toMatch(/Sheet.*again.*Publish/s);

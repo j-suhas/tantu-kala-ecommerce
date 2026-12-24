@@ -39,7 +39,7 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
   not answer after three tries, the build uses `src/config/settings.mjs` and no reviews, warns, and `/build.json` says `source: fallback`.
   For `main` this holds only while the live site has nothing from the Sheet: the build then reads the `/build.json` that is
   online, and goes on only on a 404 or when its `source` is `fallback`, `defaults` or `sample`. `sheet`, another answer or none
-  stops the build, so published prices stay online.
+  stops the build, so published prices stay online. The same holds when `BUILD_TOKEN` is missing at Cloudflare.
   A wrong token, a setting that is not allowed or an unknown field stops it.
 - **What `site.export` gives:** the settings of the last publish that may have reached the site (its snapshot in the Publish
   log), never the open Settings tab. The script property `LAST_PUBLISHED` names that row and holds a hash of its settings.

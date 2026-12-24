@@ -1,6 +1,7 @@
 // First step of `npm run build` (LLD-07 §3): the shop's settings and approved reviews from the Google Sheet.
 //
-//   no build token (a laptop, CI)      nothing is asked, no file; the committed settings count
+//   no build token (a laptop, CI)      nothing is asked, no file; the committed settings count;
+//                                      on main only while the live site has nothing from the Sheet, else it stops
 //   a good reply                       src/data/generated/site-data.json, source "sheet"
 //   no usable reply, 3 times           committed settings, no reviews, source "fallback", a warning;
 //                                      on main only while the live site has nothing from the Sheet, else it stops
@@ -113,6 +114,7 @@ export async function pullSiteData({ root, env, files, tryMs = TRY_MS, waitsMs =
   const { place, api, token, note } = orderAddresses(env, files);
   if (note) log(`WARNING: ${note}`);
   if (!token) {
+    if (place === 'main') await checkNeverFromSheet({ site: files.PUBLIC_SITE_URL, tryMs, retry: 'BUILD_TOKEN is not set at Cloudflare' });
     log(`Site data: defaults (no build token${place === 'preview' ? ' for the test script' : ''}). The committed settings count, without reviews.`);
     return 'defaults';
   }
