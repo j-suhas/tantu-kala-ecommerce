@@ -1,5 +1,5 @@
 // Local fake of the Tantu Kala Apps Script web app (kit v4, test-only — never part of the build).
-// It runs the REAL apps-script/Code.gs in a Node sandbox with small stand-ins for the Google
+// It runs the REAL apps-script/*.gs files in a Node sandbox with small stand-ins for the Google
 // services it uses (SpreadsheetApp, MailApp, UrlFetchApp, PropertiesService, ContentService,
 // Utilities). So validation, the server-side price re-check, the Sheet columns and the email
 // text are production code; only storage (a JSON file) and email delivery (an outbox) are fake.
@@ -15,10 +15,21 @@
 // of such a request, goes to stderr: the test sheet it belonged to is gone.
 // Data lives in uat/local/ (git-ignored), or uat/local-N/ for TK_UAT_SLOT=N. Uses only Node built-ins.
 import { createServer } from 'node:http';
-import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { createHash, createHmac, randomUUID } from 'node:crypto';
+import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import vm from 'node:vm';
 
+// The setup list of the v2 script, for this computer only (apps-script/README.md).
+const SHEET_ID = 'local-fake-sheet';
+const SETUP = {
+  ENV: 'test',
+  TEST_SHEET_ID: SHEET_ID,
+  ORDERS_OPEN: 'true',
+  PAY_TOKEN_SECRET: 'fake secret for the local test sheet',
+  BUILD_TOKEN: 'FAKE-build-token-00001',
+};
+const isV2 = (rows) => rows?.[0]?.[0] === 'ref'; // the columns of the v2 Orders tab
 const MAX_BODY = 1024 * 1024; // Apps Script accepts more; 1 MB is plenty for an order
 const STALE = '{"ok":false,"error":"reset"}';
 const dropped = (when) => {
@@ -35,6 +46,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   let state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : blank();
   let delayMs = 0;
   let generation = 0;
+  const cache = new Map(); // CacheService: name -> { value, until }
   const save = () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(file, JSON.stringify(state, null, 2));
@@ -43,6 +55,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
     generation++;
     delayMs = 0;
     state = blank();
+    cache.clear();
     save();
   };
 
@@ -65,12 +78,29 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
         rows[r - 1][c - 1] = toCell(v);
       },
     });
+    const ignored = {}; // looks only: nothing to show here
+    for (const f of ['setNumberFormat', 'setDataValidation', 'setFontWeight']) ignored[f] = () => ignored;
     return {
+      getMaxRows: () => Math.max(1000, rows.length),
+      getMaxColumns: () => 100,
+      insertRowsAfter: () => {},
+      insertColumnsAfter: () => {},
+      setFrozenRows: () => {},
+      hideSheet: () => {},
+      setName: (to) => {
+        delete state.sheets[name];
+        state.sheets[to] = rows;
+      },
       getLastRow: () => rows.length,
       getLastColumn: () => rows.reduce((m, r) => Math.max(m, r.length), 0),
       appendRow: (values) => rows.push(values.map(toCell)),
       getRange: (r, c, nr = 1, nc = 1) => ({
         ...cell(r, c),
+        ...ignored,
+        setValues: (values) => {
+          values.forEach((row, i) => row.forEach((v, j) => cell(r + i, c + j).setValue(v)));
+          return ignored;
+        },
         getValues: () =>
           Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => rows[r - 1 + i]?.[c - 1 + j] ?? '')),
       }),
@@ -79,13 +109,28 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   const services = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k) => ({ NOTIFY_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
+        getProperty: (k) => ({ ...SETUP, NOTIFY_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
       }),
     },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => ({
         getSheetByName: (n) => (state.sheets[n] ? sheetApi(n) : null),
         insertSheet: (n) => ((state.sheets[n] = []), sheetApi(n)),
+        getId: () => SHEET_ID,
+        getSpreadsheetTimeZone: () => 'Asia/Kolkata',
+        toast: () => {},
+      }),
+      flush: () => {},
+      newDataValidation: () => {
+        const rule = { requireValueInList: () => rule, setAllowInvalid: () => rule, build: () => rule };
+        return rule;
+      },
+    },
+    CacheService: {
+      getScriptCache: () => ({
+        get: (k) => (cache.get(k)?.until > Date.now() ? cache.get(k).value : null),
+        put: (k, value, seconds = 600) => cache.set(k, { value, until: Date.now() + seconds * 1000 }),
+        remove: (k) => cache.delete(k),
       }),
     },
     LockService: {
@@ -104,16 +149,25 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       MimeType: { JSON: 'application/json' },
       createTextOutput: (text) => ({ text, setMimeType() { return this; } }),
     },
-    Utilities: { formatDate },
+    Utilities: {
+      formatDate,
+      DigestAlgorithm: { SHA_256: 'sha256' },
+      Charset: { UTF_8: 'utf8' },
+      computeDigest: (_, text) => [...createHash('sha256').update(text, 'utf8').digest()],
+      computeHmacSha256Signature: (text, key) => [...createHmac('sha256', key).update(text, 'utf8').digest()],
+      base64EncodeWebSafe: (bytes) => Buffer.from(bytes).toString('base64').replace(/\+/g, '-').replace(/\//g, '_'),
+      getUuid: () => randomUUID(),
+    },
     console: {
       log: (...a) => state.logs.push(['log', a.join(' ')]),
       warn: (...a) => state.logs.push(['warn', a.join(' ')]),
       error: (...a) => state.logs.push(['error', a.join(' ')]),
     },
   };
-  const code = readFileSync(join(root, 'apps-script', 'Code.gs'), 'utf8');
   const ctx = vm.createContext({ ...services, JSON, Math, Date, String, Number, Object, Array, RegExp, isNaN });
-  vm.runInContext(code, ctx, { filename: 'apps-script/Code.gs' });
+  const gsDir = join(root, 'apps-script');
+  for (const f of readdirSync(gsDir).filter((n) => n.endsWith('.gs')))
+    vm.runInContext(readFileSync(join(gsDir, f), 'utf8'), ctx, { filename: `apps-script/${f}` });
 
   // UrlFetchApp is synchronous in Apps Script; prefetch the URLs Code.gs will ask for.
   async function prefetch(order) {
@@ -141,17 +195,26 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
     try { parsed = JSON.parse(body); } catch { /* Code.gs reports the parse error itself */ }
     if (parsed?.action !== 'claim-paid') await prefetch(parsed);
     if (born !== generation) return dropped('fetching prices');
+    // The first v2 message of a sheet makes the v2 tabs. Until then "Orders" is the v1 tab, as before.
+    if (parsed && Object.hasOwn(Object(parsed), 'v') && !isV2(state.sheets.Orders)) ctx.migrateTestSheet();
     const out = ctx.doPost({ postData: { contents: body } });
     save();
     return out.text;
   }
   const run = (body, born) => (queue = queue.then(() => exec(body, born), () => exec(body, born)));
 
+  // orders: v1 rows. v2: the rows of each v2 tab, by tab name. L3-3 removes v1.
+  const v1Rows = () => (isV2(state.sheets.Orders) ? state.sheets['Orders v1'] : state.sheets.Orders) ?? [];
+  const asObjects = ([headers = [], ...data] = []) =>
+    data.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
   function snapshot() {
-    const rows = state.sheets.Orders ?? [];
-    const [headers = [], ...data] = rows;
-    const orders = data.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
-    return { headers, orders, outbox: state.outbox, logs: state.logs.slice(-50), requests: state.requests.slice(-50) };
+    const rows = v1Rows();
+    const [headers = []] = rows;
+    const orders = asObjects(rows);
+    const v2 = isV2(state.sheets.Orders)
+      ? Object.fromEntries(Object.entries(state.sheets).map(([n, r]) => [n, asObjects(r)]))
+      : null;
+    return { headers, orders, v2, outbox: state.outbox, logs: state.logs.slice(-50), requests: state.requests.slice(-50) };
   }
 
   const server = createServer(async (req, res) => {
@@ -175,7 +238,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       }
       if (url.pathname === '/exec') return send(200, 'application/json', ctx.doGet().text);
       if (url.pathname === '/api/state') return send(200, 'application/json', JSON.stringify(snapshot(), null, 2));
-      if (url.pathname === '/orders.csv') return send(200, 'text/csv; charset=utf-8', toCsv(state.sheets.Orders ?? []));
+      if (url.pathname === '/orders.csv') return send(200, 'text/csv; charset=utf-8', toCsv(v1Rows()));
       if (url.pathname === '/__reset' && req.method === 'POST') {
         reset();
         if (String(req.headers.accept ?? '').includes('text/html')) {
@@ -210,8 +273,10 @@ export function resetData(root = process.cwd(), slot = 0) {
   rmSync(dataFolder(root, slot), { recursive: true, force: true });
 }
 
-/** Utilities.formatDate for the patterns Code.gs uses ("dd MMM yyyy, hh:mm a"). */
+/** Utilities.formatDate for the patterns the script uses ("dd MMM yyyy, hh:mm a", "yyyy-MM-dd HHmm"). */
 function formatDate(d, timeZone, pattern) {
+  if (pattern === 'yyyy-MM-dd HHmm')
+    return new Date(d).toLocaleString('sv-SE', { timeZone }).slice(0, 16).replace(':', '');
   const parts = Object.fromEntries(
     new Intl.DateTimeFormat('en-GB', { timeZone, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true })
       .formatToParts(d)
@@ -251,7 +316,7 @@ function dashboard({ headers, orders, outbox }) {
 td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top;white-space:pre-wrap}th{background:#f4efe6}
 tr.MISMATCH td{background:#fde2e2}.note{color:#666}button{font:inherit;padding:6px 12px}</style>
 <h1>Local test sheet (fake Apps Script)</h1>
-<p class="note">Runs the real <code>apps-script/Code.gs</code>. Nothing here reaches Google or a customer. Refreshes every 4 s.
+<p class="note">Runs the real <code>apps-script/*.gs</code>. Nothing here reaches Google or a customer. Refreshes every 4 s.
 <form method="post" action="/__reset" style="display:inline"><button>Clear all test orders</button></form> · <a href="/orders.csv">CSV</a> · <a href="/api/state">JSON</a></p>
 <h2>Orders (${orders.length})</h2><div style="overflow:auto"><table><tr>${th}</tr>${rows}</table></div>
 <h2>Owner emails (${outbox.length})</h2>${mails || '<p class="note">No emails yet.</p>'}`;
