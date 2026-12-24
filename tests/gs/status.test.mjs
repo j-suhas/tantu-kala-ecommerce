@@ -14,11 +14,6 @@ const LIMIT = contract.limits['lookup.ref'].count;
 
 const message = (ref, phone, more) => ({ v: 1, action: 'order.status', buildId: 'b1', hp: '', payload: { ref, phone }, ...more });
 const ask = (s, ref = ME, phone = PHONE) => s.post(message(ref, phone));
-/**
- * Without the guard of the harness, which takes any ten digits from 6 on for a phone, also inside a tracking
- * number (work/L5-1/guards.patch). Only for replies that hold such a number.
- */
-const askPlain = (s) => JSON.parse(s.ctx.doPost({ postData: { contents: JSON.stringify(message(ME, PHONE)) } }).text);
 const code = (reply) => (reply.ok ? 'OK' : reply.error.code);
 const word = (s) => s.rows('Log').at(-1).error;
 /** An order of this customer between two of somebody else. */
@@ -274,7 +269,7 @@ test('R-24, R-25: an address with reference and phone in it gets the fixed line,
 });
 
 describe('the tracking number', () => {
-  const show = (consignment, over) => { const s = shipped({ consignment, ...over }); return [askPlain(s).data, word(s)]; };
+  const show = (consignment, over) => { const s = shipped({ consignment, ...over }); return [ask(s).data, word(s)]; };
 
   test('real numbers are shown, long ones made of digits only too', () => {
     // 13 and 14 digits, 11 digits, and digits behind letters. Each holds ten digits that alone could be a phone.
@@ -293,9 +288,12 @@ describe('the tracking number', () => {
       `RAVI-${OTHER_PHONE}`, `Ravi ${OTHER_PHONE}`, `Ravi ${a} ${b}`, `123 ${OTHER_PHONE}`, `${OTHER_PHONE}${OTHER_PHONE}`, `${NUMBER} ${OTHER_PHONE}`, `${OTHER_PHONE} ${PHONE}`, `${OTHER_PHONE}-${PHONE}`, `X${PHONE}`, `12${PHONE}`, `${PHONE.slice(0, 5)}-${PHONE.slice(5)}X`];
     for (const consignment of forms) {
       const s = couriers(shipped({ consignment, courier: 'DTDC' }), TEMPLATE);
-      expect(askPlain(s).data, String(consignment)).toEqual({ status: 'Shipped', updatedAt: at(-HOUR).toISOString(), courier: 'DTDC' });
+      expect(ask(s).data, String(consignment)).toEqual({ status: 'Shipped', updatedAt: at(-HOUR).toISOString(), courier: 'DTDC' });
       expect(word(s)).toBe('TRACKING');
     }
+  });
+  test('a reference of the shop in the cell does not go out', () => {
+    for (const ref of [NEXT, 'RQ-260101-AAAA', 'rv-260101-aaaa']) expect(show(ref)[0].trackingNumber, ref).toBeUndefined();
   });
   test('what cannot be a number is left out: an email, words, a date, a number Sheets has rounded', () => {
     for (const n of [EMAIL, 'see WhatsApp!', 'tomorrow', at(0), '=1+1', 'AB', '-12345', 'X'.repeat(41), 1234567890123456, 1.5, true]) {
@@ -327,7 +325,7 @@ describe('the tracking number', () => {
 });
 
 describe('R-48: the link', () => {
-  const link = (s) => askPlain(s).data.trackingUrl;
+  const link = (s) => ask(s).data.trackingUrl;
   test('from the list in Settings, with the number in it', () => {
     expect(link(couriers(shipped({ courier: 'DTDC', consignment: 'D00000001' }), TEMPLATE))).toBe('https://www.dtdc.com/track?no=D00000001');
     expect(link(couriers(shipped({ courier: 'DTDC' }), [{ name: 'DTDC', trackingPageUrl: 'https://www.dtdc.com/' }]))).toBe('https://www.dtdc.com/');
@@ -343,7 +341,7 @@ describe('R-48: the link', () => {
   });
   test('a number with signs in it cannot change host or path: it does not go out at all', () => {
     for (const consignment of ['../../x', 'a/b?c#d', `1234${'@'}evil.example`, '1234%2F', '{number}']) {
-      const { data } = askPlain(couriers(shipped({ courier: 'DTDC', consignment }), TEMPLATE));
+      const { data } = ask(couriers(shipped({ courier: 'DTDC', consignment }), TEMPLATE));
       expect(Object.keys(data), consignment).toEqual(['status', 'updatedAt', 'courier']);
     }
   });

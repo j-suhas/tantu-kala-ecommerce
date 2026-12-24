@@ -81,7 +81,7 @@ const PHONE_LIKE = /[6-9]\d{9}|@/;
 function looksPersonal(action, path, value, reply) {
   if (action !== 'order.status') return PHONE_LIKE.test(value);
   const number = String(reply.data?.trackingNumber ?? '');
-  if (path === 'data.trackingNumber') return /@|^(?:0{0,2}91|0)?[6-9]\d{9}$/.test(value.replace(/-/g, ''));
+  if (path === 'data.trackingNumber') return [value.replace(/-/g, ''), ...value.split('-')].some((part) => /@|^(?:(?:0{0,2}91|0)?[6-9]\d{9})+$/.test(part));
   if (path === 'data.trackingUrl' && number) return PHONE_LIKE.test(value.replaceAll(number, ''));
   return PHONE_LIKE.test(value);
 }

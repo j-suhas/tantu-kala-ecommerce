@@ -223,7 +223,9 @@ These are left out, and **Log** then says `TRACKING`:
   the first one 6 to 9, also with 91 or 0 in front) is left out too: send it to the customer yourself
 - words without a digit, or more than one number in `consignment`
 - a number that is also in the row of a customer with another phone, for example in a copied row: correct the wrong one
-- a number of 16 digits or more that was typed straight into the cell: Sheets changes its last digits. Use **Mark shipped**, or type `'` in front
+- a number of 16 digits or more that was typed straight into the cell: Sheets changes its last digits. Use **Mark shipped**, or type `'` in front.
+  Do the same for a number that starts with 0: Sheets drops the 0, and the customer would see a wrong number
+- an order, request or review number of the shop
 
 ### A status changed by hand
 

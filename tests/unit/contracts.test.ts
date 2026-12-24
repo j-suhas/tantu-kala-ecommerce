@@ -194,6 +194,8 @@ describe('replies', () => {
     ['order.status', { courier: `Sample ${PHONE}` }],
     ['order.status', { trackingNumber: PHONE }],
     ['order.status', { trackingNumber: `91-${PHONE}` }],
+    ['order.status', { trackingNumber: `RAVI-${PHONE}` }],
+    ['order.status', { trackingNumber: `${PHONE}${PHONE}` }],
     ['order.status', { trackingNumber: 'SAMPLE000000IN', trackingUrl: `https://courier.example/${PHONE}` }],
     ['order.status', { somethingNew: 1 }],
   ])('the guard refuses %s with %o added', (action, extra) => {

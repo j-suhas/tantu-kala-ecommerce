@@ -96,12 +96,17 @@ function shownNumber_(order, orders) {
   if (typeof order.consignment === 'number' && order.consignment >= 1e15) return null;
   const number = tidyNumber_(order.consignment);
   const isNumber = /[0-9]/.test(number) && cleanValue_(number, { rule: 'consignment', min: 4, max: 40 }) !== null;
-  if (!isNumber || holdsPhone_(order)) return null;
+  if (!isNumber || isReference_(number) || holdsPhone_(order)) return null;
   // A copied row can still have the number of the other customer's parcel.
   const isOfTwo = orders.some(function (row) {
     return tidyNumber_(row.consignment) === number && wholePhone_(row.phone) !== wholePhone_(order.phone);
   });
   return isOfTwo ? null : number;
+}
+
+/** An order, request or review of the shop: half of what opens the status of another customer. */
+function isReference_(number) {
+  return /^(?:TK|RQ|RV)-/.test(number);
 }
 
 function tidyNumber_(value) {
@@ -119,7 +124,8 @@ function holdsPhone_(order) {
   const isPhone = groups.concat(typed.split(/[\s-]+/)).some(function (part) {
     return /^(?:(?:0?0?91|0)?[6-9][0-9]{9})+$/.test(part.replace(/[\s-]/g, ''));
   });
-  return isPhone || typed.replace(/[\s-]/g, '').indexOf(wholePhone_(order.phone)) !== -1;
+  const own = wholePhone_(order.phone);
+  return isPhone || (own !== '' && typed.replace(/[\s-]/g, '').indexOf(own) !== -1);
 }
 
 /* ------------------------------ Tries ------------------------------ */
@@ -134,7 +140,7 @@ function triesOf_(given) {
 
 /**
  * Counts a try, or refuses it. It is counted before the Sheet is read, and taken back when it was right:
- * so of many tries sent together only a few get through.
+ * so few of many tries sent together get through. Those of the very same moment can (LLD-06 section 2a accepts it).
  */
 function countTry_(given) {
   const tries = triesOf_(given);
