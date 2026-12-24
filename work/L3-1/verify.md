@@ -34,7 +34,7 @@ Checked by the lead at 159833f (source of dd518be), 24 Dec 2026, with `release/l
 | --- | --- |
 | tk-test-breaker (Opus) | 2 Major, 4 Minor, repaired in fix round 1 |
 | tk-test-device (Sonnet) | 1 Blocker, 1 Major, 4 Minor, 1 Nit, repaired in fix round 1 |
-| tk-test-look (Sonnet) | still running; the merge waits for its report |
+| tk-test-look (Sonnet) | 0 Blocker, 0 Major, 3 Minor, 7 Nit (`tests/look-b.md`). They go into L3-3, which works on the same screens before customers see them |
 
 Not checked: a real phone, a screen reader, in-app browsers, the test Google Sheet. The checkout's own script is 17.7 KB (target 15), accepted; L3-3 must not let it grow.
 
