@@ -40,9 +40,9 @@ function cleanValue_(value, spec) {
   return text;
 }
 
-/** Holds an @, or ten digits in a row when spaces and hyphens are left out (R-27). */
+/** Holds an @, ten digits of any script with only signs or spaces between them, or an order reference (R-27). */
 function looksPersonal_(text) {
-  return /@/.test(text) || /\d{10}/.test(text.replace(/[\s-]/g, ''));
+  return /@/.test(text) || /(?:\p{Nd}[\s.()\/_-]*){10}/u.test(text) || /TK-\d{6}/i.test(text);
 }
 
 /**

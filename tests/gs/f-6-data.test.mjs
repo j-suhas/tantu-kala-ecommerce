@@ -427,7 +427,7 @@ describe('4. a month of the owner in the book', () => {
   });
 
   // The README says what to do with the key of a copied row, and nothing about its reference.
-  test.fails('D3: she copies a row and empties the key, word by word: no reference is there twice', () => {
+  test('D3: she copies a row and empties the key, word by word: no reference is there twice', () => {
     const s = readyScript();
     send(s, small());
     const copy = [...s.sheet('Orders').rows[1]];
@@ -449,18 +449,22 @@ describe('4. a month of the owner in the book', () => {
     expect(send(s, m).total).toBe(269); // now: 500, as long as the cache points at that row. The site then refuses the reply
   });
 
-  test.fails('D1: she inserts a column, then does what the README says for SETUP: the month is still in Orders', () => {
+  test('D1: she inserts a column, then does what the README says for SETUP: the month is still in Orders', () => {
     const s = readyScript();
     const m = small();
     const { ref } = send(s, m);
     for (const r of s.sheet('Orders').rows) r.splice(5, 0, '');
     expect(s.post(small({ phone: OTHER_PHONE })).error).toMatchObject({ code: 'SERVER', retryable: false });
-    expect(s.rows('Log').at(-1).error).toBe('SETUP'); // README: "make the tabs again"
-    s.ctx.migrateTestSheet();
-    expect(send(s, m).ref).toBe(ref); // now: a second order with another reference, and Orders without the month
+    expect(s.rows('Log').at(-1).error).toBe('SETUP');
+    const readme = readFileSync(new URL('../../apps-script/README.md', import.meta.url), 'utf8');
+    expect(readme.split('\n').find((l) => l.startsWith('| `SETUP`'))).toContain('First undo that change');
+    for (const r of s.sheet('Orders').rows) r.splice(5, 1); // she does
+    s.ctx.migrateTestSheet(); // and choosing the menu item after that does no harm
+    expect(send(s, m).ref).toBe(ref);
+    expect(s.rows('Orders')).toHaveLength(1);
   });
 
-  test.fails('D2: she types a title above the first row: an order of today\u2019s shop does not go into the v2 tab', () => {
+  test('D2: she types a title above the first row: an order of today\u2019s shop does not go into the v2 tab', () => {
     const s = readyScript();
     send(s, small());
     s.sheet('Orders').rows.unshift(['January 2026']);
@@ -601,7 +605,7 @@ describe('6. site.export and the price list tab', () => {
     expect(s.rows('Log').at(-1).error).toBe('REVIEW_LEFT_OUT');
   });
 
-  test.fails('D6: a phone with dots or in Marathi digits, or an order reference, does not go out either', () => {
+  test('D6: a phone with dots or in Marathi digits, or an order reference, does not go out either', () => {
     const p = [PHONE.slice(0, 5), PHONE.slice(5)];
     const marathi = PHONE.replace(/\d/g, (d) => String.fromCharCode(0x966 + Number(d)));
     const s = full([p.join('.'), marathi, 'TK-260101-AAAA'].map((text) => review({ text: `Lovely, ${text}` })));
@@ -640,7 +644,7 @@ describe('7. the README, step by step', () => {
     expect(nine.map((t) => s.rows(t).length)).toEqual(nine.map(() => 0));
   });
 
-  test.fails('D7: every word that the last column of Log can hold for a refused order is in its table', () => {
+  test('D7: every word that the last column of Log can hold for a refused order is in its table', () => {
     const table = readme.split('The last column of **Log**')[1].split('What to know')[0];
     const words = ['ORDER_DAY', 'KEY_REUSED', 'PRICE', 'UNAVAILABLE', 'QUOTE', 'CHOICE', 'FIELD', 'KEY'];
     const source = gsFiles().map(gsSource).join('\n');
@@ -648,7 +652,7 @@ describe('7. the README, step by step', () => {
     expect(words.filter((w) => !table.includes(`\`${w}\``))).toEqual([]);
   });
 
-  test.fails('D8: "Test" sends her to the tab where the order of the old checkout really is', () => {
+  test('D8: "Test" sends her to the tab where the order of the old checkout really is', () => {
     const s = createScript();
     s.ctx.migrateTestSheet();
     s.post(v1Order(1));

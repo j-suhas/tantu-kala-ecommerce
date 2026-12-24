@@ -25,14 +25,14 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 
 ### Setup list
 
-In the Apps Script editor open **Project Settings → Script Properties**. The two copies never share a
-secret. Never put a value in this repository, a chat or a document.
+Open the Sheet and choose **Extensions → Apps Script**; that is the editor. There, open **Project Settings
+→ Script Properties**. The two copies never share a secret. Never put a value in this repository, a chat or a document.
 
 | Property | What to enter | When it is missing or wrong |
 | --- | --- | --- |
 | `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
-| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file | no orders in the new checkout |
+| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
@@ -40,7 +40,8 @@ secret. Never put a value in this repository, a chat or a document.
 | `OWNER_EMAIL` | who gets emails (from task L3-2) | no email |
 | `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
 
-This makes a random secret of 32 bytes. Run it once for each secret and copy:
+This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
+it prints:
 
 ```
 node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'))"
@@ -72,7 +73,7 @@ The last column of **Log** says why an order was refused:
 
 | Word | Meaning |
 | --- | --- |
-| `SETUP` | a tab is missing or its columns were moved: make the tabs again |
+| `SETUP` | a tab is missing, or its first row or columns were changed. **First undo that change** (Ctrl+Z, or File → Version history). Do not choose "make missing tabs" for a changed tab: it moves the whole tab with all its orders to an archive |
 | `SITE_URL`, `SECRET` | that property is missing or wrong |
 | `CLOSED` | orders are switched off |
 | `NO_PRICE_LIST` | the site is down, or its price list has bad settings |
@@ -82,14 +83,18 @@ The last column of **Log** says why an order was refused:
 | `LOCK` | too many orders at the same moment; the customer can try again |
 | `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
 | `BAD_ROW` | somebody typed another status or total in the order's row |
+| `ORDER_DAY` | the limit of orders for one day is reached |
+| `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
+| `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
+| `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
 | `UNEXPECTED` | a fault at Google or in the script |
 
 What to know when you work in these tabs:
 
-- Do not move, rename or insert columns.
+- Do not move, rename or insert columns, and keep the column names in row 1: no title above them.
 - Own columns go on the right, as plain cells you type in. No tick boxes and no formulas filled down the
   whole tab: Google counts those rows as used, so new orders land below them, out of sight.
-- When you copy a row to write down another order, empty `key` in the copy.
+- When you copy a row to write down another order, empty `key` in the copy and give it another `ref`.
 - **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
   the customer was asked to try again. You need to do nothing: nothing counts these rows.
 
@@ -134,7 +139,8 @@ product that exists only on your computer is flagged as not in the price list.
 
 1. Create a blank Google Sheet.
 2. In that sheet: **Extensions → Apps Script**.
-3. Delete the sample code and add every `.gs` file and `appsscript.json` from this folder (the lead's push
+3. Delete the sample code and add every `.gs` file and `appsscript.json` from this folder. Google shows that last file
+   only after **Project Settings → Show "appsscript.json" manifest file in editor** (the lead's push
    to the test copy does this step).
 4. Set the Script Properties of the setup list above.
 5. **Deploy → New deployment**, type **Web app**, execute as **Me**, access **Anyone**.
@@ -159,7 +165,7 @@ Never do this in the live v1 copy: this folder already holds v2, which that Shee
 ## Test
 
 Place an order on your computer against the test copy. Within a few seconds there should be a new
-row in the **Orders** tab and an email. If not, check that the deployment's access is **Anyone**.
+row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and an email when `NOTIFY_EMAIL` is set. If not, check that the deployment's access is **Anyone**.
 
 ## Reading the sheet
 

@@ -65,11 +65,15 @@ function v1Post_(order) {
 
 /**
  * The v1 orders tab. "Orders" as always, until the v2 tabs are made (migrateTestSheet): then "Orders"
- * has the v2 columns and starts with "ref", and v1 orders go to a tab of their own.
+ * has the v2 columns, and v1 orders go to a tab of their own. The OrderItems tab tells it too, for when
+ * somebody typed something above the column names.
  */
 function v1TabName_() {
-  var sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName("Orders");
-  var isV2 = sheet && sheet.getLastRow() > 0 && sheet.getRange(1, 1).getValue() === "ref";
+  var book = SpreadsheetApp.getActiveSpreadsheet();
+  var sheet = book.getSheetByName("Orders");
+  var isV2 =
+    book.getSheetByName("OrderItems") ||
+    (sheet && sheet.getLastRow() > 0 && sheet.getRange(1, 1).getValue() === "ref");
   return isV2 ? "Orders v1" : "Orders";
 }
 

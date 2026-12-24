@@ -149,3 +149,23 @@ Still open from both rounds:
 - Fix round 1: my first stand-in was strict about edges and dates, and friendly about memory: every read was fresh. So
   all the green tests said nothing about the one fault that could lose an order. Ask of every stand-in: "what does the real
   thing do that this one does not?"
+
+## After the data test (lead, 24 Dec)
+
+Fixed by the lead: D1, D3, D7 and D8 in the README, D2 in `Code.gs` (`v1TabName_`), D6 in `Checks.gs` (`looksPersonal_`).
+Left on purpose:
+
+- D4 → MIG-1: "I've paid" for an old order that was placed before the tabs were made. Not possible on the live Sheet in F-6.
+- D5 → PB-2: an offer code that gave nothing is not on the order. LLD-06 §4 needs a column for it.
+- D9: a copied row right above the first one with another total. The site refuses that reply.
+
+More to look at on the test Sheet, after step 24:
+
+| # | Do | Expect |
+| --- | --- | --- |
+| 25 | Set a filter on Orders that hides new orders, place one | Does the new row show? If not, the README has to warn about filters |
+| 26 | Insert a column in Orders, place an order, then Ctrl+Z, place another | `SETUP` in Log, then saved again |
+| 27 | A Marathi and a Tamil name with a note of several lines | As typed |
+| 28 | `=SUMIFS(...)` over a month on `createdAt` and `total` in an empty tab of your own | The right sum |
+
+LAUNCH-CHK: set the time zone of the live Sheet to India by hand. Only the test menu item does that.
