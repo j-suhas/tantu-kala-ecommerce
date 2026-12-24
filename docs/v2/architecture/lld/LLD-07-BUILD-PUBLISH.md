@@ -37,10 +37,14 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 
 - **A failure stops the build**; the current live site keeps serving (to confirm in CI-2). One exception: when the Sheet does
   not answer after three tries, the build uses `src/config/settings.mjs` and no reviews, warns, and `/build.json` says `source: fallback`.
+  For `main` this holds only while the live site has nothing from the Sheet: the build then reads the `/build.json` that is
+  online, and goes on only on a 404 or when its `source` is `fallback`, `defaults` or `sample`. `sheet`, another answer or none
+  stops the build, so published prices stay online.
   A wrong token, a setting that is not allowed or an unknown field stops it.
-- **What `site.export` gives:** the settings of the newest publish that may have reached the site (its snapshot in the Publish
-  log), never the open Settings tab. Before the first publish it answers `SERVER`, `retryable: true`, so the build takes the
-  committed settings and no reviews (`source: fallback`). When there was a publish and its row is gone or not allowed, it
+- **What `site.export` gives:** the settings of the last publish that may have reached the site (its snapshot in the Publish
+  log), never the open Settings tab. The script property `LAST_PUBLISHED` names that row and holds a hash of its settings.
+  Only when the row says `Not sent` does the one before it count, proven in the same way. Before the first publish it answers `SERVER`, `retryable: true`, so the build takes the
+  committed settings and no reviews (`source: fallback`). When its row is gone, copied, changed or not allowed any more, it
   answers `retryable: false`: the build stops, and the site does not go back to older prices. Reviews have no snapshot: every
   build takes the ones that are approved at that moment.
 - **Which script (R-43):** `main` uses the committed addresses. Any other branch at Cloudflare uses `PREVIEW_API_URL` with
