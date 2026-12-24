@@ -29,10 +29,10 @@ Checked by the lead, 24 Dec 2026, with `release/launch` (F-6, L3-1 part A, CONTE
 | Check | Result |
 | --- | --- |
 | `npm run build` | pass |
-| `npx vitest run` | UNIT |
+| `npx vitest run` | 3055 passed, 1 todo |
 | `npm run test:uat` | 88 pass, 0 fail |
 | `check:seo deps pii urls csp content ui scope` | all pass |
-| Festival browser spec on small Android, final version | FEST |
+| Festival browser spec on small Android, final version | 19 passed |
 | Whole browser suite on small Android, before the fix round (device tester) | 343 passed, 30 skipped, 0 failed |
 | Festival, home and pages specs after the fix round (builder) | festival 19 of 19 on small Android and iPhone; the other three 46 passed, 2 skipped on both |
 
