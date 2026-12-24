@@ -1,7 +1,6 @@
 ---
 import StoreLayout from '../layouts/StoreLayout.astro';
 import SellerDetails from '../components/policy/SellerDetails.astro';
-import { REQUESTS_OPEN, customOrderHref } from '../components/request/open';
 import { SITE } from '../config/site.mjs';
 
 // Shown as "+91 89992 82304": built from the one number in site.mjs, never typed here.
@@ -9,8 +8,8 @@ const digits = String(SITE.whatsapp);
 const phoneShown = digits.length === 12 && digits.startsWith('91')
   ? `+91 ${digits.slice(2, 7)} ${digits.slice(7)}`
   : `+${digits}`;
-// While the request form is closed the button opens WhatsApp with the first line written.
-const customHref = REQUESTS_OPEN ? customOrderHref : `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I would like to start a custom order.')}`;
+// The request form is R3 (CHECKOUT); until then the button opens WhatsApp with the first line written.
+const customHref = `https://wa.me/${SITE.whatsapp}?text=${encodeURIComponent('Hi, I would like to start a custom order.')}`;
 const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
 ---
 <StoreLayout
@@ -45,7 +44,7 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
 
       <div class="custom" id="custom">
         <h2>Want something made new?</h2>
-        <p>{REQUESTS_OPEN ? 'Send us your idea, with photos if you have some.' : 'Tell us your idea on WhatsApp.'} It is a conversation, not an order, and there is no price until we have talked it through.</p>
+        <p>Tell us your idea on WhatsApp. It is a conversation, not an order, and there is no price until we have talked it through.</p>
         <a class="btn secondary" href={customHref} data-testid="contact-custom">Start a custom order</a>
       </div>
 
