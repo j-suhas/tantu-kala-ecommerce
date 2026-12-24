@@ -411,7 +411,10 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   return {
     g,
     ctx,
-    /** The owner types or pastes in the Sheet: `values` is a block of rows. Google then starts onEdit. */
+    /**
+     * The owner types or pastes in the Sheet: `values` is a block of rows. Google then starts onEdit. Only one cell
+     * that is typed or chosen gives value and oldValue; `more.paste`: one cell that is pasted gives neither.
+     */
     edit(name, row, column, values, more = {}) {
       const s = sheet(name);
       const c = s.rows[0].indexOf(column);
@@ -422,7 +425,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       }));
       more.meanwhile?.();
       const e = { range: sheetApi(s).getRange(row, c + 1, values.length, values[0].length) };
-      if (values.length === 1 && values[0].length === 1) Object.assign(e, { value: values[0][0] === '' ? undefined : String(values[0][0]), oldValue: old === '' ? undefined : old });
+      if (!more.paste && values.length === 1 && values[0].length === 1) Object.assign(e, { value: values[0][0] === '' ? undefined : String(values[0][0]), oldValue: old === '' ? undefined : old });
       return ctx.onEdit(e);
     },
     /** Sends a request object, or a body as it is, through the real doPost. Returns the parsed reply. */

@@ -70,31 +70,71 @@ function askPayment_(ui, order) {
 }
 
 /**
- * 12 digits, "cash", "bank" or "bank" with a reference; null for anything else. Only the 12 digits, because
- * an app's own longer ID would let one payment in twice, under two names.
+ * What is saved: the 12 digits of a UPI payment without the words around them, "cash", "bank", or "bank" with its
+ * reference. null for anything else. An app's own longer ID would let one payment in twice, under two names.
  */
 function readPayment_(typed) {
-  const text = typed.normalize('NFKC').replace(/[\s-]/g, '').toUpperCase();
-  if (/^[0-9]{12}$/.test(text)) return text;
-  if (text === 'CASH' || text === 'BANK') return text.toLowerCase();
-  const bank = /^BANK([A-Z0-9]{8,30})$/.exec(text);
+  const text = paymentText_(typed);
+  const numbers = upiNumbers_(text);
+  if (numbers.length > 0) return numbers.length === 1 ? numbers[0] : null;
+  const word = text.replace(/ /g, '');
+  if (word === 'CASH' || word === 'BANK') return word.toLowerCase();
+  const bank = /^BANK([A-Z0-9]{8,30})$/.exec(word);
   return bank ? 'bank ' + bank[1] : null;
 }
 
-/** What makes a payment number the same as another one. '' for cash and bank, which can be on many orders. */
-function paymentKey_(cell) {
+/** Capitals and plain digits. Marks that nobody sees go, and every dash is a space. */
+function paymentText_(value) {
+  return String(value)
+    .normalize('NFKC')
+    .replace(/[\u0966-\u096F]/g, function (digit) {
+      return String(digit.charCodeAt(0) - 0x0966); // Devanagari
+    })
+    .replace(/\p{Cf}/gu, '')
+    .replace(/[\s\p{Pd}]+/gu, ' ')
+    .trim()
+    .toUpperCase();
+}
+
+/** Each run of exactly 12 digits, once. Only when there is none, digits with spaces between them count as one. */
+function upiNumbers_(text) {
+  const find = function (from) {
+    return from.match(/(?<![0-9])[0-9]{12}(?![0-9])/g) || [];
+  };
+  const runs = find(text);
+  return (runs.length > 0 ? runs : find(text.replace(/([0-9]) (?=[0-9])/g, '$1'))).filter(function (run, i, all) {
+    return all.indexOf(run) === i;
+  });
+}
+
+/**
+ * What makes a payment the same as another one: its 12 digits, else the longest number in a bank reference, else
+ * the whole text. Empty for cash, bank and other words, which can be on many orders.
+ */
+function paymentKeys_(cell) {
   // Typed by hand, Sheets makes a number of it, and a 0 at the start is gone.
-  if (typeof cell === 'number') return String(cell).padStart(12, '0');
-  const text = String(cell).replace(/[\s-]/g, '').toUpperCase();
-  return text === 'CASH' ? '' : text.replace(/^BANK/, '');
+  const text = paymentText_(typeof cell === 'number' ? String(cell).padStart(12, '0') : cell);
+  const numbers = upiNumbers_(text);
+  if (numbers.length > 0) return numbers;
+  const word = text.replace(/ /g, '');
+  if (!/[0-9]/.test(word)) return [];
+  const longest = (word.match(/[0-9]{8,}/g) || []).sort(function (a, b) {
+    return b.length - a.length;
+  })[0];
+  return [longest || word.replace(/^BANK/, '')];
 }
 
 /** Inside the lock: refuses a number that another order has, whatever its status is. */
 function checkUnused_(tab, ref, number) {
-  const key = paymentKey_(number);
-  if (!key) return;
+  const keys = paymentKeys_(number);
+  if (keys.length === 0) return;
   const other = readRows_(tab, ['ref', 'paymentRef']).filter(function (row) {
-    return row.ref !== ref && paymentKey_(row.paymentRef) === key;
+    return (
+      row.ref !== ref &&
+      paymentKeys_(row.paymentRef).some(function (key) {
+        return keys.indexOf(key) !== -1;
+      })
+    );
   })[0];
   if (other) say_('Nothing was changed: this payment number is already used for ' + (other.ref || 'row ' + other.row) + '.');
 }

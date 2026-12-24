@@ -67,8 +67,9 @@ function findProblems_() {
   const payments = {};
   orders.forEach(function (row) {
     refs[row.ref] = (own_(refs, row.ref) || 0) + 1;
-    const key = paymentKey_(row.paymentRef);
-    if (key) payments[key] = (own_(payments, key) || 0) + 1;
+    paymentKeys_(row.paymentRef).forEach(function (key) {
+      payments[key] = (own_(payments, key) || 0) + 1;
+    });
   });
   const list = function (title, test) {
     return { title: title, lines: orders.filter(test).map(safeRef_) };
@@ -114,8 +115,9 @@ function findProblems_() {
       return PAID_STATUSES_.indexOf(row.status) !== -1 && row.paymentRef === '' && row.channel !== 'legacy';
     }),
     list('One payment number on two orders', function (row) {
-      const key = paymentKey_(row.paymentRef);
-      return key !== '' && payments[key] > 1;
+      return paymentKeys_(row.paymentRef).some(function (key) {
+        return payments[key] > 1;
+      });
     }),
     list('Never closes by itself: statusAt or quoteValidUntil cannot be right', function (row) {
       if (row.status !== 'Placed') return false;

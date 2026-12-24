@@ -28,12 +28,14 @@ function noteEdit_(e) {
   // With statusAt in the pasted block, the owner puts back old values: they count.
   if (sheet.getName() !== 'Orders' || !covers('status') || covers('statusAt')) return true;
   const isOneCell = range.getNumRows() === 1 && range.getNumColumns() === 1;
-  if (isOneCell && e.value === e.oldValue) return true;
+  // The same status chosen again changes nothing. A cell that is pasted or emptied comes without a value.
+  const typed = isOneCell && e.value !== undefined ? e.value : null;
+  if (typed !== null && typed === e.oldValue) return true;
   if (!hasRightColumns_(sheet, 'Orders')) return true;
   const tab = { name: 'Orders', sheet: sheet };
   const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     checkColumns_(tab);
-    noteTimes_(tab, Math.max(2, range.getRow()), range.getRow() + range.getNumRows() - 1, isOneCell ? e.value : null);
+    noteTimes_(tab, Math.max(2, range.getRow()), range.getRow() + range.getNumRows() - 1, typed);
     return true;
   });
   return done === true;
