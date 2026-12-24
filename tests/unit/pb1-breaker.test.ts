@@ -117,6 +117,13 @@ describe('PB1-B4: the live script written another way (R-43)', () => {
   });
 });
 
+describe('PB1-B8: main without PREVIEW_API_URL', () => {
+  // Then a committed test address cannot be told from the live one, so the output should say so.
+  it.fails('the build says that it could not compare its address', () => {
+    expect(orderAddresses({ WORKERS_CI_BRANCH: 'main' }, files).note).toBeTruthy();
+  });
+});
+
 describe('PB1-B5: the last check and an unknown script in a coded address', () => {
   const OTHER = 'https://script.google.com/macros/s/NOBODY_KNOWS/exec';
   it.fails.each([
@@ -142,7 +149,7 @@ describe('PB1-B6: a phone or an address in disguise in a review (R-47)', () => {
     ['wide digits', local(0xff10)],
     ['a joiner between the digits', `${a}${b}\u200d${c}`],
     ['an email with a wide @', 'asha\uff20example.com'],
-    ['an email with a joiner', 'asha\u200d@example.com'],
+    ['an email with a joiner', ['asha\u200d', 'example.com'].join('@')],
   ])('%s stops the build', (_name, text) => {
     const { data } = good();
     data.reviews[0].text = `Lovely. ${text}`;
