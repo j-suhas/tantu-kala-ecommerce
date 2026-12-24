@@ -2,46 +2,48 @@
 
 Branch `task/OPS-MENU-a-daily`. Decisions are in `rulings.md`, the owner's text in `apps-script/README.md`.
 
-## For the lead, before the merge
+## For the lead
 
-1. `git apply work/OPS-MENU/lld-06.patch`: puts `paymentRef` after `paidAt` in the Orders row of LLD-06 section 4. Outside
-   my scope. Until then one test is red: "migrate makes every tab with the columns of LLD-06 section 4".
-2. Also for LLD-06, in words: section 6, Mark paid **works out** the Customers totals again instead of adding (ruling 1);
-   section 7, the properties `LAST_DIGEST_REFS`, `SKIPPED` and `SCAN_SEEN`; section 8, the permission below.
-3. Confirm rulings 1 and 9.
+LLD-06 has `paymentRef`. Still to say there: section 6, "Undo Mark paid", and Mark paid on an order that is already Paid or further
+without a number, and Mark paid **works out** the Customers totals instead of adding; section 7, the list of closed orders, every new order in the
+digest, and the properties `LAST_DIGEST_REFS`, `SKIPPED` and `SCAN_SEEN`; section 4, an order with a payment number never expires.
 
 ## New permission
 
 `script.scriptapp`: make, list and delete the script's own time triggers. Google's reference names no smaller one. The
-owner has to agree again after the push. Google's reference names no permission for `alert` and `prompt`; step 2 below shows it.
+owner has to agree again after the push. Google's reference names no permission for `alert` and `prompt`; step 4 below shows it.
 
 ## Steps on the test Sheet (about 15 minutes)
 
 Before: push with your usual script (new files `Owner.gs`, `Paid.gs`, `Shipped.gs`, `Edit.gs`, `Jobs.gs`, `Scan.gs`), new version of the same
-deployment, `OWNER_EMAIL` set to your inbox. Then the block of `work/F-6/handoff.md` in the console, for `place` and `m1`.
+deployment, `OWNER_EMAIL` set to your inbox. "First" to "fourth" are the four orders of step 2.
 
 | # | Do | Expect |
 | --- | --- | --- |
-| 1 | "Test Sheet: make missing tabs", then type in a `total` cell, then in a `status` cell | The old Orders is an archive tab; the new one has `paymentRef` after `paidAt`. A warning for `total`, none for `status` |
-| 2 | Place three orders. Select the first, **Mark paid**, type `600112345678` | Window with reference, customer, total. Then `Paid`, both times, the number. Customers: 1 order, amount without delivery |
-| 3 | The same again on the first; then the second with the same number | "already Paid", nothing changes; the second is refused and names the first |
-| 4 | **Mark shipped** on the second (`Placed`) | Refused in one sentence |
-| 5 | **Mark shipped** on the first, Enter, `EM000000000IN` | `Shipped`, courier, number. **Can you select and copy the message in the window?** If not, tell me |
-| 6 | Choose `Paid` by hand for the second; paste `Cancelled` over two status cells at once | A few seconds later `statusAt`, and `paidAt` for the first case |
-| 7 | **Set up the daily jobs** twice, agree. In the editor open Triggers | One `dailyJob`, one `nightlyJob` |
-| 8 | Third order: `statusAt` four days back. In the editor run `dailyJob` | `Expired`; one email with "New orders since the last list", no name, phone or city; the link opens the Sheet; Log has `dailyJob`, `OK` and the milliseconds |
-| 9 | Change a `total` by hand, run `nightlyJob` twice | One email naming that order, not two |
-| 10 | Next morning | Look in Triggers, Executions: the job ran at about 9:15 without anybody. Write down its seconds |
+| 1 | **Test Sheet: empty all tabs**, then **Take orders on the site** | The old tabs are archive tabs. Orders has `paymentRef` after `paidAt` |
+| 2 | The block of `work/F-6/handoff.md` in the console (first order), then `await place('two', 'x'); await place('three', 'x'); await place('four', 'x')` | Four rows `Placed`. The fourth has `check` `phone` and no email of its own: all four use one phone |
+| 3 | Type in a `total` cell and press Escape or Cancel; choose a `status` | A warning for `total`, none for `status`. Set the status back to `Placed` |
+| 4 | Select the first, **Mark paid**, type `bank UTR 6001 1234 5678` | A window with reference, customer, total. Then `Paid`, both times, and only `600112345678` in `paymentRef`. Customers: 1 order, amount without delivery |
+| 5 | **Mark paid** on the second with `600112345678` | Refused; the text names the first and "Undo Mark paid" |
+| 6 | **Undo Mark paid** on the first, Yes. Then **Mark paid** on the second with `600112345678`, and on the first with `600199999999` | The first is `Placed` and Customers 0; at the end both are `Paid` and Customers has 2 |
+| 7 | **Mark shipped** on the third, then on the first: Enter, `EM000000000IN` | Refused in one sentence; then `Shipped`, courier, number. **Can you select and copy the message in the window?** If not, tell me |
+| 8 | **Paste one status.** Choose `Payment claimed` for the third. Copy that cell, paste it on the status of the fourth | A few seconds later both have a new `statusAt`. **If the fourth has not, stop and tell me** |
+| 9 | Click the status of the third, hold Ctrl, click the status of the fourth, type `Payment claimed` and press Ctrl+Enter | Not known: does `statusAt` move for both? Tell me |
+| 10 | Choose `Placed` for the third, then type a time four days back in its `statusAt` | The warning, then your time |
+| 11 | **Set up the daily jobs** twice, agree. In the editor open Triggers | One `dailyJob`, one `nightlyJob` |
+| 12 | In the editor run `dailyJob` | The third is `Expired`. One email: the fourth under "Payment claimed", four new orders, the third under "Closed since the last list"; no name, phone or city; the link opens the Sheet. Log has `dailyJob`, `OK` and the milliseconds |
+| 13 | Add 100 to the `total` of the fourth, run `nightlyJob` twice | One email naming only the fourth, not two |
+| 14 | Next morning | Triggers, Executions: the job ran at about 9:15 without anybody. Write down its seconds |
 
-To run step 8 again the same day, delete the property `LAST_DIGEST`.
+To run step 12 again the same day, delete the property `LAST_DIGEST`.
 
 ## How often it reads and writes (counted in the stand-in, 1,000 orders)
 
 | Orders to close | Reads | Writes | flush | Lock taken |
 | --- | --- | --- | --- | --- |
-| 0 | 7 | 1 | 2 | 1 |
-| 30 | 46 | 31 | 38 | 4 |
-| 300 | 397 | 301 | 362 | 31 |
+| 0 | 8 | 1 | 3 | 2 |
+| 30 | 47 | 31 | 39 | 5 |
+| 300 | 398 | 301 | 363 | 32 |
 
 Seconds are not measured: nothing ran at Google. If each call took a quarter of a second (a guess), that is about 3, 30 and 265
 seconds. Closing stops by itself after 3 minutes and goes on the next day, so the email has 3 minutes left.
@@ -49,8 +51,9 @@ seconds. Closing stops by itself after 3 minutes and goes on the next day, so th
 ## What the stand-in assumes
 
 Read in Google's reference: a dialog lets go of the lock; `getProjectTriggers` shows only the triggers of the current account; `nearMinute` is
-plus or minus 15 minutes; `oldValue` only for a single cell; scripts do not start `onEdit`; simple triggers stop after 30 seconds.
-From memory, not looked up: Sheets refuses to delete all rows that are not frozen; a property holds 9 KB; a warning does not stop a script; a time
+plus or minus 15 minutes; `value` and `oldValue` only for a single cell; scripts do not start `onEdit`; simple triggers stop after 30 seconds.
+From the breaker's report, not checked at Google: one pasted cell has neither `value` nor `oldValue` (step 8 shows it).
+From memory, not looked up: Google takes 200 KB for one email; Sheets refuses to delete all rows that are not frozen; a property holds 9 KB; a warning does not stop a script; a time
 trigger reaches the bound Sheet with `spreadsheets.currentonly`.
 
 ## Not closed
@@ -59,7 +62,9 @@ trigger reaches the bound Sheet with `spreadsheets.currentonly`.
   The script sees it, does not say "done", and names every cell to put back. It does not repair the other row.
 - `onEdit` cannot see a sort: after a sort within that second, an order of the same status at that place gets the time.
 - Protected columns cover the rows a new tab has (1,000). Whether Google extends them for later rows is not known.
-- Cancelling a paid order by hand does not lower Customers until the next Mark paid of that phone.
+- Cancelling a paid order by hand without Undo first does not lower Customers until the next Mark paid of that phone. The night names the order, because its number is still there.
+- After Undo, a request that said `Accepted` is `Quoted` again; a quote past its last day closes the next morning.
+- Orders of the old checkout are not in the morning email, and the README does not say so.
 - Notes about a moved row come from one run. If that day's email fails too, only the Log row `EXPIRE_MOVED` tells.
 - The start page of India Post answers my command line with 406 (it refuses programs). Open it once in a browser.
 
@@ -77,5 +82,7 @@ trigger reaches the bound Sheet with `spreadsheets.currentonly`.
   fail; a total from the source rows can be done any number of times.
 - What to check: ask which rules were broken on purpose, and what the tests said. All tests were green, and still some rules could be
   taken out without a red test. `tests/gs/ops-gaps.test.mjs` holds those.
+- A second one from the fix round: a refusal needs a way out. "This number is already used" was right, and still left the owner with a wrong
+  order and no step to take. Ask of each refusal what she does next, and try exactly that.
 - Mistakes made: my test for "the total changed while the window was open" also broke the sum, so another rule refused it and the test
   proved nothing. And one early read command named a blocked word; the hook stopped it and I dropped that part.

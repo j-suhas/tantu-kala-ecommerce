@@ -136,13 +136,23 @@ the reference.
 3. The row gets `Paid`, the time and the number. **Customers** gets the name, number of paid orders and amount
    (without delivery and gift wrap). The request of a quote becomes `Accepted`.
 
-It works from `Placed`, `Payment claimed`, `Expired` and `Cancelled`. A number that is already on another order is
-refused, and the window names that order. Choosing it again for a paid order changes nothing in the row and works
-the customer's totals out again, so nothing counts twice.
+It works from `Placed`, `Payment claimed`, `Expired` and `Cancelled`. An order you set to `Paid` or further by hand has no
+number yet: choose Mark paid for it too. Then only the number is added, and status and times stay.
 
-**A wrong number typed?** Set the status back to `Payment claimed`, then Mark paid again. **Set to `Paid` by hand?** Do the
-same: without Mark paid there is no number, and the nightly check names the order. When you cancel a paid
-order by hand, **Customers** still counts it until the next Mark paid for the same phone.
+A number that is already on another order is refused, and the window names that order. Choosing Mark paid again for an order
+that has its number changes nothing in the row and works the customer's totals out again, so nothing counts twice.
+
+### Undo Mark paid
+
+For a wrong order or a wrong number. Select the order, then **Tantu Kala → Undo Mark paid**. The window shows the order and its
+payment, and asks. **Yes** sets it back to `Payment claimed` or `Placed`, empties the number, and works the customer out again.
+The number is free then: choose Mark paid for the right order. It works only from `Paid`; from another status, set the order
+to `Paid` first.
+
+- **Wrong phone on a paid order:** first Undo Mark paid, then correct `phone`, then Mark paid again. In another order
+  the old phone keeps counting it.
+- **A paid order is cancelled and refunded:** first Undo Mark paid, then set `Cancelled`. Note the payment number in
+  `ownerNotes` before, if you want to keep it.
 
 ### Mark shipped
 
@@ -164,7 +174,7 @@ mistake in the list, the window says so and only India Post is offered.
 ### A status changed by hand
 
 `statusAt` gets the time by itself, and `paidAt`, `shippedAt` or `deliveredAt` too if it is still empty. An unpaid
-order closes 72 hours after `statusAt`, so an order you set back to `Placed` gets three new days. When you paste old
+order closes 72 hours after `statusAt`, so an order you set back to `Placed` gets three new days. An order with a payment number is never closed. When you paste old
 values back, paste `status` and `statusAt` together: then your old time stays.
 
 Sheets asks "are you sure" in columns the script fills in. The columns for you are `status`, `courier`, `consignment`
@@ -174,33 +184,38 @@ and `ownerNotes`.
 
 Choose **Tantu Kala → Set up the daily jobs** once, **from one Google account only**. Google asks for one new permission: to
 let the script run when you are not there. Twice is harmless; from a second account every job would run twice.
+From two accounts the morning email can also come twice, when both start in the same moment.
 
 **Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired`, and quotes the day after their last
-day. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it:
+day, with their request. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it. A very
+long one comes in parts:
 
 | List | What to do |
 | --- | --- |
 | Says they paid, but the order was closed | look in your UPI app. Found: Mark paid, or a refund. Not found: a WhatsApp message. The line stays for 7 days, or until you change the status |
 | Payment claimed, not checked yet | look in your UPI app, then Mark paid |
 | New orders since the last list | compare with your emails: an order without one is only here |
-| Not paid yet | send the customer a WhatsApp reminder. Each order is here once |
-| Quotes that end soon | the same, on the last two days |
+| Not paid yet | send the customer a WhatsApp reminder. Each order is here once, one day after it was placed |
+| Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed` |
+| Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
 | While closing unpaid orders something went wrong | do what the line says |
 
 **Each night, at about 23:30,** the script looks for rows that cannot be right: a wrong status, a total that does not add
-up, an order without items, `Paid` without a number, one number on two orders, a photo that is missing. It
-repairs nothing and sends one email. The same list comes again only when something in it changes, or after a week. Log rows
-older than 90 days are deleted.
+up, an order without items, `Paid` without a number, one number on two orders, a copied row with old times, a photo that is
+missing. It repairs nothing and sends one email that says what to do. The same list comes again only when something in it changes, or
+after a week. A missing photo is named for a week only: ask the customer to send it on WhatsApp. Log rows older than 90 days are deleted.
 
 If a job fails, Google sends an email about it to the account that set it up, and **Log** has a row `dailyJob` or `nightlyJob`:
 
 | Word | Meaning |
 | --- | --- |
 | `EXPIRE_FAILED`, `EXPIRE_NOT_ALL` | not every unpaid order was closed; the next morning goes on |
+| `SETUP` or `LOCK` behind one of these words | the reason. `SETUP`: a first row or a tab was changed, and **the job fails each day until you undo that change** (see the table of Log words above). `LOCK`: the Sheet was busy |
 | `EXPIRE_MOVED` | the tab was sorted, or a row deleted, while an order was closed. Another order may say `Expired`: put back its `status` and `statusAt` from **File → Version history** |
-| `REQUEST_NOT_SET` | an expired quote whose row in **Requests** may not say `Expired`: set it by hand |
+| `REQUESTS_FAILED` | an expired quote may still say `Quoted` in **Requests**; the next morning goes on |
+| `REQUEST_NOT_SET` | the request of an expired quote could not be set: do what the email says |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
 
@@ -209,10 +224,13 @@ What to know when you work in these tabs:
 - Do not move, rename or insert columns, and keep the column names in row 1: no title above them.
 - Own columns go on the right, as plain cells you type in. No tick boxes and no formulas filled down the
   whole tab: Google counts those rows as used, so new orders land below them, out of sight.
-- When you copy a row to write down another order, empty `key` and `paymentRef` in the copy, give it another `ref`, and
-  choose its status again so that `statusAt` is new.
+- To write down another order you can copy a row. In the copy: give it another `ref`, empty `key` and `check`, empty
+  everything from `status` to `consignment` in one go (this takes `paymentRef` and `deliveredAt` along), and type the time of the new order in `createdAt`,
+  like 2026-01-31 09:30. Correct `channel`, name, phone, address and amounts. **Last, choose the status**: that fills in `statusAt`, and an unpaid order
+  closes 72 hours after it. Choosing the status it already has does nothing, so it has to be empty or another status first.
+  Copy its rows in **OrderItems** too, with the new `ref`.
 - **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
-  the customer was asked to try again. You need to do nothing: nothing counts these rows.
+  the customer was asked to try again. Nothing counts these rows. The nightly email names them until you delete them.
 
 ### Tests
 

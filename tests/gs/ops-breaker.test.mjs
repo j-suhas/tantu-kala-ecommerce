@@ -1,8 +1,7 @@
-// Faults found by tk-test-breaker in OPS-MENU part A. Every test here fails until its fault is repaired: breaker.md.
-// Run: npx vitest run --root work/OPS-MENU
+// Faults found by tk-test-breaker in OPS-MENU part A, all repaired: work/OPS-MENU/tests/breaker.md.
 import { describe, expect, test } from 'vitest';
-import { during, HOUR } from '../../../tests/gs/harness.mjs';
-import { at, DAY, ME, NEXT, put, row, shop, start, UTR } from '../../../tests/gs/owner-kit.mjs';
+import { during, HOUR } from './harness.mjs';
+import { at, DAY, ME, NEXT, put, row, shop, start, UTR } from './owner-kit.mjs';
 
 const REFS = /TK-\d{6}-[A-Z2-9]{4}/g;
 const letters = 'ABCDEFGHJK';

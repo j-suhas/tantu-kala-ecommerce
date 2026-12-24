@@ -2,9 +2,9 @@
 // `book` is a record of what is true, kept without any function of the script. After every job and each evening
 // the Sheet and the emails are compared with it. Made-up people only.
 import { expect } from 'vitest';
-import { PHONE } from '../../../tests/contracts/load.mjs';
-import { HOUR, MINUTE, NOON } from '../../../tests/gs/harness.mjs';
-import { DAY, OWNER, shop, start } from '../../../tests/gs/owner-kit.mjs';
+import { PHONE } from '../contracts/load.mjs';
+import { HOUR, MINUTE, NOON } from './harness.mjs';
+import { DAY, OWNER, shop, start } from './owner-kit.mjs';
 
 const START = NOON - 12 * HOUR; // midnight in India, 1 January
 const PAID = ['Paid', 'In making', 'Shipped', 'Delivered'];
@@ -47,7 +47,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
   const requests = new Map(); // id -> row
   const orphans = new Map(); // ref of deleted orders whose items are still there
   const named = new Map(); // ref -> how often in "New orders"
-  const stats = { orders: 0, paid: 0, shipped: 0, late: 0, expired: 0, digests: 0, scans: 0, failedDigests: 0, missedDays: 0, sorts: 0, copies: 0, deleted: 0, refused: 0, handPaid: 0, revived: 0, inTwo: 0, slips: 0, closedWithoutReminder: 0 };
+  const stats = { orders: 0, paid: 0, shipped: 0, late: 0, expired: 0, digests: 0, scans: 0, failedDigests: 0, missedDays: 0, sorts: 0, copies: 0, deleted: 0, refused: 0, handPaid: 0, revived: 0, inTwo: 0, slips: 0, undone: 0, closedWithoutReminder: 0 };
   const windows = new Map();
   let lastDigest = null, lastScan = { text: '', day: '' }, skipped = 0, serial = 0, utr = 600100000000, mailDown = false;
   let queue = [];
@@ -125,6 +125,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
   };
   const countCustomer = (o) => {
     const all = live().filter((x) => x.phone === o.phone && PAID.includes(x.status)).sort((a, b) => a.createdAt - b.createdAt);
+    if (!all.length) { const c = people.get(o.phone); if (c) Object.assign(c, { count: 0, amount: 0, last: '' }); return; }
     const c = people.get(o.phone) ?? { first: all[0].createdAt, channel: all[0].channel };
     Object.assign(c, { name: all.at(-1).name, count: all.length, amount: all.reduce((n, x) => n + x.itemsSubtotal - x.discount, 0), last: all.at(-1).createdAt });
     people.set(o.phone, c);
@@ -136,16 +137,30 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       later(s.g.now + 25 * HOUR, 'tries again', () => book.has(o.ref) && !PAID.includes(o.status) && markPaid(o));
       return;
     }
-    const typed = rnd() < 0.8 ? String(++utr) : one(['cash', `bank ${'NEFT'}${++utr}`]);
+    const wrong = rnd() < 0.08 ? live().find((x) => x !== o && ['Placed', 'Payment claimed'].includes(x.status) && x.quote === '' && isWhole(x)) : null;
+    const typed = wrong || rnd() < 0.8 ? String(++utr) : one(['cash', `bank UTR NEFT${++utr}`, `bank AXISN${++utr}77`]);
+    const saved = typed.match(/(?<!\d)\d{12}(?!\d)/)?.[0] ?? typed;
     const answers = [typed];
     if (rnd() < 0.2) answers.unshift('T2601011234567890123'); // the long ID of an app: asked again
     const used = live().find((x) => /^\d{12}$/.test(x.paymentRef) && x !== o);
     if (used && rnd() < 0.15) {
-      expect(start(s, 'markPaid', o.ref, used.paymentRef)).toBe(`Nothing was changed: this payment number is already used for ${used.ref}.`);
+      expect(start(s, 'markPaid', o.ref, used.paymentRef)).toBe(`Nothing was changed: this payment number is already used for ${used.ref}. If it was noted there by mistake, ${used.status === 'Paid' ? 'select' : 'set'} ${used.ref}${used.status === 'Paid' ? '' : ' to Paid'}, then choose Undo Mark paid.`);
       stats.refused++;
     }
+    if (wrong) { // the row next to it, then the way back that the refusal names
+      expect(start(s, 'markPaid', wrong.ref, typed)).toBe(`${wrong.ref} is Paid.`);
+      expect(start(s, 'markPaid', o.ref, typed)).toBe(`Nothing was changed: this payment number is already used for ${wrong.ref}. If it was noted there by mistake, select ${wrong.ref}, then choose Undo Mark paid.`);
+      const back = wrong.claimedAt === '' ? 'Placed' : 'Payment claimed';
+      expect(start(s, 'undoMarkPaid', wrong.ref, 'YES')).toBe(`${wrong.ref} is "${back}" again, without a payment number.`);
+      const name = live().some((x) => x.phone === wrong.phone && PAID.includes(x.status)) ? null : wrong.name;
+      Object.assign(wrong, { status: back, statusAt: s.g.now });
+      if (!people.has(wrong.phone)) people.set(wrong.phone, { first: wrong.createdAt, channel: wrong.channel, name: wrong.name });
+      countCustomer(wrong);
+      if (name) people.get(wrong.phone).name = name; // the name it got from the wrong Mark paid stays
+      stats.undone++;
+    }
     const last = start(s, 'markPaid', o.ref, ...answers);
-    Object.assign(o, { status: 'Paid', statusAt: s.g.now, paidAt: s.g.now, paymentRef: typed });
+    Object.assign(o, { status: 'Paid', statusAt: s.g.now, paidAt: s.g.now, paymentRef: saved });
     countCustomer(o);
     const request = [...requests.values()].find((r) => r.orderRef === o.ref);
     if (request) request.status = 'Accepted';
@@ -189,8 +204,13 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
         if (rnd() < 0.08) {
           setByHand(o, 'Paid'); // a slip: without the menu item
           stats.handPaid++;
-          expect(start(s, 'markPaid', o.ref, '1')).toMatch(/set to Paid by hand, without a payment number/);
-          later(s.g.now + int(20, 50) * HOUR, 'puts it right, as the README says', () => { if (book.has(o.ref) && o.paymentRef === '' && PAID.includes(o.status)) { setByHand(o, 'Payment claimed'); markPaid(o); } });
+          later(s.g.now + int(20, 50) * HOUR, 'puts it right, as the README says', () => { if (book.has(o.ref) && o.paymentRef === '' && PAID.includes(o.status)) {
+            if (!isWhole(o)) return;
+            const number = String(++utr);
+            expect(start(s, 'markPaid', o.ref, number)).toBe(`${o.ref} has its payment number now. Its status is still "${o.status}".`);
+            o.paymentRef = number;
+            countCustomer(o);
+          } });
         } else markPaid(o);
       } else if (o.status === 'Placed' && o.money && rnd() < 0.05) markPaid(o); // paid, and never pressed the button
       else if (o.status === 'Placed' && rnd() < 0.02) setByHand(o, 'Cancelled');
@@ -276,6 +296,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     return `${isOurs ? o.ref : `the order in row ${rowNo(o.ref)}`}, \u20b9${o.total}, ${o.status}`;
   };
   const inSheetOrder = (list) => list.sort((a, b) => rowNo(a.ref) - rowNo(b.ref));
+  const ONCE = Infinity;
   const textOf = (lists) => lists.filter(([, l]) => l.length).map(([title, l, max = 30]) => [`${title} (${l.length})`, ...l.slice(0, max).map((x) => `- ${x}`), ...(l.length > max ? [`- and ${l.length - max} more, see the Sheet`] : [])].join('\n'))
     .concat('Names, phones and addresses are in the Sheet:\nhttps://sheet.example/fake-test-sheet-id').join('\n\n');
   const runJob = (name) => {
@@ -303,13 +324,15 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     const unpaid = all.filter((o) => o.status === 'Placed' && o.quote === '' && o.statusAt + DAY <= t && o.statusAt + DAY > from);
     const quotes = all.filter((o) => o.status === 'Placed' && o.quote !== '' && [dayOf(t), dayOf(t + DAY)].includes(o.quote));
     const lateOnes = all.filter((o) => ['Expired', 'Cancelled'].includes(o.status) && o.claimedAt !== '' && o.claimedAt >= o.statusAt && (o.claimedAt > t - 7 * DAY || o.claimedAt > from));
+    const closed = all.filter((o) => o.status === 'Expired' && o.statusAt > from && (o.claimedAt === '' || o.claimedAt < o.statusAt));
     const claimed = all.filter((o) => o.status === 'Payment claimed');
     const lists = [
       ['Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid or a refund; not found, then a WhatsApp message', lateOnes.map(since)],
       ['Payment claimed, not checked yet. Look in your UPI app, then Mark paid', claimed.map(since)],
-      ['New orders since the last list', [...fresh.filter((o) => o.check), ...fresh.filter((o) => !o.check)].map((o) => line(o) + CHECK[o.check]), 300],
-      ['Not paid yet. Send the customer a WhatsApp reminder', unpaid.map((o) => `${line(o)}, placed ${clock(o.statusAt)}`)],
-      ['Quotes that end soon and are not paid. Send the customer a reminder', quotes.map((o) => line(o) + (o.quote === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quote}`))],
+      ['New orders since the last list', [...fresh.filter((o) => o.check), ...fresh.filter((o) => !o.check)].map((o) => line(o) + CHECK[o.check]), ONCE],
+      ['Not paid yet. Send the customer a WhatsApp reminder', unpaid.map((o) => `${line(o)}, ordered ${clock(o.createdAt)}${o.statusAt - o.createdAt > HOUR ? `, open again since ${clock(o.statusAt)}` : ''}`), ONCE],
+      ['Closed since the last list, because nobody paid', closed.map((o) => `${line(o)}, ordered ${clock(o.createdAt)}`), ONCE],
+      ['Quotes that end soon and are not paid. Send the customer a reminder', quotes.map((o) => line(o) + (o.quote === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quote}`)), ONCE],
       ['Requests without an answer', sheet('Requests').rows.slice(1).map((r) => requests.get(r[0])).filter((r) => r?.status === 'New').map((r) => `${r.id}, ${r.type}, ${clock(r.createdAt)}`)],
       ['Messages that were refused and got no row in Log. Many of them can mean an attack', skipped ? [`at least ${skipped} other`] : []],
     ];
@@ -341,9 +364,9 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     const name = (o) => line(o).split(',')[0];
     const lists = [
       ['A total that is not itemsSubtotal less discount, plus delivery and wrapFee', all.filter((o) => o.itemsSubtotal - o.discount + o.delivery + o.wrapFee !== o.total).map(name)],
-      ['Rows in OrderItems without an order. An order broke off while it was saved, or its row was deleted',
+      ['Rows in OrderItems without an order: it broke off while it was saved, or its row was deleted. Delete these rows in OrderItems',
         [...new Set(sheet('OrderItems').rows.slice(1).map((r) => r[0]))].filter((ref) => orphans.has(ref)).map((ref) => (ref.startsWith('TK-') ? ref : `OrderItems, row ${sheet('OrderItems').rows.findIndex((r) => r[0] === ref) + 1}`))],
-      ['Paid without a payment number. Set the status to Payment claimed, then choose Mark paid', all.filter((o) => PAID.includes(o.status) && o.paymentRef === '').map(name)],
+      ['Paid without a payment number. Choose Mark paid', all.filter((o) => PAID.includes(o.status) && o.paymentRef === '').map(name)],
     ];
     const text = lists.some(([, l]) => l.length) ? textOf(lists) : '';
     const today = dayOf(s.g.now);
@@ -384,8 +407,9 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
   for (let d = 0; d < days; d++) {
     const at = (h, m = 0) => START + d * DAY + h * HOUR + m * MINUTE;
     later(at(0), 'midnight', () => { s.g.quota = 100; mailDown = mailFails.has(d); s.g.fail.mail = mailDown ? () => { throw new Error('Google is away'); } : undefined; });
+    // Site orders carry seconds and milliseconds; what the owner types is a whole minute.
     const n = int(perDay - 3, perDay + 3);
-    for (let i = 0; i < n; i++) later(at(0, int(1, 1438)), 'order', () => place());
+    for (let i = 0; i < n; i++) later(at(0, int(1, 1438)) + 7137, 'order', () => place());
     // Right before, in and after the minute of the list.
     if (!noRun.has(d)) { const m = int(0, 30); later(at(9, m), 'daily job', daily); if (rnd() < 0.5) later(at(9, m) - 1000, 'order just before', () => place()); if (rnd() < 0.5) later(at(9, m) + 1000, 'order just after', () => place()); } else stats.missedDays++;
     later(at(10, int(0, 50)), 'morning work', morningWork);

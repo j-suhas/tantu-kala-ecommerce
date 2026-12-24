@@ -25,3 +25,16 @@
 ## Confirmed by the lead, 24 Dec
 
 Rulings 1, 3, 5, 9 and 14 stand. MIG-1 has the note of ruling 1; the courier list is a row in DEFAULTS.md.
+
+## Fix round 1
+
+Ruling 15 is replaced by 24. Ruling 4 now also takes words around a bank reference in a cell typed by hand.
+
+22. Ruling: a run of 12 digits counts only when no other digit touches it; with no such run, digits with spaces or dashes between them count as one. Two different numbers in the window are asked again, a longer number too. In a cell, each number counts. Why: 12 digits cut out of a longer number would block an honest payment. Cost: one rule in `upiNumbers_`.
+23. Ruling: after Undo the customer's row stays in Customers with 0 orders and its name, and an `Accepted` request is `Quoted` again. Why: the first order and channel are still true. Cost: a customer with 0 orders in the tab.
+24. Ruling: new orders, reminders, closed orders, ending quotes and faults are never cut. An email over 60,000 signs goes out in parts. Why: Google refuses one that is too long, and then no line would arrive. Cost: when one part fails, all come again the next day.
+25. Ruling: the list is called "Closed since the last list, because nobody paid", not "Closed today". Why: after two mornings without an email "today" would be untrue. An order she set to `Expired` by hand is in it too. **Lead: please confirm the title.**
+26. Ruling: a phone corrected later is a README line (Undo, correct, Mark paid), no automatic repair. Why: a repair would have to guess which row of Customers was meant. Cost: when she forgets, the order counts for the old phone, and for both after another Mark paid.
+27. Ruling: the night knows a copy with old times by a `createdAt` that is the same, to the millisecond, as that of an order from the site. Why: she types whole minutes, the site saves milliseconds. Cost: a copy of an order she wrote down herself is not noticed.
+28. Ruling: every morning each `Quoted` request whose order is `Expired` is set, not only those of today. Why: that also repairs an earlier fault. Cost: a request she keeps at `Quoted` by hand while its order is `Expired` is set the next morning.
+29. Ruling: Mark paid that only adds a number asks for amounts that add up, like every Mark paid. Why: the amount goes into Customers. Cost: she repairs the amounts first.
