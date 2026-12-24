@@ -19,7 +19,9 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
-| `Emails.gs` | the email to you for each new order |
+| `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
+| `Saving.gs` | what orders and requests share: one key, one row, the limits |
+| `Emails.gs` | the email to you for each new order, and sending it |
 | `Owner.gs` | what the menu items share: which order, the windows, one safe change |
 | `Paid.gs`, `Shipped.gs` | **Mark paid** and **Mark shipped** |
 | `Edit.gs` | the times, when you change a status by hand |
@@ -40,11 +42,11 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
 | `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
+| `REQUESTS_OPEN` | exactly `true` to take custom and bulk requests with their photos. Type `false` to stop them; there is no menu item for it | closed: the customer is sent to WhatsApp |
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
-| `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
-| `DRIVE_FOLDER_ID` | private folder for photos (from task L4-1) | no photos |
+| `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
 it prints:
@@ -81,7 +83,7 @@ The last column of **Log** says why an order was refused:
 | --- | --- |
 | `SETUP` | a tab is missing, or its first row or columns were changed. **First undo that change** (Ctrl+Z, or File → Version history). Do not choose "make missing tabs" for a changed tab: it moves the whole tab with all its orders to an archive |
 | `SITE_URL`, `SECRET` | that property is missing or wrong |
-| `CLOSED` | orders are switched off |
+| `CLOSED` | orders are switched off; for a request or a photo, `REQUESTS_OPEN` is not `true` |
 | `NO_PRICE_LIST` | the site is down, or its price list has bad settings |
 | `OLD_PRICE_LIST` | the site is down and the customer's page is newer than the last list |
 | `KEY_TWICE` | a row was copied with its `key`, and the script cannot tell which order is meant: empty `key` in the copy |
@@ -95,9 +97,18 @@ The last column of **Log** says why an order was refused:
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
 | `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row usually says `no-email`; if it does not, find the order by its time. It can stand behind another word, such as `AFTER_SAVE NO_EMAIL` |
 | `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
-| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself |
+| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
 | `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old values are only in **File → Version history**: look there and put back `status`, `statusAt` and `claimedAt`, all three. If only the status goes back, a later "I've paid" of that customer can be missed. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
+| `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
+| `NO_REQUEST` | a photo came for a request that is no longer in **Requests** |
+| `TOKEN_OLD` | a photo came more than one hour after its request, or one more than was announced; the customer is asked to send it on WhatsApp |
+| `TOKEN_USED` | another photo came in the place of one that is there already; the same answer |
+| `PHOTO` | not a JPEG or PNG, too large, or with details in it such as the place. The page of the shop never sends that |
+| `PHOTO_DAY` | the limit of 200 photos for one day is reached |
+| `PHOTO_BUSY` | another photo of the same request was being saved; the customer can try again. After a run that broke off this can last two minutes |
+| `DRIVE` | the photo could not be saved in Google Drive: see "Custom and bulk requests" below |
+| `PHOTO_MOVED` | **Requests** or **Uploads** was sorted, or a row deleted, while a photo was noted. See "Custom and bulk requests" below |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
 | `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: the last row of **Publish log** holds a setting that is not allowed, so choose **Publish** again; an approved review holds a phone or an email address and was left out |
@@ -207,6 +218,49 @@ values back, paste `status` and `statusAt` together: then your old time stays.
 Sheets asks "are you sure" in columns the script fills in. The columns for you are `status`, `courier`, `consignment`
 and `ownerNotes`.
 
+### Custom and bulk requests
+
+A request is a question, not an order: nothing is paid. Each one is a row in **Requests** with status `New`, and one email to
+`OWNER_EMAIL` with its number, type, number of photos and the day it is needed. What the customer wrote stays in the Sheet. For
+a bulk request, `cart` has one line for each piece of the bag. `check` has the same words as for orders: `phone` after
+three requests from one phone in an hour, `many` after 20 in the shop, `no-email`. The daily list names each request until you
+change its status to `Quoted`, `Accepted` or `Declined`.
+
+**Stop orders on the site** does not stop requests. To stop them, set `REQUESTS_OPEN` to `false` in the Script Properties (see the setup list). Without that they end by themselves at 100 a day, with
+200 photos, and the next morning's email says so.
+
+**Photos** arrive after the request, one by one. `photoCount` says how many the customer chose, `photosFolderUrl` opens their
+folder. It is in your Google Drive, in "Tantu Kala photos" (the test copy: "Tantu Kala photos (test)"). The script makes these folders with the
+first photo. Do not share them: whoever gets the folder sees every photo in it.
+
+The script asks for one permission in Drive: to see and change **only the files it made itself**. It cannot see the rest of your Drive, and it
+cannot save into a folder that you made. You can move or rename "Tantu Kala photos"; after a new name the script makes a new
+folder for the next requests, and the old photos stay where they are.
+
+| What you see | What to do |
+| --- | --- |
+| The nightly email names a photo that was not saved | ask the customer to send it on WhatsApp |
+| Fewer photos than `photoCount`, and no email about them | they never came: ask the customer |
+| `DRIVE` in **Log**, once | nothing: the customer can try again for one hour |
+| `DRIVE` for every photo | 1. Look at [one.google.com/storage](https://one.google.com/storage): is it full? 2. In the editor, is **Drive** in the list under **Services**? If not: **+**, **Google Drive API**, version **v3**, **Add**. 3. Give the permission again: see "Give the Drive permission" |
+| `PHOTO_MOVED` in **Log** | the customer was asked to try again, and that puts the photo right. But another row may have got its link. Open **File → Version history** at that time: in **Requests** put back the old `photosFolderUrl` of a row whose link opens a folder with another number, in **Uploads** the old `fileId`, also when it was empty |
+
+**Delete a request with its photos** (when a customer asks for it):
+
+1. Open `photosFolderUrl` in its row. The name of the folder is the number of the request.
+2. In "Tantu Kala photos" delete only the folder whose name is the number of this request, never "Tantu Kala photos" itself. Then delete that one folder in Drive's **Bin** too, or it stays there for 30 days.
+   Is `photosFolderUrl` empty? Look in "Tantu Kala photos" for a folder with this number all the same.
+3. Delete the row in **Requests**, and in **Uploads** the rows with the same `id`.
+4. The Sheet still has the old text in **File → Version history**. Google has no button to delete that: tell the customer so if they ask.
+5. If the request became an order, its row in **Orders** and **Customers** has the name and phone too.
+
+**Give the Drive permission** (once in each copy, after the files of task L4-1 are in it):
+
+1. In the Sheet choose **Tantu Kala → Take orders on the site** or **Stop orders on the site**, whichever is right now. Google asks for the permission. Tick every
+   box: with one box empty the whole script stops, also for orders.
+2. Bring the new files to the site: "Updating the script later" below.
+3. Set `REQUESTS_OPEN` to `true` in the Script Properties. Send a request with a photo from the site. **Uploads** has a row with a `fileId`, and `photosFolderUrl` opens the photo.
+
 ### Set up the daily jobs
 
 Choose **Tantu Kala → Set up the daily jobs** once, **from one Google account only**. Google asks for one new permission: to
@@ -226,6 +280,7 @@ long one comes in parts:
 | Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed` |
 | Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
+| The limit of a day was reached | later customers were sent to WhatsApp: look there. Many requests that make no sense mean an attack: set `REQUESTS_OPEN` to `false` for a while |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
 | Something went wrong this morning | do what the line says |
 

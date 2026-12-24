@@ -37,9 +37,9 @@ Release branch: release/launch   Wave: 1
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
   9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
-  10. L4-1 part A (custom order page, closed by a switch; `task/L4-1-a-page` e08f6ed): built, 158 of 159 browser tests (one speed test near its limit). tk-test-breaker runs (agent a28f1f7b2fafb1a45); then tk-test-device and tk-test-look (Sonnet), tk-security and tk-reviewer (Opus) together, one list to the builder af15e2bc434531e75. Part B (script half) after OPS-MENU part A is merged
-      L4-1 part B (script: requests and photos to Drive, `task/L4-1-b-script`, Opus, agent a2d0ae2b0ab1af974): being built since 23:50
-  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, agent a71f19602922b5ebb): built, 16 rulings confirmed. Second step runs: builds read the last published snapshot, not the open tab. Then tests and reviews
+  10. L4-1 part A (custom order page, closed by a switch; `task/L4-1-a-page`): tk-test-breaker 1 Major, 9 Minor, no double request, nothing of a photo leaks. Fix round 1 runs (agent af15e2bc434531e75). Then tk-test-device and tk-test-look (Sonnet), tk-security and tk-reviewer (Opus)
+      L4-1 part B (script): merged (#108, 6f8f982). NOT on the test copy yet, see Needs Suhas. LAUNCH-CHK: Script Property `REQUESTS_OPEN` = true opens requests; one photo from an iPhone on the test copy first
+  11. PB-2 (publish from the Sheet, `task/PB-2-publish` 4af5585): fix round 1 done (each publish proven by a hash; a live build stops instead of taking old prices). Second security look (af62952a4e321cf2f) and tk-reviewer run. LAUNCH-CHK: choose Publish once on the live Sheet before the first live build
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
   8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
   5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens, `task/L3-3-a-pay`, Opus, agent a0d681275c3f60fb6): being built since 23:35
@@ -63,6 +63,7 @@ Release branch: release/launch   Wave: 1
 - nothing
 
 ## Needs Suhas
+- First, 5 minutes with me at the laptop: the test script needs one new Google permission (Drive, only for files it makes itself). I push the script, then you open the TEST Sheet, choose Tantu Kala → Take orders on the site and agree with every box ticked. Between the two the test script may stop, so I do not push it alone. Until then no script change since OPS-MENU (@5) is on the test copy
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
 - F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
 - After the F-6 setup: the 15-minute steps of `work/OPS-MENU/handoff.md` (Mark paid, Undo, Mark shipped, daily jobs). Google asks for one new permission: the script runs its own daily timers
@@ -70,7 +71,7 @@ Release branch: release/launch   Wave: 1
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 107)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 108)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 

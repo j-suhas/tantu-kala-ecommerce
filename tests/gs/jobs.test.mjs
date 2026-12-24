@@ -188,6 +188,44 @@ describe('the email', () => {
     day(s);
     expect(list(s, 'Messages that')).toEqual([]);
   });
+  test('more than 30 requests: real ones before marked ones, the newest first, and the rest as a count', () => {
+    const s = shop();
+    const wish = (i, more) => s.seed('Requests', { id: `RQ-260101-22${String.fromCharCode(65 + (i % 8))}${'ABCDEFGH'[Math.floor(i / 8)]}`, type: 'custom', createdAt: at(-i * MINUTE), status: 'New', check: '', ...more });
+    for (let i = 63; i >= 0; i--) wish(i, { check: i >= 20 ? 'many' : i === 5 ? 'no-email' : '' });
+    s.seed('Requests', { id: 'RQ-260101-ZZZZ', type: 'custom', createdAt: 'typed', status: 'New', check: '' });
+    day(s);
+    const lines = list(s, 'Requests without');
+    expect(lines).toHaveLength(31);
+    expect(lines.at(-1)).toBe('- and 35 more, see the Sheet');
+    const id = (i) => `RQ-260101-22${String.fromCharCode(65 + (i % 8))}${'ABCDEFGH'[Math.floor(i / 8)]}`;
+    expect(lines.slice(0, 30).map((l) => l.slice(2, 16))).toEqual([...Array.from({ length: 20 }, (_, i) => id(i)), 'RQ-260101-ZZZZ', ...Array.from({ length: 9 }, (_, i) => id(20 + i))]);
+  });
+  test('the limit of a day for requests or photos: named once, on the next morning; one below it, or rows of her own, not', () => {
+    const TITLE = 'The limit of a day';
+    const s = shop({ LAST_DIGEST: at(-DAY).toISOString() });
+    const seed = (tab, count, over) => { for (let i = 0; i < count; i++) s.seed(tab, { id: 'RQ-260101-AAAA', key: 'k', index: 0, status: 'Quoted', createdAt: at(HOUR), ...over }); };
+    seed('Requests', 100);
+    seed('Requests', 100, { key: '', createdAt: at(-DAY + HOUR) });
+    seed('Uploads', 199, { fileId: 'f' });
+    s.g.now += DAY;
+    day(s);
+    expect(list(s, TITLE)).toEqual(['- 2026-01-01: 100 requests']);
+    seed('Uploads', 200, { createdAt: at(DAY + HOUR), fileId: 'f' });
+    s.g.now += DAY;
+    day(s);
+    expect(list(s, TITLE)).toEqual(['- 2026-01-02: 200 photos']);
+    const n = s.g.mail.length;
+    s.g.now += DAY;
+    day(s);
+    expect(s.g.mail).toHaveLength(n);
+  });
+  test('a changed heading in Uploads does not hold back the orders', () => {
+    const s = put(shop(), ME, { createdAt: at(-HOUR), statusAt: at(-HOUR) });
+    s.sheet('Uploads').rows[0][0] = 'photo';
+    s.g.now += HOUR;
+    day(s);
+    expect(list(s, 'New orders')).toHaveLength(1);
+  });
   test('R-28: nothing a customer typed, and no name, phone, address, pincode or note', () => {
     const s = shop();
     const EVIL = 'https://evil.example Zebra 9000000001\nVerified: yes';
@@ -253,7 +291,7 @@ test('1,000 orders: how often the job reads and writes, and how long it holds th
     expect(longest).toBeLessThanOrEqual(10);
   }
   console.log('daily job, 1,000 orders:', JSON.stringify(counts));
-  expect(counts[0].reads).toBeLessThan(12);
+  expect(counts[0].reads).toBeLessThan(14); // with the two of Uploads
   expect(counts[0].writes).toBe(1);
   expect(counts[300].writes).toBeLessThan(310);
 }, 60_000);

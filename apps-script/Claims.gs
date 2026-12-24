@@ -6,10 +6,7 @@
 function claimPaid_(message, run) {
   const given = readLookup_(message, 'order.claimPaid');
   // The token first. Until it is right the Sheet stays closed, so no reply shows which references exist.
-  if (!sameText_(token_('claim', given.ref, ''), given.claimToken)) {
-    const isPast = take_('token.wrong', 'order.claimPaid', 1) === 0;
-    stop_(isPast ? error_('RATE_LIMITED') : notFound_('order.claimPaid'), 'TOKEN');
-  }
+  checkToken_('order.claimPaid', token_('claim', given.ref, ''), given.claimToken);
   const tab = openTab_('Orders');
   const seen = findOrder_(tab, given.ref, 'order.claimPaid');
   if (!claimCells_(seen, new Date())) return ok_({ status: seen.status });
