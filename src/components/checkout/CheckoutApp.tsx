@@ -69,7 +69,7 @@ interface Now {
   ordered: { name: string; qty: number }[];
   /** Goes up when the totals have to be worked out again. */
   round: number;
-  /** Read out after a change to the bag. */
+  /** The total can be another one now: read it out. */
   changed: boolean;
   /** WhatsApp was opened with this bag. */
   opened: boolean;
@@ -196,7 +196,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const errors = { ...now.errors };
     for (const field of Object.keys(patch) as (keyof Draft)[])
       if (field !== 'giftWrap' && errors[pathOf(field)]) recheck(errors, field, form);
-    set({ form, errors });
+    set({ form, errors, changed: now.changed || 'giftWrap' in patch || 'offerCode' in patch });
   }
 
   function recheck(errors: Record<string, string>, field: FormField, form: Draft) {
