@@ -524,7 +524,7 @@ describe('5. from the book of today to the new tabs', () => {
     expect(s.g.mail).toHaveLength(mails + 14);
     expect(s.rows('Orders').map((o) => o.ref)).toEqual(v2);
     expect(s.rows('Customers')).toHaveLength(14); // v1 orders are not in Customers
-    expect(s.g.sheets.map((t) => t.name).sort()).toEqual(['Customers', 'Log', 'OrderItems', 'Orders', 'Orders archive 2026-01-01 1200', 'Orders v1', 'PriceList', 'Requests', 'Reviews', 'Settings', 'Uploads']);
+    expect(s.g.sheets.map((t) => t.name).sort()).toEqual(['Customers', 'Log', 'OrderItems', 'Orders', 'Orders archive 2026-01-01 1200', 'Orders v1', 'PriceList', 'Publish log', 'Requests', 'Reviews', 'Settings', 'Uploads']);
   });
 
   test('"I have paid" never touches a status the owner set, before and after the change-over', () => {
@@ -560,6 +560,10 @@ describe('6. site.export and the price list tab', () => {
     'offers.auto': '[{"minGoods":500,"percentOff":20,"label":"20% off","ownerNote":"margin is thin"}]',
     'offers.codes': '[{"code":"SAMPLE10","percentOff":10,"madeFor":"Sample Customer"}]',
   };
+  const PUBLISHED = {
+    shipping: { standard: 89, freeAbove: 599 }, giftWrap: { fee: 30 }, giftMessage: { maxLength: 500 }, cart: { bulkPitchQty: 10, quoteAboveQty: 25 },
+    offers: { auto: [{ minGoods: 500, percentOff: 20, label: '20% off' }], codes: [{ code: 'SAMPLE10', percentOff: 10 }] },
+  };
   const review = (over) => ({ id: 'RV-260101-AAAA', key: 'k', payloadHash: 'h', ref: 'TK-260101-AAAA', createdAt: new Date(NOON), products: 'sample-rakhi-red,sample-keychain', productSlug: 'sample-rakhi-red', rating: 5, text: 'Lovely work.', displayName: 'Asha', consent: true, photosFolderUrl: 'private folder', photoCount: 2, approved: true, ...over });
   const full = (reviews = [review()]) => {
     const s = readyScript();
@@ -568,6 +572,7 @@ describe('6. site.export and the price list tab', () => {
     s.seed('Settings', { key: 'shipping.costToUs', value: 61, notes: '' });
     s.seed('Settings', { key: 'revenueTarget', value: 77777, notes: '' });
     for (const r of reviews) s.seed('Reviews', r);
+    s.seed('Publish log', { time: new Date(NOON), version: 'S-260101-AAAA', snapshot: JSON.stringify(PUBLISHED), result: 'Live' });
     return s;
   };
 
@@ -578,7 +583,7 @@ describe('6. site.export and the price list tab', () => {
       ok: true,
       serverTime: new Date(NOON).toISOString(),
       data: {
-        settingsVersion: 'none',
+        settingsVersion: 'S-260101-AAAA',
         settings: {
           shipping: { standard: 89, freeAbove: 599 }, giftWrap: { fee: 30 }, giftMessage: { maxLength: 500 }, cart: { bulkPitchQty: 10, quoteAboveQty: 25 },
           offers: { auto: [{ minGoods: 500, percentOff: 20, label: '20% off' }], codes: [{ code: 'SAMPLE10', percentOff: 10 }] },
@@ -626,8 +631,8 @@ describe('7. the README, step by step', () => {
     s.ctx.onOpen();
     const menu = Object.fromEntries(s.g.menu);
     s.ctx[menu['Test Sheet: make missing tabs']]();
-    const nine = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Log', 'PriceList'];
-    expect(s.g.sheets.map((t) => t.name).filter((x) => !x.startsWith('Orders archive')).sort()).toEqual([...nine].sort());
+    const tabs = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Publish log', 'Log', 'PriceList'];
+    expect(s.g.sheets.map((t) => t.name).filter((x) => !x.startsWith('Orders archive')).sort()).toEqual([...tabs].sort());
     expect(s.post(small()).error.code).toBe('SERVER'); // closed until she chooses "Take orders"
     s.ctx[menu['Take orders on the site']]();
     send(s, small());
@@ -641,7 +646,7 @@ describe('7. the README, step by step', () => {
     expect(s.rows('Log').at(-1)).toMatchObject({ code: 'SERVER', error: 'CLOSED' });
     s.g.now += MINUTE;
     s.ctx[menu['Test Sheet: empty all tabs']]();
-    expect(nine.map((t) => s.rows(t).length)).toEqual(nine.map(() => 0));
+    expect(tabs.map((t) => s.rows(t).length)).toEqual(tabs.map(() => 0));
   });
 
   test('D7: every word that the last column of Log can hold for a refused order is in its table', () => {

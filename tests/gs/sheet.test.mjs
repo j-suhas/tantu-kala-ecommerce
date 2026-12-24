@@ -98,7 +98,7 @@ describe('references (B-1)', () => {
   });
 });
 
-const TABS = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Log', 'PriceList'];
+const TABS = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Publish log', 'Log', 'PriceList'];
 
 describe('migrate and reset on the test Sheet', () => {
   test('migrate makes every tab with the columns of LLD-06 section 4', () => {
@@ -106,7 +106,9 @@ describe('migrate and reset on the test Sheet', () => {
     s.ctx.migrateTestSheet();
     expect(s.g.sheets.map((t) => t.name)).toEqual(TABS);
     const doc = readFileSync('docs/v2/architecture/lld/LLD-06-BACKEND.md', 'utf8');
-    for (const tab of TABS) {
+    expect(s.sheet('Publish log').rows).toEqual([['time', 'version', 'snapshot', 'result']]);
+    // Until work/PB-2/lld-06.patch is applied the document has no row for the Publish log.
+    for (const tab of TABS.filter((t) => t !== 'Publish log' || doc.includes('| Publish log '))) {
       const row = doc.split('\n').find((l) => new RegExp(`^\\| ${tab} +\\|`).test(l) && l.includes('\u00b7'));
       const columns = row.split('|')[2].replace(/\*\*/g, '').split('\u00b7').map((c) => c.trim().split(' (')[0]);
       expect(s.sheet(tab).rows, tab).toEqual([columns]);

@@ -42,7 +42,7 @@ describe('it is live', () => {
 
 describe('never called live when it is not', () => {
   const not = (text) => expect(text).not.toMatch(/^Yes/);
-  test('the version is right and the prices are others: Settings was edited before the build read it', () => {
+  test('the version is right and the prices are others: somebody changed the row in the log', () => {
     const s = after(5);
     site(s, { version: newest(s).version, settings: { ...BASE, shipping: { standard: 10, freeAbove: 599 } } });
     const text = ask(s);
@@ -108,13 +108,14 @@ describe('never called live when it is not', () => {
     expect(text).toMatch(/01-01-2026 12:20 was not sent.*01-01-2026 12:00.*Publish/s);
   });
   test('nothing published yet, with and without a tab', () => {
-    for (const version of ['none', 'x1']) {
+    for (const [version, source] of [['committed', 'fallback'], ['x1', 'sheet']]) {
       const s = shop();
-      site(s, { version });
+      if (source === 'sheet') s.g.sheets.splice(s.g.sheets.indexOf(s.sheet('Publish log')), 1);
+      site(s, { version, source });
       const text = ask(s);
       not(text);
       expect(text).toMatch(/Nothing was published from this Sheet yet.*Publish/s);
-      expect(s.sheet('Publish log')).toBeUndefined();
+      expect(s.rows('Publish log')).toEqual([]);
     }
   });
   test('a version this Sheet does not know: another Sheet, or a deleted row', () => {
@@ -131,15 +132,15 @@ describe('never called live when it is not', () => {
     not(text);
     expect(text).toMatch(/at this moment.*again in a minute/s);
   });
-  test('the Publish log was sorted, newest first: the build would get an old version, and she is told how to repair it', () => {
+  test('the Publish log was sorted, newest first: the newest still counts', () => {
     const s = after(20);
     after(5, s);
+    const { version } = newest(s);
     const { rows } = s.sheet('Publish log');
     rows.push(...rows.splice(1).reverse());
-    site(s, { version: s.ctx.settingsVersion_() });
-    const text = ask(s);
-    not(text);
-    expect(text).toMatch(/Publish log.*sort.*time.*oldest first.*Publish/is);
+    expect(s.ctx.publishedSettings_().version).toBe(version);
+    site(s, { version });
+    expect(ask(s)).toMatch(/^Yes\..*12:20/s);
   });
   test('the snapshot cannot be read, so nothing can be compared', () => {
     const s = after(5);

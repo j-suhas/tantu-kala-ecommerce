@@ -13,7 +13,7 @@ describe('Check', () => {
     const before = JSON.stringify(s.sheet('Settings').rows);
     expect(start(s, 'checkBeforePublish')).toMatch(/^No mistakes found\. .*1 review.*Publish/s);
     expect(lastLog(s)).toMatchObject({ action: 'publish.check', code: 'OK', error: '' });
-    expect([s.calls, JSON.stringify(s.sheet('Settings').rows), s.sheet('Publish log')]).toEqual([[], before, undefined]);
+    expect([s.calls, JSON.stringify(s.sheet('Settings').rows), published(s)]).toEqual([[], before, []]);
   });
   test('mistakes: each with its row; a long list is cut and says how many more', () => {
     const s = shop();
@@ -53,7 +53,7 @@ describe('Publish', () => {
   test('the row is there before the call: the build may ask at once', () => {
     const s = shop();
     let seen;
-    s.web.hook = () => { seen = s.ctx.settingsVersion_(); return { code: 200, body: GOOD_REPLY }; };
+    s.web.hook = () => { seen = s.ctx.publishedSettings_().version; return { code: 200, body: GOOD_REPLY }; };
     start(s, 'publishSite', 'YES');
     expect(seen).toBe(published(s)[0].version);
     // Saved for other runs before the lock goes: write, flush, unlock.
@@ -78,7 +78,7 @@ describe('Publish', () => {
     for (const answer of ['NO', null]) {
       const s = shop();
       start(s, 'publishSite', answer);
-      expect([s.dialogs.length, s.calls, s.sheet('Publish log'), s.rows('Log')]).toEqual([1, [], undefined, []]);
+      expect([s.dialogs.length, s.calls, published(s), s.rows('Log')]).toEqual([1, [], [], []]);
     }
   });
   test('a mistake in Settings or Reviews: named, and nothing is sent or saved', () => {
@@ -88,7 +88,7 @@ describe('Publish', () => {
     expect(text).toContain(NOTHING);
     expect(text).toContain('Settings, row 3, shipping.freeAbove');
     expect(text).toContain('Reviews, row 2');
-    expect([s.calls, s.sheet('Publish log')]).toEqual([[], undefined]);
+    expect([s.calls, published(s)]).toEqual([[], []]);
   });
   test('R-32: a hostile label stays text in the snapshot', () => {
     const s = shop({ settings: { ...BASE, offers: { auto: [{ minGoods: 1, percentOff: 5, label: '=HYPERLINK("x")' }], codes: [] } } });
@@ -136,7 +136,7 @@ describe('not twice in a few minutes', () => {
 test('a row with a time in the future, typed by hand, does not hold her up for ever', () => {
   const s = shop();
   start(s, 'publishSite', 'YES');
-  published(s)[0].time.setTime(s.g.now + 48 * 60 * MINUTE);
+  s.setCell('Publish log', 0, 'time', s.date('2026-02-01T00:00:00Z'));
   s.g.now += 5 * MINUTE;
   expect(start(s, 'publishSite', 'YES')).toContain('has started');
 });
@@ -180,7 +180,7 @@ describe('the address', () => {
     const text = start(s, 'publishSite', 'YES');
     expect(text).toContain(NOTHING);
     expect(text).toMatch(says);
-    expect([s.calls, s.sheet('Publish log'), lastLog(s).error]).toEqual([[], undefined, word]);
+    expect([s.calls, published(s), lastLog(s).error]).toEqual([[], [], word]);
     expect(everything(s)).not.toContain('made-up-0001');
   });
   test('the live project uses its own', () => {
@@ -251,11 +251,14 @@ describe('faults at Google', () => {
       expect(text, `call ${n}`).toMatch(isSent ? /has started/ : /^Nothing was sent to the site\./);
       expect(everything(s)).not.toContain('made-up-0001');
       if (isSent) continue;
+      // Not sent: a build that starts now for another reason must not take it, or she was told what is left.
+      const taken = (() => { try { return s.ctx.publishedSettings_(); } catch { return null; } })();
+      if (taken) expect(text, `call ${n}`).toMatch(/should say "Not sent"/);
       // Her next step works, at the latest after the few minutes.
       s.g.fail = {};
       s.g.now += 3 * MINUTE;
       expect(start(s, 'publishSite', 'YES'), `after call ${n}`).toContain('has started');
-      expect(s.ctx.settingsVersion_()).toBe(published(s).at(-1).version);
+      expect(s.ctx.publishedSettings_().version).toBe(published(s).at(-1).version);
     }
     expect([...seen].sort()).toEqual([false, true]);
   });
@@ -303,14 +306,35 @@ describe('faults at Google', () => {
     for (const item of ['checkBeforePublish', 'publishSite']) expect(start(s, item, 'YES')).toMatch(/A tab is missing, or its first row was changed/);
     expect(s.calls).toEqual([]);
   });
-  test('a row of the owner lands below the new one at that moment: the build would read hers, so nothing is sent', () => {
+  test('a row of the owner lands below the new one at that moment: that changes nothing', () => {
+    const s = shop();
+    const done = during(s, 'Publish log.appendRow', 'after', () => s.sheet('Publish log').rows.push(['', 'my own line']));
+    expect(start(s, 'publishSite', 'YES')).toContain('has started');
+    expect([done.yet, s.ctx.publishedSettings_().version]).toEqual([true, published(s)[0].version]);
+  });
+  test('the new row is deleted at that moment: the build would not find it, so nothing is sent', () => {
     const s = shop();
     start(s, 'publishSite', 'YES');
     s.g.now += 5 * MINUTE;
-    const done = during(s, 'Publish log.appendRow', 'after', () => s.sheet('Publish log').rows.push(['', 'my own line']));
+    const first = published(s)[0].version;
+    const done = during(s, 'Publish log.appendRow', 'after', () => s.sheet('Publish log').rows.pop());
     expect(start(s, 'publishSite', 'YES')).toContain(NOTHING);
-    expect([done.yet, posts(s).length]).toEqual([true, 1]);
+    expect([done.yet, posts(s).length, s.ctx.publishedSettings_().version]).toEqual([true, 1, first]);
     expect(start(s, 'publishSite', 'YES')).toContain('has started');
+  });
+  test('"Not sent" cannot be written: she is told what to type, and that works', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES');
+    const first = published(s)[0].version;
+    s.g.now += 5 * MINUTE; // 12:05
+    s.web.hook = () => { s.g.refuseLock = 1; return { code: 404, body: {} }; };
+    const text = start(s, 'publishSite', 'YES');
+    expect(text).toMatch(/^Nothing is being published.*row of 12:05.*Publish log.*"Not sent".*result/s);
+    s.setCell('Publish log', 1, 'result', 'not sent ');
+    expect(s.ctx.publishedSettings_().version).toBe(first);
+    // And without it, as the text says, the next build takes the new one.
+    s.setCell('Publish log', 1, 'result', 'Started');
+    expect(s.ctx.publishedSettings_().version).toBe(published(s)[1].version);
   });
 });
 

@@ -67,8 +67,7 @@ describe('the Settings tab', () => {
     const s = shop(settings);
     const found = problems(s);
     expect(found.length === 0, found.join('\n')).toBe(ok);
-    const reply = s.ctx.readSettings_();
-    if (ok) expect(JSON.parse(JSON.stringify(reply))).toEqual(settings); // the build gets exactly this
+    if (ok) expect(JSON.parse(JSON.stringify(s.ctx.contentCheck_().settings))).toEqual(settings); // what Publish keeps for the build
     else {
       const n = s.sheet('Settings').rows.findIndex(([key], i) => i > 0 && (at === key || at.startsWith(`${key}, `) || at.startsWith(`${key}.`) || key.startsWith(`${at}.`))) + 1;
       expect(found[0]).toMatch(n > 0 ? new RegExp(`^Settings, row ${n}, `) : /^Settings has no row "/);

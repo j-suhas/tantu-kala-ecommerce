@@ -27,6 +27,7 @@ var TABS_ = {
   ],
   Uploads: ['id', 'index', 'createdAt', 'photoHash', 'fileId'],
   Settings: ['key', 'value', 'notes'],
+  'Publish log': ['time', 'version', 'snapshot', 'result'],
   Log: ['time', 'action', 'code', 'ms', 'buildId', 'error'],
   PriceList: ['part', 'fetchedAt', 'buildId', 'text'],
 };
@@ -50,6 +51,7 @@ var OWNER_COLUMNS_ = {
   Requests: ['status'],
   Reviews: ['productSlug', 'approved'],
   Uploads: [],
+  'Publish log': [],
   Log: [],
   PriceList: [],
 };

@@ -1,27 +1,19 @@
 // site.export: settings and approved reviews from the tabs, for the build only (LLD-06 section 3).
 import { describe, expect, test } from 'vitest';
 import { contract, EMAIL, load, PHONE } from '../contracts/load.mjs';
+import { settingsCases } from '../fixtures/settings-cases.mjs';
 import { comparable, example, NOON, problemsOf, readyScript } from './harness.mjs';
 
 const ASK = example('site.export', 'settings and reviews').request;
 const GOOD = example('site.export', 'settings and reviews').reply.data;
 const review = (over = {}) => ({ id: 'RV-260101-AAAA', key: 'k', payloadHash: 'h', ref: 'TK-260101-AAAA', createdAt: new Date(NOON), products: 'sample-rakhi-red', productSlug: 'sample-rakhi-red', rating: 5, text: 'Sample review text.', displayName: '', consent: true, photosFolderUrl: '', photoCount: 0, approved: true, ...over });
-const settingRows = (settings = GOOD.settings) => ({
-  'shipping.standard': settings.shipping.standard,
-  'shipping.freeAbove': settings.shipping.freeAbove,
-  'giftWrap.fee': settings.giftWrap.fee,
-  'giftMessage.maxLength': settings.giftMessage.maxLength,
-  'cart.bulkPitchQty': settings.cart.bulkPitchQty,
-  'cart.quoteAboveQty': settings.cart.quoteAboveQty,
-  'offers.auto': JSON.stringify(settings.offers.auto),
-  'offers.codes': JSON.stringify(settings.offers.codes),
-});
-const script = ({ settings = settingRows(), reviews = [] } = {}) => {
+const script = ({ settings = GOOD.settings, reviews = [] } = {}) => {
   const s = readyScript();
-  for (const [key, value] of Object.entries(settings)) s.seed('Settings', { key, value, notes: '' });
+  // The open tab says something else: it must never go out.
+  s.seed('Settings', { key: 'shipping.standard', value: 5, notes: '' });
   for (const r of reviews) s.seed('Reviews', r);
-  s.seed('Publish log', { time: new Date(NOON), version: 'older', snapshot: '{}' });
-  s.seed('Publish log', { time: new Date(NOON), version: 'sample-settings-1', snapshot: '{}' });
+  s.seed('Publish log', { time: new Date(NOON - 1000), version: 'older', snapshot: '{}', result: 'Live' });
+  s.seed('Publish log', { time: new Date(NOON), version: 'sample-settings-1', snapshot: JSON.stringify(settings), result: 'Sent' });
   return s;
 };
 const post = (s, r = ASK) => {
@@ -43,7 +35,7 @@ describe('every example of the contract', () => {
     'settings and reviews': () => script({ reviews: TWO }),
     'too many tries': () => { const s = script(); s.ctx.take_('token.wrong', 'site.export', 30); return s; },
     'try again': () => { const s = script(); s.g.fail.read = () => { throw new Error('Google is away'); }; return s; },
-    'settings in the Sheet are not valid': () => script({ settings: { ...settingRows(), 'shipping.standard': '89' } }),
+    'settings in the Sheet are not valid': () => script({ settings: { ...GOOD.settings, shipping: { standard: '89', freeAbove: 599 } } }),
   };
   for (const c of load('site.export').cases) {
     test(c.id, () => {
@@ -73,20 +65,10 @@ describe('the build token', () => {
   });
 });
 
-test('settings that are missing, doubled or out of range stop the export', () => {
-  const bad = {
-    'shipping.standard': [501, -1, 89.5, '', '89'], 'cart.bulkPitchQty': [0, 25, 26], 'giftMessage.maxLength': [501],
-    'offers.auto': ['', 'x', '{}', '[{"minGoods":1}]', '[{"minGoods":1,"percentOff":51,"label":"x"}]', '[{"minGoods":1,"percentOff":5,"label":"x"},{"minGoods":1,"percentOff":6,"label":"y"}]'],
-    'offers.codes': ['[{"code":"AB12"}]', '[{"code":"ab12","percentOff":5}]', '[{"code":"AB12","percentOff":5,"validUntil":"2026-02-30"}]', '[{"code":"AB12","percentOff":5},{"code":"AB12","percentOff":6}]'],
-  };
-  for (const [key, values] of Object.entries(bad)) for (const value of values) {
-    const reply = post(script({ settings: { ...settingRows(), [key]: value } }));
-    expect(reply.error, `${key} ${value}`).toMatchObject({ code: 'SERVER', retryable: false });
-  }
-  expect(post(readyScript()).error).toMatchObject({ code: 'SERVER', retryable: false }); // an empty tab
-  const twice = script();
-  twice.seed('Settings', { key: 'shipping.standard', value: 10, notes: '' });
-  expect(post(twice).error.code).toBe('SERVER');
+test.each(settingsCases)('a published snapshot goes out as it is, or the build stops: $id', ({ settings, ok }) => {
+  const reply = post(script({ settings }));
+  if (ok) expect(reply.data.settings).toEqual(settings);
+  else expect(reply.error).toMatchObject({ code: 'SERVER', retryable: false });
 });
 
 test('R-27: only listed fields go out, and a review that could show a person is left out', () => {
@@ -100,11 +82,17 @@ test('R-27: only listed fields go out, and a review that could show a person is 
   expect(JSON.stringify(reply)).not.toMatch(/revenue|99999|TK-|RV-|secret/);
 });
 
-test('no Publish log yet: the version is "none"; at most 500 reviews, the newest', () => {
+test('at most 500 reviews, the newest', () => {
   const s = script({ reviews: Array.from({ length: 502 }, (_, i) => review({ text: `r${i}` })) });
-  s.g.sheets.splice(s.g.sheets.indexOf(s.sheet('Publish log')), 1);
   const { data } = post(s);
-  expect(data.settingsVersion).toBe('none');
   expect(data.reviews).toHaveLength(contract.actions['site.export'].reply.reviews.max);
   expect(data.reviews.at(-1).text).toBe('r501');
+});
+
+test('no publish yet: "try again", which the build takes as "use the values of the repository"', () => {
+  for (const s of [readyScript(), script()]) {
+    const tab = s.sheet('Publish log');
+    if (tab.rows.length > 1) s.g.sheets.splice(s.g.sheets.indexOf(tab), 1);
+    expect(comparable(post(s))).toEqual(comparable(example('site.export', 'try again').reply));
+  }
 });

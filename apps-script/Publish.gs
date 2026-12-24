@@ -6,9 +6,6 @@
  * Google or Cloudflare says about a call is repeated anywhere: it can quote the address.
  */
 
-/** Oldest first. The build asks for the version in the last row (settingsVersion_ in Actions.gs). */
-var PUBLISH_COLUMNS_ = ['time', 'version', 'snapshot', 'result'];
-
 /**
  * In `result`. Started: written before the call, so afterwards it means that nobody knows. Only "Not sent" is
  * sure not to have reached the site.
@@ -19,12 +16,7 @@ var PUBLISH_WAIT_MINUTES_ = 3;
 var NOTHING_SENT_ = 'Nothing was sent to the site. ';
 var NOTHING_CHANGED_ = 'Nothing was changed. ';
 
-/** The names of stop_, in words for the owner. */
-var PUBLISH_FAULTS_ = {
-  SETUP: 'A tab is missing, or its first row was changed. Undo that change, see SETUP in the README.',
-  LOCK: 'The Sheet is busy. Try again in a minute.',
-  SITE_URL: 'SITE_URL in the Script Properties is missing or wrong. Suhas sets it, see the setup list in the README.',
-};
+var SITE_URL_WORDS_ = 'SITE_URL in the Script Properties is missing or wrong. Suhas sets it, see the setup list in the README.';
 
 function checkBeforePublish() {
   publishTask_('Check', 'publish.check', '', function () {
@@ -49,29 +41,32 @@ function endWith_(word, text) {
 }
 
 /**
- * Runs a menu item: one window at the end and one row in Log. `work` gives { word, text }, or null when she
- * closed a window. `start` is what is true when something stops it that `work` did not see coming.
+ * ownerTask_ with two things more: a row in Log, and `start`, the words for what is true when something stops it
+ * that `work` did not see coming ("Nothing was changed" would say nothing about the site). `work` gives
+ * { word, text }, or null when she closed a window.
  */
 function publishTask_(title, action, start, work) {
-  const ui = SpreadsheetApp.getUi();
-  let end;
-  let code = 'OK';
-  try {
-    end = work(ui);
-    if (!end) return;
-  } catch (err) {
-    code = 'STOPPED';
-    if (err && err.tell) {
-      end = { word: err.word, text: err.tell };
-    } else {
-      const known = err && err.reply ? own_(PUBLISH_FAULTS_, err.name) : null;
-      end = { word: known ? err.name : 'UNEXPECTED', text: start + (known || 'Something went wrong at Google. Try again in a minute.') };
+  ownerTask_(title, function (ui) {
+    let end;
+    let code = 'OK';
+    try {
+      end = work(ui);
+      if (!end) return '';
+    } catch (err) {
+      code = 'STOPPED';
+      end = err && err.tell ? { word: err.word, text: err.tell } : faultInWords_(err, start);
     }
-  }
-  soft_(function () {
-    appendLogRow_({ time: new Date(), action: action, code: code, error: end.word });
+    soft_(function () {
+      appendLogRow_({ time: new Date(), action: action, code: code, error: end.word });
+    });
+    return end.text;
   });
-  ui.alert(title, end.text, ui.ButtonSet.OK);
+}
+
+function faultInWords_(err, start) {
+  const name = err && err.reply ? err.name : '';
+  const known = name === 'SITE_URL' ? SITE_URL_WORDS_ : own_(FAULT_WORDS_, name);
+  return { word: known ? name : 'UNEXPECTED', text: start + (known || 'Something went wrong at Google. Try again in a minute.') };
 }
 
 function saysYes_(ui, title, text) {
@@ -99,9 +94,13 @@ function publish_(ui) {
   const question =
     changesInWords_(wanted.settings, last) + '\n' + reviewsInWords_(wanted.reviews) + '\n\nPut this on ' + siteInWords_() + '?';
   if (!saysYes_(ui, 'Publish', question)) return null;
-  const version = savePublish_(wanted);
+  const saved = savePublish_(wanted);
   const outcome = callDeploy_(address);
-  setResult_(version, outcome.result);
+  const isNoted = setResult_(saved.version, outcome.result);
+  if (outcome.result === RESULTS_.notSent) {
+    rememberLast_(saved.before);
+    if (!isNoted) endWith_(outcome.word, outcome.text + '\n\n' + leftRow_(saved.time));
+  }
   if (outcome.result !== RESULTS_.sent) endWith_(outcome.word, outcome.text);
   return outcome;
 }
@@ -117,10 +116,22 @@ function goodContent_() {
   return check;
 }
 
+/** When "Not sent" could not be written: the row still counts as a publish. */
+function leftRow_(time) {
+  return (
+    'One thing is left: the row of ' + clockTime_(time) + ' in the tab Publish log should say "Not sent" in the column result. ' +
+    'Type that there, or the next build of the site takes these settings.'
+  );
+}
+
+function wasNotSent_(row) {
+  return String(row.result).trim().toLowerCase() === RESULTS_.notSent.toLowerCase();
+}
+
 function checkNotTooSoon_(rows) {
   const wait = PUBLISH_WAIT_MINUTES_ * 60 * 1000;
   rows.forEach(function (row) {
-    if (row.result === RESULTS_.notSent || !isDate_(row.time)) return;
+    if (wasNotSent_(row) || !isDate_(row.time)) return;
     const age = Date.now() - row.time.getTime();
     if (age < 0 || age >= wait) return;
     const until = clockTime_(new Date(row.time.getTime() + wait));
@@ -130,9 +141,12 @@ function checkNotTooSoon_(rows) {
 
 /**
  * The snapshot, before the call: the build asks for its version. Everything is read again inside the lock,
- * because the window can have been open for minutes. Gives the version, or stops with nothing sent.
+ * because the window can have been open for minutes. Gives { version, time, before }, before being the version
+ * of the publish before this one, or stops with nothing sent.
  */
 function savePublish_(wanted) {
+  const before = lastPublished_();
+  const time = new Date();
   let version = '';
   try {
     const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
@@ -143,39 +157,60 @@ function savePublish_(wanted) {
       if (sortedJson_(now.settings) !== sortedJson_(wanted.settings) || now.reviews !== wanted.reviews) {
         endWith_('CHANGED', NOTHING_SENT_ + 'Settings or Reviews changed while the window was open. Choose Publish again.');
       }
-      const time = new Date();
       version = newRef_('S', rows.map(function (row) {
         return row.version;
       }), time);
       addRows_(tab, [{ time: time, version: version, snapshot: JSON.stringify(now.settings), result: RESULTS_.started }]);
       SpreadsheetApp.flush();
+      PropertiesService.getScriptProperties().setProperty('LAST_PUBLISHED', version);
       return true;
     });
     if (!done) stop_(serverError_(true), 'LOCK');
-    if (settingsVersion_() !== version) {
-      endWith_('LOG_MOVED', NOTHING_SENT_ + 'Another row came into the tab Publish log at that moment. Choose Publish again.');
+    // What the build will get, asked in the same way.
+    const published = soft_(publishedSettings_, null);
+    if (!published || published.version !== version) {
+      endWith_('LOG_MOVED', NOTHING_SENT_ + 'The new row in the tab Publish log was changed or deleted at that moment. Choose Publish again.');
     }
-    return version;
+    return { version: version, time: time, before: before };
   } catch (err) {
-    // The row may be there: say in it that nothing went out, or she has to wait for nothing.
-    if (version) setResult_(version, RESULTS_.notSent);
-    throw err;
+    if (!version) throw err;
+    // The row may be there: it must say that nothing went out, or the next build takes it.
+    rememberLast_(before);
+    if (setResult_(version, RESULTS_.notSent)) throw err;
+    return endWith_('LEFT', NOTHING_SENT_ + 'Something went wrong at Google.\n\n' + leftRow_(time) + ' If there is no such row, all is well. Then choose Publish again after three minutes.');
   }
 }
 
-/** Writes the result in the row of this version, wherever it is now. A fault here changes nothing that was said. */
-function setResult_(version, result) {
+/**
+ * The version of the last publish, '' before the first. Only to notice that its row is gone: the site must then
+ * not fall back to older prices in silence.
+ */
+function lastPublished_() {
+  return PropertiesService.getScriptProperties().getProperty('LAST_PUBLISHED') || '';
+}
+
+function rememberLast_(version) {
   soft_(function () {
-    inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+    PropertiesService.getScriptProperties().setProperty('LAST_PUBLISHED', version);
+  });
+}
+
+/**
+ * Writes the result in the row of this version, wherever it is now. Is it true now that no row of this version says
+ * something else? A row that is gone, or is there twice, needs nothing more.
+ */
+function setResult_(version, result) {
+  return soft_(function () {
+    return inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
       const tab = openPublishLog_(false);
-      const rows = publishRows_(tab).filter(function (row) {
+      const rows = (tab ? publishRows_(tab) : []).filter(function (row) {
         return row.version === version;
       });
-      if (rows.length !== 1) return;
-      setCells_(tab, rows[0].row, { result: result });
+      if (rows.length === 1) setCells_(tab, rows[0].row, { result: result });
       SpreadsheetApp.flush();
-    });
-  });
+      return rows.length < 2;
+    }) === true;
+  }, false);
 }
 
 /* ------------------------------ The deploy address ------------------------------ */
@@ -260,7 +295,7 @@ function callDeploy_(address) {
     word: 'SENT',
     text:
       'Publishing has started for ' + siteInWords_() + '. It is not on the site yet: building takes a few minutes. ' +
-      'Choose Is it live? in about five minutes. Do not change Settings or Reviews before that.',
+      'Choose Is it live? in about five minutes.',
   };
 }
 
@@ -269,24 +304,54 @@ function callDeploy_(address) {
 /** The tab, or null when it is not there yet and `mayMake` is false. mayMake only inside the lock. */
 function openPublishLog_(mayMake) {
   const name = 'Publish log';
-  TABS_[name] = PUBLISH_COLUMNS_; // for the helpers of Sheet.gs, in this run
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const sheet = book.getSheetByName(name);
   const isNew = !sheet || sheet.getLastRow() === 0;
   if (isNew && !mayMake) return null;
-  if (isNew) fillNewTab_(sheet || book.insertSheet(name), name);
+  if (isNew) makeLogTab_(sheet || book.insertSheet(name), name);
   else if (!hasRightColumns_(sheet, name)) {
     endWith_(
       'LOG_TAB',
-      'Nothing was done: the first row of the tab Publish log was changed. Undo that change, or rename the tab: then Publish makes a new one.',
+      'Nothing was done: the first row of the tab Publish log was changed. Undo that change, or rename the tab: then Publish makes a new one. Until then no new build of the site works.',
     );
   }
   return { name: name, sheet: sheet || book.getSheetByName(name) };
 }
 
+function makeLogTab_(sheet, name) {
+  fillNewTab_(sheet, name);
+  soft_(function () {
+    protectColumns_(sheet, name); // only a help against slips
+  });
+}
+
+/**
+ * For the build (site.export): { version, settings } of the newest publish that may have reached the site, or null
+ * before the first one. When there was one and it cannot be read, this stops with an answer that stops the build
+ * too: the site then stays as it is, and does not go back to older prices.
+ */
+function publishedSettings_() {
+  const name = 'Publish log';
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);
+  const isThere = sheet && sheet.getLastRow() > 0;
+  if (isThere && !hasRightColumns_(sheet, name)) stop_(serverError_(false), 'SETUP');
+  const rows = isThere ? publishRows_({ name: name, sheet: sheet }) : [];
+  const last = lastPublished_();
+  const isGone = last && !rows.some(function (row) {
+    return row.version === last;
+  });
+  if (isGone) stop_(serverError_(false), 'PUBLISH_LOG');
+  const row = newestSent_(rows);
+  if (!row) return null;
+  const settings = snapshotOf_(row);
+  const isGood = settings && settingsProblems_(settings).length === 0 && personalLabels_(settings).length === 0;
+  if (!isGood || !cleanValue_(row.version, ENVELOPE_.buildId)) stop_(serverError_(false), 'SETTINGS');
+  return { version: row.version, settings: settings };
+}
+
 /** Rows with a version, in the order of the tab. */
 function publishRows_(tab) {
-  return readRows_(tab, PUBLISH_COLUMNS_).filter(function (row) {
+  return readRows_(tab, TABS_['Publish log']).filter(function (row) {
     return typeof row.version === 'string' && row.version !== '';
   });
 }
@@ -294,15 +359,18 @@ function publishRows_(tab) {
 /** The newest row that may have reached the site, or null. */
 function newestSent_(rows) {
   const sent = rows.filter(function (row) {
-    return row.result !== RESULTS_.notSent;
+    return !wasNotSent_(row);
   });
   return sent.length > 0 ? newestRow_(sent) : null;
 }
 
-/** By time, not by place: the owner may have sorted the tab. */
+/** By time, not by place: the owner may have sorted the tab. A time typed by hand that is still to come is none. */
 function newestRow_(rows) {
+  const hasTime = function (row) {
+    return isDate_(row.time) && row.time.getTime() <= Date.now();
+  };
   return rows.reduce(function (best, row) {
-    return isDate_(row.time) && (!isDate_(best.time) || row.time >= best.time) ? row : best;
+    return hasTime(row) && (!hasTime(best) || row.time >= best.time) ? row : best;
   });
 }
 

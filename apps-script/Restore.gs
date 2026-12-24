@@ -45,7 +45,7 @@ function restore_(ui) {
 function restorable_(rows) {
   return rows
     .filter(function (row) {
-      return row.result !== RESULTS_.notSent && isDate_(row.time);
+      return !wasNotSent_(row) && isDate_(row.time);
     })
     .sort(function (a, b) {
       return b.time - a.time;
@@ -64,9 +64,8 @@ function askWhich_(ui, rows, now) {
   });
   let problem = '';
   for (;;) {
-    const answer = ui.prompt('Restore settings', problem + 'Which publish? Type its number.\n\n' + lines.join('\n'), ui.ButtonSet.OK_CANCEL);
-    if (answer.getSelectedButton() !== ui.Button.OK) return null;
-    const typed = answer.getResponseText().trim();
+    const typed = ask_(ui, 'Restore settings', problem + 'Which publish? Type its number.\n\n' + lines.join('\n'));
+    if (typed === null) return null;
     if (/^[1-9]$/.test(typed) && Number(typed) <= rows.length) return rows[Number(typed) - 1];
     problem = 'Type a number from 1 to ' + rows.length + '.\n\n';
   }

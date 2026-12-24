@@ -16,11 +16,16 @@ function isItLive_() {
   const tab = openPublishLog_(false);
   const rows = tab ? publishRows_(tab) : [];
   const build = readBuild_(url);
-  checkSource_(build);
   const place = isTestCopy_() ? 'The TEST site' : 'The live site';
-  if (rows.length === 0) {
-    endWith_('NEVER', 'Nothing was published from this Sheet yet, so there is nothing to compare. Choose Publish to put Settings and Reviews on the site.');
+  checkConnected_(build);
+  if (!newestSent_(rows)) {
+    endWith_(
+      'NEVER',
+      'Nothing was published from this Sheet yet. Until the first publish the site has the default prices and no reviews. ' +
+        'Choose Publish to put Settings and Reviews on the site.',
+    );
   }
+  checkAnswered_(build);
   const last = newestRow_(rows);
   if (build.settingsVersion !== last.version) return endWith_.apply(null, notTheLast_(rows, last, build.settingsVersion, place));
 
@@ -30,8 +35,8 @@ function isItLive_() {
   if (changedKeys_(shown, snapshot).length > 0) {
     endWith_(
       'OTHER_SETTINGS',
-      'No. ' + place + ' was built, but Settings was changed before the build read it. The site shows now:\n' +
-        changeLines_(shown, snapshot).join('\n') + '\n\n"was" is what you published. Look at Settings, then choose Publish.',
+      'No. ' + place + ' has the last version, but other values than its row in the tab Publish log. The site shows now:\n' +
+        changeLines_(shown, snapshot).join('\n') + '\n\n"was" is what the log says. Look at Settings, then choose Publish.',
     );
   }
   if (last.result !== RESULTS_.live) setResult_(last.version, RESULTS_.live);
@@ -40,18 +45,11 @@ function isItLive_() {
 
 /** Why the site has another version than the last publish, as [word, text]. */
 function notTheLast_(rows, last, version, place) {
-  if (settingsVersion_() !== last.version) {
-    return [
-      'LOG_ORDER',
-      'No. The newest publish is not the last row of the tab Publish log, so the site gets an old version. ' +
-        'Sort that tab by the column time, oldest first, and take out rows of your own. Then choose Publish.',
-    ];
-  }
   const shown = rows.filter(function (row) {
     return row.version === version;
   })[0];
   const old = shown ? place + ' shows the publish of ' + dayAndTime_(shown.time) + '.' : place + ' shows a version that this Sheet does not know.';
-  if (last.result === RESULTS_.notSent) {
+  if (wasNotSent_(last)) {
     return ['NOT_SENT', 'No. The publish of ' + dayAndTime_(last.time) + ' was not sent. ' + old + ' Choose Publish.'];
   }
   // A time typed by hand can lie ahead, or be none: then nobody knows how long ago it was.
@@ -66,14 +64,17 @@ function notTheLast_(rows, last, version, place) {
   ];
 }
 
-/** Stops when the site was built with anything else than the Sheet (R-49). */
-function checkSource_(build) {
-  if (build.source === 'fallback') {
-    endWith_(
-      'FALLBACK',
-      'No. The site was built without this Sheet, because the Sheet did not answer. It has the default prices and no reviews. Choose Publish to build it again.',
-    );
-  }
+/** Stops when the site was built without the Sheet, although there was something to give (R-49). */
+function checkAnswered_(build) {
+  if (build.source !== 'fallback') return;
+  endWith_(
+    'FALLBACK',
+    'No. The site was built without this Sheet, because the Sheet did not answer. It has the default prices and no reviews. Choose Publish to build it again.',
+  );
+}
+
+/** Stops when the site cannot have anything from this Sheet (R-49). */
+function checkConnected_(build) {
   if (build.source === 'defaults') {
     endWith_(
       'DEFAULTS',

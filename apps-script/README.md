@@ -61,10 +61,10 @@ a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that
 1. Set `ENV` to `test` and fill in `TEST_SHEET_ID`.
 2. Reload the Sheet. The menu **Tantu Kala** appears after a few seconds.
 3. Choose **Test Sheet: make missing tabs**. Google asks for permission the first time.
-4. There are now nine tabs; `PriceList` is hidden. An old **Orders** tab is now called
+4. There are now ten tabs; `PriceList` is hidden. An old **Orders** tab is now called
    "Orders archive" with the date and time, and new v1 orders go to **Orders v1**.
 
-Running it again changes nothing. **Test Sheet: empty all tabs** empties these nine tabs and keeps the old
+Running it again changes nothing. **Test Sheet: empty all tabs** empties these ten tabs and keeps the old
 rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
 
 ### Check it
@@ -100,7 +100,8 @@ The last column of **Log** says why an order was refused:
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
-| `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: a value in **Settings** is wrong or missing; an approved review holds a phone or an email address and was left out |
+| `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: the last row of **Publish log** holds a setting that is not allowed, so choose **Publish** again; an approved review holds a phone or an email address and was left out |
+| `NOT_PUBLISHED`, `PUBLISH_LOG` | for the build: nothing was published yet, so the site gets the default prices and no reviews; the row of the last publish is gone, so no build works until you choose **Publish** |
 | `CAMPAIGN_ALL`, `EVENT_DAY` | too many questions about campaign places, or too many visit events |
 | `TOO_LONG`, `NOT_JSON`, `NOT_A_MESSAGE`, `TOO_DEEP`, `OLD_FORMAT`, `NO_ACTION` | not a message of the shop; `OLD_FORMAT` can be a page that has been open since before the change |
 | `UNEXPECTED` | a fault at Google or in the script |
@@ -414,24 +415,29 @@ that hook at Cloudflare, make a new one and put it in the property.
 | --- | --- |
 | Please correct: … | correct the rows it names, then **Check** again |
 | A publish started at … already | wait until the time it names |
-| Publishing has started | wait about five minutes, then **Is it live?**. Leave **Settings** and **Reviews** alone until then: the build reads them as they are at that moment |
+| Publishing has started | wait about five minutes, then **Is it live?**. You can go on working in **Settings** |
 | It is not known whether publishing started | **Is it live?** in five minutes; if the old version is still there, **Publish** again |
 | Cloudflare did not take the call | **Publish** again in a few minutes; if it comes back, Suhas makes a new hook |
 | … builds another site | Suhas: the hook in this script is for the wrong branch |
 | Yes | nothing |
 | Not yet | **Is it live?** again in a few minutes |
 | No … did not arrive | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
-| … Settings was changed before the build read it | look at **Settings**, then **Publish** |
+| … other values than its row in the tab Publish log | somebody changed that row: look at **Settings**, then **Publish** |
+| … the row … should say "Not sent" | type `Not sent` in `result` of that row, or the next build takes those settings |
+| … the first row of the tab Publish log was changed | undo it, or rename the tab and **Publish**. Until then no new build of the site works |
 | … built without this Sheet | **Publish** again: the site has the default prices and no reviews |
 | … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing |
 | … made-up prices and reviews | Suhas, at once: `SITE_DATA_FIXTURE` is set where the site is built |
 
 ### What to know
 
-- **Any new build of the site takes Settings and Reviews as they are at that moment**, also one that starts because Suhas
-  changed a product. So do not leave half a change in **Settings** overnight.
+- **The site gets the settings of the last publish**, never what stands in **Settings** at that moment. A new build because
+  Suhas changed a product takes them too. Before the first publish the site has the default prices and no reviews.
+- **Reviews have no copy in the log.** Every new build takes the reviews that are approved at that moment, also one that you did not start.
+- Orders are checked against the prices that the site shows. Until the new build is online, and when a publish fails,
+  customers order at the old prices.
 - **Is it live?** compares version and prices. It cannot see reviews: open a product page for those.
-- Do not sort the **Publish log** or type in it: the site takes the version from its last row. `result` says `Sent`,
+- Leave the rows of the **Publish log** as they are. When the last one is deleted, no build works until the next **Publish**. `result` says `Sent`,
   `Live`, `Not sent`, `Not known`, or `Started` when nobody knows how the call ended.
 - **Restore settings** brings back settings only, no reviews, products or texts.
 - Each of these items leaves a row in **Log**: `publish`, `publish.check`, `publish.live` or `publish.restore`, with a word for what

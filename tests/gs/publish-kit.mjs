@@ -1,5 +1,5 @@
-// What the tests of publishing share (PB-2). The dialogs and the web are made here, not in harness.mjs,
-// because another branch changes that file.
+// What the tests of publishing share (PB-2). Windows come from harness.mjs. The web is made here: a publish needs
+// the method and the options of a call, and other answers for other addresses.
 import { NOON, readyScript, SETUP } from './harness.mjs';
 
 export const KEYS = ['shipping.standard', 'shipping.freeAbove', 'giftWrap.fee', 'giftMessage.maxLength', 'cart.bulkPitchQty', 'cart.quoteAboveQty', 'offers.auto', 'offers.codes'];
@@ -43,8 +43,8 @@ export function shop({ props = {}, settings = BASE, now } = {}) {
   for (const [k, v] of Object.entries(props)) if (v === undefined) delete s.g.props[k];
   putSettings(s, settings);
   s.calls = [];
-  s.dialogs = [];
-  s.answers = [];
+  // The windows are those of the harness.
+  for (const name of ['dialogs', 'answers']) Object.defineProperty(s, name, { get: () => s.g[name], set: (v) => { s.g[name] = v; } });
   s.web = { hook: { code: 200, body: GOOD_REPLY }, site: () => { throw new Error('the site is away'); } };
   s.ctx.UrlFetchApp = {
     fetch(url, options = {}) {
@@ -58,20 +58,6 @@ export function shop({ props = {}, settings = BASE, now } = {}) {
       return { getResponseCode: () => code, getContentText: () => (typeof body === 'string' ? body : JSON.stringify(body)) };
     },
   };
-  const Button = { OK: 'OK', CANCEL: 'CANCEL', CLOSE: 'CLOSE', YES: 'YES', NO: 'NO' };
-  const ButtonSet = { OK: 'set OK', OK_CANCEL: 'set OK_CANCEL', YES_NO: 'set YES_NO' };
-  const open = (title, text, buttons) => {
-    if (s.g.locked) throw new Error('kit: a window while holding the lock');
-    if (!Object.values(ButtonSet).includes(buttons)) throw new Error('kit: a window without buttons');
-    s.dialogs.push({ title, text, buttons });
-  };
-  const next = () => { const a = s.answers.shift() ?? null; return typeof a === 'function' ? a() : a; };
-  s.ctx.SpreadsheetApp.getUi = () => ({
-    Button,
-    ButtonSet,
-    alert: (...a) => { open(...a); return a[2] === ButtonSet.YES_NO ? (Button[next()] ?? Button.CLOSE) : Button.OK; },
-    prompt: (...a) => { open(...a); const text = next(); return { getSelectedButton: () => (text === null ? Button.CLOSE : Button.OK), getResponseText: () => text ?? '' }; },
-  });
   return s;
 }
 /** Starts a menu item and answers its windows. Gives the text of the last one, '' when none opened. */
