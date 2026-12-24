@@ -84,6 +84,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     return lines.filter((_, i) => !issues[i]?.gone);
   };
 
+  /** The key of the message this tab sent. It is gone from the store as soon as any tab has that order. */
+  const mine = useRef<string>();
+
   /** Everything again from storage: after a load, the Back button, or an order in another tab. */
   function start(): Now {
     const lines = getBag();
@@ -102,8 +105,6 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const focus = useRef<string | null>(null);
   const hp = useRef<HTMLInputElement>(null);
-  /** The key of the message this tab sent. It is gone from the store as soon as any tab has that order. */
-  const mine = useRef<string>();
   const savedElsewhere = () => !!mine.current && !lastSent();
   /** The total on the page, and the one that stood there when the press on "Place order" began. */
   const shown = useRef<number | null>(null);
@@ -185,7 +186,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       if (newPin && own[f] === true) patch = { ...patch, [f]: '' };
       if (f in patch) own[f] = found;
     }
-    looked.set(own);
+    if ('city' in patch || 'state' in patch) looked.set(own);
     const form = { ...now.form, ...patch };
     if (onSite) saveDraft(form);
     const errors = { ...now.errors };

@@ -73,3 +73,14 @@
 | 49 | Festival warning: as the later message of the lead asks. It uses `arrivesAfterEnd` with `deliveryEstimate().maxDays`, which nobody confirmed. No number of days is shown, and it only says "may not" | A wrong number can only warn too often or too rarely | One value |
 | 50 | The warning leaves out the mockup's sentence "The order date for the festival was …" | The warning also comes when that date is still ahead | One sentence |
 | 51 | A changed focus is set in `useLayoutEffect` | On iPhone the late `useEffect` lost it at "Prices were updated", 12 of 12 times | One word |
+
+## Fix round 1 of part B, 24 Dec
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 52 | The press begins at `pointerdown`, `touchstart` or the first `keydown` on the button. A press without any of these (a screen reader, a script) counts with the total of the last drawing. The second click of a double tap is not a new press | A double tap would otherwise order the new total before she can read it | A few lines |
+| 53 | One notice for each cause on this phone: "Your total is now ₹489. …". It replaces "Your bag changed", also when the bag was changed in another tab. "Prices were updated" stays for the answer of the server | The lead's words; one text less | Text only |
+| 54 | City and state that came from a pincode go empty with the first changed digit, not only after a failed lookup | Otherwise she can place the order while the lookup runs, with the old city | Two fields are empty for a moment |
+| 55 | Which of the two came from the lookup is kept beside the draft, in its own `sessionStorage` entry `tk_checkout_looked_v2` (`{"city":true}`, nothing personal). Typing in a field ends it | `readDraft` in `src/lib` drops unknown fields, and `src/lib` is outside this task | One small entry |
+| 56 | B6 has one exception: when another tab got the very order this tab failed to confirm, the failure screen gives way to that order | "Not confirmed" is then no longer true, and B5 asks that her details go. A second order would be the risk | One condition |
+| 57 | A new key from another tab does not draw this page again; only a new order does | Before, a notice or a typed code could go because another tab began a checkout | One condition |
