@@ -80,7 +80,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
           const chosen = (product?.personalisation ?? []).filter(({ id }) => line.personalisation?.[id]);
           return (
             <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} data-testid="bag-line" data-slug={line.slug}>
-              {product ? <img class="co-photo" src={product.image} alt={name} width="72" height="72" /> : <span class="co-photo" />}
+              {product ? <img class="co-photo" src={product.image} alt={name} width="72" height="72" loading={i > 2 ? 'lazy' : undefined} decoding="async" /> : <span class="co-photo" />}
               <div>
                 <div class="co-line-top">
                   <span class="co-name">{name}</span>
