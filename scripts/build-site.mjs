@@ -17,6 +17,8 @@ export function siteEnv(env, files, commit) {
     // Not on Cloudflare: the settings files and the caller decide, as before.
     ...(place === 'local' ? {} : { PUBLIC_API_URL: api, PUBLIC_ORDER_WEBHOOK_URL: webhook }),
     PUBLIC_BUILD_ID: buildIdOf(env, commit),
+    // For /build.json. Empty when it is not known.
+    PUBLIC_GIT_SHA: /^[0-9a-f]{40}$/i.test(commit) ? commit : '',
   };
 }
 

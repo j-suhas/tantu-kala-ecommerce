@@ -34,7 +34,7 @@ describe('what astro build gets', () => {
 
   test('a preview without its own address gets empty ones, not the live ones', () => {
     const env = siteEnv({ WORKERS_CI_BRANCH: 'v2', PATH: 'x' }, files, commit);
-    expect(env).toEqual({ WORKERS_CI_BRANCH: 'v2', PATH: 'x', PUBLIC_API_URL: '', PUBLIC_ORDER_WEBHOOK_URL: '', PUBLIC_BUILD_ID: 'a'.repeat(12) });
+    expect(env).toEqual({ WORKERS_CI_BRANCH: 'v2', PATH: 'x', PUBLIC_API_URL: '', PUBLIC_ORDER_WEBHOOK_URL: '', PUBLIC_BUILD_ID: 'a'.repeat(12), PUBLIC_GIT_SHA: commit });
   });
 
   test('main gets the live ones', () => {
@@ -45,6 +45,7 @@ describe('what astro build gets', () => {
     expect(siteEnv({ BUILD_TOKEN: 'a', PREVIEW_BUILD_TOKEN: 'b', PUBLIC_API_URL: 'x' }, files, commit)).toEqual({
       PUBLIC_API_URL: 'x',
       PUBLIC_BUILD_ID: 'a'.repeat(12),
+      PUBLIC_GIT_SHA: commit,
     });
   });
 });
