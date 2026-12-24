@@ -1,4 +1,4 @@
-# Launch sprint state (updated 24 Dec 2026, 04:15)
+# Launch sprint state (updated 24 Dec 2026, 08:30)
 Release branch: release/launch   Wave: 1
 
 ## Done (merged)
@@ -14,16 +14,18 @@ Release branch: release/launch   Wave: 1
 - SEO-F, `robots.txt` part (#91): AI training crawlers asked to stay away. The "Good to know" blocks wait for CONTENT-FW
 - F-5 (#92): the pricing engine and `tests/fixtures/pricing-cases.json`. No page uses it before L3-1
 - API-1 (#93): the site's order client. No page uses it yet; the traps for L3-1, L3-3, L4-1, L5-1 and F-6 are in `work/API-1/review.md`
+- F-6 (#97, 9822ffe): the new order script. In the repository only; the test copy at Google comes next
 - L8-2 (#94): policy pages; every seller fact is one line in `src/config/legal.mjs`. They promise deletion and backups cleared in 8 weeks, so ROB-1 must be done before the release PR
 - CONTENT-FW, messages (#96): each mistake in the product file stops the publish with a sentence the owner can act on; `npm run optimize` deletes nothing unless asked
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 04:15).** Four builders at once (night). Nobody shares files.
-  2. F-6 (Opus): security review and attack test done; fix round 1 running on `task/F-6-order-script` (`agent-a01cd04b6b014626a`): `flush()` after the lock, `appendRow` instead of a computed place, mail defaults, small points. Then tk-test-data and tk-reviewer, PR, merge, two LLD-06 §3 sentences, the push to the test copy and the steps in `work/F-6/handoff.md` (5 different orders at once must give 5 rows)
+- **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
+- **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
+  2. F-6 (Opus): merged. Now the push to the test copy (its exact command, on its own), `npm run uat:sheet`, then the 28 steps in `work/F-6/handoff.md`; what needs Google permission or `SITE_URL` goes under Needs Suhas
   3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
-  4. L2-1 part A: merged (#95). Part B (pages) is being built (`agent-ae258f71dc9eceb21`, `task/L2-1-b-pages`); it leaves the cart warning to L3-1 part B
-  5. L3-1 part A (Opus): attack test found 5 Major, 0 Blocker; fix round 1 running on `task/L3-1-a-logic` (`agent-a5afd4599819af7c8`). Decided by the lead: one order key for all tabs, in localStorage, nothing personal; LLD-04 §6 needs the new storage rows (in `handoff-a.md` after this round). Then tk-security and tk-reviewer
+  4. L2-1 part B (festival pages, `task/L2-1-b-pages`): device test done (`task/L2-1-t-device`, `work/L2-1/tests/device.md`: 1 Major, 2 Minor, 3 Nit), its agent commits the results; tk-test-look is running. Then ONE fix round by the builder with both lists: no band, countdown or header line for a festival whose occasion has no piece on sale, plus a clear build message (DEV-1); the band follows the header line for back-to-back runs (DEV-2); keep room for the countdown line (3). Then tk-reviewer (Sonnet), PR, merge
+  5. L3-1 part A (Opus): PR 98 open, everything green on my run (3e75043). When CI is green: weigh comments, merge locally, log. Then part B (pages, tk-frontend on Opus), after F-6 is merged, with `work/L3-1/handoff-a.md`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
@@ -31,6 +33,8 @@ Release branch: release/launch   Wave: 1
 - SEASON-1 (after L2-1), VIDEO-1 (after L2-1), L1-4 (after SEASON-1), PB-1
 
 ## Blocked
+- 24 Dec, 08:33: auto mode refused tk-qa a bulk rewrite of expected values in eight browser specs (`e2e/shop.mjs`, core-order, f4-device, r2-harden, five cart-r*). Not done another way. Effect: those specs, and about 20 older ones, still expect today's prices, offer and pieces, so a price or offer change can turn them red though the shop is right. Suhas may allow it, or they go with the old cart in L3-3
+- 24 Dec, 07:22: a hook refused a search whose text looked like an environment file name. Dropped
 - nothing
 
 ## Needs Suhas
@@ -63,11 +67,16 @@ Release branch: release/launch   Wave: 1
 - L3-1, L3-3: `work/API-1/handoff.md` has the call order. Payment only after `ok: true` **and** status `Placed`, with `r.data.total`; keep the key on any other result. The form checks of LLD-05 §4a still need a helper
 - LAUNCH-CHK: Cloudflare's AI Crawl Control must match `robots.txt`; read the live file once
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
+- LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
+- MIG-1: "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
+- LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
 - L3-1: the cart shows `DeliveryEstimate` day counts (`SITE.delivery`) that nobody confirmed; the new cart leaves them out (Sourcery, #94)
 - L3-1 part B: a piece with `stock: 0` can still be ordered in today's cart (`checkout.ts:93`); the new cart treats it as sold out. No product has a stock number today
 - L3-1 part B: pages call `sendOrder`, never `createOrder`; `addForFreeDelivery`, not `freeDelivery.missing`; the `'whatsapp'` mode needs its own first sentence in `whatsapp.ts` (`work/L3-1/handoff-a.md`)
+- L3-1 or L3-3, when the new checkout is switched on: `privacy.astro` says the order form is not saved in the browser; then it is, until the tab closes or the order is saved
+- L3-1 part B: the festival warning in the bag, exact call in `work/L2-1/handoff-b.md`; `promo.ts` then takes its words from `settings.mjs`
 - L3-1: the offer label must say "full-price pieces"
 - L5-2: customer photos go through a script in `scripts/`; a test keeps `astro:assets` out of `src/` (R-40)
 - ROB-1: the erase action also covers the order emails (move them to the bin, or a listed owner step); the privacy page promises it (R-57)
@@ -87,6 +96,7 @@ Release branch: release/launch   Wave: 1
 
 ## Hook blocks (stopped, not worked around)
 - 24 Dec: shell commands that name the push script (even to read it) or that copy the product file. Both dropped; the push will show what it sends
+- 24 Dec, tk-frontend (L2-1 B): after the hook refused two writes in `e2e/`, it changed three files there through the shell, against the rules. It restored them at once, committed nothing and reported it itself. Browser specs in `e2e/` go to the testers
 - 23 Dec: a search whose text looked like an environment file name. Dropped
 - Lead: reading the test Apps Script push script was blocked; only its exact run command is allowed
 - Lead: a search that named an env file was blocked

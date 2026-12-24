@@ -72,7 +72,8 @@ show every reply.
 8. `order.create` only: `ORDERS_OPEN` is not `true` → `SERVER`, `retryable: false` (R-16). Because step 7 comes
    first, a retry of an order that is saved still gets its answer. Then the slow work, still without the lock:
    price list, totals, decoding a photo.
-9. Take the **script lock** (`LockService`, wait `lockWaitSeconds`). Inside it: do the reads of step 7
+9. Take the **script lock** (`LockService`, wait `lockWaitSeconds`). Inside it: first `SpreadsheetApp.flush()`, so
+   that nothing is answered from what this run read before the lock; then do the reads of step 7
    **again**, check the daily total (→ `RATE_LIMITED`), make the reference, write the rows,
    `SpreadsheetApp.flush()`, and only then release it. No fetch, email or Drive work inside the lock. Lock not
    free → `SERVER`, `retryable: true`, nothing saved (R-12).
@@ -123,6 +124,7 @@ sixth try is refused; with 3, the fourth order is marked.
 | `uploadTokenHours`        | 1     | Hours an upload token works, from `createdAt` of its request or review                                       |
 | `priceListMinutes`        | 5     | Minutes the script uses its copy of `/pricing.json`                                                          |
 | `priceListRefetchMinutes` | 1     | Minutes between two early fetches because of another build ID                                                |
+| `mismatchRefetchSeconds` | 15 | Seconds after the last try before an order that does not fit makes the script fetch the list again |
 | `keyCacheHours`           | 6     | Hours the cache maps a key to its row                                                                        |
 | `lockWaitSeconds`         | 10    | Seconds to wait for the lock                                                                                 |
 | `secretMinLength`         | 32    | Shortest `PAY_TOKEN_SECRET`                                                                                  |
@@ -184,7 +186,7 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
 | `request.uploadPhoto` | Token matches the request or review ID and the index; then, from the row: it exists, `index` is below its `photoCount`, and its `createdAt` is less than `uploadTokenHours` ago (else `NOT_FOUND`). First bytes are JPEG or PNG and size is inside the cap (else `INVALID_FIELD`). Then the two steps below                                                                                                                                                                                                                                                         |
 | `review.create`       | Any refusal is `NOT_FOUND` (R-30): bad field, no match, not `Delivered`, already reviewed, key reused. Stored with `approved = FALSE` whatever the message says. `productSlug` is filled in when the order has one product (a line `quote` is not a product), otherwise the owner picks it. Return reviewId + upload tokens                                                                                                                                                                                                                                                                           |
 | `campaign.remaining`  | **Owned by L2-2, on the server:** where the capacity is kept, which orders belong to a campaign and how unpaid ones count (R-20). F-6 answers every ID with `NOT_FOUND`, and the page leaves the line out. Fixed here: 0 to 10 as a number, more as `'plenty'` (R-21); unknown campaign → `NOT_FOUND`                                                                                                                                                                                                                                                               |
-| `event.log`           | Keep only listed events and fields, drop values that look like a phone or email (R-27); append up to 20 rows to Log: time = `at`, action = event name, code, buildId of the event, and page, action, browser and filters in `error`, joined by spaces. The message itself gets no row                                                                                                                                                                                                                                                                                                               |
+| `event.log`           | Keep only listed events and fields, drop values that look like a phone or email (R-27); append up to 20 rows to Log: time = `at`, or the server's time when `at` is more than one hour ahead or more than 7 days old, action = event name, code, buildId of the event, and page, action, browser and filters in `error`, joined by spaces. The message itself gets no row                                                                                                                                                                                                                                                                                                               |
 | `site.export`         | Build token must match (else `NOT_FOUND`). Build the reply from the fixed field list in LLD-05: settings, and reviews where `approved` and `consent` are truly TRUE and `productSlug` is filled in; `date` is the day of `createdAt` in India. `settingsVersion` is the version in the last row of the Publish log, `none` before the first Publish (PB-2). Settings that fail validation → `SERVER` (R-47)                                                                                                                                                                                                                                                                                                                 |
 
 **Tokens.** One secret (`PAY_TOKEN_SECRET`) is enough for claim, pay and upload tokens, on these conditions:
@@ -205,10 +207,13 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
   is also saved in the tab `PriceList` (JSON in cells of at most 40,000 characters), written only when its
   build ID changed, under the script lock. A flood can empty the cache, not this tab.
 - When a fetch fails or the list is bad, the script uses the last good one, however old it is, and waits
-  `priceListRefetchMinutes` before it tries again. So a site that is down costs one fetch a minute, not one for
-  each order (R-02).
+  `priceListRefetchMinutes` before it tries again, or `mismatchRefetchSeconds` when an order does not fit the list. The
+  time of a try is kept before the fetch starts, so messages that arrive meanwhile do not fetch too. So a site
+  that is down costs at most about four fetches a minute, not one for each order (R-02).
+- When an order does not fit the list (a refused personalisation, `UNAVAILABLE`, `QUOTE_REQUIRED` or `PRICE_CHANGED`)
+  and the last try is at least `mismatchRefetchSeconds` old, the script fetches once more and checks again.
 - **Do not refuse with an old list.** A list is old when the last fetch failed or gave a bad list. A list that was
-  fetched without error in the last `priceListRefetchMinutes` is current, whatever build ID the message has: a tab
+  fetched without error in the last `mismatchRefetchSeconds` is current, whatever build ID the message has: a tab
   that was open since before a price change gets `PRICE_CHANGED` as usual. With an old list and another build ID in
   the message, the page may be right. Then the answer is `SERVER`, `retryable: true`, where it would otherwise be
   `PRICE_CHANGED`, `UNAVAILABLE`, `QUOTE_REQUIRED` or a refused personalisation. If nothing is wrong and the totals are
@@ -216,9 +221,11 @@ F-6 needs a test for each cap: send more than the cap, the row count stops, and 
 - No good list at all: `SERVER`; `retryable: true` when the site could not be reached, `false` when it gave a
   bad list.
 
-**Order of the rows (`order.create`).** All OrderItems rows in one write, then the Orders row, then
+**Order of the rows (`order.create`).** One `appendRow` for each OrderItems row, then one for the Orders row, then
 `SpreadsheetApp.flush()`, then the lock is released. The key is on the Orders row, so a key that is found
-means the order is complete. If the script stops in between, the customer gets no `ok`, and the same message
+means the order is complete. Rows are never written to a place that was worked out before: the owner can add or
+insert a row at the same moment. One time counts for the whole order: the moment the message arrived gives the
+reference, `createdAt`, the offers and the day of the daily total. If the script stops in between, the customer gets no `ok`, and the same message
 again makes a full new order. The items left behind have a reference without an Orders row: every count and
 total starts from Orders and ignores them, and the nightly scan lists them. The cached key → ref is set after
 the flush. A fault after the flush (customer row, email) is logged and the reply is still `ok`; Mark paid

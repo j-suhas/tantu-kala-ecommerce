@@ -880,7 +880,7 @@
     },
     {
       "id": "price went up, tab left open",
-      "given": "The tab was open since before the price change, so its build ID is old. The script fetched the list without error in the last minute: that list is current (LLD-06 section 3).",
+      "given": "The tab was open since before the price change, so its build ID is old. The script fetched the list without error in the last 15 seconds: that list is current (LLD-06 section 3).",
       "request": {
         "v": 1,
         "action": "order.create",

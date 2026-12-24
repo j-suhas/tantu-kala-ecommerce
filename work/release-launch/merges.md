@@ -18,3 +18,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L8-2 | #94 | 5444204 | none | Build, 1641 unit and 88 order tests, every `check:*` pass on the merged code; CI browser job green on 6597164, the branch with the review fixes but before the release (API-1, F-5) was merged in. Sourcery: 10 comments, 4 fixed, 4 assigned (F-6, L3-1, L3-2, L3-3, ROB-1), 2 rejected, reasons in `work/L8-2/review.md` |
 | L2-1 part A | #95 | 574c42d | none | Build, 1735 unit and 88 order tests, every `check:*` pass; built site unchanged; CI all green. No review comments on the PR |
 | CONTENT-FW errors | #96 | 2beac01 | none | Build, 1846 unit and 88 order tests, every `check:*` pass; CI all green (browser job 20 minutes, 12 of them a slow download). No review comments on the PR |
+| F-6 | #97 | 9822ffe | none | Build, 2286 unit and 88 order tests, every `check:*` pass; CI all green. No review comments on the PR. Not run on Google yet |
