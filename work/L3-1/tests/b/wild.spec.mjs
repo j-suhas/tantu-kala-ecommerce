@@ -117,6 +117,7 @@ test('the hidden field gets filled (a browser may do that): no order, WhatsApp, 
   await expect(id(page, 'place-failed')).toBeVisible();
   console.log('hidden field filled:', (await id(page, 'place-failed').innerText()).replace(/\s+/g, ' ').slice(0, 170));
   await id(page, 'back-to-details').click();
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-screen')).toBeVisible();
   expect(sent.map((b) => b.hp)).toEqual(['Sample Company', '']);

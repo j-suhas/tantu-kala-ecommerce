@@ -181,17 +181,17 @@ test('Enter goes to the next field and never places the order', async ({ page })
 });
 
 test('the pincode: down or unknown never blocks, and typed text is never replaced', async ({ page, browser }) => {
-  const sent = await answer(page, saved());
   await page.unrouteAll();
   await closeNetwork(page, 'down');
-  await answer(page, saved());
+  const sent = await answer(page, saved());
   await openBag(page, one('full-500'));
   await fill(page);
   await expect(page.locator('#co-pincode-hint')).toContainText("couldn't look this up");
   await id(page, 'field-city').fill('Typed Town');
   await id(page, 'place-order').click();
   await expect(id(page, 'order-screen')).toBeVisible();
-  expect(sent).toHaveLength(0);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].payload.customer).toMatchObject({ pincode: WHO.pincode, city: 'Typed Town' });
 
   const next = await (await browser.newContext()).newPage();
   await closeNetwork(next);

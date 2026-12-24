@@ -1,12 +1,16 @@
 // L3-1 part B: from the bag to a saved order, with everything that can go wrong on the way (R-12, R-15, R-16,
 // R-26, R-34; LLD-04 section 7). Amounts typed here were worked out by hand.
 import { test, expect } from '@playwright/test';
-import { NO, TOKEN, WHO, answer, closeNetwork, festival, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
+import { FIX, NO, TOKEN, WHO, answer, closeNetwork, festival, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];
 const OWN = [{ slug: 'own', qty: 1, personalisation: { initials: 'QZX', colour: 'Red' } }];
 const id = (page, name) => page.getByTestId(name);
-const place = (page) => id(page, 'place-order').click();
+/** She reads the total first: a press right after it changed does not count (S3). */
+const place = async (page) => {
+  await page.waitForTimeout(750);
+  await id(page, 'place-order').click();
+};
 const textOf = (href) => new URL(href).searchParams.get('text');
 
 test.beforeEach(async ({ page, request }) => {
@@ -14,10 +18,16 @@ test.beforeEach(async ({ page, request }) => {
   await closeNetwork(page);
 });
 
-test('a real order: the total shown is the total in the sheet, once, also after a double tap', async ({ page, request }) => {
-  const { pieces, settings } = await openPieces(request);
+// With the shop's own pieces and the real order script. With samples, also when the shop has fewer than two pieces that
+// anybody can order: the script does not know those, so the answer is a stub and the message takes the place of the row.
+for (const from of ['the shop', 'samples']) test(`a real order, pieces from ${from}: the total shown is the total in the sheet, once, also after a double tap`, async ({ page, request }) => {
+  const shop = await openPieces(request);
+  const real = from === 'the shop' && shop.pieces.length > 1;
+  if (from === 'the shop' && !real) test.info().annotations.push({ type: 'samples used', description: 'the shop has fewer than two open pieces' });
+  const { pieces, settings } = real ? shop : { pieces: FIX.products, settings: FIX.settings };
   const [one, two] = pieces;
-  test.skip(!two, 'the shop has fewer than two pieces that anybody can order');
+  if (!real) await useFixture(page);
+  const sent = real ? null : await answer(page, saved());
   await putBag(page, [{ slug: one.slug, qty: 1 }, { slug: two.slug, qty: 2 }]);
   await page.goto('/cart/');
 
@@ -39,10 +49,10 @@ test('a real order: the total shown is the total in the sheet, once, also after 
   expect(rupees(await id(page, 'order-total').innerText())).toBe(expected);
   const ref = await id(page, 'order-ref').innerText();
 
-  const { v2 } = await sheet(request);
-  expect(v2.Orders).toHaveLength(1);
-  const row = JSON.stringify(v2.Orders[0]);
-  expect(row).toContain(ref);
+  const rows = real ? (await sheet(request)).v2.Orders : sent;
+  expect(rows).toHaveLength(1);
+  const row = JSON.stringify(rows[0]);
+  if (real) expect(row).toContain(ref);
   expect(row).toContain(String(expected));
 
   // R-26: nothing personal stays, and the bag is empty.
@@ -160,8 +170,10 @@ test('two tabs with one bag give one order', async ({ page, context, request }) 
   await place(page);
   await expect(id(page, 'order-screen')).toBeVisible();
   const ref = await id(page, 'order-ref').innerText();
-  // The other tab hears of it: the order in place of a form that could be sent once more.
-  await expect(id(other, 'order-ref')).toHaveText(ref);
+  // The other tab hears of it. It sent nothing, so the order is not shown as its own (S1), and its bag is empty.
+  await expect(other.locator('#co-problem')).toContainText(ref);
+  await expect(id(other, 'bag-empty')).toBeVisible();
+  await expect(id(other, 'order-screen')).toHaveCount(0);
   expect((await sheet(request)).v2.Orders).toHaveLength(1);
   // A draft that was never sent stays in its own tab until that closes (K-6); this tab sent its order.
   expect(await storage(page)).not.toContain(WHO.address);
@@ -198,7 +210,7 @@ test('new prices: the new total is shown, nothing is ordered, and the next press
   await expect(notice).toBeFocused();
   await expect(id(page, 'line-price').first()).toHaveText('₹600');
   await expect(id(page, 'place-order')).toHaveText('Place order for ₹640');
-  await page.waitForTimeout(300);
+  await page.waitForTimeout(800);
   expect(sent).toHaveLength(1);
   await place(page);
   await expect(id(page, 'order-total')).toHaveText('₹640');

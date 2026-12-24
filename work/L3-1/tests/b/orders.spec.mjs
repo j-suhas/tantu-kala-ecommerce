@@ -179,6 +179,7 @@ test('corrects the address after a lost answer: never "placed" with the old addr
   await expect(id(page, 'retry')).toBeVisible({ timeout: 20_000 });
   await id(page, 'back-to-details').click();
   await id(page, 'field-address').fill('99 Other Lane, Other Area');
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'place-failed')).toContainText('may already have this order', { timeout: 20_000 });
   expect(await orders(request)).toHaveLength(1);

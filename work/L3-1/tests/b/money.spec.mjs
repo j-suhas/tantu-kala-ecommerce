@@ -61,6 +61,7 @@ test('a code that ends while the page is open: the next press shows the new tota
   expect(sent).toHaveLength(0);
   const after = await amount(page);
   expect(after).toBeGreaterThan(before);
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-screen')).toBeVisible();
   expect(sent[0].payload.clientTotals.total).toBe(after);
@@ -77,27 +78,39 @@ test('another tab changes the bag: the button follows, and the press sends what 
   await other.evaluate(() => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: 'full-200', qty: 3 }])));
   await expect.poll(() => amount(page)).not.toBe(first);
   const now = await amount(page);
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-total')).toBeVisible();
   expect(sent[0].payload.clientTotals.total).toBe(now);
   expect(sent[0].payload.items).toEqual([{ slug: 'full-200', qty: 3 }]);
 });
 
-test('a code typed over the applied one, a code cleared but not applied: no order', async ({ page }) => {
+test('a code typed over the applied one: no order. A code cleared: it is off, and the button says so', async ({ page }) => {
   const sent = await answer(page, saved());
   await ready(page, AB);
   await id(page, 'code').fill('SAMPLE30');
   await id(page, 'code-apply').click();
-  for (const typed of ['SAMPLE5', '', 'x', '  ']) {
+  const withCode = await amount(page);
+  for (const typed of ['SAMPLE5', 'x']) {
     await id(page, 'code').fill(typed);
+    await page.waitForTimeout(800);
     await id(page, 'place-order').click();
     await expect(id(page, 'code-said')).toContainText('Tap Apply');
+  }
+  // Fix round 2 (C1): these two expected "Tap Apply" before, with nothing in the field to apply.
+  for (const typed of ['', '  ']) {
+    await id(page, 'code').fill('SAMPLE30');
+    await id(page, 'code-apply').click();
+    await expect.poll(() => amount(page)).toBe(withCode);
+    await id(page, 'code').fill(typed);
+    await expect.poll(() => amount(page)).not.toBe(withCode);
+    await expect(id(page, 'code-said')).toBeEmpty();
   }
   expect(sent).toHaveLength(0);
 });
 
 test('60 random steps: every message carries the amount and the pieces that were on the page', async ({ page }) => {
-  test.setTimeout(110_000);
+  test.setTimeout(200_000);
   let seed = 31;
   const rnd = (n) => ((seed = (seed * 1103515245 + 12345) % 2147483648) >> 8) % n;
   const wrong = [];
@@ -116,6 +129,7 @@ test('60 random steps: every message carries the amount and the pieces that were
     const button = id(page, 'place-order');
     if (await button.isDisabled()) { await page.reload(); continue; }
     await page.getByRole('heading', { name: 'Your bag' }).first().click(); // leaves the field first
+    await page.waitForTimeout(800); // a press right after a change does not count (S3)
     const seen = await amount(page);
     const n = sent.length;
     await button.click();
@@ -191,6 +205,7 @@ test('new prices, then another bag, then Back and a code: the button and the mes
   await expect.poll(() => amount(page)).toBe(800); // 600 + 400 = 1000, less 20%
   const stale = await id(page, 'checkout').getByRole('alert').allInnerTexts();
   console.log('notice after the bag changed again:', JSON.stringify(stale));
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-total')).toHaveText('₹800');
   expect(sent.at(-1).payload.clientTotals.total).toBe(800);
