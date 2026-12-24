@@ -1,11 +1,11 @@
 # L4-1 part B: verify
 
-Commit 2fce6d9 (with `release/launch` of 25 Dec, 00:54 merged in). Run by the lead on 25 Dec, 00:58 to 01:06.
+Commit 374cccd: only the script half; the page half comes with part A. `release/launch` of 25 Dec, 00:54 is merged in. Run by the lead on 25 Dec, 01:09 to 01:16. The same tests with the page half (2fce6d9): 3905 passed, 88 passed, all checks ok.
 
 | Check | Result |
 | --- | --- |
 | `npm run build` | ok |
-| `npx vitest run` | 3905 passed, 0 failed, 1 todo |
+| `npx vitest run` | 3874 passed, 0 failed, 1 todo |
 | `npm run test:uat`, alone | 88 passed, 0 failed, 12 todo (known findings of the old cart) |
 | `check:seo`, `deps`, `pii`, `urls`, `csp`, `content`, `ui`, `scope` | ok |
 
