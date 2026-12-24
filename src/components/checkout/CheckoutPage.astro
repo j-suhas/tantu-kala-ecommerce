@@ -11,6 +11,9 @@ import { festivals } from '../campaign/view';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
 
+if (SITE.ordering === 'site' && import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL)
+  throw new Error("The switch `ordering` in src/config/site.mjs says 'site', but this build has no address of the order script (PUBLIC_API_URL), so nobody could order. Set that address, or set the switch to 'whatsapp'.");
+
 const shop: Shop = {
   // A word nobody knows must not take orders on the site.
   mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
@@ -18,7 +21,7 @@ const shop: Shop = {
   settings,
   payeeKnown: LEGAL.confirmPayee,
   payee: LEGAL.confirmPayee
-    ? 'Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.'
+    ? `Payments are received by ${SITE.upi.payeeName} on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.`
     : SITE.showOwnerMarkers ? "[OWNER: which name the customer's UPI app shows, and the UPI ID]" : '',
   // Only the festivals the site shows. The browser gets this list, not the file it comes from.
   festivals,

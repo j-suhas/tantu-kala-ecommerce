@@ -10,7 +10,7 @@
 :global(.co-page fieldset) { min-width: 0; margin: 0; padding: 0; border: 0; }
 :global(.co-page h1:focus), :global(.co-notice:focus) { outline: none; }
 :global(.co-page h1:focus-visible), :global(.co-notice:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
-:global(.co-page h1 + .co-notice) { margin-top: var(--s3); }
+:global(.co-page h1 + .co-notice), :global(.co-page h1 + .co-narrow) { margin-top: var(--s3); }
 :global(.co-page h2) { font-size: 1.375rem; line-height: 1.25; }
 :global(.co-unseen) { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 :global(.co-trap) { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
@@ -102,9 +102,39 @@
 :global(.co-facts > div) { padding: var(--s2) 0; border-bottom: 1px solid var(--sand); }
 :global(.co-facts dt) { font-size: var(--text-small); color: var(--muted); }
 :global(.co-facts dd) { margin: 0; font-weight: 600; color: var(--umber); }
-:global(.co-facts .co-ref) { font: 700 1.625rem/1.3 var(--font-display); }
 
+/* An order that is placed (mockup order-placed.html) */
+:global(.co-whole) { white-space: nowrap; }
+:global(.co-ref) { padding: var(--s4) 0; text-align: center; border-top: 3px solid var(--mustard); border-bottom: 3px solid var(--mustard); }
+:global(.co-ref > .co-small) { display: block; }
+:global(.co-num) { display: block; font: 700 min(1.875rem, 9vw)/1.2 var(--font-display); color: var(--umber); white-space: nowrap; user-select: all; }
+:global(.co-amount) { font: 700 2rem/1.2 var(--font-display); color: var(--umber); }
+:global(.co-ways) { scroll-margin-top: var(--s3); }
+:global(.co-ways:focus) { outline: none; }
+:global(.co-ways > * + *), :global(.co-ways > div > * + *) { margin-top: var(--s3); }
+:global(.co-copy) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) 0; border-bottom: 1px solid var(--sand); }
+:global(.co-copy > span) { min-width: 0; }
+:global(.co-copy b) { display: block; color: var(--umber); user-select: all; }
+:global(.co-copy .co-btn) { flex: none; max-width: 100%; margin-left: auto; }
+:global(.co-qr) { display: block; width: 100%; max-width: 240px; aspect-ratio: 1 / 1; margin: 0 auto; color: var(--charcoal); background: var(--ivory); }
+:global(p.co-qr) { display: grid; place-items: center; padding: var(--s4); font-weight: 600; text-align: center; background: var(--sand); border: 1.5px dashed var(--muted); border-radius: var(--radius); }
+:global(.co-mid) { text-align: center; }
+:global(.co-more > summary) { display: flex; align-items: center; justify-content: center; min-height: 48px; padding: var(--s2); font-weight: 600; text-align: center; color: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer; list-style: none; }
+:global(.co-more > summary::-webkit-details-marker) { display: none; }
+:global(.co-more > summary:active) { background: var(--sand); }
+:global(.co-more > div) { margin-top: var(--s3); }
+:global(.co-steps) { margin: 0; padding-left: var(--s5); list-style: decimal; }
+:global(.co-steps li + li) { margin-top: var(--s2); }
+
+@media (min-width: 768px) {
+  :global(.co-header) { padding-inline: var(--s6); } /* as on the shop, so that the logo stays where it is */
+}
+@media (max-width: 479px) {
+  :global(.co-page h1) { font-size: min(var(--text-h1), 16vw); } /* large text: no word breaks in the middle */
+}
 @media (min-width: 1024px) {
+  :global(.co-desk) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s5); align-items: start; }
+  :global(.co-desk > * + *) { margin-top: 0; }
   :global(.co-page h2) { font-size: 1.5rem; }
   :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s7); align-items: start; }
 }

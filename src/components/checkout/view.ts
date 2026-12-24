@@ -96,8 +96,8 @@ export function placeFrom(reply: any): { city: string; state: string } | null {
   return city.ok && state.ok && city.value && state.value ? { city: city.value, state: state.value } : null;
 }
 
-/** The first sentence, and the rest. */
+/** The first sentence as a title, so without its full stop, and the rest. */
 export function splitMessage(message: string): [string, string] {
   const end = message.indexOf('. ');
-  return end < 0 ? [message, ''] : [message.slice(0, end + 1), message.slice(end + 2)];
+  return end < 0 ? [message.replace(/\.$/, ''), ''] : [message.slice(0, end), message.slice(end + 2)];
 }
