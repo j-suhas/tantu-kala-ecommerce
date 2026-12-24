@@ -2,6 +2,7 @@
  * Site-wide client behaviour: delegated "Add to cart" + toast.
  * Extracted to a typed module so it compiles as TypeScript unambiguously.
  */
+import { REQUESTS_OPEN } from '../components/request/open';
 import { addItem } from '../lib/cart';
 
 const toast = document.getElementById('toast');
@@ -72,3 +73,7 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
     img.addEventListener('error', show, { once: true });
   });
 }
+
+// The custom order form. Started from here and not by a script of its page: Astro puts such a script into the
+// build also while the form is closed (REQUESTS_OPEN).
+if (REQUESTS_OPEN && document.getElementById('request')) void import('../components/request/mount');

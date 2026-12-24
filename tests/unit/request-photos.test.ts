@@ -1,0 +1,91 @@
+// L4-1: what leaves the phone. The reading and drawing itself is tested in the browser (work/L4-1/e2e-proposed).
+import { describe, expect, it } from 'vitest';
+import contract from '../contracts/contract.json';
+import { MAX_BYTES, MAX_PHOTOS, STEPS, fit, toBase64, withoutDetails } from '../../src/components/request/photos';
+
+const { fields } = contract.actions['request.create'];
+const base64 = contract.actions['request.uploadPhoto'].fields.base64;
+
+describe('limits', () => {
+  it('are those of the contract', () => {
+    expect(MAX_PHOTOS).toBe(fields.photoCount.max);
+    expect(toBase64(new Uint8Array(MAX_BYTES))).toHaveLength(base64.max);
+    expect(toBase64(new Uint8Array(MAX_BYTES + 3)).length).toBeGreaterThan(base64.max);
+  });
+  it('start with 1,600 px and quality 0.8, and every next step is smaller', () => {
+    expect(STEPS[0]).toEqual([1600, 0.8]);
+    for (let i = 1; i < STEPS.length; i++) {
+      const [side, quality] = STEPS[i];
+      const [before, more] = STEPS[i - 1];
+      expect(side < before || (side === before && quality < more)).toBe(true);
+    }
+  });
+});
+
+describe('fit', () => {
+  const of = (n: number) => new Uint8Array(n);
+  /** A picture that needs `bytes` at 1,600 px and full quality. */
+  const picture = (bytes: number, asked: number[][] = []) => async (side: number, quality: number) => {
+    asked.push([side, quality]);
+    return of(Math.round(bytes * (side / 1600) ** 2 * quality));
+  };
+
+  it('keeps the first version that fits and asks for no other', async () => {
+    const asked: number[][] = [];
+    expect((await fit(picture(100_000, asked)))?.length).toBe(80_000);
+    expect(asked).toEqual([[1600, 0.8]]);
+  });
+  it('takes exactly the largest size, and not one byte more', async () => {
+    const sizes = [MAX_BYTES + 1, MAX_BYTES];
+    const asked: number[][] = [];
+    const out = await fit(async (side, quality) => (asked.push([side, quality]), of(sizes[asked.length - 1])));
+    expect(out).toHaveLength(MAX_BYTES);
+    expect(asked).toEqual(STEPS.slice(0, 2));
+  });
+  it('goes down step by step until it fits', async () => {
+    const asked: number[][] = [];
+    const out = await fit(picture(1_200_000, asked));
+    expect(out!.length).toBeLessThanOrEqual(MAX_BYTES);
+    expect(asked).toEqual(STEPS.slice(0, asked.length));
+    expect(asked.length).toBeGreaterThan(1);
+  });
+  it('gives null when it never fits', async () => {
+    const asked: number[][] = [];
+    expect(await fit(picture(90_000_000, asked))).toBeNull();
+    expect(asked).toEqual(STEPS);
+  });
+});
+
+describe('withoutDetails', () => {
+  const bytes = (...parts: (number[] | string)[]) =>
+    Uint8Array.from(parts.flatMap((p) => (typeof p === 'string' ? [...p].map((c) => c.charCodeAt(0)) : p)));
+  const START = [0xff, 0xd8];
+  const JFIF = [0xff, 0xe0, 0, 4, 1, 1];
+  const TABLE = [0xff, 0xdb, 0, 3, 7];
+  // After the start of the picture data everything stays, also bytes that look like a marker.
+  const DATA = [0xff, 0xda, 0, 2, 9, 9, 0xff, 0x00, 0xff, 0xe1, 0, 2, 0xff, 0xd9];
+  const part = (marker: number, text: string) => bytes([0xff, marker, 0, text.length + 2], text);
+
+  it('takes out EXIF, XMP, IPTC and comments, wherever they stand, and nothing else', () => {
+    const dirty = bytes(START, [...part(0xe1, 'Exif\0\0GPS')], JFIF, [...part(0xe1, 'http://ns.adobe.com/xap/')], [...part(0xed, 'Photoshop')], TABLE, [...part(0xfe, 'a comment')], DATA);
+    expect([...withoutDetails(dirty)!]).toEqual([...bytes(START, JFIF, TABLE, DATA)]);
+  });
+  it('leaves a clean picture as it is', () => {
+    const clean = bytes(START, JFIF, TABLE, DATA);
+    expect([...withoutDetails(clean)!]).toEqual([...clean]);
+  });
+  it('gives null for anything that is not a whole JPEG, so that it is never sent', () => {
+    for (const bad of [bytes(), bytes('GIF89a'), bytes('<html>'), bytes(START), bytes(START, JFIF), bytes(START, [0xff, 0xe1, 0xff, 0xff, 1]), bytes(START, [0x12, 0x34, 0, 2]), bytes(START, [0xff, 0xe1, 0, 0])])
+      expect(withoutDetails(bad)).toBeNull();
+  });
+});
+
+describe('toBase64', () => {
+  it('is the same as Node writes it, also for a photo of the largest size', () => {
+    for (const n of [1, 2, 3, 32_768, 32_769, MAX_BYTES]) {
+      const b = Uint8Array.from({ length: n }, (_, i) => (i * 7) % 256);
+      expect(toBase64(b) === Buffer.from(b).toString('base64')).toBe(true);
+      expect(new RegExp(contract.rules.base64).test(toBase64(b))).toBe(true);
+    }
+  });
+});
