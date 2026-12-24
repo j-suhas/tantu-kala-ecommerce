@@ -26,3 +26,6 @@ Each one: what, why, cost if wrong. The lead confirms the ones marked **confirm*
 22. After a reload the page says "We know that 1 of 3 photos arrived", not "We have 1 of 3". The answer for one more may have been lost. Cost: text only.
 23. A filled hidden field gives the "cannot take this" screen with WhatsApp and "Change what you wrote", which starts with an empty field. Cost: a robot learns that it was refused.
 24. The browser tests stay in `work/L4-1/e2e-proposed/` with their own config, because they need a build with the switch open. Cost: they do not run in CI until the lead moves them.
+25. **confirm** The form's script is 19.4 KB gzipped, over the 15 KB of the brief: 12.9 KB is the form with the shared order client and the field checks, 6.6 KB is Preact and small shared parts, which the shop's filter and the checkout use too. It loads only on this page. Cost: to get under 15 KB the form has to be written without Preact.
+26. The page component is loaded only when the switch is open. An ordinary import left an unused stylesheet in the closed build. Cost: none seen.
+27. The browser suite ran with one slot. Its large-photo test measures time, and three runs side by side would disturb it. Cost: about ten minutes.

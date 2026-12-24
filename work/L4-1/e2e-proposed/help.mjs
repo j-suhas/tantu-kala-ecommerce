@@ -116,7 +116,7 @@ export const huge = async () => file('huge.jpg', await yarn(4000, 3000, 40).blur
 export const noisy = async () => file('noise.png', await yarn(2000, 2000, 90).png().toBuffer(), 'image/png');
 export const notPhotos = [
   file('letter.jpg', Buffer.from('This is a text, not a photo.')),
-  file('phone.heic', Buffer.from('0000001c6674797068656963000000006d696631686569636d696166', 'hex'), 'image/heic'),
+  file('phone.heic', Buffer.from('\0\0\0\x1cftypheic\0\0\0\0mif1heicmiaf', 'latin1'), 'image/heic'),
   file('empty.jpg', Buffer.alloc(0)),
 ];
 export const pick = (page, ...files) => id(page, 'photo-input').setInputFiles(files);

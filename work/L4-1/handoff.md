@@ -40,3 +40,24 @@
 
 How to open the form, where requests and photos arrive, how to delete a request with its photos, and `[OWNER: how soon we reply]`.
 
+## Checked
+
+- Switch closed: build passes, 42 pages. Against the build before this task only the build number and time differ.
+- Unit tests: 3,528 passed, 1 failed, 1 todo. The failure (`guards-via-link`, `check-pii`) ran into its 60-second limit while a build ran beside it; alone all 4 pass.
+- `test:uat`: 88 passed, 12 todo, 0 failed. `check:scope`, `deps`, `pii`, `seo`, `urls`, `csp`, `content`, `ui` pass. `check:ui` reports three inputs without a label in `RequestApp.tsx`; all three have one (`for` or a surrounding `label`), which the tool does not see.
+- Browser, one worker, Android 360, iPhone (WebKit), desktop: 158 of 159 passed. The desktop test for a 12-megapixel photo had a freeze of 3,174 ms against its limit of 3,000. Repeated alone it passed 5 of 5, with 1,458 to 2,536 ms, in a browser slowed six times.
+- Screenshots: `work/L4-1/screens/` (360 px, 1280 px, 320 px with text at 200%).
+
+## Not checked
+
+Real phones, a real HEIC photo, TalkBack and VoiceOver, the browsers inside WhatsApp and Instagram, whether a password manager fills the hidden field, and the real order script. Contrast was not measured again. Prettier reports 9 of the new files; it is no gate in this repo's checks that I ran, and I left them.
+
+## Later
+
+- Drawing photos in a worker would take the freeze off the page. It needs a check of the security headers first.
+
+## Lesson for the lead
+
+- Concept: "the element has the focus" is not "the person sees it". On iPhone's engine the sending text had the focus but stood outside the screen, because smooth scrolling was cut off by the next redraw. Only a test that asks "is it in view?" found it.
+- What to check: compare the closed build again at the end, not only at the start. It was the same after step 1, and a stylesheet had slipped in by the last step.
+- Mistakes: my first large-photo test measured the test tool's own work, not the page's. I also started a second browser run on a port that my first run still held.
