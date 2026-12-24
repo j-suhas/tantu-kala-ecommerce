@@ -2,7 +2,7 @@
 
 ## Branch: read this first
 
-The guard refused `git switch -c task/SEASON-1-a-data release/launch`, so the commits are on `worktree-agent-a503abf65edfe5ed9`. That branch also holds the unmerged PB-1 commits (up to `a8d661c`). Do not merge it as it is: cherry-pick the SEASON-1 commits (everything after `a8d661c`) onto a branch from `release/launch`.
+Moved by the lead onto `task/SEASON-1-a-data` after PB-1 was merged. The rest of this section is history.
 
 A dry run of the part A commit on `release/launch` (7e3cf21) conflicts in two files, because their surroundings come from PB-1. Both changes are pure additions:
 

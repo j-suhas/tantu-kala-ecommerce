@@ -248,17 +248,24 @@ If two festivals run at the same time, the banner shows the one with the nearest
 
 ## A season
 
-The season will decide which pieces come first on the home page and in the shop. **It is not built yet, so there is nothing to edit.** The plan is one file, `src/config/seasons.mjs`.
+The season decides which pieces come first on the home page and in the shop. It is one word in `src/config/seasons.mjs`.
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
-| `activeSeason` | planned | One occasion name, without `occasion:`. | `'raksha-bandhan'` |
+| `activeSeason` | yes | One of `raksha-bandhan`, `ganesh-chaturthi`, `navratri`, `diwali`. Keep the quotes. | `'raksha-bandhan'` |
+| `SEASON_HOMES` | no | Your own choice for the home page of a season: `hero` (the piece in the big photo), `heroAlt` (one sentence that says what the photo shows) and `featured` (the pieces under it). | See the Rakhi entry in the file |
 
-No example yet: the exact shape of the file is not settled.
+A season without its own entry picks by itself: pieces of that festival first, then everyday pieces. If there are none of either, the home page shows other pieces, so it is never empty.
 
-**The shop will show:** pieces of that season first. A "Made for ..." note marks pieces that belong to another occasion.
+**The shop will show:** pieces of that season first, sold-out pieces last. A "Made for ..." note marks pieces that belong to another occasion.
 
-Seasons: Arrives with SEASON-1
+**Watch out:**
+
+- An entry in `SEASON_HOMES` is used exactly as you write it. A piece that sells out stays there, also as the big photo, until you change the entry.
+- Before you hide a product, take it out of `SEASON_HOMES`. Otherwise the check stops and names it.
+- The season does not follow the festival dates. When a festival starts, change both: the festival in `campaigns.mjs` and the season here.
+
+The pages that follow the season: Arrives with SEASON-1
 
 ## Small settings
 
