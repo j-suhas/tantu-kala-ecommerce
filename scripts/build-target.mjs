@@ -1,0 +1,104 @@
+// Which order script a build may talk to (THREATS R-43), the token it may use, and the build ID.
+//
+//   branch main on Cloudflare     the committed production addresses, or the build stops
+//   any other branch there        PREVIEW_API_URL for both carts, or no address at all
+//   anywhere else                 as set by whoever starts the build
+//
+// Cloudflare gives the same build variables to every branch, so production and preview have their own
+// names. No message here holds an address: build output is read by more people than the settings are.
+import { execFileSync } from 'node:child_process';
+import { loadEnv } from 'vite';
+
+/** A reason to stop the build. Its message is written for Suhas; there is no stack trace. */
+export class BuildStop extends Error {}
+
+/** The address of the new cart (LLD-05) and of the old one (v1). */
+const NAMES = ['PUBLIC_API_URL', 'PUBLIC_ORDER_WEBHOOK_URL'];
+const text = (value) => (typeof value === 'string' ? value.trim() : '');
+
+export const onCloudflare = (env) => Boolean(text(env.WORKERS_CI) || text(env.WORKERS_CI_BRANCH));
+
+/** What tells one script from another: the ID after /s/, or else host and path. '' for no address. */
+function scriptOf(url) {
+  const id = /\/s\/([^/?#]+)/i.exec(text(url))?.[1];
+  return (id ?? text(url).replace(/^https?:\/\/|[?#].*$/gi, '').replace(/\/+$/, '')).toLowerCase();
+}
+
+/** Do two addresses lead to the same script? /exec or /dev, a query or a slash at the end do not matter. */
+export const sameScript = (a, b) => scriptOf(a) !== '' && scriptOf(a) === scriptOf(b);
+
+/**
+ * `files` holds the values of the settings files alone (settingsOnDisk).
+ * @returns {{ place: 'main' | 'preview' | 'local', api: string, webhook: string, token: string, note?: string }}
+ */
+export function orderAddresses(env, files) {
+  if (!onCloudflare(env)) {
+    const [api, webhook] = NAMES.map((name) => text(env[name] ?? files[name]));
+    return { place: 'local', api, webhook, token: env.BUILD_TOKEN ?? '' };
+  }
+
+  // The exact name: "Main" is another branch.
+  if (env.WORKERS_CI_BRANCH === 'main') {
+    for (const name of NAMES) {
+      if (!text(files[name])) {
+        throw new BuildStop(`${name} is missing in the committed production settings, so the live site could not take orders. Add it there.`);
+      }
+      if (text(env[name]) && !sameScript(env[name], files[name])) {
+        throw new BuildStop(`The Cloudflare build variable ${name} is another address than the committed one. Remove that variable at Cloudflare.`);
+      }
+      if (sameScript(files[name], env.PREVIEW_API_URL)) {
+        throw new BuildStop(`${name} in the committed production settings is the test script (PREVIEW_API_URL). The live site must use the live script.`);
+      }
+    }
+    return { place: 'main', api: text(files.PUBLIC_API_URL), webhook: text(files.PUBLIC_ORDER_WEBHOOK_URL), token: env.BUILD_TOKEN ?? '' };
+  }
+
+  const url = text(env.PREVIEW_API_URL);
+  const without = (why) => ({
+    place: 'preview',
+    api: '',
+    webhook: '',
+    token: '',
+    note: `This preview has no order script, so it cannot save orders: ${why}`,
+  });
+  if (!url) return without('PREVIEW_API_URL is not set at Cloudflare.');
+  if (!/^https:\/\/[^\s/]+\/\S/i.test(url)) return without('PREVIEW_API_URL is not a full https address.');
+  const live = NAMES.map((name) => files[name]).filter((value) => text(value));
+  if (!live.length) return without('the production settings hold no address to compare PREVIEW_API_URL with.');
+  if (live.some((value) => sameScript(value, url))) {
+    return without('PREVIEW_API_URL is the live order script. Set it to the address of the test script.');
+  }
+  return { place: 'preview', api: url, webhook: url, token: env.PREVIEW_BUILD_TOKEN ?? '' };
+}
+
+/** The PUBLIC_ values of the settings files as `astro build` reads them, without the environment's own. */
+export function settingsOnDisk(root) {
+  const kept = Object.entries(process.env).filter(([name]) => name.startsWith('PUBLIC_'));
+  for (const [name] of kept) delete process.env[name];
+  try {
+    return loadEnv('production', root, 'PUBLIC_');
+  } finally {
+    Object.assign(process.env, Object.fromEntries(kept));
+  }
+}
+
+/** The commit being built, or '' outside a git folder. */
+export function commitOf(env, root) {
+  const given = text(env.WORKERS_CI_COMMIT_SHA);
+  if (given) return given;
+  try {
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: root, encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] }).trim();
+  } catch {
+    return '';
+  }
+}
+
+/** PUBLIC_BUILD_ID, else the start of the commit. It fits the `buildId` rule of the contract. */
+export function buildIdOf(env, commit) {
+  const given = env.PUBLIC_BUILD_ID;
+  if (!given) return /^[0-9a-f]{12,}$/i.test(commit) ? commit.slice(0, 12).toLowerCase() : 'dev';
+  if (!/^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$/.test(given)) {
+    throw new BuildStop('PUBLIC_BUILD_ID must be 1 to 40 letters, digits, dots, hyphens or underscores, and start with a letter or digit.');
+  }
+  return given;
+}
