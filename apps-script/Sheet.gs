@@ -120,18 +120,24 @@ function readRowAt_(tab, row) {
   return [out];
 }
 
+/** The row of an order, looked up by its reference. */
+function findOrder_(tab, ref, action) {
+  return findRow_(tab, 'ref', ref, action);
+}
+
 /**
- * The row of an order, looked up by its reference. `action` picks the words of NOT_FOUND. Two rows with
+ * The one row with this reference in the column `id`. `action` picks the words of NOT_FOUND. Two rows with
  * one reference are never a guess: the owner copied a row, and the other one can be of somebody else.
  */
-function findOrder_(tab, ref, action) {
-  const places = readRows_(tab, ['ref']).filter(function (row) {
-    return row.ref === ref;
+function findRow_(tab, id, ref, action) {
+  const places = readRows_(tab, [id]).filter(function (row) {
+    return row[id] === ref;
   });
-  if (places.length === 0) stop_(notFound_(action), 'NO_ORDER');
+  if (places.length === 0 && id === 'ref') stop_(notFound_(action), 'NO_ORDER');
+  if (places.length === 0) stop_(notFound_(action), 'NO_REQUEST');
   if (places.length > 1) stop_(serverError_(false), 'REF_TWICE');
   const row = readRowAt_(tab, places[0].row)[0];
-  if (!row || row.ref !== ref) stop_(serverError_(true), 'ROW_MOVED'); // sorted between the two reads
+  if (!row || row[id] !== ref) stop_(serverError_(true), 'ROW_MOVED'); // sorted between the two reads
   return row;
 }
 

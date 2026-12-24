@@ -98,6 +98,8 @@ The last column of **Log** says why an order was refused:
 | `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself |
 | `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old values are only in **File → Version history**: look there and put back `status`, `statusAt` and `claimedAt`, all three. If only the status goes back, a later "I've paid" of that customer can be missed. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
+| `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
+| `NO_REQUEST` | a photo came for a request that is no longer in **Requests** |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
 | `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: a value in **Settings** is wrong or missing; an approved review holds a phone or an email address and was left out |

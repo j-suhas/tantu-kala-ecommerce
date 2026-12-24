@@ -18,6 +18,7 @@ var MESSAGES_ = {
 /** NOT_FOUND says one sentence for each action, whatever was wrong (LLD-05 section 4). */
 var NOT_FOUND_ = {
   'order.claimPaid': 'We could not find an order with those details.',
+  'request.uploadPhoto': 'This photo could not be added. Please send it on WhatsApp.',
 };
 
 /* ------------------------------ Replies ------------------------------ */
@@ -66,6 +67,8 @@ function handlerOf_(action) {
       return createOrder_;
     case 'order.claimPaid':
       return claimPaid_;
+    case 'request.create':
+      return createRequest_;
     case 'event.log':
       return logEvents_;
     case 'campaign.remaining':
