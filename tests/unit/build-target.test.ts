@@ -116,7 +116,7 @@ it('sameScript', () => {
 });
 
 describe('buildIdOf', () => {
-  const sha = 'ABCDEF0123456789abcdef0123456789abcdef01'.toLowerCase();
+  const sha = 'abcdef0123'.repeat(4);
   it('is PUBLIC_BUILD_ID, else the start of the commit, else "dev"', () => {
     expect(buildIdOf({ PUBLIC_BUILD_ID: 'sample-1' }, sha)).toBe('sample-1');
     expect(buildIdOf({ PUBLIC_BUILD_ID: '' }, sha)).toBe(sha.slice(0, 12));

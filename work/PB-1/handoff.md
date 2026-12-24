@@ -53,7 +53,7 @@ Read on `task/L3-1-b-pages`: `src/components/checkout/CheckoutPage.astro:6` and
 
 ## For PB-2: what the Google side allows and the build refuses
 
-Found by running `tests/fixtures/settings-cases.json` through the `.gs` code in a sandbox (16 of 74 cases):
+Found by running `tests/fixtures/settings-cases.json` through the `.gs` code in a sandbox (16 of 61 refused cases):
 
 - names it does not know, in every group, in an offer and in a code; also `upi.*` and a revenue target. It
   leaves them out of the export, so they never arrive, but it does not tell the owner;
