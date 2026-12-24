@@ -37,14 +37,19 @@ function closeOrders() {
 
 /** Makes the tabs of LLD-06 section 4 on the test Sheet. A tab with other columns becomes an archive tab. */
 function migrateTestSheet() {
-  changeTestSheet_(false);
-  tell_('All tabs are there.');
+  tell_('All tabs are there.' + notProtected_(changeTestSheet_(false)));
 }
 
 /** Empties the tabs of LLD-06 section 4 on the test Sheet. The old rows stay in archive tabs. */
 function resetTestSheet() {
-  changeTestSheet_(true);
-  tell_('The tabs of the new script are empty. Their old rows are in archive tabs. "Orders v1" is as it was.');
+  const open = changeTestSheet_(true);
+  tell_(
+    'The tabs of the new script are empty. Their old rows are in archive tabs. "Orders v1" is as it was.' + notProtected_(open),
+  );
+}
+
+function notProtected_(names) {
+  return names.length > 0 ? ' Not protected against slips: ' + names.join(', ') + '.' : '';
 }
 
 /** Only with ENV "test" and only on the Sheet named in TEST_SHEET_ID (R-44). */
@@ -57,12 +62,13 @@ function changeTestSheet_(empty) {
   }
   const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     if (book.getSpreadsheetTimeZone() !== 'Asia/Kolkata') book.setSpreadsheetTimeZone('Asia/Kolkata');
-    makeTabs_(book, empty);
+    const open = makeTabs_(book, empty);
     if (empty) forgetTotals_();
     SpreadsheetApp.flush();
-    return true;
+    return open;
   });
   if (!done) throw new Error('The Sheet is busy. Try again in a minute.');
+  return done;
 }
 
 /** ENV is "test". A space or a capital that slipped in does not matter. */

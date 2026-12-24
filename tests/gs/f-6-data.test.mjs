@@ -39,12 +39,12 @@ const sorted = (v) =>
 const hashOf = (payload) => createHash('sha256').update(JSON.stringify(sorted(payload)), 'utf8').digest('base64url');
 const add = (rows, column) => rows.reduce((n, r) => n + r[column], 0);
 
-/** All 35 cells of a new order from the site, by hand. */
+/** All 36 cells of a new order from the site, by hand. */
 const orderCells = (m, ref, over) => ({
   ref, key: m.key, payloadHash: expect.any(String), createdAt: { at: NOON }, channel: 'website', source: '', campaign: '',
   name: CUSTOMER.name, phone: `+91${PHONE}`, address: CUSTOMER.address, pincode: CUSTOMER.pincode, city: '', state: '', note: '',
   giftMessage: '', giftWrap: false, itemsSubtotal: 180, offerLabel: '', discount: 0, delivery: 89, wrapFee: 0, total: 269,
-  status: 'Placed', statusAt: { at: NOON }, claimedAt: '', paidAt: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
+  status: 'Placed', statusAt: { at: NOON }, claimedAt: '', paidAt: '', paymentRef: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
   courier: '', consignment: '', receiptUrl: '', labelUrl: '', ownerNotes: '', check: '', ...over,
 });
 
@@ -172,8 +172,8 @@ describe('1. every cell of an order', () => {
     s.ctx.migrateTestSheet();
     const time = 'yyyy-mm-dd hh:mm:ss';
     const of = (tab) => seen.filter((x) => x[0] === tab).map(([, c, r, nr, f]) => [c, r, nr, f]);
-    // createdAt, statusAt, claimedAt, paidAt, shippedAt, deliveredAt and status, counted by hand in LLD-06 section 4.
-    expect(of('Orders')).toEqual([4, 24, 25, 26, 27, 28].map((c) => [c, 2, 999, time]).concat([[23, 2, 999, 'list']]));
+    // createdAt, statusAt, claimedAt, paidAt, shippedAt, deliveredAt and status, counted by hand in LLD-06 section 4. Column 27, paymentRef, has none.
+    expect(of('Orders')).toEqual([4, 24, 25, 26, 28, 29].map((c) => [c, 2, 999, time]).concat([[23, 2, 999, 'list']]));
     expect(of('OrderItems')).toEqual([]);
     expect(of('Customers')).toEqual([3, 6].map((c) => [c, 2, 999, time]));
     expect(of('Log')).toEqual([[1, 2, 999, time]]);
@@ -297,7 +297,7 @@ describe('4. a month of the owner in the book', () => {
     const sheet = (name) => s.sheet(name);
     const col = (tab, name) => sheet(tab).rows[0].indexOf(name);
     let n = 0;
-    const cells = (r) => Object.fromEntries(sheet('Orders').rows[0].slice(0, 35).map((h, i) => [h, r[i] ?? '']));
+    const cells = (r) => Object.fromEntries(sheet('Orders').rows[0].slice(0, 36).map((h, i) => [h, r[i] ?? '']));
 
     const place = () => {
       const kind = KINDS[n % 4];
@@ -308,7 +308,7 @@ describe('4. a month of the owner in the book', () => {
       expect(total).toBe(kind.total);
       expect(issued.has(ref), 'a new reference').toBe(false);
       issued.add(ref);
-      const last = plain(cells(sheet('Orders').rows.at(-1))); // a new order is always the last row
+      const last = plain(cells(sheet('Orders').rows.findLast((r) => r.some((v) => v !== '' && v !== undefined)))); // a new order is always the last row that is not empty
       expect(last).toEqual(orderCells(m, ref, {
         ...m.payload.clientTotals, name: customer.name, phone: `+91${customer.phone}`, address: customer.address, note: m.payload.note ?? '', createdAt: { at: s.g.now }, statusAt: { at: s.g.now },
         giftWrap: m.payload.giftWrap === true, offerLabel: expect.any(String), check: expect.stringMatching(/^(phone|many)?$/),
@@ -347,8 +347,8 @@ describe('4. a month of the owner in the book', () => {
 
     const day = [
       ['types the next status by hand', () => { for (const st of ['Payment claimed', 'Paid', 'In making', 'Shipped', 'Delivered', 'Cancelled', 'Expired']) { const k = pick(); setStatus(k, st); book.get(k).status = st; n++; } }],
-      ['writes notes of her own', () => { for (let i = 1; i < sheet('Orders').rows.length; i += 5) sheet('Orders').rows[i][33] = 'call after 6, see 1/2'; }],
-      ['adds two columns of her own', () => { sheet('Orders').maxCols = Math.max(40, sheet('Orders').maxCols); sheet('Orders').rows.forEach((r, i) => { while (r.length < 35) r.push(''); r[35] = i ? '' : 'my colour'; r[36] = i ? i : 'my number'; }); }],
+      ['writes notes of her own', () => { for (let i = 1; i < sheet('Orders').rows.length; i += 5) sheet('Orders').rows[i][34] = 'call after 6, see 1/2'; }],
+      ['adds two columns of her own', () => { sheet('Orders').maxCols = Math.max(40, sheet('Orders').maxCols); sheet('Orders').rows.forEach((r, i) => { while (r.length < 36) r.push(''); r[36] = i ? '' : 'my colour'; r[37] = i ? i : 'my number'; }); }],
       ['types a WhatsApp order as a row', () => sheet('Orders').rows.push([`OWN-${n}`, '', '', s.date(s.g.now), 'whatsapp', '', '', 'Typed Customer', Number(PHONE), 'typed', 411038, '', '', '', '', false, 500, '', 0, 0, 0, 500, 'Paid'])],
       ['types that row at the top', () => sheet('Orders').rows.splice(1, 0, [`OWN-TOP-${n}`, '', '', s.date(s.g.now), 'instagram'])],
       ['copies a row and empties the key, as the README says', () => { const from = sheet('Orders').rows[rowOf(pick())]; const copy = [...from]; copy[0] = `OWN-COPY-${n}`; copy[1] = ''; copy[4] = 'whatsapp'; sheet('Orders').rows.push(copy); }],
@@ -358,7 +358,7 @@ describe('4. a month of the owner in the book', () => {
       ['writes a sum below the last order', () => sheet('Orders').rows.push(Object.assign(Array(22).fill(''), { 20: 'Total', 21: 99999 }))],
       ['makes the tab as short as the orders', () => { sheet('Orders').maxRows = sheet('Orders').rows.length; }],
     ];
-    for (let c = 0; c < 35; c++) day.push([`sorts Orders by column ${c + 1}`, () => sortBy('Orders', c, c % 2)]);
+    for (let c = 0; c < 36; c++) day.push([`sorts Orders by column ${c + 1}`, () => sortBy('Orders', c, c % 2)]);
     for (let c = 0; c < 11; c++) day.push([`sorts OrderItems by column ${c + 1}`, () => sortBy('OrderItems', c, c % 2)]);
     for (let c = 0; c < 7; c++) day.push([`sorts Customers by column ${c + 1}`, () => sortBy('Customers', c, c % 2)]);
     // Colours, filters and hidden rows change no value and no place: getValues and appendRow do not see them.
@@ -366,7 +366,7 @@ describe('4. a month of the owner in the book', () => {
     for (let i = 0; i < 20; i++) place();
     let step = 0;
     while (issued.size < 300 || step < day.length) {
-      const [what, work] = day[(step * 7) % day.length]; // 7 and 64 share no factor: every step comes, mixed
+      const [what, work] = day[(step * 7) % day.length]; // 7 and 65 share no factor: every step comes, mixed
       s.g.now += 3 * HOUR;
       work();
       // A row she types or inserts makes the tab longer, as at Google.

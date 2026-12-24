@@ -162,7 +162,7 @@ describe('one order for one key, whatever happens in between', () => {
       sorts: (s) => orders(s).splice(1, 3, ...orders(s).slice(1).reverse()),
       'deletes another order': (s) => orders(s).splice(1, 1),
       'types rows above, below and far below': (s) => (orders(s).splice(1, 0, ['OWN-1', '', '', '', 'whatsapp']), orders(s).push(['OWN-2'], ...Array.from({ length: 40 }, () => []), ['', '', '', '', '', '', '', 'only a name'])),
-      'adds a column on the right': (s) => ((s.sheet('Orders').maxCols = 40), orders(s).forEach((r, i) => ((r[35] = ''), (r[36] = `own ${i}`)))),
+      'adds a column on the right': (s) => ((s.sheet('Orders').maxCols = 40), orders(s).forEach((r, i) => ((r[36] = ''), (r[37] = `own ${i}`)))),
       'empties the other tabs': (s) => ['OrderItems', 'Customers', 'Log', 'PriceList'].forEach((t) => (s.sheet(t).rows.length = 1)),
       'moves the order on': (s) => s.setCell('Orders', 2, 'status', 'Shipped'),
     };
@@ -191,7 +191,7 @@ describe('one order for one key, whatever happens in between', () => {
 
   test('B1: the owner puts a row in the middle at that moment: the last order is not overwritten', () => {
     const s = started();
-    const done = during(s, 'Orders.appendRow', 'before', () => orders(s).splice(2, 0, blank(35)));
+    const done = during(s, 'Orders.appendRow', 'before', () => orders(s).splice(2, 0, blank(36)));
     expect(send(s, order(4)).ok).toBe(true);
     expect(done.yet).toBe(true);
     expect(names(s)).toContain('Sample D'); // saved and answered with ok before
