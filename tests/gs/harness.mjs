@@ -72,7 +72,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     protections: [], // { tab, from, to, rows, warningOnly }
     triggers: [], // time triggers of this account
     answers: [], // what the owner does in the next dialogs: text for OK, null for Cancel
-    dialogs: [], // { kind, text } of every dialog that opened
+    dialogs: [], // { kind, title, text, buttons } of every dialog that opened
     active: null, // what is selected: { tab, row, column, rows, columns }
     refuseLock: 0,
     locked: false,
@@ -264,13 +264,16 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
           notInLock('dialog');
           if (!g.canAsk) throw new Error('harness: no dialogs in a run that nobody started in the Sheet');
           g.fail.dialog?.(kind);
-          g.dialogs.push({ kind, text: a.filter((x) => typeof x === 'string').join('\n') });
+          const buttons = Object.values(ButtonSet).includes(a.at(-1)) ? a.at(-1) : null;
+          const [title, text] = buttons ? a.slice(0, -1) : a;
+          g.dialogs.push({ kind, title: text === undefined ? '' : title, text: text ?? title, buttons });
         };
+        const ButtonSet = { OK: 'set OK', OK_CANCEL: 'set OK_CANCEL', YES_NO: 'set YES_NO' };
         const Button = { OK: 'OK', CANCEL: 'CANCEL', CLOSE: 'CLOSE', YES: 'YES', NO: 'NO' };
         return {
           createMenu: () => menu,
           Button,
-          ButtonSet: { OK: 'OK', OK_CANCEL: 'OK_CANCEL', YES_NO: 'YES_NO' },
+          ButtonSet,
           alert: (...a) => (open('alert', a), Button.OK),
           prompt: (...a) => {
             open('prompt', a);
