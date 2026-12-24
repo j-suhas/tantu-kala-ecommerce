@@ -10,7 +10,7 @@ interface Props {
   shop: Shop;
   form: Draft;
   errors: Record<string, string>;
-  onChange: (patch: Draft) => void;
+  onChange: (patch: Draft, found?: boolean) => void;
   onLeave: (field: FormField) => void;
 }
 
@@ -32,17 +32,25 @@ export const LABELS: Record<string, [label: string, id: string]> = {
 const PIN_HINT = 'City and state fill in from this.';
 const PIN_FAILED = "We couldn't look this up. Type your city and state below.";
 
-/** Looks a pincode up once. Never blocks, and never writes over what the customer typed. */
+/** The pincode when it is complete, or ''. */
+export function pinOf(form: Draft): string {
+  const checked = checkField('pincode', form.pincode);
+  return (checked.ok && checked.value) || '';
+}
+
+/**
+ * Looks a pincode up once. Never blocks, and only fills what is empty. What an older pincode filled in is empty by
+ * then: `change` in CheckoutApp takes it out with the first changed digit.
+ */
 function usePlace(form: Draft, onChange: Props['onChange']): string {
   const [hint, setHint] = useState(PIN_HINT);
-  const checked = checkField('pincode', form.pincode);
-  const pin = checked.ok ? checked.value! : '';
+  const pin = pinOf(form);
   const done = useRef(form.city ? pin : '');
-  const filled = useRef<{ city?: string; state?: string }>({});
   const now = useRef(form);
   now.current = form;
   useEffect(() => {
-    if (!pin || pin === done.current) return;
+    if (!pin) done.current = '';
+    if (pin === done.current) return;
     const stop = new AbortController();
     let late: ReturnType<typeof setTimeout> | undefined;
     const wait = setTimeout(async () => {
@@ -54,10 +62,9 @@ function usePlace(form: Draft, onChange: Props['onChange']): string {
         done.current = pin;
         const patch: Draft = {};
         for (const f of ['city', 'state'] as const)
-          if (!now.current[f]?.trim() || now.current[f] === filled.current[f]) patch[f] = place[f];
-        filled.current = { ...filled.current, ...patch };
+          if (!now.current[f]?.trim()) patch[f] = place[f];
         setHint(PIN_HINT);
-        if (Object.keys(patch).length) onChange(patch);
+        if (Object.keys(patch).length) onChange(patch, true);
       } catch {
         if (!stop.signal.aborted || stop.signal.reason === 'late') setHint(PIN_FAILED);
       } finally {

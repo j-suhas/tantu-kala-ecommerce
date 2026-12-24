@@ -6,7 +6,7 @@
  * order", enters the details.
  */
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef } from 'preact/hooks';
-import { BAG_EVENT, clearBag, countPieces, getBag, lineKey, removeLine } from '../../lib/bag';
+import { BAG_EVENT, clearBag, countPieces, getBag, lineKey, removeLine, slot } from '../../lib/bag';
 import { next, type CheckoutEvent, type CheckoutState } from '../../lib/checkout-machine';
 import {
   UNCONFIRMED,
@@ -27,7 +27,7 @@ import type { Totals, TotalsFailure } from '../../lib/pricing';
 import type { CartLine } from '../../lib/types';
 import { orderMessage, whatsappLink } from '../../lib/whatsapp';
 import Bag from './Bag';
-import Details, { LABELS, pathOf } from './Details';
+import Details, { LABELS, pathOf, pinOf } from './Details';
 import Failure from './Failure';
 import Offers from './Offers';
 import Placed from './Placed';
@@ -39,6 +39,8 @@ const ORDER_THESE = 'Hello, I would like to order these pieces.';
 const QUOTE_THESE = 'Hello, I would like a quote for these pieces.';
 const HEADING = 'co-title';
 const KEY_STORE = 'tk_checkout_key_v2';
+/** Which of city and state came from the pincode: `{ city: true }`. Beside the draft in this tab, nothing personal. */
+const looked = slot('sessionStorage', 'tk_checkout_looked_v2');
 
 interface Now {
   screen: CheckoutState;
@@ -153,9 +155,17 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (ref.current!.screen === 'cart') ref.current!.screen = go('continue');
   }
 
-  function change(patch: Draft) {
+  /** `found`: the city and state come from the pincode and not from her. They go with that pincode. */
+  function change(patch: Draft, found = false) {
     if (onSite && ref.current!.screen !== 'placing') enter();
     const now = ref.current!;
+    const own = { ...looked.get() };
+    const newPin = 'pincode' in patch && pinOf(patch) !== pinOf(now.form);
+    for (const f of ['city', 'state'] as const) {
+      if (newPin && own[f] === true) patch = { ...patch, [f]: '' };
+      if (f in patch) own[f] = found;
+    }
+    looked.set(own);
     const form = { ...now.form, ...patch };
     if (onSite) saveDraft(form);
     const errors = { ...now.errors };
