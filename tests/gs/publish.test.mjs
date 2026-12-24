@@ -1,0 +1,303 @@
+// PB-2 step 2: Check and Publish. What the owner reads is written out here in words, not taken from the script.
+import { describe, expect, test } from 'vitest';
+import { EMAIL, PHONE } from '../contracts/load.mjs';
+import { during, example, gsSource, MINUTE } from './harness.mjs';
+import { approve, BASE, everything, GOOD_REPLY, HOOK, posts, published, setValue, shop, start } from './publish-kit.mjs';
+
+const NOTHING = 'Nothing was sent to the site.';
+const lastLog = (s) => s.rows('Log').at(-1);
+
+describe('Check', () => {
+  test('all good: it says so, writes only a Log row, and calls nobody', () => {
+    const s = approve(shop());
+    const before = JSON.stringify(s.sheet('Settings').rows);
+    expect(start(s, 'checkBeforePublish')).toMatch(/^No mistakes found\. .*1 review.*Publish/s);
+    expect(lastLog(s)).toMatchObject({ action: 'publish.check', code: 'OK', error: '' });
+    expect([s.calls, JSON.stringify(s.sheet('Settings').rows), s.sheet('Publish log')]).toEqual([[], before, undefined]);
+  });
+  test('mistakes: each with its row; a long list is cut and says how many more', () => {
+    const s = shop();
+    setValue(s, 'giftWrap.fee', 501);
+    const one = start(s, 'checkBeforePublish');
+    expect(one).toContain('Settings, row 4, giftWrap.fee');
+    expect(lastLog(s)).toMatchObject({ code: 'STOPPED', error: 'MISTAKES' });
+    for (let i = 0; i < 30; i++) approve(s, { rating: 9 });
+    const many = start(s, 'checkBeforePublish');
+    expect(many.match(/^- /gm)).toHaveLength(12);
+    expect(many).toContain('and 19 more');
+  });
+  test('it works without any property: Check needs no address', () => {
+    expect(start(shop({ props: { DEPLOY_HOOK_TEST: undefined, ENV: undefined, SITE_URL: undefined } }), 'checkBeforePublish')).toMatch(/^No mistakes/);
+  });
+});
+
+describe('Publish', () => {
+  test('one snapshot, then one call, and the window says started, not published', () => {
+    const s = approve(shop());
+    const text = start(s, 'publishSite', 'YES');
+    expect(posts(s)).toHaveLength(1);
+    expect(posts(s)[0].url).toBe(HOOK);
+    expect(published(s)).toHaveLength(1);
+    const [row] = published(s);
+    expect(JSON.parse(row.snapshot)).toEqual(BASE);
+    expect(row).toMatchObject({ result: 'Sent', version: expect.stringMatching(/^S-260101-[A-HJ-NP-Z2-9]{4}$/) });
+    expect(row.time.getTime()).toBe(s.g.now);
+    expect(text).toContain('started');
+    expect(text).toContain('Is it live?');
+    expect(text).not.toMatch(/is live|is published|was published/i);
+    expect(lastLog(s)).toMatchObject({ action: 'publish', code: 'OK', error: 'SENT' });
+    // The build now gets this version with these settings.
+    const reply = s.post(example('site.export', 'settings and reviews').request);
+    expect(reply.data).toMatchObject({ settingsVersion: row.version, settings: BASE });
+  });
+  test('the row is there before the call: the build may ask at once', () => {
+    const s = shop();
+    let seen;
+    s.web.hook = () => { seen = s.ctx.settingsVersion_(); return { code: 200, body: GOOD_REPLY }; };
+    start(s, 'publishSite', 'YES');
+    expect(seen).toBe(published(s)[0].version);
+  });
+  test('the window before it shows what changes since the last publish, in words', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES');
+    s.g.now += 10 * MINUTE;
+    setValue(s, 'shipping.standard', 99);
+    setValue(s, 'offers.codes', '[{"code":"DIWALI10","percentOff":10,"minGoods":300}]');
+    start(s, 'publishSite', 'NO');
+    expect(s.dialogs).toHaveLength(1);
+    expect(s.dialogs[0].text).toContain('Delivery charge: ₹99 (was ₹89)');
+    expect(s.dialogs[0].text).toMatch(/Codes: DIWALI10 10% off from ₹300 \(was none\)/);
+    expect(s.dialogs[0].text).not.toContain('Gift wrap');
+    expect([posts(s).length, published(s).length]).toEqual([1, 1]);
+  });
+  test('No, or the window closed: nothing happens', () => {
+    for (const answer of ['NO', null]) {
+      const s = shop();
+      start(s, 'publishSite', answer);
+      expect([s.dialogs.length, s.calls, s.sheet('Publish log'), s.rows('Log')]).toEqual([1, [], undefined, []]);
+    }
+  });
+  test('a mistake in Settings or Reviews: named, and nothing is sent or saved', () => {
+    const s = approve(shop(), { text: `Call ${PHONE}` });
+    setValue(s, 'shipping.freeAbove', 1);
+    const text = start(s, 'publishSite', 'YES');
+    expect(text).toContain(NOTHING);
+    expect(text).toContain('Settings, row 3, shipping.freeAbove');
+    expect(text).toContain('Reviews, row 2');
+    expect([s.calls, s.sheet('Publish log')]).toEqual([[], undefined]);
+  });
+  test('R-32: a hostile label stays text in the snapshot', () => {
+    const s = shop({ settings: { ...BASE, offers: { auto: [{ minGoods: 1, percentOff: 5, label: '=HYPERLINK("x")' }], codes: [] } } });
+    start(s, 'publishSite', 'YES');
+    expect(JSON.parse(published(s)[0].snapshot).offers.auto[0].label).toBe('=HYPERLINK("x")');
+  });
+});
+
+describe('not twice in a few minutes', () => {
+  test('refused for three minutes, with the time from which it works; then it works', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES'); // 12:00 in India
+    s.g.now += 2 * MINUTE;
+    expect(start(s, 'publishSite', 'YES')).toMatch(/12:03/);
+    expect(lastLog(s)).toMatchObject({ code: 'STOPPED', error: 'TOO_SOON' });
+    expect(posts(s)).toHaveLength(1);
+    s.g.now += MINUTE;
+    start(s, 'publishSite', 'YES');
+    expect([posts(s).length, published(s).length]).toEqual([2, 2]);
+  });
+  test('two people at once: the second one is stopped inside the lock', () => {
+    const s = shop();
+    // While the first window is open, the other person publishes.
+    const text = start(s, 'publishSite', () => {
+      const mine = s.answers;
+      s.answers = ['YES'];
+      s.ctx.publishSite();
+      s.answers = mine;
+      return 'YES';
+    });
+    expect(posts(s)).toHaveLength(1);
+    expect(published(s)).toHaveLength(1);
+    expect(text).toMatch(/12:03/);
+  });
+  test('after a publish that was not sent she need not wait', () => {
+    const s = shop();
+    s.web.hook = { code: 404, body: {} };
+    start(s, 'publishSite', 'YES');
+    s.web.hook = { code: 200, body: GOOD_REPLY };
+    expect(start(s, 'publishSite', 'YES')).toContain('started');
+    expect(published(s).map((r) => r.result)).toEqual(['Not sent', 'Sent']);
+  });
+});
+
+describe('Settings changed while the window was open', () => {
+  const changes = {
+    'another price': (s) => setValue(s, 'shipping.standard', 10),
+    'a mistake': (s) => setValue(s, 'shipping.standard', 900),
+    'one review more': (s) => approve(s),
+  };
+  for (const [name, change] of Object.entries(changes)) test(name, () => {
+    const s = shop();
+    const text = start(s, 'publishSite', () => { change(s); return 'YES'; });
+    expect(text).toContain(NOTHING);
+    expect(posts(s)).toEqual([]);
+    expect(s.sheet('Publish log')?.rows.length ?? 0).toBeLessThan(2);
+  });
+  test('sorted meanwhile: nothing of it changes, so it goes on', () => {
+    const s = shop();
+    const text = start(s, 'publishSite', () => { const { rows } = s.sheet('Settings'); rows.push(...rows.splice(1).reverse()); return 'YES'; });
+    expect(text).toContain('started');
+    expect(JSON.parse(published(s)[0].snapshot)).toEqual(BASE);
+  });
+});
+
+describe('the address', () => {
+  const cases = {
+    'none': [{ DEPLOY_HOOK_TEST: undefined }, 'NO_ADDRESS', /DEPLOY_HOOK_TEST/],
+    'only spaces': [{ DEPLOY_HOOK_TEST: '  ' }, 'NO_ADDRESS', /DEPLOY_HOOK_TEST/],
+    'the test project has one named for production': [{ DEPLOY_HOOK_PRODUCTION: HOOK }, 'OTHER_ADDRESS', /DEPLOY_HOOK_PRODUCTION/],
+    'the test project has only the one for production': [{ DEPLOY_HOOK_TEST: undefined, DEPLOY_HOOK_PRODUCTION: HOOK }, 'OTHER_ADDRESS', /DEPLOY_HOOK_PRODUCTION/],
+    'the live project has one named for the test': [{ ENV: 'production', DEPLOY_HOOK_PRODUCTION: HOOK }, 'OTHER_ADDRESS', /DEPLOY_HOOK_TEST/],
+    'no ENV': [{ ENV: undefined }, 'ENV', /ENV/],
+    'an unknown ENV': [{ ENV: 'live' }, 'ENV', /ENV/],
+    'another site': [{ DEPLOY_HOOK_TEST: 'https://evil.example/deploy_hooks/made-up-0001' }, 'BAD_ADDRESS', /DEPLOY_HOOK_TEST/],
+    'a look-alike': [{ DEPLOY_HOOK_TEST: HOOK.replace('cloudflare.com', 'cloudflare.com.evil.example') }, 'BAD_ADDRESS', /DEPLOY_HOOK_TEST/],
+    'not https': [{ DEPLOY_HOOK_TEST: HOOK.replace('https', 'http') }, 'BAD_ADDRESS', /DEPLOY_HOOK_TEST/],
+  };
+  for (const [name, [props, word, says]] of Object.entries(cases)) test(name, () => {
+    const s = shop({ props });
+    const text = start(s, 'publishSite', 'YES');
+    expect(text).toContain(NOTHING);
+    expect(text).toMatch(says);
+    expect([s.calls, s.sheet('Publish log'), lastLog(s).error]).toEqual([[], undefined, word]);
+    expect(everything(s)).not.toContain('made-up-0001');
+  });
+  test('the live project uses its own', () => {
+    const s = shop({ props: { ENV: 'production', DEPLOY_HOOK_TEST: undefined, DEPLOY_HOOK_PRODUCTION: ` ${HOOK} ` } });
+    s.web.hook = { code: 200, body: { ...GOOD_REPLY, result: { branch: 'main' } } };
+    expect(start(s, 'publishSite', 'YES')).toContain('started');
+    expect(posts(s)[0].url).toBe(HOOK);
+  });
+  test('it builds the wrong site: said, and not called started', () => {
+    for (const [ENV, branch] of [['test', 'main'], ['production', 'v2']]) {
+      const s = shop({ props: { ENV, DEPLOY_HOOK_TEST: undefined, [`DEPLOY_HOOK_${ENV.toUpperCase()}`]: HOOK } });
+      s.web.hook = { code: 200, body: { ...GOOD_REPLY, result: { branch } } };
+      const text = start(s, 'publishSite', 'YES');
+      expect(text).not.toContain('started');
+      expect(text).toContain(`DEPLOY_HOOK_${ENV.toUpperCase()}`);
+      expect([published(s)[0].result, lastLog(s).error]).toEqual(['Not sent', 'WRONG_SITE']);
+    }
+  });
+});
+
+describe('what Cloudflare answers', () => {
+  const quoting = () => { throw new Error(`Address unavailable: ${HOOK}`); };
+  const cases = {
+    'a build that is still waiting': [{ code: 200, body: { success: true, result: { already_exists: true } } }, 'Sent', 'SENT', /started/],
+    'the address is gone': [{ code: 404, body: {} }, 'Not sent', 'REFUSED', /DEPLOY_HOOK_TEST/],
+    'too many calls': [{ code: 429, body: {} }, 'Not sent', 'REFUSED', /did not take/],
+    'success false': [{ code: 200, body: { success: false } }, 'Not sent', 'REFUSED', /did not take/],
+    'no answer, with the address in the error': [quoting, 'Not known', 'NOT_KNOWN', /not known whether/],
+    'a fault there': [{ code: 503, body: 'x' }, 'Not known', 'NOT_KNOWN', /not known whether/],
+    'another page': [{ code: 200, body: '<html>' }, 'Not known', 'NOT_KNOWN', /not known whether/],
+    'null': [{ code: 200, body: 'null' }, 'Not known', 'NOT_KNOWN', /not known whether/],
+    'sent somewhere else': [{ code: 302, body: '' }, 'Not known', 'NOT_KNOWN', /not known whether/],
+  };
+  for (const [name, [answer, result, word, says]] of Object.entries(cases)) test(name, () => {
+    const s = shop({ props: { OWNER_EMAIL: 'owner (fake)' } });
+    s.web.hook = answer;
+    const text = start(s, 'publishSite', 'YES');
+    expect(text).toMatch(says);
+    if (result !== 'Sent') expect(text).not.toContain('has started');
+    expect(posts(s)).toHaveLength(1);
+    expect(posts(s)[0].options).toMatchObject({ muteHttpExceptions: true, followRedirects: false });
+    expect([published(s).map((r) => r.result), lastLog(s).error]).toEqual([[result], word]);
+    expect(everything(s)).not.toContain('made-up-0001'); // R-46
+  });
+});
+
+describe('faults at Google', () => {
+  test('any call of Google can fail: one window, and it is true', () => {
+    // Counts the calls of a good run first, then lets each of them fail once.
+    const run = (n) => {
+      const s = shop();
+      let count = 0;
+      const fail = () => { if (++count === n) throw new Error(`Service error ${HOOK}`); };
+      for (const name of ['read', 'write', 'flush', 'open', 'insert', 'lock', 'unlock', 'format']) s.g.fail[name] = fail;
+      start(s, 'publishSite', 'YES');
+      return { s, count };
+    };
+    const { count } = run(0);
+    expect(count).toBeGreaterThan(20);
+    const seen = new Set();
+    for (let n = 1; n <= count; n++) {
+      const { s } = run(n);
+      const text = s.dialogs.at(-1).text;
+      const isSent = posts(s).length === 1;
+      seen.add(isSent);
+      expect(s.g.locked, `call ${n}`).toBe(false);
+      expect(text, `call ${n}`).toMatch(isSent ? /has started/ : /^Nothing was sent to the site\./);
+      expect(everything(s)).not.toContain('made-up-0001');
+      if (isSent) continue;
+      // Her next step works, at the latest after the few minutes.
+      s.g.fail = {};
+      s.g.now += 3 * MINUTE;
+      expect(start(s, 'publishSite', 'YES'), `after call ${n}`).toContain('has started');
+      expect(s.ctx.settingsVersion_()).toBe(published(s).at(-1).version);
+    }
+    expect([...seen].sort()).toEqual([false, true]);
+  });
+  test('the Sheet is busy', () => {
+    const s = shop();
+    s.g.refuseLock = 1;
+    expect(start(s, 'publishSite', 'YES')).toMatch(/^Nothing was sent to the site\. .*busy.*Try again/);
+    expect(lastLog(s).error).toBe('LOCK');
+  });
+  test('the result cannot be written: still the truth, and the row does not say Sent', () => {
+    const s = shop();
+    s.web.hook = () => { s.g.refuseLock = 5; return { code: 200, body: GOOD_REPLY }; };
+    expect(start(s, 'publishSite', 'YES')).toContain('has started');
+    expect(published(s)[0].result).toBe('Started');
+  });
+  test('the log is sorted while the call goes out: the result lands in the right row', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES');
+    s.g.now += 5 * MINUTE;
+    s.web.hook = () => { const { rows } = s.sheet('Publish log'); rows.push(...rows.splice(1).reverse()); return { code: 404, body: {} }; };
+    start(s, 'publishSite', 'YES');
+    expect(published(s).map((r) => r.result)).toEqual(['Not sent', 'Sent']);
+  });
+  test('the first row of Publish log was changed: refused, and both steps it names work', () => {
+    for (const repair of [(s) => { s.sheet('Publish log').rows[0][1] = 'version'; }, (s) => { s.sheet('Publish log').name = 'old log'; }]) {
+      const s = shop();
+      start(s, 'publishSite', 'YES');
+      s.g.now += 5 * MINUTE;
+      s.sheet('Publish log').rows[0][1] = 'my version';
+      expect(start(s, 'publishSite', 'YES')).toMatch(/first row of the tab Publish log.*[Rr]ename/);
+      expect(posts(s)).toHaveLength(1);
+      repair(s);
+      expect(start(s, 'publishSite', 'YES')).toContain('has started');
+    }
+  });
+  test('Settings is missing or its first row changed', () => {
+    const s = shop();
+    s.sheet('Settings').rows[0][1] = 'amount';
+    for (const item of ['checkBeforePublish', 'publishSite']) expect(start(s, item, 'YES')).toMatch(/A tab is missing, or its first row was changed/);
+    expect(s.calls).toEqual([]);
+  });
+  test('a row of the owner lands below the new one at that moment: the build would read hers, so nothing is sent', () => {
+    const s = shop();
+    start(s, 'publishSite', 'YES');
+    s.g.now += 5 * MINUTE;
+    const done = during(s, 'Publish log.appendRow', 'after', () => s.sheet('Publish log').rows.push(['', 'my own line']));
+    expect(start(s, 'publishSite', 'YES')).toContain(NOTHING);
+    expect([done.yet, posts(s).length]).toEqual([true, 1]);
+    expect(start(s, 'publishSite', 'YES')).toContain('has started');
+  });
+});
+
+test('R-46, R-33: the address is read in one place, and nothing builds a page or keeps an error text', () => {
+  const files = ['Publish.gs', 'Live.gs', 'Restore.gs', 'SettingsCheck.gs'].map(gsSource).join('\n');
+  expect(files).not.toMatch(/HtmlService|innerHTML|\bconsole\b|Logger|err\.(message|stack)|String\(err/);
+  expect(files.match(/DEPLOY_HOOK_/g)).toHaveLength(1);
+  expect(files).not.toContain(EMAIL);
+});
