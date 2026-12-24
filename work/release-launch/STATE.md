@@ -1,6 +1,14 @@
 # Launch sprint state (updated 24 Dec 2026, 08:30)
 Release branch: release/launch   Wave: 1
 
+## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
+- Launch scope first: L3-1 B, L3-3, OPS-MENU, L4-1, L4-2, L6-1, L5-1, PB-2, then wave 7. After that, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
+- No free slot: the brief of the next task is written before a slot opens. Next in line: L3-3 A, PB-2 (`task/PB-2-publish`), L5-1 (`task/L5-1-status`), L6-1 script half (`task/L6-1-a-script`), L4-2 (`task/L4-2-a-page`, after L4-1 part A), all with approved briefs
+- Script tasks run side by side when each has its own `.gs` file. Lines for shared files (menu, router, harness) come as a patch in the handoff, the lead applies them
+- Testers and reviewers start together on the same commit, and the builder gets one list, once. A second round only for Blocker, Major, or money and customer data
+- Low-risk tasks: one reviewer, no testers. The lead does not repeat a test run that the builder just made on the same commit
+- Chat to Suhas: only what needs them or a real milestone
+
 ## Done (merged)
 - LS-0 set-up, D-134 to D-142 logged, LS-GAP
 - DES-R3 parts A and B (#83, #84): 11 mockups, all planned pages
@@ -29,9 +37,11 @@ Release branch: release/launch   Wave: 1
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
   9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
+  10. L4-1 part A (custom order page with photos, closed by a switch; `task/L4-1-a-page`, Opus, agent af15e2bc434531e75): built, last tests run. Part B (the script half) after OPS-MENU part A is merged
+  11. PB-2 (publish from the Sheet, `task/PB-2-publish`, Opus, agent a71f19602922b5ebb): being built since 23:25, on top of the OPS-MENU branch
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Mark paid, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily` 91d1277): built, rulings confirmed. tk-test-breaker: 2 Major, 4 Minor, 3 Nit, no order lost (3ea6586 on `test/OPS-MENU-a-breaker`). tk-test-data still runs; then one list to the builder. Then fixes, tk-security and tk-reviewer (Opus), PR, merge, push to the test copy (new permission: time triggers). Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
-  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): fix round 1 done and merged with the release (5c32e0d, all tests green). Security and code review: changes needed (3 Major: another tab's order shown as one's own; a cleared code blocks; privacy text). Fix round 2 runs (agent ae04ea345d35cef23). Then the two reviewers look again, tk-test-look (Sonnet), PR, merge. Run its browser tests with ONE worker, they share one fake Sheet. They stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B
+  8. OPS-MENU part A (Mark paid, Undo, Mark shipped, expiry, digest, nightly scan; `task/OPS-MENU-a-daily` 2ebde5c, pushed): testers and security review answered in two fix rounds, all tests green on 5262e12. tk-reviewer: 1 Major, 2 Minor, 4 Nit, all small, listed in `work/OPS-MENU/review.md`. Fix round 3 runs (agent aaa64c56a0b76da24), and beside it the short second look by tk-security (agent a35fab0087fcb262e, its finding 1 was Major), verify and review files, PR, merge, push to the test copy (new permission: time triggers), steps in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
+  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): PR 106 (395edaa), everything green here, design check without Blocker or Major. Merge when CI is green, then start L3-3 part A at once (`task/L3-3-a-pay`, brief has the points of all reviews)
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
