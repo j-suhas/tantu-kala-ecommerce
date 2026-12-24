@@ -1,8 +1,10 @@
 // tk-test-breaker, L4-1 part A: whatever a customer types, a message that leaves the page follows the contract.
 import { describe, expect, it } from 'vitest';
+import { EMAIL } from '../contracts/load.mjs';
 import { requestProblems } from '../contracts/guards.mjs';
 import { buildRequest, formMessage, whatsappLink, type Form } from '../../src/components/request/request';
 
+const AT = EMAIL.slice(EMAIL.indexOf('@'));
 const TODAY = '2026-12-24';
 const base: Form = { description: 'Sample words.', name: 'Sample Customer', phone: '9000000001' };
 const problems = (payload: unknown) => requestProblems({ v: 1, action: 'request.create', key: 'A'.repeat(22), buildId: 'dev', hp: '', payload });
@@ -12,7 +14,7 @@ const nasty = [
   '\u202Egnp.exe', '\u200Fשלום', 'सुहास को क्रोशिया', '👩‍👩‍👧‍👦🧶', '\uD83D', 'a\u0000b', 'a\u0085b', 'a\u2028b', 'a\tb', 'a\r\nb\rc\nd',
   '   ', '\n\n\n', '\u200B\u200B', '\u3164', '\u00A0', '\uFE0F', '\u0301', 'x'.repeat(5000), 'é'.repeat(1000), '🧶'.repeat(500), '🧶'.repeat(501),
   "O'Neil", '-Asha', '9000000001', '+91 90000 00001', '०९', '1e3', '0x10', '10001', '10000', '0', '-5', '2.5', '1,000', ' 7 ', '٣',
-  '2026-12-24', '2026-12-23', '2026-02-30', '12026-12-24', '9999-12-31', 'a@b.co', 'a@b', '@b.co', 'a@b.c', `${'a'.repeat(250)}@b.co`, 'a@b.co\n', 'a b@c.co', 'half',
+  '2026-12-24', '2026-12-23', '2026-02-30', '12026-12-24', '9999-12-31', `a${AT}`, 'a@b', AT, 'a@b.c', `${'a'.repeat(250)}${AT}`, `a${AT}\n`, `a b${AT}`, 'half',
 ];
 
 describe('L4-1 words from the customer', () => {

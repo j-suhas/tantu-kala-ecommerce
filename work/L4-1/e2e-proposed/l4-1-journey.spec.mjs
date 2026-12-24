@@ -159,6 +159,7 @@ test('a fault on our side: we do not know, with Retry; one that will not pass: o
   await send(page);
   await expect(id(page, 'request-failed')).toContainText('We do not know if your request arrived');
   server.plan = () => no('SERVER', { retryable: false });
+  await page.waitForTimeout(550); // two clicks at one place within half a second count as one
   await id(page, 'retry').click();
   await expect(id(page, 'request-failed')).toHaveAttribute('data-why', 'refused');
   await expect(id(page, 'retry')).toHaveCount(0);
@@ -290,7 +291,7 @@ for (const [name, leave] of [
     // Back can bring the living page back; then it goes on by itself.
     await expect(failed.or(id(page, 'request-sent')).first()).toBeVisible({ timeout: 20_000 });
     if (await failed.isVisible()) {
-      await expect(failed).toContainText('we do not know if your request arrived');
+      await expect(failed).toContainText('We do not know if your request arrived');
       await expect(failed).toContainText('The page was loaded again, so your 2 photos are not here any more.');
       await expect(id(page, 'sent-words')).toHaveText(WORDS);
       await id(page, 'retry').click();
@@ -379,6 +380,7 @@ test('the server refuses one field: its message stands there, and the next try h
   await id(page, 'field-phone').fill(OTHER_PHONE);
   await expect(page.locator('#rq-problem')).toHaveCount(0);
   server.plan = () => undefined;
+  await page.waitForTimeout(550); // two clicks at one place within half a second count as one
   await send(page);
   await expect(id(page, 'request-sent')).toBeVisible();
   expect(new Set(creates(server).map((m) => m.key)).size).toBe(1);

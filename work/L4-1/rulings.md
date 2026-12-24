@@ -29,3 +29,16 @@ m=>m
 25. **confirm** The form's script is 19.4 KB gzipped, over the 15 KB of the brief: 12.9 KB is the form with the shared order client and the field checks, 6.6 KB is Preact and small shared parts, which the shop's filter and the checkout use too. It loads only on this page. Cost: to get under 15 KB the form has to be written without Preact.
 26. The page component is loaded only when the switch is open. An ordinary import left an unused stylesheet in the closed build. Cost: none seen.
 27. The browser suite ran with one slot. Its large-photo test measures time, and three runs side by side would disturb it. Cost: about ten minutes.
+
+## Fix round 1 (attack tester)
+
+28. A photo without a clear answer: "We do not know if this photo arrived", and Retry sends the same bytes with the same token. "Did not go through" stays for photos that were never tried, or that met the limit of the day. Cost: text only.
+29. A damaged photo: the page refuses a JPEG without an end mark behind the start of the picture, and any file that `decode()` refuses (iPhone). The mark inside a small preview picture does not count. A JPEG with a hole in the middle, or a cut-off PNG in Chromium, still passes. Cost: the rare good photo without an end mark goes to WhatsApp.
+30. When a photo fails after more than 20 seconds, the others are not tried by themselves. Each keeps its own Retry. One upload can take 62 seconds, so that is the longest wait for a way out. A photo that fails quickly does not stop the others. Cost: a tap for each photo after a slow fault.
+31. Who empties a field after a try removes the whole request from this tab's memory. The open page still knows the key, so a resend there is the same request. After a reload it is a new one. Cost: a possible second request, which the owner sees.
+32. "Clear this page" is one button on the failure screen, always there, without a question. Cost: a wrong tap loses the text.
+33. Two taps at the same place (24 px) within half a second count as one, for every button and link of the form. The keyboard is not affected. Cost: none seen.
+34. Terms and Privacy open in a new tab and say so to screen readers. The checkout opens them in the same tab today. Cost: none.
+35. When the browser stores nothing: "Keep this page open. This browser forgets your request when you reload or leave." It stands on the failure screen and the photo screen. Cost: none.
+36. "Getting photo 1 ready" gets 50 ms on the screen before the photo is drawn. A 108-megapixel photo still stops the page for seconds. Cost: 50 ms for each photo.
+37. The page has its own small storage code. `slot` of `lib/bag` brought the whole cart along, and without it the script did not grow in this round. Cost: ten lines more.

@@ -268,7 +268,7 @@ export default function RequestApp() {
         continue;
       }
       const full = answer.error.code === 'RATE_LIMITED';
-      mark(at, { state: 'failed', over: !answer.error.retryable, unsure: !full });
+      mark(at, { state: 'failed', over: !answer.error.retryable, unsure: answer.error.retryable && !full });
       // The day is full for every photo, or the network hangs and each one would take a minute: the others stay here.
       if (full || Date.now() - from > SLOW) set({ shots: ref.current!.shots.map((p) => (p.state === 'waiting' ? { ...p, state: 'failed' } : p)) });
     }
@@ -374,7 +374,7 @@ export default function RequestApp() {
         {why === 'limit' && <button class="rq-btn rq-btn-second" type="button" data-testid="retry" onClick={() => void send(payload)}>Try again</button>}
         {why === 'known' && <button class="rq-btn rq-btn-second" type="button" data-testid="new-request" onClick={() => void send(payload, newKey())}>Send it as a new request</button>}
         <button class="rq-link" type="button" data-testid="change" onClick={() => { focus.current = HEADING; set({ screen: 'form' }); }}>Change what you wrote</button>
-        <button class="rq-link" type="button" data-testid="clear" onClick={clear}>Clear this page</button>
+        <button class="rq-link rq-row" type="button" data-testid="clear" onClick={clear}>Clear this page</button>
       </div>
     );
   }

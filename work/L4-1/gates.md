@@ -29,9 +29,9 @@ side effect of taking one long picture.
 | 4 Photo problems | The same | – |
 | 5 Form errors | The same | The phone line is the one of `form-checks.ts`, as in the checkout |
 | 6 Sending | The same | Before the first answer: "Sending your words. Keep this page open." |
-| 7 One photo failed | The same | Request number added. After a reload: what is known, without the photos |
+| 7 One photo failed | "We have no confirmation for 1 photo" | Ruling 28. Request number added. After a reload: what is known, without the photos |
 | 8 Sent | The same | A line for photos without a confirmation |
-| 9 Could not send | Title "We got no answer, so we do not know if your request arrived" | Ruling 5. The sent words are shown, and "Change what you wrote" |
+| 9 Could not send | Title "We do not know if your request arrived" | Ruling 5. The sent words are shown, with "Change what you wrote" and "Clear this page" |
 | 10 Too many | The same, WhatsApp first | The photo limit of the day stays in state 7 (ruling 10) |
 | – | "We may already have your first request" | Ruling 9 |
 

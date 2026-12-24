@@ -86,16 +86,18 @@ for (const [name, when] of [['words', 'request.create'], ['photo', 'request.uplo
     await browser.close();
   });
 
-test('Terms and Back, with the browser memory on: what was typed stays', async () => {
+// Since fix round 1 the Terms open in a tab of their own, so there is no way back to test.
+test('Terms beside Send, then closing them: what was typed stays', async () => {
   const { browser, context, page } = await open();
   await pretend(context);
   await page.goto(URL);
   await fill(page);
+  const popup = context.waitForEvent('page');
   await page.getByRole('link', { name: 'Read the Terms' }).click();
-  await page.waitForURL(/terms/);
-  await back(page);
+  const terms = await popup;
+  await terms.waitForURL(/terms/);
+  await terms.close();
   const kept = await id(page, 'field-description').inputValue();
-  console.log('   from memory:', await fromMemory(page), '| words:', JSON.stringify(kept));
   expect(kept).toBe(WORDS);
   await browser.close();
 });

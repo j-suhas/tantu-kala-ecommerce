@@ -69,7 +69,11 @@ test('six photos: the first five stay, also when one before them cannot be read'
   await id(page, 'remove-photo').nth(4).click();
   await expect(id(page, 'photo-errors')).not.toContainText('up to 5');
   await expect(id(page, 'remove-photo').nth(3)).toBeFocused();
-  for (let left = 4; left; left--) await id(page, 'remove-photo').first().click();
+  for (let left = 4; left; left--) {
+    await page.waitForTimeout(550); // two clicks at one place within half a second count as one
+    await id(page, 'remove-photo').first().click();
+    await expect(id(page, 'photo')).toHaveCount(left - 1);
+  }
   await expect(id(page, 'photo-input')).toBeFocused();
 });
 

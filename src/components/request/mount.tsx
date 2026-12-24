@@ -14,6 +14,5 @@ root.addEventListener('click', (e) => {
   if (e.timeStamp - last.timeStamp < 500 && Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) < 24) {
     e.preventDefault();
     e.stopPropagation();
-  }
-  last = e;
+  } else last = e;
 }, true);
