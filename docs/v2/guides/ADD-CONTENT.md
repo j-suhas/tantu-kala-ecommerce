@@ -240,7 +240,7 @@ Times are India time: year-month-day, `T`, 24-hour time, then `+05:30`. The orde
 **The shop then shows**, from the start to the end you wrote, by itself:
 
 - your banner line at the top of every page, until the cutoff;
-- on the page of that occasion, a band with the festival name, the last order date and the time left. After the cutoff it says that festival orders have closed and that pieces can still be ordered.
+- on the page of that occasion, a band with the name of the occasion, the last order date and the time left. After the cutoff it says that festival orders have closed and that pieces can still be ordered.
 
 **Tag the pieces first.** A festival shows only while at least one piece that is not hidden or sold out has its occasion tag. Otherwise nothing of it appears, and `npm run check:content` says so: `The festival "Example Diwali 2027" is hidden: no piece on sale has the tag occasion:diwali.`
 
@@ -273,8 +273,8 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 | Delivery charge today | `src/config/site.mjs`, `shipping` → `flat` | Rupees added to an order. |
 | Free delivery amount today | `src/config/site.mjs`, `shipping` → `freeAbove` | Order value from which delivery is free. `0` means never. |
 | Crossed-out delivery price | `src/config/site.mjs`, `strikethroughFrom` | The "was" delivery price in the cart. `0` hides it. |
-| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page follows the numbers by itself. |
-| Rakhi banner dates | `src/config/site.mjs`, `orderCutoffISO` and `rakhiDateISO` | The order-by banner and the delivery estimate. |
+| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page shows only when `src/config/settings.mjs` (`offers` → `auto`) has the same numbers and a piece without its own discount can get the offer. So change both files. |
+| Rakhi date | `src/config/site.mjs`, `rakhiDateISO` | The delivery estimate in today's cart. The banner at the top comes from "A festival". |
 | Delivery days in the cart | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMin`, `transitDaysMax` | The estimate in the cart. |
 | Delivery wording | `src/config/legal.mjs`, `deliveryTimes` | The sentence on the shipping page. |
 | Seller and care details | `src/config/legal.mjs`, `sellerName`, `sellerAddress`, `careEmail`, `carePhone`, `grievanceContact`, `grievanceTimes` | Contact and policy pages. |

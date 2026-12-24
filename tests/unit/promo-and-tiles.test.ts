@@ -12,12 +12,15 @@ const fullPrice = { slug: 'fixture-full-price', name: 'Fixture', price: 500, ima
 const bar = (products: any[], coupons = tiers, settings: any = SETTINGS) => promoBarText(products, settings, coupons, NOW, '₹');
 
 describe('the promo bar', () => {
-  it('is hidden with today\'s products', () => {
-    expect(bar(catalogue)).toBeNull();
+  // Any products: a new full-price piece must never turn this red.
+  const discounted = (catalogue as any[]).map((p) => ({ ...p, discountPercent: 10 }));
+
+  it('is hidden while every piece has its own discount', () => {
+    expect(bar(discounted)).toBeNull();
   });
 
   it('shows with one full-price piece, saying "or more" and no emoji', () => {
-    const text = bar([...catalogue, fullPrice])!;
+    const text = bar([...discounted, fullPrice])!;
     expect(text).toBe('Extra 20% OFF on ₹500 or more — auto-applied, no code needed');
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });

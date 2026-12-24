@@ -5,7 +5,7 @@
 //
 // Usage (from the repository root): node <this file> <outDir> [empty | fixtures.json]
 //   (nothing)      two made-up festivals, and a made-up piece of every home tile type
-//   empty          no festival; today's pieces, every one discounted and none with `includes`
+//   empty          no festival; two home tile types (rakhis, jewellery), every piece discounted
 //   fixtures.json  { "campaigns": [...], "products": [...] }, for one test's own scenario
 import { build } from 'astro';
 import { spawnSync } from 'node:child_process';
@@ -49,7 +49,13 @@ const made = [
 function chosen() {
   if (!scenario) return { campaigns, products: made };
   if (scenario === 'empty') {
-    return { campaigns: [], products: real.map(({ includes, ...p }) => ({ ...p, discountPercent: 10 })) };
+    // Only two types whatever the shop sells, so a new product or type never changes this build's shape.
+    const isKept = (t) => !t.startsWith('type:') || ['type:rakhis', 'type:jewellery'].includes(t);
+    const products = [...real.filter((p) => (p.tags ?? []).some((t) => t.startsWith('type:') && isKept(t))), made.at(-2), made.at(-1)];
+    return {
+      campaigns: [],
+      products: products.map(({ includes, ...p }) => ({ ...p, tags: p.tags.filter(isKept), discountPercent: 10 })),
+    };
   }
   return JSON.parse(readFileSync(scenario, 'utf8'));
 }

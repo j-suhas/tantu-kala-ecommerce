@@ -64,15 +64,16 @@ It never blocks and never changes a total.
 
 ```ts
 import { activeCampaigns, arrivesAfterEnd, isPastCutoff } from '../lib/campaign';
-import { CAMPAIGNS } from '../config/campaigns.mjs';
+import { festivals } from '../components/campaign/view'; // not CAMPAIGNS: a festival without pieces is hidden everywhere
 import { deliveryEstimate } from '../lib/delivery';
 
 const now = Date.now();
-const fest = activeCampaigns(CAMPAIGNS, now)[0]; // open cutoffs first
+const fest = activeCampaigns(festivals, now)[0]; // open cutoffs first
 const mayMiss = !!fest && (isPastCutoff(fest, now) || arrivesAfterEnd(fest, deliveryEstimate().maxDays, now));
 ```
 
-Call it in the browser, not at build time. `deliveryEstimate()` also reads `SITE.rakhiDateISO` for a
+Call it in the browser, not at build time. `view.ts` brings the whole product list with it, so work out `festivals` in the page's
+build step and hand the browser only that list. `deliveryEstimate()` also reads `SITE.rakhiDateISO` for a
 field this does not need.
 
 ## For L3-1: the offer bar

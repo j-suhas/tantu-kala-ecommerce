@@ -6,13 +6,15 @@
  */
 interface Piece {
   status?: string;
+  /** `null` until the owner has a price: the shop shows such a piece as sold out. */
+  price?: number | null;
   tags?: unknown;
 }
 
 function hasPiece(products: readonly Piece[], tag: string): boolean {
   return products.some((p) => {
     const status = String(p?.status ?? '').trim().toLowerCase().replace(/-/g, '_');
-    return status !== 'hidden' && status !== 'sold_out' && Array.isArray(p?.tags) && p.tags.includes(tag);
+    return status !== 'hidden' && status !== 'sold_out' && p.price !== null && Array.isArray(p?.tags) && p.tags.includes(tag);
   });
 }
 

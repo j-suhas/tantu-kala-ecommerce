@@ -140,6 +140,7 @@ describe('a festival with nothing to sell is hidden', () => {
       'The festival "Diwali" is hidden: no piece on sale has the tag occasion:diwali. Add the tag to a product.',
     ]);
     expect(hiddenFestivalNotices(list, [piece('available')], START)).toEqual([]);
+    expect(hiddenFestivalNotices(list, [{ ...piece('available'), price: null }], START)).toHaveLength(1);
     expect(hiddenFestivalNotices(list, [], END)).toEqual([]);
   });
 
