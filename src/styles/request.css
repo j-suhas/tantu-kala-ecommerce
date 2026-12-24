@@ -6,7 +6,7 @@
 :global(.rq-page > *) { min-width: 0; }
 :global(.rq-page[data-screen]:not([data-screen='form']) .rq-intro) { display: none; }
 @media (min-width: 1024px) {
-  :global(.rq-page) { grid-template-columns: minmax(0, 1fr) minmax(0, 30rem); gap: var(--s7); }
+  :global(.rq-page) { grid-template-columns: minmax(0, 1fr) minmax(0, min(30rem, 50%)); gap: var(--s7); }
   :global(.rq-page[data-screen]:not([data-screen='form'])) { grid-template-columns: minmax(0, 30rem); }
 }
 :global(.rq-page h2) { margin: 0; font-size: 1.375rem; line-height: 1.25; }
@@ -76,7 +76,11 @@
   @keyframes rq-slide { from { transform: translateX(-100%); } to { transform: translateX(250%); } }
 }
 
-:global(.rq-words) { display: -webkit-box; margin: 0; overflow: hidden; padding-left: var(--s3); border-left: 3px solid var(--mustard); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
+:global(.rq-words) { display: -webkit-box; margin: var(--s4) 0 0; overflow: hidden; padding-left: var(--s3); border-left: 3px solid var(--mustard); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 :global(.rq-ref) { padding: var(--s4) 0; text-align: center; border-top: 3px solid var(--mustard); border-bottom: 3px solid var(--mustard); }
 :global(.rq-ref > .rq-small), :global(.rq-num) { display: block; }
 :global(.rq-num) { font: 700 1.875rem/1.2 var(--font-display); color: var(--umber); user-select: all; }
+/* Room for "(WhatsApp)" when the text is twice as large: the links of a notice start under its icon. */
+@media (max-width: 339px) {
+  :global(.rq-notice .rq-row) { margin-left: calc(-1.25rem - var(--s3)); }
+}

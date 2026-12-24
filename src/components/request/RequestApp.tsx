@@ -106,6 +106,8 @@ export default function RequestApp() {
   const focus = useRef<string | null>(s.screen === 'form' ? null : PROBLEM);
   const hp = useRef<HTMLInputElement>(null);
   const day = useRef<HTMLInputElement>(null);
+  /** A finger or mouse is on a button or link. */
+  const pressing = useRef(false);
   const nextId = useRef(0);
   const work = useRef<Promise<void>>(Promise.resolve());
   const tokens = useRef<string[]>([]);
@@ -188,6 +190,7 @@ export default function RequestApp() {
 
   /** Enter goes to the next field. Only the button sends. */
   function onKeyDown(e: KeyboardEvent) {
+    pressing.current = false;
     const from = e.target as HTMLInputElement;
     if (e.key !== 'Enter' || from.tagName !== 'INPUT' || from.type === 'file') return;
     e.preventDefault();
@@ -205,10 +208,11 @@ export default function RequestApp() {
     const open = now.message?.key === key && now.message.why === 'unknown';
     const message: Message = { key: key!, payload, why: 'unknown' };
     const from = Date.now();
+    const trap = hp.current?.value ?? ''; // the field goes with the form
     if (key) keep({ message });
     focus.current = SENDING;
     set({ screen: 'sending', message, errors: {}, summary: false, files: {}, opened: false, again: false });
-    const answer = await createRequest(payload, key, { hp: hp.current?.value ?? '' });
+    const answer = await createRequest(payload, key, { hp: trap });
     if (answer.ok) {
       const { requestId, uploadTokens } = answer.data;
       tokens.current = uploadTokens;
@@ -428,7 +432,9 @@ export default function RequestApp() {
       'aria-invalid': error ? ('true' as const) : undefined,
       'aria-describedby': [opts.hint && `${id}-hint`, error && `${id}-err`].filter(Boolean).join(' ') || undefined,
       onInput: (e: { currentTarget: { value: string } }) => change(f, e.currentTarget.value),
-      onBlur: () => valueOf(f)?.trim() && recheck(f), // an empty field is only wrong at "Send request"
+      // An empty field is only wrong at "Send request". And no new line while a button is pressed: it would move away
+      // from under the finger, and the tap would be lost.
+      onBlur: () => !pressing.current && valueOf(f)?.trim() && recheck(f),
       ...opts.attrs,
     };
     return (
@@ -446,7 +452,7 @@ export default function RequestApp() {
 
   const { limit, unreadable = 0, large = 0 } = s.files;
   return (
-    <form class="rq-stack" method="post" noValidate onSubmit={onSubmit} onKeyDown={onKeyDown} data-testid="request-form">
+    <form class="rq-stack" method="post" noValidate onSubmit={onSubmit} onKeyDown={onKeyDown} onPointerDownCapture={(e) => void (pressing.current = !!(e.target as Element).closest('a, button, .rq-file'))} data-testid="request-form">
       <h2 class="rq-unseen" id={HEADING} tabIndex={-1}>Your request</h2>
       {s.summary && wrong.length > 0 && (
         <Problem title={`Check ${wrong.length} detail${wrong.length === 1 ? '' : 's'}`}>

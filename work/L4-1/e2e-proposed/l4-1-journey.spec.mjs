@@ -90,6 +90,19 @@ test('wrong fields: the list takes the focus, each link goes to its field, and i
   expect(server.sent).toHaveLength(0);
 });
 
+test('a press on Send that leaves a wrong field is not lost, however slow it is', async ({ page, context }) => {
+  await pretend(context);
+  await ready(page, 0, { email: 'x' });
+  await id(page, 'send').scrollIntoViewIfNeeded();
+  await id(page, 'field-email').focus();
+  const box = await id(page, 'send').boundingBox();
+  await page.mouse.move(box.x + 60, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.waitForTimeout(400);
+  await page.mouse.up();
+  await expect(page.locator('#rq-problem')).toContainText('Email');
+});
+
 test('a day that is over, or typed halfway, is not left out in silence', async ({ page, context, browserName }) => {
   const server = await pretend(context);
   await ready(page, 0, { neededBy: '2020-01-01' });
