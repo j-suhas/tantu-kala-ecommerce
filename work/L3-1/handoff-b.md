@@ -112,6 +112,10 @@ Results, all on the source of `c9e7d4a`:
 - Events (LLD-06).
 - The patches for CutoffBanner and ProductCard.
 - After a load, `firstStep` shows the last unpaid order of the phone, also one of another tab (ruling 66). Decide it with the payment screens.
+- An open order screen changes to another order when another tab saves one (`onStorage` calls `start()`). It must keep its order.
+- The 72-hour check also when the tab becomes visible and when a pay button is tapped (LLD-04 §4a).
+- `tests/sd1-look.test.mjs` L3 is `it.fails`, so it stays green when `OldCartPage.astro` is deleted: change it then.
+- `l3-1-press.spec.mjs` and `l3-1-tabs.spec.mjs` move to `e2e/` and into CI with the three named under Patches.
 - Size, all in `src/lib`: the reply rules of other actions, and the event queue that this page does not use.
 
 ## Later

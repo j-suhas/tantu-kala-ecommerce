@@ -101,7 +101,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   /** An order that this tab did not send. */
   const anotherOrder = (order: LastOrder | null): Now['problem'] => ({
     title: 'Another tab placed an order.',
-    text: `${order ? ` Its number is ${order.ref}.` : ''} Nothing was ordered in this tab. Look at that order first. If you want one more, check your bag and details here and place it.`,
+    text: `${order ? ` Its number is ${order.ref}.` : ''} Nothing was ordered in this tab. Look at that order first.${getBag().length > 0 ? ' If you want one more, check your bag and details here and place it.' : ''}`,
   });
 
   /** Everything again from storage: after a load, the Back button, or an order in another tab. */
@@ -592,6 +592,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                   aria-busy={placing ? 'true' : undefined}
                   onPointerDown={() => press(true)}
                   onTouchStart={() => press(true)}
+                  onPointerCancel={() => void (pressed.current = undefined)} // it became a scroll
                   onKeyDown={(e) => !e.repeat && press(false)}
                   onClick={(e) => e.detail > 1 && e.preventDefault()} // the second half of a double tap is not a new press
                 >

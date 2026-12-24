@@ -16,7 +16,7 @@ const fake = createFake({ root, siteUrl: `http://localhost:${port}`, slot, offli
 await fake.listen(fakePort, '127.0.0.1');
 
 for (const [mode, at] of [['whatsapp', port + 1], ['site', port]]) {
-  const out = `uat/l3-1-${mode}`;
+  const out = `uat/l3-1-${slot}-${mode}`;
   if (!process.env.TK_REUSE || !existsSync(join(root, out))) {
     const build = spawnSync(
       process.execPath,

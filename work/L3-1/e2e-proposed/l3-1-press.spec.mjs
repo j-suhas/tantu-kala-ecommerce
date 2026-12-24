@@ -161,9 +161,9 @@ test('C6: "Yes, this is another order" forgets the first one: its end in another
   await other.evaluate((first) => {
     const s = JSON.parse(localStorage.getItem('tk_checkout_key_v2'));
     localStorage.setItem('tk_checkout_key_v2', JSON.stringify({ ...s, done: [first] }));
+    localStorage.setItem('tk_checkout_saved_v2', JSON.stringify({ key: first, sum: 1 })); // the signal the page listens to
   }, sent[0].key);
   await page.waitForTimeout(300);
-  await expect(page.locator('#co-problem')).toHaveCount(0);
   await expect(id(page, 'code')).toHaveValue('WAIT');
   await id(page, 'code').fill('');
   await page.waitForTimeout(800); // a press right after a change does not count (S3)

@@ -1,6 +1,6 @@
 // L3-1 part B: the bag, the offers, the form, the page without script, and the mode 'whatsapp'.
 import { test, expect } from '@playwright/test';
-import { WHATSAPP_URL } from './playwright.config.mjs';
+import { FAKE, SITE_URL, WHATSAPP_URL } from './playwright.config.mjs';
 import { WHO, answer, closeNetwork, festival, fill, india, openBag, openPieces, putBag, saved, storage, useFixture } from './bag-shop.mjs';
 
 const id = (page, name) => page.getByTestId(name);
@@ -199,7 +199,7 @@ test('the pincode: down or unknown never blocks, and typed text is never replace
   await closeNetwork(next);
   await useFixture(next);
   await putBag(next, one('full-500'));
-  await next.goto('http://localhost:4571/cart/');
+  await next.goto(`${SITE_URL}/cart/`);
   await id(next, 'field-city').fill('Typed Town');
   await id(next, 'field-pincode').fill('411038');
   await expect(id(next, 'field-state')).toHaveValue('Sample State');
@@ -280,7 +280,7 @@ test('/cart/ is not indexed, not in the sitemap, and has no analytics even with 
 test('the policy of the shop lets the page run', async ({ page, request }) => {
   // The rules of dist/_headers, with this computer's test addresses added.
   const line = /Content-Security-Policy: (.*)/.exec(await (await request.get('/_headers')).text())[1];
-  const csp = line.replace('connect-src', 'connect-src http://localhost:9037').replace(/; upgrade-insecure-requests/, '');
+  const csp = line.replace('connect-src', `connect-src ${FAKE}`).replace(/; upgrade-insecure-requests/, '');
   const errors = [];
   page.on('console', (m) => m.type() === 'error' && /Content.Security.Policy/i.test(m.text()) && errors.push(m.text()));
   await page.route('**/cart/', async (route) => {
