@@ -14,11 +14,6 @@
 .fest-cutoff { border-top: 2px solid var(--mustard); margin-top: var(--s4); padding-top: var(--s3); }
 .fest-cutoff p { margin: 0; }
 .fest-cutoff .fest-when { font: 700 1.5rem/1.3 var(--font-display); }
-.fest-band .fest-more {
-  display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); margin-top: var(--s3);
-  color: var(--ivory); font-weight: 600; text-decoration: underline; text-underline-offset: 3px;
-}
-.fest-band a:focus-visible { outline: var(--focus-width) solid var(--ivory); outline-offset: var(--focus-offset); }
 /* On a phone the date and the countdown both take two lines, so the swap moves nothing. */
 @media (max-width: 30rem) { .fest-br { display: block; } }
 /* Under the band the list heading is a second-level one (mockup: 22 px, 24 px on a wide screen). */

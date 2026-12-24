@@ -54,7 +54,10 @@ const tiles = collectionTiles((rawProducts as TileEntry[]).filter((p) => visible
   .owner-line { margin-top: var(--s3); }
   .owner { padding: 0 var(--s1); background: var(--ivory); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: var(--text-small); font-weight: 600; }
   /* on a phone a last tile that takes a whole row stays lower than the first */
-  @media (max-width: 767px) { .tiles li.wide:nth-child(n+4) img { aspect-ratio: 2 / 1; } }
+  @media (max-width: 767px) {
+    .tiles li { align-self: start; } /* a shorter name does not leave a blank strip under it */
+    .tiles li.wide:nth-child(n+4) img { aspect-ratio: 2 / 1; }
+  }
   @media (min-width: 768px) {
     .tiles { grid-template-columns: 1.6fr 1fr; grid-template-rows: auto; }
     .tiles li:first-child { grid-column: 1; grid-row: 1 / span 2; }

@@ -2,14 +2,53 @@
 
 Branch `task/L2-1-b-pages`, not pushed. Rulings: `rulings.md`. Gates and parity: `gates.md`.
 
-## For the lead
+## For the lead (fix round 1)
 
-1. **Move the browser spec into `e2e/`** (outside my scope): `e2e-proposed/l2-1-device.spec.mjs` and
-   `e2e-proposed/l2-1-build.mjs`. Both run from either place. Leave `e2e-proposed/playwright.config.mjs`
-   behind.
-2. **Apply `e2e-proposed/existing-specs.patch`** (`git apply work/L2-1/e2e-proposed/existing-specs.patch`).
-   Without it CI fails: three old specs expect the old tiles and the offer bar.
-3. Run `ui-lint.mjs` on home and an occasion page. I did not.
+1. **Copy the two specs** over the ones in `e2e/`, then delete the folder:
+   `cp work/L2-1/e2e-fix1/l2-1-build.mjs work/L2-1/e2e-fix1/l2-1-device.spec.mjs e2e/`.
+   Needed before CI: the specs in `e2e/` still mark DEV-1 and DEV-2 as expected failures and still
+   look for the band link.
+2. **Apply the content-check notice** below to `scripts/validate-content.mjs`, and add the test.
+   I have **not run** either one: the hook refused my trial copy.
+3. Run `ui-lint.mjs` if wanted; the look tester ran it before this round.
+
+### `scripts/validate-content.mjs`
+
+Replace
+
+```js
+try {
+  const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+```
+
+with
+
+```js
+const { hiddenFestivalNotices } = await import(pathToFileURL(resolve(root, 'src/components/campaign/pieces.ts')).href);
+// Not errors: the site simply leaves such a festival out, and the owner should know why.
+let notices = [];
+try {
+  const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+  notices = hiddenFestivalNotices(CAMPAIGNS, list, Date.now());
+```
+
+and, directly after `console.log(report);`, add
+
+```js
+for (const notice of notices) console.log(`NOTICE: ${notice}`);
+```
+
+### `tests/unit/content-build.test.ts`
+
+The test already copies `pieces.ts`. Add inside `describe('the festival list in the content step')`:
+
+```ts
+  test('says why a festival is hidden, without stopping', () => {
+    const r = run(festival().replaceAll('2027', '2099'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('The festival "Diwali 2099" is hidden: no piece on sale has the tag occasion:diwali. Add the tag to a product.');
+  });
+```
 
 ## What shoppers see change with the list empty
 
@@ -45,9 +84,10 @@ comparison with `site.mjs` and take its words from `SETTINGS.offers.auto[0].labe
 
 - `DeliveryEstimate.astro` still says "Arrives before Raksha Bandhan" from `SITE.rakhiDateISO`; after
   that date it shows nothing. `SITE.orderCutoffISO` is now unused.
-- The home tiles' `[OWNER]` note still says jewellery shows "once it has photos"; it does now.
+- `src/config/campaigns.mjs` comments should say that a festival needs a tagged piece.
 - The offer bar's words ("OFF", an em dash) are old copy.
 - `docs/v2/guides/ADD-CONTENT.md`: a festival section, and how a tile appears.
+- Today no piece is tagged Diwali, Navratri or Ganesh Chaturthi, so those festivals stay hidden until one is.
 - A festival banner and the offer bar together are tall on a phone (about 170 px at 360 px).
 
 ## Lesson for the lead

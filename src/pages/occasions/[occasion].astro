@@ -35,6 +35,5 @@ const jsonLd = [
   jsonLd={jsonLd}
 >
   {fests.map((f) => <CampaignHero campaign={f.campaign} phase={f.phase} label={label} />)}
-  {fests.length > 0 && <span id="pieces"></span>}
   <ShopList heading={heading} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />
 </StoreLayout>

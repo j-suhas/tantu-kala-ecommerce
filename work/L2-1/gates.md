@@ -42,3 +42,14 @@ Three tiles: unchanged layout. One, two or four tiles: see `rulings.md`.
 
 Purpose 4, hierarchy 4, specificity 4, restraint 3, mobile 4, truth 5. Weakest: restraint. With a
 festival and an offer, two coloured lines sit above the header and take about 170 px at 360 px.
+
+## Fix round 1
+
+- Waive: mockup wording: the band sentence in `festival-landing.html` names crochet, macramé and pipe
+  cleaner. The page says "Handmade pieces for the festival, each made to order." The catalogue has no
+  macramé or pipe-cleaner piece, so the mockup sentence was not true of it.
+- Differences from the mockup now: no "See all pieces" link; a festival with no piece is not shown at
+  all (the mockup hides only the grid); the list keeps today's filters.
+- Heading sizes match: title over a 22 px (24 px wide) list heading. The date without script is large.
+- "See all pieces" in the parity section above no longer applies. The 44 px row in the Floor table
+  has no subject: the change adds no new control.
