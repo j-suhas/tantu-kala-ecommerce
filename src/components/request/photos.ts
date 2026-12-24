@@ -15,7 +15,6 @@ export const STEPS: [side: number, quality: number][] = [
   [1600, 0.5],
   [1200, 0.6],
   [900, 0.6],
-  [900, 0.4],
 ];
 
 export async function fit(encode: (side: number, quality: number) => Promise<Uint8Array>): Promise<Uint8Array | null> {
@@ -75,6 +74,8 @@ async function read(file: Blob): Promise<HTMLImageElement> {
     img.src = url;
   });
   if (!img.naturalWidth || !img.naturalHeight) throw new Error('no size');
+  // Without this the page stands still while a large photo is unpacked. A browser that cannot do it unpacks it later.
+  await img.decode().catch(() => {});
   return img;
 }
 
@@ -87,7 +88,7 @@ function draw(from: HTMLImageElement | HTMLCanvasElement, side: number): HTMLCan
   const ink = canvas.getContext('2d')!;
   ink.fillStyle = '#fff'; // a see-through PNG would turn black
   ink.fillRect(0, 0, canvas.width, canvas.height);
-  ink.imageSmoothingQuality = 'high';
+  ink.imageSmoothingQuality = 'medium'; // 'high' took twice as long on a slow phone
   ink.drawImage(from, 0, 0, canvas.width, canvas.height);
   return canvas;
 }
