@@ -1,4 +1,4 @@
-# Launch sprint state (updated 24 Dec 2026, 07:25)
+# Launch sprint state (updated 24 Dec 2026, 07:55)
 Release branch: release/launch   Wave: 1
 
 ## Done (merged)
@@ -19,13 +19,11 @@ Release branch: release/launch   Wave: 1
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 07:25).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
-  2. F-6 (Opus): fix round 1 done, release merged in, 2250 unit and 88 order tests, build and all checks pass on my run (31bdacc, `task/F-6-order-script`, pushed). tk-reviewer (Opus) approved with small points; the builder fixes them now (`agent-a01cd04b6b014626a`). Then tk-test-data, PR, merge, the LLD-06 §3 sentences (in the builder's report below), the push to the test copy and steps 1 to 20 in `work/F-6/handoff.md`
-     - LLD-06 §3, price list: a list is current for 15 seconds after it was fetched without error, whatever build ID the message has. When an order does not fit it and the last try is at least 15 seconds old, the script fetches once more; the time of a try is kept before the fetch starts
-     - LLD-06 §3, `event.log`: time = `at`, or the server's time when `at` is more than one hour ahead or more than 7 days old. Order items are written with one `appendRow` for each row; a site that is down costs up to four fetches a minute
+- **Restart here (24 Dec, 07:55).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
+  2. F-6 (Opus): two fix rounds done, code review approved, LLD-05, LLD-06 and THREATS follow the code; 2253 unit and 88 order tests, build and checks pass on my run (9d68007, `task/F-6-order-script`, pushed). tk-test-data is running (`agent-afae2adece7273e54`). Then verify.md, review.md, PR, merge, the push to the test copy and the steps in `work/F-6/handoff.md`
   3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
   4. L2-1 part A: merged (#95). Part B (pages) is built, release merged in, 1883 unit tests pass (`task/L2-1-b-pages`, pushed). tk-test-device is testing it (`agent-ad37859eee9598d4d`) and moves the proposed browser specs into `e2e/`. Then tk-test-look and tk-reviewer, PR, merge
-  5. L3-1 part A (Opus): code review done, 2 Major (an unpaid order is hidden when the bag holds a piece; details come back through the Back button), 3 Minor. Fix round 2 of 3 running (`task/L3-1-a-logic`, `agent-a5afd4599819af7c8`). Then tk-security with a short second look by the reviewer, PR, merge. At the merge: the storage rows and §5 steps 1 and 5 of LLD-04 from `work/L3-1/handoff-a.md`
+  5. L3-1 part A (Opus): fix round 2 of 3 done, read by the lead, release merged in (2609898, `task/L3-1-a-logic`); my test run of the merged branch was still going at 07:55, then push. tk-security is on it (`agent-a5858b7a2ada26ca2`). Then verify.md, review.md, PR, merge. At the merge: the storage rows and §5 steps 1 and 5 of LLD-04 from `work/L3-1/handoff-a.md`. An unanswered order shows before an older unpaid one (ruling 26, confirmed)
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
