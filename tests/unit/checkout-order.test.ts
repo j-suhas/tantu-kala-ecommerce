@@ -369,6 +369,22 @@ describe('new prices and another bag, code or quote (round 2)', () => {
     expect(o.addForFreeDelivery(page({ lines: [{ ...RAKHI, qty: 2 }] }))).toBe(null);
     expect(old[0].price).toBe(178); // the data of the page is not touched
   });
+  it('a second correction keeps what the first one said about other pieces and about delivery', async () => {
+    answer(up({ delivery: 95, total: 275 }));
+    await press(page());
+    const second = up({ itemsSubtotal: 260, delivery: 0, total: 260 });
+    Object.assign(second.error.detail.lines[0], { slug: KEYCHAIN.slug, unitPrice: 260, lineTotal: 260 });
+    answer(second);
+    await press(page({ lines: [KEYCHAIN] }));
+    expect(o.orderTotals(page())).toMatchObject({ itemsSubtotal: 180, delivery: 95 });
+  });
+  it('a code that gives nothing is part of the bag that was sent', async () => {
+    const input = page({ code: 'NOPE' });
+    expect((o.orderTotals(input) as Json).codeResult.status).not.toBe('applied');
+    answer(up({ delivery: 0, total: 180 }));
+    await press(input);
+    expect(o.orderTotals(input)).toMatchObject({ delivery: 0, total: 180 });
+  });
   it('any new unit price can be reached, with any discount', async () => {
     for (const discountPercent of [0, 1, 10, 33, 50, 70, 99])
       for (const unitPrice of [1, 2, 7, 180, 999]) {

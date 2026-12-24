@@ -6,10 +6,10 @@
 | 2 | Phone: +91, 91, one leading 0, spaces, hyphens and hidden characters go. 0091, brackets, dots and Devanagari digits get "Please write only the 10 digits of your mobile number, using 0 to 9." | LLD-05 §4a rule 4 lists what the client removes, and the brief wants a message for the rest | One pattern |
 | 3 | Pincode: spaces and hidden characters go ("110 001") | Common way to write it; no digit changes, and what is sent fits the contract | One line |
 | 4 | `tk_last_order_v2` also holds `status`, which LLD-04 §6 does not list | Without it, a reload after "I've paid", or after a repeat that came back as Paid, would show the pay screen again. It is not personal | Remove one field |
-| 5 | Extra arrows, not in the drawing of LLD-04 §2: `back`, `unfinished` (page loaded again while placing), `expired`, `cancelled`, `tooOld` with the state `closed` | §4a and §7 ask for these screens; the handoff of API-1 lets the customer edit after a failure | One table |
+| 5 | Extra arrows, not in the drawing of LLD-04 §2: `back`, `unfinished` (page loaded again while placing), `expired`, `cancelled`, `tooOld` with the state `closed`. More with 26 and 30 | §4a and §7 ask for these screens; the handoff of API-1 lets the customer edit after a failure | One table |
 | 6 | An offer code is sent only when it gives the offer that is shown | A code of 3 characters or an ended one would otherwise block the order | One line |
-| 7 | `orderSaved()` also takes the ordered pieces out of the bag. Changed by 15 | Engraved text must go too (R-26), and a page cannot forget it | One line |
-| 8 | After every refusal without Retry (F11) the stored payload goes; key and draft stay. After `INVALID_FIELD` the first send time stays too | The server refused that payload, so sending it again cannot help | One condition |
+| 7 | `orderSaved()` also takes the ordered pieces out of the bag. Changed by 15. Since then a bag can hold pieces after an order, which 26 now deals with | Engraved text must go too (R-26), and a page cannot forget it | One line |
+| 8 | After every refusal without Retry (F11) the stored payload goes; key and draft stay. Since round 2 this tab keeps that key too (28). After `INVALID_FIELD` the first send time stays too | The server refused that payload, so sending it again cannot help | One condition |
 | 9 | `INVALID_FIELD` on something the customer cannot see (`items`, `clientTotals…`) leads to WhatsApp only | A message at a field that is not there is a dead end | One condition |
 | 10 | "Add X more" shows only when every amount from X up gives free delivery | People add pieces, not exact amounts. With some offers 599 is free and 600 is not | Remove one condition |
 | 11 | "Add X more" is one more piece, so a bag of 25 pieces shows nothing | The next piece makes it a quote | None |
@@ -22,13 +22,25 @@
 | # | Ruling | Reason | Cost if wrong |
 | --- | --- | --- | --- |
 | 15 | F4: pieces are compared by slug and cleaned choices, and taken out once for each key | Two tabs can get the same order back. The second answer must not take out pieces that were added since | One list of five old keys |
-| 16 | F3: when an order is saved the stored key is replaced by a new one, not just removed. `done` keeps the last five keys whose order is saved | An open tab can then tell "ordered elsewhere" (another key) from "storage was cleared" (no key), and keeps its own key only in the second case | A few lines |
-| 17 | F3: a clock that was set back does not end a key | A key that stays can only lead to the question "Is this another order?"; a key that goes can make a second order | One condition |
-| 18 | F2: after the first read the page trusts its own memory, not `sessionStorage` | Nobody else writes there | None |
-| 19 | F2: a payload that cannot be stored removes the one before, and the draft with it | After a reload Retry would send the details from before the edit | She types her details again |
+| 16 | F3: when an order is saved the stored key is replaced by a new one, not just removed. `done` keeps the last five keys whose order is saved | An open tab can then tell "ordered elsewhere" (another key) from "storage was cleared" (no key), and keeps its own key only in the second case, or while its own message has no answer (28) | A few lines |
+| 17 | F3: a clock that was set back does not end a key | A key that stays can only lead to the question "Is this another order?"; a key that goes can make a second order. Still true with 28 | One condition |
+| 18 | Replaced by 27. It said: the page trusts its own memory, because nobody else writes in `sessionStorage` | Wrong: two pages of one tab share it, and the browser can bring the first one back | Personal details came back after an order |
+| 19 | F2: a payload that cannot be stored removes the one before, and the draft with it. Its key is written on its own (28) | After a reload Retry would send the details from before the edit | She types her details again |
 | 20 | F9: an applied code that breaks the contract also gives a message at the code field | Otherwise every order with it ends in WhatsApp only. The settings test should make it impossible | Three lines |
-| 21 | F12: `orderTotals()` replaces `computeTotals()` on the page. It gives the server's numbers for the refused bag | One object is both shown and sent, so a total she has not seen is never sent | One function |
-| 22 | F12: with corrected prices the "Add X more" line is not shown | X would come from the old prices | One condition |
+| 21 | F12: `orderTotals()` replaces `computeTotals()` on the page. It gives the server's numbers for the refused bag, and since 29 also uses its prices for another bag | One object is both shown and sent, so a total she has not seen is never sent | One function |
+| 22 | F12: after `PRICE_CHANGED` the "Add X more" line is not shown any more, for any bag, until the page is loaded again | X would come from the old prices | One condition |
 | 23 | F10: a line whose choices do not fit is left out whole; the message then says "…and 2 more items" and "Some details are missing here." | Half an engraving looks like a whole one | Text only |
 | 24 | F7: only the name gets normal spaces. Other texts keep a no-break space | The contract accepts it there, and texts must arrive unchanged | One line |
 | 25 | F13: no "Add X more" above 25 lines | Today that is a quote anyway | One number |
+
+## Fix round 2, 24 Dec
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 26 | After a load a message without an answer comes first, then an order that can still be paid, then the bag. The lead's decision names only the last two | She pressed for order B, got no answer and loads again. If the pay screen of the older order A came first, she could pay A's amount for B (the same harm as F1). From there `back` leads to the bag, and the bag links to A | Swap two conditions in `firstStep` |
+| 27 | An order leaves its key as `ended` in `sessionStorage`. A page that finds another `ended` there drops what it remembers. After an order drafts are ignored until `checkoutKey()` is called | Works also when the page forgets `pageshow` or a delayed draft fires late | A few lines |
+| 28 | A tab whose message has no answer keeps that key, also after 24 hours, after a refusal, and when another tab has a newer key. It ends when the order is saved in any tab, or with `freshCheckout()` | The question "Is this another order?" must come before a second order | One line |
+| 29 | After `PRICE_CHANGED` the unit prices, the delivery charge and the wrap fee of the server also count for another bag. New offers and a new free-delivery line do not: the reply does not say them | The next press corrects those, once more for each bag | One function |
+| 30 | A refusal without Retry has its own event `refused` and state `placeRefused` | The machine then cannot retry what cannot work | One state |
+| 31 | After `QUOTE_REQUIRED` the same bag, or more of it, stays a quote until the page is loaded again. With less of any piece it can be ordered | Both reasons, a large piece and too many pieces, stay true when more is added | One condition |
+| 32 | `INVALID_FIELD` on `offerCode` gives a message at the code field. Before it led to WhatsApp only | She can change the code | One word |

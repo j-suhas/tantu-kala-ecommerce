@@ -370,6 +370,14 @@ describe('a message without an answer keeps its key in this tab (round 2)', () =
     expect([s.checkoutKey(NOW), s.pending(), s.lastSent()]).toEqual([sent.key, null, null]);
     expect([...session.values()].join()).not.toContain(PHONE);
   });
+  it('Retry sends nothing after a refusal; the next message counts again', () => {
+    s.startSending(payload, NOW);
+    s.forget('payload');
+    expect(s.startSending(undefined, NOW)).toBe(null);
+    expect(s.pending()).toBe(null);
+    const sent = s.startSending({ ...payload, note: 'Edited' }, NOW);
+    expect(s.pending()).toEqual(sent);
+  });
   it('not when nothing can be saved under it, when it is finished, or when she wants another order', () => {
     s.startSending(payload, NOW);
     s.forget('firstSent');
@@ -474,6 +482,21 @@ describe('two pages of one tab: the first comes back from the memory of the brow
   });
 });
 describe('reading again without an order in between', () => {
+  it('a late answer counts for the message of its own page, not for a newer one', async () => {
+    const mine = s.startSending(payload, NOW)!;
+    const firstPage = s;
+    await reload();
+    s.freshCheckout();
+    const newer = s.startSending({ ...payload, note: 'Another' }, NOW + HOUR)!;
+    expect(newer.key).not.toBe(mine.key);
+    firstPage.reread();
+    firstPage.forget('firstSent');
+    firstPage.forget('payload');
+    expect(firstPage.pending()).toEqual(newer);
+    firstPage.orderSaved(reply.data, reply.serverTime, NOW + HOUR);
+    expect(firstPage.lastOrder(NOW + HOUR)!.firstSent).toBe(NOW);
+    expect(JSON.parse(local.get('tk_checkout_key_v2')!).done).toEqual([mine.key]);
+  });
   it('takes what a later page of this tab typed, and typing goes on', async () => {
     s.saveDraft({ name: 'One' });
     const firstPage = s;
