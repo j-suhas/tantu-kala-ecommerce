@@ -185,7 +185,7 @@ Choosing personalisation in the shop: Arrives with L3-1
 
 ## A collection
 
-A collection is a page that gathers pieces by their tags. **The file for collections does not exist yet, so do not create it.** This is the planned shape.
+A collection is a page that gathers pieces by their tags. Add it in `src/config/collections.mjs`, between `[` and `]` of `COLLECTIONS`. A new product with the right tags joins by itself.
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
@@ -205,7 +205,13 @@ Two ideas to copy later (not decided): evil eye and shankh. Your products alread
 }
 ```
 
-**The shop then shows:** nothing yet. Later, one page per collection, at `/collections/shankh-rakhi/`. The check already refuses a collection that matches no visible product.
+**The shop will show:** one page per collection, at `/collections/shankh-rakhi/`.
+
+**Watch out:**
+
+- `occasions` takes only pieces tagged for that festival, not everyday pieces (`occasion:any`).
+- One type alone is refused: the shop has type pages for that. The check also tells you when a collection shows exactly the same pieces as another page.
+- A collection with nothing to show has no page. The check says so, and the rest of the shop goes live.
 
 Collection pages: Arrives with L1-4
 
