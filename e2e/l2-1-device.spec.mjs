@@ -178,6 +178,22 @@ test('no sideways scroll from 320 to 1280 px, and the link in the band is 44 px'
   }
 });
 
+// L2-1-DEV-1 (Major, work/L2-1/tests/device.md). Expected to fail until fixed: remove test.fail() then.
+test('L2-1-DEV-1 a festival with no piece to order does not offer pieces or count down', async ({ page }) => {
+  test.fail();
+  await open(page, '/occasions/navratri/', ist('2098-09-15T12:00'));
+  await expect(page.getByTestId('product-card')).toHaveCount(0);
+  await expect(page.locator('main')).not.toContainText(/pieces for the festival|left to order|you can still order these pieces/i);
+});
+
+// L2-1-DEV-2 (Minor). Expected to fail until fixed: remove test.fail() then.
+test('L2-1-DEV-2 a page not republished shows the second run of a festival in the band as in the header', async ({ page }) => {
+  test.fail();
+  await open(page, '/occasions/navratri/', ist('2098-10-15T12:00'));
+  await expect(announce(page)).toHaveText('Fixture second Navratri line');
+  await expect(band(page)).toBeVisible();
+});
+
 test('with the list empty the build holds no festival file and no page asks for one', async ({ page, request }) => {
   const { dir, url } = built.empty;
   const files = readdirSync(dir, { recursive: true }).map(String).map((f) => f.replaceAll('\\', '/'));
