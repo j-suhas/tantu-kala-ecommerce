@@ -55,7 +55,7 @@ Script (written again in `.gs`, same test cases; LLD-06 §1), so the owner sees 
 | Key                                       | Rule                                                                                                                             |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `shipping.standard`                       | integer ₹, 0–500 (decided ₹89)                                                                                                   |
-| `shipping.freeAbove`                      | integer ₹, 0–10,000 (IN-06)                                                                                                      |
+| `shipping.freeAbove`                      | integer ₹, 0 (never free) or more than `shipping.standard`, up to 10,000 (IN-06; R-48)                                                                                                      |
 | `giftWrap.fee`                            | integer ₹, 0–500 (IN-07)                                                                                                         |
 | `giftMessage.maxLength`                   | 500 (D-10)                                                                                                                       |
 | `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, pitch < quote (IN-08)                                                                                                  |
