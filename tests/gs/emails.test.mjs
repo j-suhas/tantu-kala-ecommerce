@@ -333,6 +333,26 @@ describe('a fault never costs the order', () => {
     expect(s.post(FULL).ok).toBe(true);
     expect([checks(s), lastLog(s).error]).toEqual([[''], 'NO_EMAIL']);
   });
+  const copyRow = (s) => s.sheet('Orders').rows.push([...s.sheet('Orders').rows.at(-1)]);
+  test('REF_TWICE while the mark is written: the reply is the same ok, and neither row is marked', () => {
+    const s = shop();
+    s.g.fail.mail = () => { copyRow(s); broken(); };
+    const reply = s.post(FULL);
+    expect(comparable(reply)).toEqual(comparable(readyScript().post(FULL)));
+    expect(checks(s)).toEqual(['', '']);
+    expect(lastLog(s)).toMatchObject({ code: 'OK', error: 'NO_EMAIL' });
+  });
+  test('the look after a hidden save finds two rows or none: the reply stays "try again", no email', () => {
+    const again = example('order.create', 'try again').reply;
+    for (const edit of [copyRow, (s) => s.sheet('Orders').rows.pop()]) {
+      const s = shop();
+      const done = during(s, 'Orders.appendRow', 'after', () => { edit(s); broken(); });
+      expect(s.post(FULL)).toEqual(again);
+      expect(done.yet).toBe(true);
+      expect(s.g.mail).toEqual([]);
+      expect(lastLog(s)).toMatchObject({ code: 'SERVER', error: 'UNEXPECTED' });
+    }
+  });
   for (const when of ['before', 'after']) {
     test(`a fault ${when} each call: saved once, one email or a mark, and ok for everything after the save`, { timeout: 60_000 }, () => {
       const dry = shop();

@@ -76,7 +76,14 @@ email, whole. After the patch the outbox has v2 emails too.
 
 ## Rules broken on purpose
 
-MUTATIONS
+I broke 48 rules one at a time: token, purpose, limits, status table, times, second read in the lock, flush, lock,
+quota, mark, personal fields, links, repeat order. At first 46, and two stayed green: `setCells_` without the escaping
+helper, and with columns apart. Both have a test now and turn red. Two more followed, for faults after the reply. In the end
+47 turn a test red. One stays green because two nets hold it: `emailOwner_` catches a stop while it writes `no-email`, and
+`routePost_` would catch it too. Without the second net three tests fail.
+
+`REF_TWICE` in `markNoEmail_` and in the look after a hidden save: tested, the reply does not change. In the second case
+that reply is "try again", and no email goes out.
 
 ## Lesson for the lead
 
