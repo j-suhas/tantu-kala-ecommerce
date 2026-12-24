@@ -65,7 +65,7 @@ function requestRow_(work, request, id) {
     phone: phone,
     email: contact.email,
     company: contact.company,
-    quantity: request.quantity,
+    quantity: request.quantity === undefined && request.cart ? pieces_(request.cart) : request.quantity,
     budget: request.budget,
     occasion: request.occasion,
     neededBy: request.neededBy,
@@ -79,6 +79,13 @@ function requestRow_(work, request, id) {
     status: 'New',
     check: mark_('request', phone),
   };
+}
+
+/** For a bag sent without a quantity: "Quote a request" would take an empty cell for one piece. */
+function pieces_(cart) {
+  return cart.reduce(function (sum, line) {
+    return sum + line.qty;
+  }, 0);
 }
 
 /** The bag as it was sent, one line for each piece, also when it is sold out: the owner prices it by hand. */

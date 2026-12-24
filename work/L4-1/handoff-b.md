@@ -36,11 +36,11 @@
 9. Look at `ms` in **Log** for a photo of about 400 KB. The page waits 30 seconds.
 10. Delete the test request as the README says, to the end.
 
-## Patches for the lead (outside my write scope)
+## For the lead
 
-1. `scripts/uat/fake-apps-script.mjs`: `git apply work/L4-1/fake-requests-open.patch`. Without it the local test sheet takes no requests, because `REQUESTS_OPEN` is missing there.
-2. LLD-06: `git apply work/L4-1/lld-06.patch`.
-3. `THREATS.md`: R-10, R-14, R-18, R-28, R-32, R-37, R-38, R-39 and R-42 have their tests for this task in `tests/gs/requests.test.mjs`, `uploads.test.mjs` and `sheet.test.mjs`.
+The patches for the local test Sheet and LLD-06 are applied.
+
+`THREATS.md`: R-10, R-14, R-18, R-28, R-32, R-37, R-38, R-39 and R-42 have their tests for this task in `tests/gs/requests.test.mjs`, `uploads.test.mjs` and `sheet.test.mjs`.
 
 ## Later
 

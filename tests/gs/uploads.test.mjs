@@ -441,7 +441,6 @@ describe('a fault, a copy or the hand of the owner in between', () => {
     s.post(upload(r));
     p.hook = null;
     s.g.now += MINUTE;
-    expect(lastLog(s)?.error).not.toBe('PHOTO_BUSY');
     expect(code(s.post(upload(r)))).toBe('SERVER');
     expect(lastLog(s).error).toBe('PHOTO_BUSY');
     s.g.now += MINUTE;

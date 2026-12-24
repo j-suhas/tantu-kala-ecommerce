@@ -46,7 +46,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
-| `OWNER_EMAIL` | who gets an email for each order from the new checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
+| `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
 it prints:
@@ -97,7 +97,7 @@ The last column of **Log** says why an order was refused:
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
 | `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row usually says `no-email`; if it does not, find the order by its time. It can stand behind another word, such as `AFTER_SAVE NO_EMAIL` |
 | `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
-| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself |
+| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
 | `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old values are only in **File → Version history**: look there and put back `status`, `statusAt` and `claimedAt`, all three. If only the status goes back, a later "I've paid" of that customer can be missed. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
@@ -247,7 +247,8 @@ folder for the next requests, and the old photos stay where they are.
 **Delete a request with its photos** (when a customer asks for it):
 
 1. Open `photosFolderUrl` in its row. The name of the folder is the number of the request.
-2. Go one step up to "Tantu Kala photos", delete that folder, then delete it in Drive's **Bin** too. Without that it stays there for 30 days.
+2. In "Tantu Kala photos" delete only the folder whose name is the number of this request, never "Tantu Kala photos" itself. Then delete that one folder in Drive's **Bin** too, or it stays there for 30 days.
+   Is `photosFolderUrl` empty? Look in "Tantu Kala photos" for a folder with this number all the same.
 3. Delete the row in **Requests**, and in **Uploads** the rows with the same `id`.
 4. The Sheet still has the old text in **File → Version history**. Google has no button to delete that: tell the customer so if they ask.
 5. If the request became an order, its row in **Orders** and **Customers** has the name and phone too.

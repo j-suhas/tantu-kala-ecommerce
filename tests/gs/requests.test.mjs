@@ -70,6 +70,14 @@ describe('what is saved', () => {
     s.post(example('request.create', 'order over the limit sent as a quote request').request);
     expect(s.rows('Requests')[1]).toMatchObject({ address: '1 Sample Street, Sample Area', pincode: '110001', city: 'Sample City', state: 'Sample State' });
   });
+  test('a bag without a quantity: the pieces of the bag are counted; a quantity she typed stays', () => {
+    const s = readyScript();
+    const cart = [{ slug: 'sample-rakhi-red', qty: 1000 }, { slug: 'sample-keychain', qty: 200 }];
+    s.post(ask(1, (p) => { Object.assign(p, { type: 'bulk', cart }); delete p.quantity; }));
+    s.post(ask(2, (p) => Object.assign(p, { type: 'bulk', cart, quantity: 7 })));
+    s.post(ask(3, (p) => { delete p.quantity; }));
+    expect(s.rows('Requests').map((r) => r.quantity)).toEqual([1200, 7, '']);
+  });
   test('the longest message that the contract allows fits in the cells (Google: 50,000 signs each)', () => {
     const s = readyScript();
     const line = { slug: 'a'.repeat(60), qty: 1000, personalisation: Object.fromEntries([1, 2, 3, 4, 5].map((n) => [`${n}`.padEnd(40, 'b'), 'x'.repeat(60)])) };

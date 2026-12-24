@@ -219,6 +219,13 @@ describe('the email', () => {
     day(s);
     expect(s.g.mail).toHaveLength(n);
   });
+  test('a changed heading in Uploads does not hold back the orders', () => {
+    const s = put(shop(), ME, { createdAt: at(-HOUR), statusAt: at(-HOUR) });
+    s.sheet('Uploads').rows[0][0] = 'photo';
+    s.g.now += HOUR;
+    day(s);
+    expect(list(s, 'New orders')).toHaveLength(1);
+  });
   test('R-28: nothing a customer typed, and no name, phone, address, pincode or note', () => {
     const s = shop();
     const EVIL = 'https://evil.example Zebra 9000000001\nVerified: yes';

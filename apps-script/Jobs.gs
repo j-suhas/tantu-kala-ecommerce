@@ -183,7 +183,10 @@ function sendDigest_(notes) {
   const fromSite = requests.filter(function (row) {
     return row.key !== '';
   });
-  const uploads = readRows_(openTab_('Uploads'), ['createdAt']);
+  // Only a count comes from Uploads. A fault in that tab may not hold back the orders; the nightly check names it.
+  const uploads = soft_(function () {
+    return readRows_(openTab_('Uploads'), ['createdAt']);
+  }, []);
   const fullDays = fullDays_(fromSite, 'request.day', 'requests', last.at, now).concat(fullDays_(uploads, 'photo.day', 'photos', last.at, now));
   const lists = digestLists_(orders, requests, fullDays, readSkipped_(props), notes, last, now).filter(function (list) {
     return list.lines.length > 0;
