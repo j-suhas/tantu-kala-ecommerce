@@ -434,7 +434,7 @@ describe('4. a month of the owner in the book', () => {
     copy[1] = '';
     s.sheet('Orders').rows.push(copy);
     const readme = readFileSync(new URL('../../apps-script/README.md', import.meta.url), 'utf8');
-    const advice = readme.split('\n').find((l) => l.includes('When you copy a row'));
+    const advice = readme.split('\n').find((l) => l.includes('To write down another order'));
     const refs = s.rows('Orders').map((o) => o.ref);
     expect(new Set(refs).size === refs.length || /`ref`/.test(advice)).toBe(true);
   });
