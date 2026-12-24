@@ -1,4 +1,4 @@
-# Launch sprint state (updated 24 Dec 2026, 04:20)
+# Launch sprint state (updated 24 Dec 2026, 07:25)
 Release branch: release/launch   Wave: 1
 
 ## Done (merged)
@@ -19,7 +19,7 @@ Release branch: release/launch   Wave: 1
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 ## In progress
-- **Restart here (24 Dec, 04:20).** Four builders at once (night). Nobody shares files.
+- **Restart here (24 Dec, 07:25).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
   2. F-6 (Opus): security review and attack test done; fix round 1 running on `task/F-6-order-script` (`agent-a01cd04b6b014626a`): `flush()` after the lock, `appendRow` instead of a computed place, mail defaults, small points. Then tk-test-data and tk-reviewer, PR, merge, two LLD-06 §3 sentences, the push to the test copy and the steps in `work/F-6/handoff.md` (5 different orders at once must give 5 rows)
   3. CONTENT-FW guide (`task/CONTENT-FW-guide`, pushed): `docs/v2/guides/ADD-CONTENT.md`, tested examples, strict content check; reviewed once, fixed. tk-qa makes the tests independent of today's 26 products and lets new shop contact details pass `check:pii` (`task/CONTENT-FW-any-catalogue`, `agent-ad96255068e67351e`). Both go into one PR; the reviewer looks at it once more
   4. L2-1 part A: merged (#95). Part B (pages) is built, release merged in, 1883 unit tests pass (`task/L2-1-b-pages`, pushed). tk-test-device is testing it (`agent-ad37859eee9598d4d`) and moves the proposed browser specs into `e2e/`. Then tk-test-look and tk-reviewer, PR, merge
