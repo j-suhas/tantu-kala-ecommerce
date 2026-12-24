@@ -115,3 +115,19 @@ test('10: the sign of work is on the screen before a photo is drawn', async ({ p
   await picked(page, 1);
   expect(await page.evaluate(() => window.atDraw[0]), info.project.name).toBeGreaterThanOrEqual(2);
 });
+
+test('round 2: the privacy page tells about requests, and a day later the tab has forgotten them', async ({ page, context }) => {
+  await pretend(context, () => 'offline');
+  await page.goto('/privacy/');
+  for (const s of ['For a custom request:', 'private Google Drive', 'you clear the page or close the tab', 'Its photos are not deleted automatically']) await expect(page.locator('main')).toContainText(s);
+  await ready(page);
+  await expect(id(page, 'field-phone')).toHaveAccessibleDescription(/We use it for this request and the order that may follow\./);
+  await id(page, 'send').click();
+  await expect(id(page, 'request-failed')).toBeVisible({ timeout: 20_000 });
+  await page.reload();
+  await expect(id(page, 'request-failed')).toBeVisible();
+  await page.clock.setFixedTime(Date.now() + 25 * 3_600_000);
+  await page.reload();
+  await expect(id(page, 'request-form')).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('tk_request_v1'))).toBeNull();
+});

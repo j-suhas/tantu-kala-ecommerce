@@ -29,11 +29,7 @@
    ```
    and in `src/components/request/open.ts` replace the constant by `import { REQUESTS_OPEN } from '../../config/requests.mjs'; export { REQUESTS_OPEN };`. The test build already looks for the value in both files.
 2. When it opens: `customOrder()` in `src/lib/urls.ts` and `/custom-order/` in the URL registry.
-3. `/privacy/`, together with opening:
-   - What we collect: "For a custom request: what you would like made, your name and phone number, and the quantity, occasion, date, budget, email and photos if you add them."
-   - Where it goes: "Photos of a custom request are kept in a private Google Drive folder. Each photo is saved again on your phone before it is sent, which removes the location and camera details in it."
-   - On your device: "While a custom request has no answer from us, what you typed is kept in this browser tab, so that it can be sent again. "Clear this page" removes it. When the request is saved, only its number and the count of its photos stay, until you finish. Photos are not kept."
-   - Keeping and deleting: name the photos too. The form promises "Ask us and we delete your details and photos."
+3. Done in round 2: the sentences for `/privacy/` stand in `src/pages/privacy.astro` and show only while `REQUESTS_OPEN` is true.
 4. `requestMessage` in `src/lib/whatsapp.ts`: let the caller choose the first line. The page cuts it off now.
 5. The browser tests need a build with the switch open. Move them to `tests/e2e/` and `CI_SPECS` once it is open for good.
 

@@ -149,15 +149,19 @@ function stored(): any {
 const text = (v: unknown, needed = false) => typeof v === 'string' || (!needed && v === undefined);
 const whole = (v: any, max: number) => Number.isInteger(v) && v >= 0 && v <= max;
 
-/** Storage can hold anything. The server checks the rest. */
+const DAY = 86_400_000;
+
+/** Storage can hold anything. What is wrong, or a message over a day old, is removed. The server checks the rest. */
 export function kept(): Kept | null {
   const { message, saved } = stored();
   if (saved && /^RQ-\d{6}-[A-HJ-NP-Z2-9]{4}$/.test(saved.requestId) && whole(saved.photos, 5) && whole(saved.received, saved.photos)) return { saved };
   const p = message?.payload;
   const good =
-    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(message.at, 1e14) &&
+    /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(Date.now() - message.at, DAY) && whole(message.at, 1e14) &&
     text(p?.description, true) && text(p.occasion) && text(p.neededBy) && text(p.budget) &&
     (p.quantity === undefined || whole(p.quantity, LIMITS.quantity[1])) && whole(p.photoCount, 5) &&
     text(p.contact?.name, true) && text(p.contact.phone, true) && text(p.contact.email);
-  return good ? { message } : null;
+  if (good) return { message };
+  keep(null);
+  return null;
 }

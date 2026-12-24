@@ -518,7 +518,7 @@ export default function RequestApp() {
       {field('neededBy', { attrs: { type: 'date', min: todayInIndia(Date.now()), ref: day, enterkeyhint: undefined } })}
       {field('budget')}
       {field('name', { needed: true, attrs: { autocomplete: 'name' } })}
-      {field('phone', { needed: true, hint: '10-digit mobile. We use it only to reply about this request.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national' } })}
+      {field('phone', { needed: true, hint: '10-digit mobile. We use it for this request and the order that may follow.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national' } })}
       {field('email', { attrs: { type: 'email', inputmode: 'email', autocomplete: 'email' } })}
       <div class="rq-trap" aria-hidden="true">
         {/* No word that a browser fills in by itself: a filled field refuses the request. */}
