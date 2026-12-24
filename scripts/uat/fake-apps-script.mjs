@@ -26,6 +26,7 @@ const SETUP = {
   ENV: 'test',
   TEST_SHEET_ID: SHEET_ID,
   ORDERS_OPEN: 'true',
+  REQUESTS_OPEN: 'true',
   PAY_TOKEN_SECRET: 'fake secret for the local test sheet',
   BUILD_TOKEN: 'FAKE-build-token-00001',
 };
@@ -161,7 +162,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
           (state.drive ??= []).push(f);
           return { id: f.id };
         },
-        update: (change, id) => Object.assign(state.drive.find((f) => f.id === id), change),
+        remove: (id) => void (state.drive = state.drive.filter((f) => f.id !== id)),
       },
     },
     ContentService: {
