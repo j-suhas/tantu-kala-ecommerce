@@ -29,16 +29,20 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 
 ```
 1 pull       scripts/pull-site-data.mjs  → POST site.export to Apps Script (build token in the body; LLD-05 §3)
-                                           → src/data/generated/{settings,reviews}.json (git-ignored)
+                                           → src/data/generated/site-data.json (git-ignored; pages read it through src/data/site-data.ts)
 2 validate   products + taxonomy (LLD-03 §6) · settings schema (§4) · URL registry (RT-1) · env check
 3 astro build → dist/: pages · /pricing.json · /build.json · feeds · sitemap · _redirects · _headers
 4 post-check SEO lint · island size budgets · "production never points at test API" · no personal data in dist
 ```
 
-- **Any failure stops the build**; the current live site keeps serving (to confirm in CI-2).
+- **A failure stops the build**; the current live site keeps serving (to confirm in CI-2). One exception: when the Sheet does
+  not answer after three tries, the build uses `src/config/settings.mjs` and no reviews, warns, and `/build.json` says `source: fallback`.
+  A wrong token, a setting that is not allowed or an unknown field stops it.
+- **Which script (R-43):** `main` uses the committed addresses. Any other branch at Cloudflare uses `PREVIEW_API_URL` with
+  `PREVIEW_BUILD_TOKEN`, or no address at all.
 - **Local development and CI tests** never call Apps Script: they use committed sample data
   (`src/data/fixtures/site-data.sample.json`) so agents never need real data or credentials.
-- `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, productCount }`. The build ID is
+- `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, source, productCount }`. The build ID is
   also stamped on every page and sent with every API call (LLD-05). Another build ID only makes the server
   read `/pricing.json` again; it never refuses an order by itself. `PRICE_CHANGED` comes from a total that
   differs.
@@ -55,7 +59,7 @@ Script (written again in `.gs`, same test cases; LLD-06 §1), so the owner sees 
 | `giftWrap.fee`                            | integer ₹, 0–500 (IN-07)                                                                                                         |
 | `giftMessage.maxLength`                   | 500 (D-10)                                                                                                                       |
 | `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, pitch < quote (IN-08)                                                                                                  |
-| `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, sorted, no overlaps                                                                      |
+| `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, lowest minimum first, percentage never falling, no overlaps                                                                      |
 | `offers.codes[]`                          | `{ code A–Z0–9 4–16, percentOff? \| freeDelivery?, minGoods?, validFrom?, validUntil? }` — exactly one benefit each; dates valid |
 | `couriers[]`                              | In the Sheet, read by the script itself, **not exported**: `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
 | campaigns                                 | **not in the Sheet and not exported**: `src/config/campaigns.mjs` (L2-1). Revenue targets stay in the Sheet only (R-21); capacity is owned by L2-2, on the server |

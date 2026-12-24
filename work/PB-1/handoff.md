@@ -1,15 +1,7 @@
 # Handoff: PB-1
 
-Everything is built except three edits under `src/pages` and `src/components`. The write-scope hook refuses
-those to tk-data, so they are in `work/PB-1/step-4-pages.patch`, with their tests. **Until the patch is in,
-settings and reviews from the Sheet reach no page**, and `/build.json` does not exist.
-
-Apply with `git apply work/PB-1/step-4-pages.patch`. It changes `src/pages/pricing.json.ts` and
-`src/components/CutoffBanner.astro` to read `src/data/site-data`, adds `src/pages/build.json.ts` and
-`tests/unit/build-json.test.ts`, and adjusts `tests/unit/pricing-feed.test.ts`.
-
-Tried on a copy of the branch: without variables the site is the same file for file, plus `/build.json`; with a
-stand-in for the Sheet its settings arrive in `/pricing.json`; without the Sheet the next build has none of them.
+Everything is built. The three edits under `src/pages` and `src/components` came as a patch, because the write scope of
+tk-data does not hold those folders. The lead applied it on 24 Dec.
 
 ## Lines for L3-1 part B
 

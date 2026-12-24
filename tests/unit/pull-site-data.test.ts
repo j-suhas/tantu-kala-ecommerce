@@ -134,7 +134,6 @@ describe('no usable reply: the build goes on with the committed settings', () =>
     ['a Google error page', '<!DOCTYPE html><title>Error</title>'],
     ['half a reply', '{"ok":true,"data":{'],
     ['JSON that is no reply', '[]'],
-    ['too many tries', example('too many tries').reply],
     ['a busy script', busy()],
   ])('%s', async (_name, answer) => {
     await fellBack(answer);
@@ -160,6 +159,11 @@ describe('no usable reply: the build goes on with the committed settings', () =>
 describe('a refusal or a wrong reply stops the build', () => {
   it('wrong token', async () => {
     expect(await stopped(example('wrong token').reply)).toContain('BUILD_TOKEN');
+    expect(asked).toHaveLength(1);
+  });
+
+  it('a wrong token after too many tries: a right one never gets this answer', async () => {
+    expect(await stopped(example('too many tries').reply)).toContain('BUILD_TOKEN');
     expect(asked).toHaveLength(1);
   });
 

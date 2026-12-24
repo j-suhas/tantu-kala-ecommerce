@@ -286,6 +286,12 @@ While a line in `legal.mjs` is empty (`''`), the page shows an `[OWNER: ...]` no
 
 `src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). No page reads it today, so changing it changes nothing yet. New cart settings: Arrives with L3-1
 
+### The Settings tab of the Google Sheet
+
+Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and says which one, and the live site stays as it was. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
+
+Anyone can read your codes: they are in a public file of the site, also before their first day. Give a code a last day and a minimum order, and do not use one for a discount meant for one person.
+
 ## The check says ...
 
 Run `npm run check:content`. Errors are at the end. Each one names the product, the field and what to write. Fix the first one, then run it again. In the messages below, `blue-rakhi` and the line numbers are examples.

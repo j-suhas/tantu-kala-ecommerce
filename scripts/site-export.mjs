@@ -88,12 +88,12 @@ export function readReply(text) {
   if (reply?.ok !== false) return { retry: 'the answer was not one of the order script' };
 
   const { code, retryable } = isGroup(reply.error) ? reply.error : {};
-  if (code === 'RATE_LIMITED') return { retry: 'the order script says "too many tries", which mostly means the build token is wrong' };
   if (code === 'SERVER' && retryable === true) return { retry: 'the order script was busy' };
   if (code === 'SERVER') {
     throw new BuildStop('The order script says that a setting in the Sheet is not allowed or is missing. Open the Settings tab, correct it, then publish again.');
   }
-  if (code === 'NOT_FOUND') {
+  // RATE_LIMITED: the script counts wrong tokens only, so a right one never gets it (LLD-06 §2a).
+  if (code === 'NOT_FOUND' || code === 'RATE_LIMITED') {
     throw new BuildStop('The order script does not accept the build token. The token at Cloudflare (BUILD_TOKEN for the live site, PREVIEW_BUILD_TOKEN for previews) must be the same as BUILD_TOKEN in the Script Properties of that script.');
   }
   throw new BuildStop('The address answers, but not as the order script should. It is probably the address of the old script.');
