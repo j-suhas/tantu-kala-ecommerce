@@ -17,7 +17,7 @@ export interface SeasonHome {
 }
 
 export interface HomeChoices {
-  /** Null when the season has nothing to show: the page then has no hero photo. */
+  /** Null when nothing in the shop can be ordered: the page then has no hero photo. */
   hero: { slug: string; alt: string } | null;
   /** Slugs in page order. Empty: leave the featured section out. */
   featured: string[];
@@ -54,7 +54,8 @@ export function seasonOrder(list: readonly ProductSummary[], season: string): Pr
 
 /**
  * The season's own entry, exactly as written. Without one: the first four orderable pieces with a
- * photo, in-season ones before year-round ones; the first of them is the hero.
+ * photo, in-season ones first, then year-round ones, then the rest, so that a season nobody has made
+ * pieces for yet still has a full home page. The first of them is the hero.
  */
 export function homeChoices(
   catalog: readonly ProductSummary[],
@@ -65,7 +66,7 @@ export function homeChoices(
   if (own) return { hero: { slug: own.hero, alt: own.heroAlt }, featured: [...own.featured] };
 
   const showable = catalog.filter((p) => p.status !== 'sold-out' && p.image);
-  const picked = (['in-season', 'year-round'] as const)
+  const picked = (['in-season', 'year-round', 'out-of-season'] as const)
     .flatMap((standing) => showable.filter((p) => seasonStanding(p, season) === standing))
     .slice(0, FEATURED);
   return {

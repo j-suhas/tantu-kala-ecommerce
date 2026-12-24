@@ -115,12 +115,15 @@ describe('home page choices', () => {
     const catalog = ['a', 'b', 'c', 'd', 'e'].map((s) => spring(s));
     expect(homeChoices(catalog, 'spring-fair', undefined).featured).toEqual(['a', 'b', 'c', 'd']);
   });
-  test('a season with no pieces shows everyday ones', () => {
+  test('a season with no pieces shows everyday ones first, then the rest', () => {
     const catalog = [spring('a'), piece('plain')];
-    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: { slug: 'plain', alt: 'Name of plain' }, featured: ['plain'] });
+    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: { slug: 'plain', alt: 'Name of plain' }, featured: ['plain', 'a'] });
   });
-  test('nothing to show: no hero and an empty list, never a piece of another season', () => {
-    const catalog = [spring('a'), piece('sold', { status: 'sold-out' })];
+  test('only pieces of another season: they fill the home page', () => {
+    expect(homeChoices([spring('a'), spring('b')], 'lamp-week', {})).toEqual({ hero: { slug: 'a', alt: 'Name of a' }, featured: ['a', 'b'] });
+  });
+  test('nothing that can be ordered: no hero and an empty list', () => {
+    const catalog = [spring('a', { status: 'sold-out' }), piece('b', { image: '' })];
     expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: null, featured: [] });
   });
 });

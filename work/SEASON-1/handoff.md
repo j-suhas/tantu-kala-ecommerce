@@ -39,7 +39,7 @@ For part B:
 
 ## With today's data
 
-`npx vite-node work/SEASON-1/parity.mjs`: shop order and tiles are as today. All 26 visible pieces are Rakhi-only, so for Ganesh Chaturthi, Navratri or Diwali the hero is empty, nothing is featured, the shop order does not change and all 26 carry the note. The acceptance line "changing only `activeSeason` changes home and shop order" can be shown with fixtures, not with this catalogue.
+`npx vite-node work/SEASON-1/parity.mjs`: shop order and tiles are as today. All 26 visible pieces are Rakhi-only, so for Ganesh Chaturthi, Navratri or Diwali the home page shows the first four orderable pieces, the shop order does not change and all 26 carry the note. The acceptance line "changing only `activeSeason` changes home and shop order" (for the shop) can be shown with fixtures, not with this catalogue.
 
 ## Season and festivals
 

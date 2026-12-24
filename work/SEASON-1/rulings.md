@@ -6,6 +6,6 @@ Each line: what, why, cost if wrong.
 2. A home entry needs all of `hero`, `heroAlt`, `featured` and is used exactly as written, so a sold-out chosen piece keeps its place (today's behaviour). Cost: a sold-out piece can be the hero until the owner changes the entry.
 3. Every entry is checked, not only the active one. Why: a later switch cannot fail by surprise. Cost: hiding a product listed for an idle season stops the build until the entry is edited.
 4. `featured` needs at least one slug and has no upper limit. Cost: a long list gives a long home grid.
-5. A season with nothing in season and nothing year-round gives no hero and an empty list; pieces of other seasons are never borrowed. Cost: see the handoff, this is today's data for every other season.
+5. A season with nothing in season and nothing year-round borrows pieces of other seasons (the lead's decision, 24 Dec; the builder had left the page empty). Why: every piece today is for Rakhi, and the brief wants a complete home page. The hero is empty only when nothing can be ordered. Cost: in the Diwali season a Rakhi piece can lead the page until Diwali pieces exist or the owner writes an entry.
 6. The note names the piece's first occasion tag. Cost: a piece for two other occasions names only one.
 7. The check is called from `scripts/check-season.mjs` (PB-1 also edits `validate-content.mjs`). `tests/unit/content-build.test.ts` copies the new files into its temp folder.

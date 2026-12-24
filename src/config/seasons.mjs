@@ -16,7 +16,7 @@ export const activeSeason = 'raksha-bandhan';
  *   featured  the slugs of the products under it, in the order to show them
  *
  * A season without an entry picks by itself: the first four pieces of that occasion that can be
- * ordered and have a photo, then pieces for every occasion.
+ * ordered and have a photo, then pieces for every occasion, then any other piece.
  *
  * @type {Record<string, import('../lib/season').SeasonHome>}
  */
