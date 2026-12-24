@@ -15,6 +15,11 @@ var MESSAGES_ = {
   NOT_FOUND: 'Not available.',
 };
 
+/** NOT_FOUND says one sentence for each action, whatever was wrong (LLD-05 section 4). */
+var NOT_FOUND_ = {
+  'order.claimPaid': 'We could not find an order with those details.',
+};
+
 /* ------------------------------ Replies ------------------------------ */
 
 function ok_(data) {
@@ -28,6 +33,12 @@ function error_(code, extra) {
     error[k] = extra[k];
   });
   return { ok: false, error: error };
+}
+
+function notFound_(action) {
+  const reply = error_('NOT_FOUND');
+  reply.error.message = own_(NOT_FOUND_, action) || reply.error.message;
+  return reply;
 }
 
 function serverError_(retryable) {
@@ -53,6 +64,8 @@ function handlerOf_(action) {
   switch (action) {
     case 'order.create':
       return createOrder_;
+    case 'order.claimPaid':
+      return claimPaid_;
     case 'event.log':
       return logEvents_;
     case 'campaign.remaining':
@@ -159,7 +172,7 @@ function readLookup_(message, action) {
   try {
     return readFields_(message.payload, action);
   } catch (err) {
-    if (err && err.reply) stop_(error_('NOT_FOUND'), 'FIELD');
+    if (err && err.reply) stop_(notFound_(action), 'FIELD');
     throw err;
   }
 }

@@ -63,6 +63,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     sheets: [], // { name, rows, maxRows, maxCols, hidden }
     cache: new Map(),
     mail: [],
+    quota: 100, // emails left today
     toasts: [],
     console: [],
     fetches: [],
@@ -187,6 +188,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   };
   const book = {
     getId: () => sheetId,
+    getUrl: () => (g.fail.url?.(), `https://sheet.example/${sheetId}`),
     getSheetByName: (n) => {
       g.fail.open?.(n);
       const s = g.sheets.find((x) => x.name === n);
@@ -263,7 +265,15 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       }),
     },
     MailApp: {
-      sendEmail: (...a) => (notInLock('mail'), op('mail'), void g.mail.push(a)),
+      getRemainingDailyQuota: () => (g.fail.quota?.(), g.quota),
+      sendEmail: (...a) => {
+        notInLock('mail');
+        op('mail');
+        const count = String(a[0]).split(',').length; // Google counts recipients, not emails
+        if (count > g.quota) throw new Error('harness: no emails left today');
+        g.quota -= count;
+        g.mail.push(a);
+      },
     },
     UrlFetchApp: {
       fetch: (url) => {
@@ -361,3 +371,40 @@ export const example = (file, id) => {
   if (!found) throw new Error(`no example "${id}" in ${file}`);
   return found;
 };
+
+/** Shows every call to a Google service to `p.hook`, before and after it. */
+export function probe(s) {
+  const p = { n: 0, calls: [], hook: null };
+  const isService = (r) => r && typeof r === 'object' && !Array.isArray(r) && Object.values(r).some((x) => typeof x === 'function');
+  const wrap = (target, label) =>
+    new Proxy(target, {
+      get(t, k) {
+        if (typeof t[k] !== 'function') return t[k];
+        return (...a) => {
+          const name = `${label}.${String(k)}`;
+          const n = ++p.n;
+          p.calls.push(name);
+          p.hook?.({ n, name, when: 'before', a });
+          const r = t[k](...a);
+          p.hook?.({ n, name, when: 'after', a });
+          if (!isService(r)) return r;
+          return wrap(r, r.getName ? r.getName() : k === 'getRange' ? label : String(k).replace(/^get/, ''));
+        };
+      },
+    });
+  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'UrlFetchApp', 'MailApp']) s.ctx[n] = wrap(s.ctx[n], n);
+  return p;
+}
+/** Runs `act` once, right before or after the n-th call with this name. */
+export function during(s, name, when, act, nth = 1) {
+  const p = probe(s);
+  let seen = 0;
+  const done = { yet: false };
+  p.hook = (c) => {
+    if (c.name !== name || c.when !== when || ++seen !== nth) return;
+    p.hook = null;
+    done.yet = true;
+    act();
+  };
+  return done;
+}
