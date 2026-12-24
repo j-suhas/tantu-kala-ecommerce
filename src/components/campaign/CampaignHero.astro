@@ -1,0 +1,27 @@
+---
+// The festival band above an occasion page (mockup: festival-landing.html). Its look is in
+// src/styles/festival.css. Hidden until the start and after the end.
+import CutoffCallout from './CutoffCallout.astro';
+import type { Campaign } from '../../lib/types';
+import type { Phase } from '../../scripts/countdown';
+
+interface Props { campaign: Campaign; phase: Phase; label: string; }
+const { campaign, phase, label } = Astro.props;
+---
+
+<section
+  class="fest-band"
+  aria-labelledby={`fest-title-${campaign.id}`}
+  data-fest
+  data-start={campaign.startISO}
+  data-cutoff={campaign.cutoffISO}
+  data-end={campaign.endISO}
+  data-testid="fest-band"
+  hidden={phase === 'before'}
+>
+  <div class="wrap">
+    <h2 class="fest-title" id={`fest-title-${campaign.id}`}>{label}, made by hand</h2>
+    {phase !== 'closed' && <p data-fest-if="open">Handmade pieces for the festival, each made to order.</p>}
+    <CutoffCallout campaign={campaign} phase={phase} label={label} />
+  </div>
+</section>

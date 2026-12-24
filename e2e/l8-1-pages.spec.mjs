@@ -2,6 +2,14 @@
 // Run: TK_UAT_SLOT=3 npx playwright test e2e/l8-1-pages.spec.mjs --project=android-small
 // JavaScript is off for every check, so these pages must work without script.
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { taxonomy } from '../src/config/taxonomy.mjs';
+
+const CATALOG = JSON.parse(readFileSync('src/data/products.json', 'utf8')).filter((p) => p.status !== 'hidden');
+/** D-139: a type has a tile when a shown piece of it has a photo; gifts also needs a piece with `includes`. */
+const hasTile = (type) =>
+  CATALOG.some((p) => p.image && p.tags?.includes(`type:${type}`)) &&
+  (type !== 'gifts-combos' || CATALOG.some((p) => p.includes?.length > 0));
 
 test.use({ javaScriptEnabled: false });
 
@@ -51,8 +59,11 @@ for (const p of PAGES) {
 
 test('home: tiles only show real photos, hero has one button, images have alt', async ({ page }) => {
   await page.goto('/');
-  for (const t of ['jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${t}`)).toHaveCount(0);
-  await expect(page.getByTestId('tile-rakhis')).toBeVisible();
+  for (const { slug } of taxonomy.types) await expect(page.getByTestId(`tile-${slug}`), slug).toHaveCount(hasTile(slug) ? 1 : 0);
+  // "Real photos": every tile's picture is a file the site serves.
+  for (const src of await page.locator('[data-testid^="tile-"] img').evaluateAll((imgs) => imgs.map((i) => i.getAttribute('src')))) {
+    expect((await page.request.get(src)).status(), src).toBe(200);
+  }
   await expect(page.getByTestId('hero-shop')).toBeVisible();
   // Product-card photos are decorative on purpose (the name in the same link says the same thing, L1-2), so they keep alt="".
   const noAlt = await page.locator('main img').evaluateAll((imgs) => imgs.filter((i) => !i.closest('.sh-card') && !i.getAttribute('alt')).length);

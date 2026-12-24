@@ -22,4 +22,34 @@ No page uses the festival logic yet, so there was nothing for the browser tester
 - Part B must pass `stock` to `anyPieceGetsOffer`, take down "Order by ..." after the cutoff, and not advertise an offer that the cart does not give before L3-1 is live.
 - A broken festival file may get no line number in its message. The file is short, and the message says what to look for.
 
+# Part B: festival pages, header line, offer bar, home tiles
+
+Checked by the lead, 24 Dec 2026, with `release/launch` (F-6, L3-1 part A, CONTENT-FW) merged in.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | pass |
+| `npx vitest run` | 3055 passed, 1 todo |
+| `npm run test:uat` | 88 pass, 0 fail |
+| `check:seo deps pii urls csp content ui scope` | all pass |
+| Festival browser spec on small Android, final version | 19 passed |
+| Whole browser suite on small Android, before the fix round (device tester) | 343 passed, 30 skipped, 0 failed |
+| Festival, home and pages specs after the fix round (builder) | festival 19 of 19 on small Android and iPhone; the other three 46 passed, 2 skipped on both |
+
+## Testers
+
+| Tester | Found | Now |
+| --- | --- | --- |
+| tk-test-device | 1 Major, 2 Minor, 3 Nit | Major and Minors fixed, one Nit fixed, two accepted |
+| tk-test-look | 1 Major (the same one), 5 Minor, 4 Nit | Major and four Minors fixed; the height of the header lines accepted; Nits fixed except the offer words, which come with L3-1 |
+
+The Major: a festival whose occasion has no piece on sale counted down over "Showing 0 pieces". Now nothing of it shows, and the content check says why.
+
+## Known and accepted
+
+- A page that is not published again keeps the heading of the day it was built. PB-1 publishes daily.
+- Without script the header line can stay after the cutoff until the next publish.
+- Real phones, Samsung Internet and in-app browsers were not used. NFR-PASS covers them.
+- Three browser specs (`l8-1-pages`, `r1-pages-look`, `r1-verfix-ui`) may still lean on today's products in places.
+
 Result: PASS
