@@ -26,16 +26,16 @@ Release branch: release/launch   Wave: 1
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (24 Dec, 08:30).** The usage limit stopped all four agents at about 04:25; all four continue since 07:22. From 08:00 at most 3 at once: start nothing new until two have finished.
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, 9a23d85, pushed): built, page patch applied by the lead, a wrong token now stops the build (ruling 7). Full test run going. Then attack test, tk-security and tk-reviewer (Opus), PR, merge. After the merge the checkout and policy pages read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
+  3. PB-1 (build reads settings and reviews from the Sheet, `task/PB-1-build-data`, 9a23d85, pushed): built, 3227 unit and 88 order tests and all checks pass. Attack test runs (`agent-a6e5807606e810880`, Opus). Then tk-security and tk-reviewer (Opus), PR, merge. After the merge the checkout and policy pages read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. (free)
-  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`, 11f872f, pushed): built, festivals connected. Attack test runs (`agent-a8ea10e61755cdec0`, Opus). Then tk-test-device and tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
-  6. L3-2 (`order.claimPaid`, owner email, `task/L3-2-claim-email`, 430c9ac, pushed): attack test 0 Blocker, 0 Major, 4 Minor, 3 Nit; six fixed, one goes to OPS-MENU. tk-security and tk-reviewer (Opus) run. Then PR, merge, push to the test copy, steps in `work/L3-2/handoff.md`
+  5. L3-1 part B (checkout pages, `task/L3-1-b-pages`): attack test 0 Blocker, 2 Major, 4 Minor (`work/L3-1/tests/b/breaker.md`). Fix round 1 with the builder (`agent-ae04ea345d35cef23`); tk-test-device runs on 11f872f (`agent-a676033c62e7e672f`, Sonnet). Then tk-test-look, tk-security and tk-reviewer (Opus), PR, merge. Its browser tests stay in `work/L3-1/e2e-proposed/` and move to `e2e/` in L3-3 part B, when the switch turns on
+  6. L3-2 (`order.claimPaid`, owner email): both reviews approve, PR #101 waits for CI. Then merge (lead, locally), push to the test copy, 14 steps in `work/L3-2/handoff.md`
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
 ## Next
 - L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
 - L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
-- OPS-MENU digest: a list "Payment claimed, not checked yet", or a customer who paid can be the one nobody hears of (L3-2 attack test, 4)
+- OPS-MENU digest, acceptance lines: it names **every order saved since the last digest** (a rare Google fault can lose the email without a mark), and has a list "Payment claimed, not checked yet". `openOrders` warns when `OWNER_EMAIL` is empty (L3-2 tests and security review)
 - SEASON-1 (ready to start), VIDEO-1 (ready), L1-4 (after SEASON-1)
 
 ## Blocked
