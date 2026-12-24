@@ -339,7 +339,7 @@ hand, so its amount is not forgotten.
 
 | When            | Job                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then every new order and new requests since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
+| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, then every new order since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New`, refused-message counts (§2b) |
 | Nightly         | Sanity scan (bad statuses, missing totals, rows edited into invalid values, items without an order) → one summary email if anything is wrong        |
 | Weekly          | Copy the spreadsheet to a private dated backup folder; keep the last 8                                                      |
 | Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email (R-18). A failed email never fails a saved order. In both cases `check` becomes `no-email` if it was empty, and the digest lists the order |
