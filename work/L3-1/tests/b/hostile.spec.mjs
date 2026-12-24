@@ -116,3 +116,20 @@ test('a message of the server at line 1 does not move to another piece when line
   console.log('left line:', (await id(page, 'bag-line').innerText()).replace(/\s+/g, ' '), '| notice:', (await page.getByRole('alert').allInnerTexts()).join('|').replace(/\s+/g, ' '));
   await expect(id(page, 'bag-line')).not.toContainText('Please check this piece');
 });
+
+test('the page is loaded again and she corrects the pincode, the lookup works: the city follows', async ({ page }) => {
+  await page.unrouteAll();
+  await page.route(/^https?:\/\/(?!localhost)/, (r) => r.fulfill({ json: [{ Status: 'Success', PostOffice: [r.request().url().endsWith('411038') ? { District: 'Old City', State: 'Old State' } : { District: 'New City', State: 'New State' }] }] }));
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  await id(page, 'field-pincode').fill('411038');
+  await expect(id(page, 'field-city')).toHaveValue('Old City');
+  await id(page, 'field-pincode').fill('700001');
+  await expect(id(page, 'field-city')).toHaveValue('New City'); // without a load it follows
+  await id(page, 'field-pincode').fill('411038');
+  await expect(id(page, 'field-city')).toHaveValue('Old City');
+  await page.reload();
+  await id(page, 'field-pincode').fill('700001');
+  await page.waitForTimeout(1200);
+  console.log('after a load:', await id(page, 'field-pincode').inputValue(), await id(page, 'field-city').inputValue(), '| hint:', await page.locator('#co-pincode-hint').innerText());
+  await expect(id(page, 'field-city')).toHaveValue('New City');
+});

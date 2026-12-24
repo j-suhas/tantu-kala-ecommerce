@@ -136,3 +136,53 @@ test('the page comes back from memory while the order is still on its way: one o
   expect(sent).toHaveLength(1);
   expect(await found(page)).toEqual([]);
 });
+
+test('an old page of this tab wakes up after a later page saved the order (made-up event): no form, no details, no send', async ({ page }) => {
+  const sent = await answer(page, saved());
+  await ready(page);
+  const at = new Date();
+  await page.evaluate(([token, now, iso]) => {
+    sessionStorage.setItem('tk_checkout_v2', JSON.stringify({ ended: 'BBBBBBBBBBBBBBBBBBBBBB' }));
+    localStorage.removeItem('tk_cart_v2');
+    localStorage.setItem('tk_last_order_v2', JSON.stringify({ ref: 'TK-261224-AAAA', total: 389, status: 'Placed', claimToken: token, serverTime: iso, firstSent: now }));
+    localStorage.setItem('tk_checkout_key_v2', JSON.stringify({ key: 'CCCCCCCCCCCCCCCCCCCCCC', done: ['BBBBBBBBBBBBBBBBBBBBBB'] }));
+    dispatchEvent(new PageTransitionEvent('pageshow', { persisted: true }));
+  }, ['AAAAAAAAAAAAAAAAAAAAAA', +at, at.toISOString()]);
+  await expect(id(page, 'order-ref')).toHaveText('TK-261224-AAAA');
+  expect(await found(page)).toEqual([]);
+  expect(sent).toHaveLength(0);
+});
+
+test('two tabs, one order, one answer lost: the tab without an answer keeps nothing of her once the order is saved', async ({ page, context }) => {
+  const other = await context.newPage();
+  await closeNetwork(other);
+  await answer(other, 'offline');
+  await answer(page, (b) => ({ ...saved()(b), wait: 600 }));
+  await ready(page);
+  await ready(other);
+  await Promise.all([id(page, 'place-order').click(), id(other, 'place-order').click()]);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  await expect(id(other, 'placing')).toBeHidden({ timeout: 30_000 });
+  const left = await found(other);
+  await id(other, 'back-to-details').click();
+  const next = (await other.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 200);
+  console.log('left in the other tab:', left, '| after Back:', next);
+  expect(left).toEqual([]);
+});
+
+test('typing goes on in one tab while another starts a checkout: her text, code and message stay', async ({ page, context }) => {
+  await answer(page, NO({ code: 'SERVER', message: 'x', retryable: false }));
+  await ready(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'place-failed')).toBeVisible();
+  const other = await context.newPage();
+  await closeNetwork(other);
+  await other.goto('/cart/');
+  await other.evaluate(() => localStorage.removeItem('tk_checkout_key_v2'));
+  await other.reload();
+  await page.evaluate(() => {}); // the first tab gets the event
+  await other.getByTestId('field-name').fill('B');
+  await page.waitForTimeout(400);
+  console.log('the failure screen after the other tab began:', (await page.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 100));
+  await expect(id(page, 'place-failed')).toBeVisible();
+});

@@ -42,7 +42,7 @@ for (const [how, width, typed] of [['mouse', 1280, '2'], ['mouse', 1280, '4'], [
     const totals = sent.map((b) => b.payload.clientTotals.total);
     console.log(JSON.stringify(await page.evaluate(() => window.seenClicks)));
     console.log(`[${how} ${width} ${typed}] button said ${seen}, sent ${JSON.stringify(totals)}, now: ${(await page.locator('.co-side, [data-testid=order-screen]').innerText()).replace(/\s+/g, ' ').slice(0, 130)}`);
-    for (const t of totals) expect(t).toBe(seen);
+    for (const b of sent) expect([b.payload.items[0].qty, b.payload.clientTotals.total]).toEqual([Number(typed), seen]);
   });
 
 test('a code that ends while the page is open: the next press shows the new total and sends nothing', async ({ page }) => {
