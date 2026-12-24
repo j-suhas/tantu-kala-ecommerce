@@ -38,6 +38,7 @@ import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
 const QUOTE_THESE = 'Hello, I would like a quote for these pieces.';
 const HEADING = 'co-title';
+const PLACING = 'co-placing';
 const KEY_STORE = 'tk_checkout_key_v2';
 /** Which of city and state came from the pincode: `{ city: true }`. Beside the draft in this tab, nothing personal. */
 const looked = slot('sessionStorage', 'tk_checkout_looked_v2');
@@ -231,6 +232,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     // The server names a piece by its place in this list.
     const pieces = (payload ? ref.current!.lines : (lastSent()?.payload.items ?? [])).map(lineKey);
     const ordered = payload ? whatsappItems(payload.items, products) : (unconfirmedOrder(products)?.items ?? []);
+    focus.current = PLACING; // also brings it onto the screen
     set({ screen: go(event), problem: null, errors: {}, failed: null, opened: false });
     const answer = sendOrder(payload, { hp: hp.current?.value ?? '' });
     mine.current = lastSent()?.key;
@@ -515,7 +517,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                 >
                   {placing ? <><span class="co-spin" aria-hidden="true" /> Placing your order</> : totals.ok && !blocked ? `Place order for ${inr(totals.total!)}` : 'Place order'}
                 </button>
-                {placing && <p role="status" data-testid="placing">Please keep this page open. This can take up to half a minute.</p>}
+                {placing && <p role="status" id={PLACING} tabIndex={-1} data-testid="placing">Please keep this page open. This can take up to half a minute.</p>}
                 {blocked ? fix : !placing && <p class="co-small">Next you get an order number. The total stays the same after you place the order.</p>}
               </>
             )}
