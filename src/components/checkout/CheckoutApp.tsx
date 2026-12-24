@@ -33,6 +33,7 @@ import Offers from './Offers';
 import Placed from './Placed';
 import Summary from './Summary';
 import { Notice, PROBLEM, WhatsApp } from './parts';
+import { orderSource } from './source';
 import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
 
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
@@ -326,7 +327,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (!built.ok) {
       return showProblem({ fields: Object.keys(built.errors) }, { errors: built.errors });
     }
-    void send(built.payload, totals, 'place');
+    const source = orderSource(checkoutKey());
+    void send({ ...built.payload, ...(source && { source }) }, totals, 'place');
   }
 
   /** After "I have sent it" on WhatsApp: the order is with a person now, so nothing of it stays here. */

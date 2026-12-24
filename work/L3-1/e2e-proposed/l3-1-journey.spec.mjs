@@ -585,3 +585,49 @@ test('city and state are marked as optional', async ({ page }) => {
   await expect(page.locator('label[for="co-city"]')).toHaveText('City (optional)');
   await expect(page.locator('label[for="co-state"]')).toHaveText('State (optional)');
 });
+
+// Which post or video brought the order.
+test('source: a video link gives its name in the order, junk is left out, and a repeat sends the same', async ({ page }) => {
+  const sent = await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }), saved());
+  await useFixture(page);
+  await putBag(page, AB);
+  await page.goto('/shop/?utm_source=instagram&utm_medium=9876543210&utm_campaign=two%20words&utm_content=reel-12');
+  await page.goto('/cart/');
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await place(page);
+  await expect(id(page, 'retry')).toBeVisible();
+  expect(sent[0].payload.source).toEqual({ utmSource: 'instagram', utmContent: 'reel-12', landingPath: '/shop/' });
+  await id(page, 'retry').click();
+  await expect.poll(() => sent.length).toBe(2);
+  await id(page, 'back-to-details').click();
+  await place(page);
+  await expect(id(page, 'order-screen')).toBeVisible();
+  for (const b of sent) expect([b.key, b.payload]).toEqual([sent[0].key, sent[0].payload]);
+});
+
+test('source: the tab closes while sending; a new tab by another link gets the same order', async ({ page, context, request }) => {
+  const { pieces } = await openPieces(request);
+  const order = async (p, link) => {
+    await closeNetwork(p);
+    await putBag(p, [{ slug: pieces[0].slug, qty: 1 }]);
+    await p.goto(`/shop/?utm_content=${link}`);
+    await p.goto('/cart/');
+    await fill(p);
+    await expect(id(p, 'field-city')).toHaveValue('Sample City');
+    await place(p);
+  };
+  await page.route(/:9037\/exec/, async (route) => {
+    await route.fetch(); // saved, but she never hears of it
+    await route.abort();
+  });
+  await order(page, 'reel-12');
+  await expect.poll(async () => (await sheet(request)).v2.Orders.length).toBe(1);
+  await page.close();
+  const next = await context.newPage();
+  await order(next, 'reel-99');
+  await expect(id(next, 'order-screen')).toBeVisible();
+  const rows = (await sheet(request)).v2.Orders;
+  expect(rows).toHaveLength(1);
+  expect(rows[0].source).toContain('utmContent=reel-12');
+});
