@@ -20,7 +20,7 @@ import {
   type OrderPayload,
   type Step,
 } from '../../lib/checkout-order';
-import { checkoutKey, firstStep, freshCheckout, orderEvent, readDraft, saveDraft, type Draft, type LastOrder } from '../../lib/checkout-store';
+import { checkoutKey, firstStep, freshCheckout, lastSent, orderEvent, readDraft, saveDraft, type Draft, type LastOrder } from '../../lib/checkout-store';
 import { checkField, type FormField } from '../../lib/form-checks';
 import { inr } from '../../lib/format';
 import type { Totals, TotalsFailure } from '../../lib/pricing';
@@ -218,6 +218,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   };
 
   async function send(payload: OrderPayload | undefined, before: Totals | null, event: 'place' | 'retry') {
+    // The server names a piece by its place in this list.
+    const pieces = (payload ? ref.current!.lines : (lastSent()?.payload.items ?? [])).map(lineKey);
     const ordered = payload ? whatsappItems(payload.items, products) : (unconfirmedOrder(products)?.items ?? []);
     set({ screen: go(event), problem: null, errors: {}, failed: null, opened: false });
     const step = await sendOrder(payload, { hp: hp.current?.value ?? '' });
@@ -254,10 +256,11 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       );
     }
     if (step.kind === 'field') {
-      const inBag = step.field.startsWith('items[');
+      const piece = pieces[Number(/^items\[(\d+)\]/.exec(step.field)?.[1] ?? NaN)];
+      if (piece && !lines.some((l) => lineKey(l) === piece)) return showProblem(totalProblem(after.ok ? after.total : null), patch);
       return showProblem(
-        { title: 'Check 1 detail', text: 'Nothing has been ordered yet.', fields: [step.field] },
-        { ...patch, errors: { [step.field]: inBag ? 'Please check this piece, or remove it and add it again.' : step.message } },
+        { title: 'Check 1 detail', text: 'Nothing has been ordered yet.', fields: [piece ?? step.field], pieces: piece ? [piece] : undefined },
+        { ...patch, errors: piece ? { [piece]: 'Please check this piece, or remove it and add it again.' } : { [step.field]: step.message } },
       );
     }
     showProblem(pricesProblem(before, after), patch);
@@ -424,8 +427,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     <Notice title={s.problem.title} problem>
       {s.problem.text}
       {s.problem.fields?.map((path) => {
-        const line = /^items\[(\d+)\]/.exec(path);
-        const [label, id] = LABELS[path] ?? [line ? bagLabel(lines[Number(line[1])]?.slug, products) : 'Your bag', HEADING];
+        const line = lines.find((l) => lineKey(l) === path);
+        const [label, id] = LABELS[path] ?? [line ? bagLabel(line.slug, products) : 'Your bag', HEADING];
         return (
           <a
             class="co-link co-row"

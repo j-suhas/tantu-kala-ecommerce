@@ -16,7 +16,7 @@ interface Props {
   issues: (Issue | null)[];
   /** The price of each line, in the same order; missing for a piece that is not in the total. */
   prices: (TotalsLine | undefined)[];
-  /** Messages of the server, by path, such as `items[0].qty`. */
+  /** Messages of the server, for a piece by its `lineKey`. */
   errors: Record<string, string>;
   onRemove: (line: CartLine) => void;
 }
@@ -76,7 +76,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
           const product = shop.products.find((p) => p.slug === line.slug);
           const name = bagLabel(line.slug, shop.products);
           const issue = issues[i];
-          const said = Object.entries(errors).find(([path]) => path.startsWith(`items[${i}]`))?.[1];
+          const said = errors[lineKey(line)];
           const chosen = (product?.personalisation ?? []).filter(({ id }) => line.personalisation?.[id]);
           return (
             <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} data-testid="bag-line" data-slug={line.slug}>
