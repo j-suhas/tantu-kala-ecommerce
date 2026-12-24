@@ -53,3 +53,11 @@
 | 34 | A stored message counts only with a list of pieces that have a slug as text and a whole quantity, a name as text, a city as text or none, and a whole total. The slug and the quantity are more than the lead asked | A number as slug still made `orderMessage` throw | One function |
 | 35 | When another tab saved the order this tab sent, draft and message go here too, on the `storage` event and in `firstStep`. Drafts then wait for `checkoutKey()`, as in 27 | R-26: the next person must not see them | A few lines |
 | 36 | Accepted by the lead: a late answer for order A can replace the record of a newer, unpaid order B on this phone | Both orders are in the Sheet; needs two orders with an answer lost for minutes | B's pay screen is gone on this phone; WhatsApp helps |
+
+# Rulings: L3-1, part B
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 37 | The new checkout is started by a script (`render`) and not as an Astro island with `client:load`, which LLD-02 §4 names | An island leaves an unused file in the `'old'` build and `client:load` adds an inline script that `check-csp` refuses. Tried, see `handoff-b.md` | One file |
+| 38 | `checkout.ts` keeps its code, inside one condition on the switch | Astro 4 puts every script of a page into the build, also of parts that are not shown. L3-3 removes the file | One condition |
+| 39 | "Ask for a quote" and "Ask for bulk rates" open WhatsApp with the bag filled in | `/bulk-order/` (L4-2) does not exist on this branch | Two links |
