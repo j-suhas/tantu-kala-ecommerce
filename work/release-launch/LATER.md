@@ -10,3 +10,4 @@
 - A non-breaking `npm audit fix` for 13 build-time packages (list in `work/DEP-1/handoff.md`).
 - One `sharp` version: an override would remove Astro's own older copy. This site does not use that copy.
 - CI-E2E (Sourcery, PR #90): close the fake sheet to other devices in `uat:phone`; reserve test slots; device name in screenshot names. For Suhas: a time limit on the browser install step in `ci.yml`, so a slow download fails fast
+- `scripts/make-placeholders.mjs` makes no `.webp`, so its placeholders fail the content check (CONTENT-FW)
