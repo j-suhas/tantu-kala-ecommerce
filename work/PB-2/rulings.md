@@ -16,3 +16,15 @@
 14. Ruling: Is it live? also compares the settings in `/pricing.json` with the snapshot. Why: the build reads the tab, not the snapshot; the version alone would say "live" for a price nobody published. Cost: one more fetch.
 15. Ruling: ten minutes after a publish that did not arrive, its build "probably failed". Why: LLD-07 expects 2 to 4 minutes, not measured. Cost: one number.
 16. Ruling: the tab Publish log is made by the first Publish, not by "make missing tabs". Why: `Sheet.gs` is not mine to change. "Empty all tabs" leaves it alone. Cost: one line in `TABS_`.
+
+Confirmed by the lead, 25 Dec: 1 to 16. Since then 1 and 16 are out of date: the branch holds OPS-MENU, and `Sheet.gs` has the tab.
+
+## Round 2
+
+17. Ruling: before the first publish `site.export` answers `SERVER`, `retryable: true`. Why: the build then takes the committed settings and no reviews, with today's build code and contract. Cost: the build says "the order script was busy", and asks three times.
+18. Ruling: when there was a publish and its row is gone, changed or not allowed, the answer is not retryable, so the build stops. Why: otherwise the live site would go back to the first prices in silence. A property `LAST_PUBLISHED` remembers the version for this. Cost: no build of the site works until she chooses Publish, also none for a code change.
+19. Ruling: a build gets the newest publish that is not `Not sent`; `Started` and `Not known` count. Why: the build asks seconds after the call, before the result is written. Cost: one that never arrived goes out with the next build. She did say Yes to it.
+20. Ruling: when `Not sent` cannot be written, the window tells her to type it. Why: otherwise a later build takes a publish that she was told did not happen. Cost: a rare long window.
+21. Ruling: reviews still have no snapshot (ruling 12). A build takes the approved ones of that moment, before the first publish none. Why: a review she takes back should not come back from a log. Cost: a tick set by mistake goes out with the next code change.
+22. Ruling: one window frame. `publishTask_` runs inside `ownerTask_` and uses its fault words and `ask_`. It adds the Log row and its own first sentence, because "Nothing was changed" says nothing about the site. `Owner.gs` is unchanged. Cost: none seen.
+23. Ruling: a time in the Publish log that is still to come counts as none. Why: typed by hand, it would be the newest for ever. Cost: one condition.

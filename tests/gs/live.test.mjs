@@ -118,6 +118,13 @@ describe('never called live when it is not', () => {
       expect(s.rows('Publish log')).toEqual([]);
     }
   });
+  test('only publishes that were not sent: as if there was none', () => {
+    const s = shop();
+    s.web.hook = { code: 404, body: {} };
+    after(1, s);
+    site(s, { version: 'committed', source: 'fallback' });
+    expect(ask(s)).toMatch(/^Nothing was published from this Sheet yet.*Publish/s);
+  });
   test('a version this Sheet does not know: another Sheet, or a deleted row', () => {
     const s = after(20);
     site(s, { version: 'S-250101-ZZZZ' });

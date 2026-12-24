@@ -322,6 +322,19 @@ describe('faults at Google', () => {
     expect([done.yet, posts(s).length, s.ctx.publishedSettings_().version]).toEqual([true, 1, first]);
     expect(start(s, 'publishSite', 'YES')).toContain('has started');
   });
+  test('Google fails after the row is there, and "Not sent" cannot be written either: she is told', () => {
+    const s = shop();
+    const done = during(s, 'Publish log.appendRow', 'after', () => {
+      s.g.refuseLock = 1; // for the second lock
+      s.g.fail.flush = () => { s.g.fail = {}; throw new Error('Service error'); };
+    });
+    const text = start(s, 'publishSite', 'YES');
+    expect([done.yet, posts(s), published(s)[0].result, lastLog(s).error]).toEqual([true, [], 'Started', 'LEFT']);
+    expect(text).toMatch(/^Nothing was sent to the site\. .*row of 12:00.*"Not sent".*Publish again after three minutes/s);
+    s.setCell('Publish log', 0, 'result', 'Not sent');
+    expect(s.ctx.publishedSettings_()).toBe(null);
+    expect(start(s, 'publishSite', 'YES')).toContain('has started');
+  });
   test('"Not sent" cannot be written: she is told what to type, and that works', () => {
     const s = shop();
     start(s, 'publishSite', 'YES');

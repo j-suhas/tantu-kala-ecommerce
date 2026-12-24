@@ -120,6 +120,14 @@ describe('the last publish cannot be read: the build stops and the site stays, n
     expect(publishNow(s)).toContain('has started');
     expect(await build(s)).toMatchObject({ settings: BASE, source: 'sheet' });
   });
+  test('the row of the last publish was deleted and the next one was refused: still no first prices', async () => {
+    const s = shop();
+    publishNow(s);
+    s.sheet('Publish log').rows.splice(1);
+    s.web.hook = refused;
+    publishNow(s);
+    expect(await build(s)).toEqual({ stopped: true });
+  });
   test('after "empty all tabs" on the test Sheet nothing is published any more', async () => {
     const s = shop();
     publishNow(s);
