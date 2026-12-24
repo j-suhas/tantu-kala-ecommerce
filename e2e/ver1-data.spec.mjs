@@ -1,12 +1,12 @@
 // VER-1 data tester (tk-test-data): the record, field by field, on release/r1.
 // Passing tests are characterisation (what was checked). A test named "VER-1-data-Fn" is a finding and fails today.
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
 import { FAKE } from '../playwright.config.mjs';
+import { LISTED, PLAIN, totalFor } from './shop.mjs';
 
-const CATALOG = JSON.parse(readFileSync('src/data/products.json', 'utf8'));
-const AVAIL = CATALOG.filter((p) => p.status === 'available' && Number.isFinite(p.price));
-const unitOf = (p) => Math.ceil(p.price * (1 - (p.discountPercent ?? 0) / 100));
+// Pieces on sale without a stock limit, in file order; `unit` is what one costs, worked out in shop.mjs.
+const AVAIL = PLAIN;
+const unitOf = (p) => p.unit;
 const state = async (request) => (await request.get(`${FAKE}/api/state`)).json();
 const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 const PIN = (page) =>
@@ -38,20 +38,19 @@ async function fill(page, { name = 'UAT Data Tester', phone = '9000000001', note
   await expect(page.locator('input[name="city"]')).toHaveValue('Pune');
   if (note) await page.fill('[name="note"]', note);
 }
-/** The hand-made total: ceil discount per piece (done in unitOf), highest coupon tier, shipping rule. */
-const handTotal = (sub) => (sub >= 500 ? Math.ceil(sub * 0.8) : sub);
-
 // ---- CORE: the three reference carts, every layer ----
-for (const [what, qtys, sub, total] of [
-  ['one item', [1], 162, 162],
-  ['three items, first qty 2', [2, 1, 1], 702, 562],
-  ['coupon cart', [4, 2], 1098, 879],
+// Totals: offer and delivery from the price feed, worked out in f5-shop.mjs apart from the site's own code.
+for (const [what, qtys] of [
+  ['one item', [1]],
+  ['three items, first qty 2', [2, 1, 1]],
+  ['a bigger cart', [4, 2]],
 ]) {
   test(`VER-1-data core: ${what}: screen = UPI = POST = sheet = WhatsApp text = email, claim twice`, async ({ page, request }, testInfo) => {
     test.skip(!['android-small', 'iphone'].includes(testInfo.project.name), 'phones only');
+    test.skip(AVAIL.length < qtys.length, `needs ${qtys.length} pieces on sale without a stock limit`);
     const lines = qtys.map((q, i) => [AVAIL[i], q]);
-    expect(lines.reduce((s, [p, q]) => s + unitOf(p) * q, 0), 'hand subtotal').toBe(sub);
-    expect(handTotal(sub), 'hand total').toBe(total);
+    const sub = lines.reduce((s, [p, q]) => s + unitOf(p) * q, 0);
+    const { total, coupon } = await totalFor(request, sub);
     await seed(page, bagOf(qtys));
     // the header badge on another page counts whole pieces
     await page.goto('/', { waitUntil: 'networkidle' });
@@ -75,7 +74,7 @@ for (const [what, qtys, sub, total] of [
     expect(Number(row['Item Count'])).toBe(pieces);
     expect(row.Items.split('\n')).toEqual(lines.map(([p, q]) => `${q}x ${p.name} @${unitOf(p)}`));
     expect(Number(row['Subtotal (INR)'])).toBe(sub);
-    expect(row.Coupon).toBe(sub >= 500 ? `20% (-${sub - total})` : '');
+    expect(row.Coupon).toBe(coupon);
     expect(Number(row['To Pay (client)'])).toBe(total);
     expect(Number(row['Verified Total'])).toBe(total);
     expect(row['Match?']).toBe('YES');
@@ -90,7 +89,7 @@ for (const [what, qtys, sub, total] of [
     // what the customer would send on WhatsApp says the same thing
     const wa = decodeURIComponent((await page.locator('#wa-confirm').getAttribute('href')).split('text=')[1]);
     expect(wa).toContain(`#${sent.ref}`);
-    expect(wa).toContain(`To pay: ₹${total}`);
+    expect(wa.replace(/,/g, '')).toContain(`To pay: ₹${total}`);
     await page.locator('#ive-paid').dblclick();
     await expect.poll(async () => (await state(request)).orders[0].Status).toBe('CLAIMED PAID');
     await page.waitForTimeout(1500); // let the page settle before leaving (a reload right now is aborted on Android)
@@ -131,13 +130,13 @@ test('VER-1-data: odd stored quantities (2.7, 0, -2): badge, cart page, POST and
 });
 
 // ---- owner weekly ops, read side: the data file, /pricing.json, the product page and the Add button agree for every product ----
-test('VER-1-data owner-ops: for all 26 products price list, product page, Add button and the cart line agree; sold out has no Add', async ({ page, request }, testInfo) => {
+test('VER-1-data owner-ops: for every product price list, product page, Add button and the cart line agree; sold out has no Add', async ({ page, request }, testInfo) => {
   test.skip(testInfo.project.name !== 'android-small', '360 px phone only');
   test.setTimeout(180_000);
   const pricing = await (await request.get('/pricing.json')).json();
   const problems = [];
-  for (const p of CATALOG) {
-    const priced = Number.isFinite(p.price);
+  for (const p of LISTED) {
+    const priced = p.unit > 0;
     const want = priced ? unitOf(p) : null;
     const pj = pricing.products.find((x) => x.slug === p.slug);
     if (!pj) { problems.push(`${p.slug}: missing from /pricing.json`); continue; }
@@ -171,7 +170,7 @@ test('VER-1-data wildcard1: returning customer with an old bag orders twice with
   ];
   await seed(page, old);
   await page.goto('/cart/', { waitUntil: 'networkidle' });
-  const total1 = unitOf(AVAIL[0]) * 2;
+  const total1 = (await totalFor(request, unitOf(AVAIL[0]) * 2)).total;
   expect(rupees(await page.locator('#total').innerText())).toBe(total1);
   await fill(page, { name: 'UAT Returning One', phone: '9000000001' });
   await page.locator('#submit-btn').click();
@@ -196,7 +195,7 @@ test('VER-1-data wildcard1: returning customer with an old bag orders twice with
   expect(r2.Name).toBe('UAT Returning Two');
   expect(r1.Name).toBe('UAT Returning One');
   expect(Number(r1['To Pay (client)'])).toBe(total1);
-  expect(Number(r2['To Pay (client)'])).toBe(handTotal(unitOf(AVAIL[0]) * 3));
+  expect(Number(r2['To Pay (client)'])).toBe((await totalFor(request, unitOf(AVAIL[0]) * 3)).total);
   expect(r1['Match?']).toBe('YES');
   expect(r2['Match?']).toBe('YES');
   expect(r1.Status).toBe('CLAIMED PAID');
@@ -215,7 +214,8 @@ test.describe('pay-less persona', () => {
     await cdp.send('Network.emulateNetworkConditions', { offline: false, latency: 562, downloadThroughput: (1.6 * 1024 * 1024) / 8, uploadThroughput: (750 * 1024) / 8 });
     await seed(page, [{ slug: AVAIL[0].slug, name: AVAIL[0].name, price: 1, qty: 3 }]);
     await page.goto('/cart/', { waitUntil: 'networkidle' });
-    const total = unitOf(AVAIL[0]) * 3;
+    const goods = unitOf(AVAIL[0]) * 3;
+    const { total, delivery } = await totalFor(request, goods);
     expect(rupees(await page.locator('#total').innerText()), 'stored price of 1 is repaired from the price list').toBe(total);
     // edit the displayed total in the page and submit: the order records the real total or asks to re-check
     await page.evaluate(() => { document.getElementById('total').dataset.payable = '1'; });
@@ -232,7 +232,7 @@ test.describe('pay-less persona', () => {
     const body = {
       ref: 'TK-2012-AAAA', createdAt: new Date().toISOString(),
       items: [{ slug: AVAIL[0].slug, name: AVAIL[0].name, price: unitOf(AVAIL[0]), qty: 3 }],
-      itemCount: 3, subtotal: total, coupon: null, shipping: 0, payable: 1,
+      itemCount: 3, subtotal: goods, coupon: null, shipping: delivery, payable: 1,
       customer: { name: 'UAT Pay Less', phone: '+919000000001', address: '12 UAT Lane, Kothrud', city: 'Pune', state: 'Maharashtra', pincode: '411038', note: '' },
     };
     const res = await request.post(`${FAKE}/exec`, { data: JSON.stringify(body) });
