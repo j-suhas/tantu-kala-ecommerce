@@ -51,7 +51,15 @@ interface Now {
   /** The code field; `form.offerCode` is the code that was applied. */
   typedCode: string;
   errors: Record<string, string>;
-  problem: { title: string; text?: string; fields?: string[] } | null;
+  problem: {
+    title: string;
+    text?: string;
+    fields?: string[];
+    /** The total it names: with any other total on the page the message goes. */
+    total?: number | null;
+    /** The pieces it is about, by `lineKey`: when none is left in the bag the message goes. */
+    pieces?: string[];
+  } | null;
   /** Slugs the server said are gone. */
   refused: string[];
   failed: Extract<Step, { kind: 'failed' }> | null;
@@ -140,6 +148,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }, [lines, refused, round, form.offerCode, form.giftWrap]);
   const blocked = issues.some(Boolean);
   const total = totals.ok ? totals.total : null;
+
+  const { problem: old } = s;
+  if (old && ((old.total !== undefined && old.total !== total) || (old.pieces && !lines.some((l) => old.pieces!.includes(lineKey(l)))))) s.problem = null;
 
   // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
   useLayoutEffect(() => {
@@ -231,8 +242,17 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       focus.current = HEADING;
       return set(patch);
     }
-    if (step.kind === 'gone')
-      return showProblem({ title: 'A piece sold out', text: 'Nothing has been ordered yet. Remove it from your bag, then place the order.' }, { ...patch, refused: [...now.refused, ...step.slugs] });
+    const refused = step.kind === 'gone' ? [...now.refused, ...step.slugs] : now.refused;
+    const after = totalsOf(orderable(lines, refused), now.form);
+    if (step.kind === 'gone') {
+      const pieces = lines.filter((l) => step.slugs.includes(l.slug)).map(lineKey);
+      return showProblem(
+        pieces.length
+          ? { title: 'A piece sold out', text: 'Nothing has been ordered yet. Remove it from your bag, then place the order.', pieces }
+          : totalProblem(after.ok ? after.total : null),
+        { ...patch, refused },
+      );
+    }
     if (step.kind === 'field') {
       const inBag = step.field.startsWith('items[');
       return showProblem(
@@ -240,14 +260,13 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
         { ...patch, errors: { [step.field]: inBag ? 'Please check this piece, or remove it and add it again.' : step.message } },
       );
     }
-    const after = totalsOf(lines, now.form);
     showProblem(pricesProblem(before, after), patch);
   }
 
   const totalProblem = (to: number | null): Now['problem'] =>
     to === null
       ? { title: 'Your bag changed.', text: 'Look at it again. Nothing has been ordered yet.' }
-      : { title: `Your total is now ${inr(to)}.`, text: ' Check it, then place your order. Nothing has been ordered yet.' };
+      : { title: `Your total is now ${inr(to)}.`, text: ' Check it, then place your order. Nothing has been ordered yet.', total: to };
 
   function pricesProblem(before: Totals | null, after: Totals | TotalsFailure): Now['problem'] {
     const to = after.ok ? after.total : null;
@@ -256,7 +275,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       to === null || from === null ? 'Look at your total again.'
       : to === from ? `Your total is still ${inr(to)}.`
       : `Your new total is ${inr(to)} (it was ${inr(from)}).`;
-    return { title: 'Prices were updated', text: `${what} Nothing has been ordered yet. Check it, then place the order.` };
+    return { title: 'Prices were updated', text: `${what} Nothing has been ordered yet. Check it, then place the order.`, total: to };
   }
 
   function place(e: Event) {
