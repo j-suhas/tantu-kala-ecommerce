@@ -14,13 +14,19 @@ const ready = async (page, lines, change) => {
 
 test.beforeEach(({ page }) => closeNetwork(page));
 
-for (const how of ['mouse', 'finger'])
-  test(`a quantity typed and then "Place order" at once (${how}): never an order for a total she has not seen`, async ({ page }) => {
+for (const [how, width, typed] of [['mouse', 1280, '2'], ['mouse', 1280, '4'], ['mouse', 360, '2'], ['finger', 360, '2'], ['finger', 360, '4']])
+  test(`quantity ${typed} typed and then "Place order" at once (${how}, ${width} px): never an order for a total she has not seen`, async ({ page }) => {
+    await page.setViewportSize({ width, height: 800 });
     const sent = await answer(page, saved());
     await ready(page, [{ slug: 'full-200', qty: 1 }]);
-    await id(page, 'line-qty').fill('4');
     const button = id(page, 'place-order');
-    await button.scrollIntoViewIfNeeded();
+    await id(page, 'line-qty').fill(typed);
+    await button.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+    await page.waitForTimeout(400);
+    await page.evaluate(() => {
+      window.seenClicks = [];
+      for (const t of ['pointerdown', 'click', 'submit']) addEventListener(t, (e) => window.seenClicks.push([t, e.target.dataset?.testid ?? e.target.tagName, document.querySelector('[data-testid=place-order]')?.innerText]), true);
+    });
     const seen = await amount(page);
     const box = await button.boundingBox();
     const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
@@ -31,9 +37,11 @@ for (const how of ['mouse', 'finger'])
       await page.waitForTimeout(80);
       await page.mouse.up();
     }
+    expect(y > 0 && y < 800, 'the press is on the screen').toBe(true);
     await page.waitForTimeout(700);
     const totals = sent.map((b) => b.payload.clientTotals.total);
-    console.log(`[${how}] button said ${seen}, sent ${JSON.stringify(totals)}`);
+    console.log(JSON.stringify(await page.evaluate(() => window.seenClicks)));
+    console.log(`[${how} ${width} ${typed}] button said ${seen}, sent ${JSON.stringify(totals)}, now: ${(await page.locator('.co-side, [data-testid=order-screen]').innerText()).replace(/\s+/g, ' ').slice(0, 130)}`);
     for (const t of totals) expect(t).toBe(seen);
   });
 
@@ -127,7 +135,7 @@ test('storage edited to nonsense: the page works or says so, and never sends an 
   const sent = await answer(page, NO({ code: 'RATE_LIMITED', message: 'x', retryable: true }));
   await openBag(page, AB);
   const K = 'AAAAAAAAAAAAAAAAAAAAAA';
-  const pay = (over = {}) => ({ items: [{ slug: 'full-500', qty: 1 }], customer: { name: 'Sample' }, clientTotals: { total: 1 }, ...over });
+  const pay = (over = {}) => ({ items: [{ slug: 'full-500', qty: 1 }], customer: { name: 'Sample', phone: '9000000001' }, clientTotals: { total: 1 }, ...over });
   const cases = {
     tk_cart_v2: ['', 'null', '{}', '[null,1,"x",[]]', '[{"slug":"full-500","qty":-3}]', '[{"slug":"full-500","qty":1e308}]', '[{"slug":"full-500","qty":2.7}]',
       '[{"slug":"full-500","qty":1,"price":1,"personalisation":{"x":"<b>"}}]', '[{"slug":"__proto__","qty":1}]', '[{"slug":"constructor","qty":1}]',
@@ -136,7 +144,7 @@ test('storage edited to nonsense: the page works or says so, and never sends an 
     tk_checkout_key_v2: ['1', '{"key":5}', `{"key":"${K}","firstSent":1e300}`, `{"key":"${K}","firstSent":-1,"done":"x"}`, `{"key":"${K}","done":[1,null,"${K}"]}`],
     tk_last_order_v2: ['1', '{}', '{"ref":"<img src=x onerror=alert(1)>","total":1}', '{"ref":"TK-000000-FAKA","total":-5,"status":"Placed","claimToken":"x","serverTime":"x","firstSent":1}'],
     session: ['1', '{"draft":5}', '{"draft":{"name":{"a":1},"offerCode":7,"giftWrap":"yes"}}', '{"draft":{"offerCode":"SAMPLE30"}}',
-      ...[pay(), pay({ items: [{ slug: 'full-500', qty: 1, personalisation: 5 }] }), pay({ items: [{ slug: 'own', qty: 1, personalisation: { initials: {}, colour: 7 } }] }), pay({ items: [] }), pay({ clientTotals: { total: -1e21 } }), pay({ customer: { name: '', city: 'x' } }),
+      ...[pay(), pay({ items: [{ slug: 'full-500', qty: 1, personalisation: 5 }] }), pay({ items: [{ slug: 'own', qty: 1, personalisation: { initials: {}, colour: 7 } }] }), pay({ items: [] }), pay({ clientTotals: { total: -1e21 } }), pay({ customer: { name: '', phone: '', city: 'x' } }),
         pay({ items: [{ slug: 'x'.repeat(9999), qty: -1 }] })].map((payload) => JSON.stringify({ sent: { key: K, payload, firstSent: 1 } }))],
   };
   for (const [key, values] of Object.entries(cases))
@@ -186,4 +194,6 @@ test('new prices, then another bag, then Back and a code: the button and the mes
   await id(page, 'place-order').click();
   await expect(id(page, 'order-total')).toHaveText('₹800');
   expect(sent.at(-1).payload.clientTotals.total).toBe(800);
+  // The notice next to the button may not go on naming another "new total".
+  expect(stale.join(' ')).not.toContain('₹640');
 });

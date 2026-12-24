@@ -3,9 +3,9 @@ import { test, expect } from '@playwright/test';
 import { FAKE } from './playwright.config.mjs';
 import { NO, WHO, answer, closeNetwork, fill, openPieces, putBag, reset, rupees, sheet, storage } from './shop.mjs';
 
-test.describe.configure({ mode: 'serial' });
+
 const id = (page, name) => page.getByTestId(name);
-const orders = async (request) => (await sheet(request)).v2.Orders;
+const orders = async (request) => (await sheet(request)).v2?.Orders ?? [];
 let piece;
 
 test.beforeEach(async ({ page, request }) => {
@@ -94,6 +94,7 @@ test('two tabs press together and one never gets its answer: it does not say "no
   await expect(id(other, 'placing')).toBeHidden({ timeout: 30_000 });
   console.log('other tab says:', (await other.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 400));
   expect(await orders(request)).toHaveLength(1);
+  console.log('its WhatsApp text:', JSON.stringify(new URL(await id(other, 'whatsapp-order').getAttribute('href')).searchParams.get('text')), 'retry:', await id(other, 'retry').isVisible());
   await expect(id(other, 'order-ref')).toHaveText(ref);
 });
 
