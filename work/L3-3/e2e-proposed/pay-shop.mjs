@@ -9,8 +9,8 @@ export const HOUR = 3_600_000;
 export const REF = 'TK-000000-FAKA';
 export const TOTAL = 489; // one piece of 500 less 20% is 400, and 89
 export const id = (page, name) => page.getByTestId(name);
-export const UPI_HASH = '2c025c2ececf011bfec2de45e95a8f6c3877d2f8973b0c7dcb9c04433f4a1292';
-export const hash = (s) => createHash('sha256').update(s).digest('hex');
+export const UPI_HASH = '2c025c2ececf011b';
+export const hash = (s) => createHash('sha256').update(s).digest('hex').slice(0, 16);
 
 /**
  * Answers in place of the order script, one list for each action; the last one repeats. Gives what was sent, in order.

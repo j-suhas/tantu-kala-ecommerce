@@ -55,7 +55,7 @@ describe('the order on the page stays the same order', () => {
 
 describe('the payee (R-05)', () => {
   it('is the UPI ID that Suhas set. A change of it must be meant', () => {
-    expect(createHash('sha256').update(SITE.upi.vpa).digest('hex')).toBe('2c025c2ececf011bfec2de45e95a8f6c3877d2f8973b0c7dcb9c04433f4a1292');
+    expect(createHash('sha256').update(SITE.upi.vpa).digest('hex').slice(0, 16)).toBe('2c025c2ececf011b');
     expect(canPay()).toBe(true);
   });
   it('the link carries that ID and name, exactly the total and the number', () => {

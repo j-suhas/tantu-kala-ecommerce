@@ -26,3 +26,4 @@
 | 20 | The words "Your order is saved" and the pieces are gone after a load; number, total and paying stay | Only these are kept on the phone (R-26) | – |
 | 21 | Two older tests of L3-1 now expect notice titles without a full stop, and one no longer expects "no way to pay" after an order | Points h (N6) and 2. Listed in the handoff | – |
 | 22 | On a screen lower than about 700 px the payment note stands just below the first view after "Did no UPI app open?"; QR code, UPI ID and amount are in view. The QR code gets smaller on short screens, never under 160 px | All of it does not fit there. The app link carries the note too | One size in the CSS |
+| 23 | The test pins the UPI ID as the first 16 characters of its sha256 | `check:pii` refuses the whole one, as it looks like a token. The check keeps its own list in the same short form | – |
