@@ -40,7 +40,7 @@ it('leaves out a total that is not a number, and never throws for it', () => {
   for (const total of [undefined, NaN]) expect(orderMessage({ ...order, total: total as any })).not.toMatch(/Total|NaN|undefined/);
 });
 
-it('the choices of a line stand in brackets after the name, on one line and at most 80 long', () => {
+it('the choices of a line stand in brackets after the name, on one line and never cut (F10)', () => {
   const items = [
     { name: 'Sample keychain', qty: 1, choices: 'Sample colour 1, AB' },
     { name: 'Sample keychain', qty: 1, choices: 'Sample colour 2,\nCD' },
@@ -50,10 +50,23 @@ it('the choices of a line stand in brackets after the name, on one line and at m
   for (const text of [orderMessage({ ...order, items }), requestMessage({ ...request, items })]) {
     const lines = text.match(/^1 x .*$/gm)!;
     expect(lines.slice(0, 3)).toEqual(['1 x Sample keychain (Sample colour 1, AB)', '1 x Sample keychain (Sample colour 2, CD)', '1 x Sample keychain']);
-    expect(lines[3]).toBe(`1 x Sample keychain (${'c'.repeat(79)}…)`);
+    expect(lines[3]).toBe(`1 x Sample keychain (${'c'.repeat(200)})`);
   }
   const many = Array.from({ length: 50 }, () => ({ name: 'n'.repeat(200), qty: 1000, choices: 'क'.repeat(200) }));
   expect(orderMessage({ ...order, items: many }).length).toBeLessThan(1500);
+});
+
+it('choices that do not fit are left out whole, and the message says so', () => {
+  const line = (c: string) => ({ name: 'Sample keychain', qty: 1, choices: `Front: ${c.repeat(300)}` });
+  const letters = [...'abcdef'];
+  const text = orderMessage({ ...order, items: letters.map(line) });
+  const whole = letters.filter((c) => text.includes(`(Front: ${c.repeat(300)})`));
+  expect(whole.length).toBeGreaterThan(2);
+  expect(text.match(/Front/g)).toHaveLength(whole.length);
+  expect(text).toContain(`…and ${6 - whole.length} more items\nSome details are missing here.`);
+  expect(text.length).toBeLessThan(1500);
+  expect(orderMessage({ ...order, items: [line('a')] })).not.toMatch(/missing/);
+  expect(orderMessage({ ...order, items: [{ ...line('a'), choices: 'a'.repeat(5000) }] })).toMatch(/^…and 1 more item\nSome details are missing/m);
 });
 
 it('a date with a line break or 5,000 characters stays one short line', () => {

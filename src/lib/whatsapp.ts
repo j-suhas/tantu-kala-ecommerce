@@ -34,8 +34,9 @@ export interface RequestMessage extends Sender {
 }
 
 const MAX = 1499;
-/** Room for "…and 50 more items". */
-const MORE = 25;
+const MISSING = 'Some details are missing here.';
+/** Room for "…and 50 more items" and the line above. */
+const MORE = 25 + MISSING.length;
 
 /** One line, without half characters, at most `max` long. */
 function short(v: string | undefined, max: number): string {
@@ -65,12 +66,13 @@ function build(top: string[], items: Line[], bottom: string[]): string {
   const lines: string[] = [];
   let room = MAX - rest;
   for (const [i, item] of items.entries()) {
-    const choices = short(item.choices, 80);
+    // Never cut: half an engraving looks like a whole one. A line that does not fit is left out.
+    const choices = short(item.choices, Infinity);
     const line = `${item.qty} x ${short(item.name, 80)}${choices && ` (${choices})`}`;
     const last = i === items.length - 1;
     if (line.length + 1 + (last ? 0 : MORE) > room) {
       const left = items.length - i;
-      lines.push(`…and ${left} more item${left === 1 ? '' : 's'}`);
+      lines.push(`…and ${left} more item${left === 1 ? '' : 's'}`, MISSING);
       break;
     }
     lines.push(line);

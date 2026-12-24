@@ -88,6 +88,12 @@ describe('a product with no status, as the shop reads it today', () => {
 });
 
 describe('the festival list in the content step', () => {
+  test('says why a festival is hidden, without stopping', () => {
+    const r = run(festival().replaceAll('2027', '2099'));
+    expect(r.status).toBe(0);
+    expect(r.stdout).toContain('The festival "Diwali 2099" is hidden: no piece on sale has the tag occasion:diwali. Add the tag to a product.');
+  });
+
   const festival = (extra = '') =>
     `export const CAMPAIGNS = [{ id: 'diwali-2027', name: 'Diwali 2027', occasionTag: 'occasion:diwali', ` +
     `startISO: '2027-10-01T00:00+05:30', cutoffISO: '2027-10-20T23:59+05:30', endISO: '2027-10-29T23:59+05:30', ` +

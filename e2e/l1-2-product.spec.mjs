@@ -1,15 +1,22 @@
 // L1-2: the product page in the new design. Runs at 360 and 412 px wide on whichever project is chosen.
 // Run: TK_UAT_SLOT=1 npx playwright test e2e/l1-2-product.spec.mjs --project=android-small
-// Products used are real catalog entries; the three-image case has no catalog data yet and is
-// proven with a throwaway data edit (see handoff).
+// Products used are real catalog entries, picked by what they are, never by name; the three-image case has
+// no catalog data yet and is proven with a throwaway data edit (see handoff).
 import { test, expect } from '@playwright/test';
-import { readFileSync } from 'node:fs';
+import taxonomy from '../src/config/taxonomy.mjs';
+import { ON_SALE, PLAIN, SOLD } from './shop.mjs';
 
-const catalog = JSON.parse(readFileSync(new URL('../src/data/products.json', import.meta.url), 'utf8'));
-const available = catalog.find((p) => p.status === 'available' && p.price > 0 && !p.pieces);
-// The catalog entry for the sold-out product has price null, which the loader turns into sold out.
-const soldOut = catalog.find((p) => !(p.price > 0));
-const combo = catalog.find((p) => p.pieces > 1 && p.price > 0);
+const available = PLAIN.find((p) => !(p.pieces > 1));
+const soldOut = SOLD[0];
+const combo = ON_SALE.find((p) => p.pieces > 1);
+const needs = (piece, what) => test.skip(!piece, `no ${what} in the product file today`);
+/** The page's chips: one for each type and occasion tag, in tag order. */
+const chipLinks = (p) => p.tags.flatMap((tag) => {
+  const [kind, slug] = tag.split(':');
+  if (kind === 'type' && taxonomy.types.some((t) => t.slug === slug)) return [`/shop/${slug}/`];
+  if (kind === 'occasion' && taxonomy.occasions.some((o) => o.slug === slug)) return [`/occasions/${slug}/`];
+  return [];
+});
 
 for (const width of [360, 412]) {
   test.describe(`${width} px`, () => {
@@ -18,6 +25,7 @@ for (const width of [360, 412]) {
     });
 
     test('renders with JavaScript off; one image shows no hint', async ({ browser, baseURL }) => {
+      needs(available, 'single piece on sale without a stock limit');
       const ctx = await browser.newContext({ javaScriptEnabled: false, viewport: { width, height: 800 } });
       const page = await ctx.newPage();
       await page.goto(`${baseURL}/products/${available.slug}/`);
@@ -38,6 +46,7 @@ for (const width of [360, 412]) {
     });
 
     test('sold-out product: notify link, no Add to cart', async ({ page }) => {
+      needs(soldOut, 'sold-out piece');
       await page.goto(`/products/${soldOut.slug}/`);
       await expect(page.getByTestId('sold-out')).toBeVisible();
       const notify = page.getByTestId('notify-me');
@@ -50,14 +59,15 @@ for (const width of [360, 412]) {
     });
 
     test('combo shows its size; chips link to type and occasion pages', async ({ page }) => {
+      needs(combo, 'set on sale');
       await page.goto(`/products/${combo.slug}/`);
       await expect(page.getByTestId('combo')).toContainText(`${combo.pieces} pieces`);
       const hrefs = await page.getByTestId('chips').locator('a').evaluateAll((as) => as.map((a) => a.getAttribute('href')));
-      expect(hrefs).toContain('/shop/rakhis/');
-      expect(hrefs).toContain('/occasions/raksha-bandhan/');
+      expect(hrefs).toEqual(chipLinks(combo));
     });
 
     test('Add to cart puts the right line in the cart; stepper works', async ({ page }) => {
+      needs(available, 'single piece on sale without a stock limit');
       await page.goto(`/products/${available.slug}/`);
       await page.locator('#qty-inc').click();
       await page.locator('#qty-inc').click();
@@ -70,7 +80,7 @@ for (const width of [360, 412]) {
     });
 
     test('no sideways scroll; every tap target at least 44 px; four related products', async ({ page }) => {
-      for (const p of [available, soldOut, combo]) {
+      for (const p of [available, soldOut, combo].filter(Boolean)) {
         await page.goto(`/products/${p.slug}/`);
         const wide = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
         expect(wide, `${p.slug} overflows by ${wide}px`).toBeLessThanOrEqual(0);
@@ -86,7 +96,8 @@ for (const width of [360, 412]) {
           return out;
         });
         expect(small, `${p.slug} small targets`).toEqual([]);
-        await expect(page.getByTestId('related').getByTestId('product-card')).toHaveCount(4);
+        const others = ON_SALE.filter((x) => x.slug !== p.slug).length;
+        await expect(page.getByTestId('related').getByTestId('product-card')).toHaveCount(Math.min(4, others));
       }
     });
   });

@@ -151,8 +151,8 @@ input when the keyboard is open.
 
 ## 5. Placing an order (summary; contract in LLD-05/06)
 
-1. On first entering `details`, the island creates an **idempotency key** for this checkout (kept in
-   `sessionStorage`, with the time it was first sent).
+1. On first entering `details`, the island takes the **idempotency key** for this checkout: one for all
+   tabs, kept in `localStorage` with the time it was first sent, so that two tabs cannot order the same thing twice.
 2. "Place order" → `order.create` with: idempotency key, items (slug, qty, personalisation), offer
    code, gift options, customer details, note, client-computed totals, build ID, source signals.
 3. Waits up to **15 s** (to be tuned after the Apps Script latency spike, F-6). Success → `{ ref, total, status,
@@ -161,15 +161,20 @@ input when the keyboard is open.
    longer available → offer to remove it), `QUOTE_REQUIRED` → back to the form or the cart, nothing is ordered.
    `RATE_LIMITED`, `SERVER`, timeout, offline or a reply that cannot be read → `placeFailed`.
 5. Retry reuses the same key; the server returns the existing order instead of creating another. The key is
-   dropped only after a valid ok reply (LLD-05 §2).
+   dropped only after a valid ok reply (LLD-05 §2), 24 hours after it was first sent, or when the customer says that this
+   is another order. A tab that waits for an answer keeps the key it sent.
+6. After a load `firstStep` decides the screen: an order without an answer first, then an order that is saved and not
+   paid, then the bag. If the message of an unanswered order is not in this tab, the bag comes first, with a link to the
+   unpaid order, so that nobody pays an older order for a newer one.
 
 ## 6. Local storage (privacy)
 
-| Store                           | What                                                     | Lifetime                                             |
-| ------------------------------- | -------------------------------------------------------- | ---------------------------------------------------- |
-| `localStorage tk_cart_v2`       | Cart lines (slug, qty, personalisation)                  | Until ordered/cleared; v1 `tk_cart_v1` migrated once |
-| `sessionStorage`                | Form draft (name, phone, address, note), idempotency key and the time it was first sent | Until the tab closes or the order is placed (K-6)    |
-| `localStorage tk_last_order_v2` | Ref, total, server time (shown), phone time when the order was first sent (age, §4a), claim token — **no personal data**     | 7 days                                               |
+| Store | What | Lifetime |
+| --- | --- | --- |
+| `localStorage tk_cart_v2` | Cart lines (slug, qty, personalisation) | Ordered pieces go when their order is saved; what was added later stays. v1 `tk_cart_v1` migrated once |
+| `sessionStorage tk_checkout_v2` | Form draft (name, phone, address, pincode, city, state, note, gift message, gift wrap, offer code). The message that was sent, with its key and the time it was first sent. After an order only `ended`: the key of that order, not personal | Until the tab closes or the order is saved, also by another tab (K-6). After a refusal without Retry the message goes and its key stays |
+| `localStorage tk_checkout_key_v2` | Idempotency key for the next order, the time it was first sent, and up to five earlier keys whose order is saved. Random or a time, **no personal data** | One for all tabs. Replaced when its order is saved, 24 hours after it was first sent, or when the customer says "another order". A tab whose own message has no answer keeps the key of that message. The time goes after a refusal that proves nothing was saved |
+| `localStorage tk_last_order_v2` | Ref, total, status, server time (shown), phone time when the order was first sent (age, §4a), claim token, **no personal data** | 7 days. Removed when a newer order or its status cannot be written |
 
 ## 7. Edge cases (each needs a test)
 
