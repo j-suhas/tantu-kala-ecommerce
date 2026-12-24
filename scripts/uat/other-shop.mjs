@@ -6,6 +6,7 @@
 //   node scripts/uat/other-shop.mjs --keep           the same, and leave the folder (its path is printed)
 //   node scripts/uat/other-shop.mjs --make           only make the folder and print its path
 //   node scripts/uat/other-shop.mjs --remove <dir>   remove a folder made with --keep or --make
+//   node scripts/uat/other-shop.mjs --fee <rupees>   change the standard delivery fee and run the unit tests
 import { execFileSync, execSync } from 'node:child_process';
 import { copyFileSync, existsSync, lstatSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, unlinkSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -184,9 +185,9 @@ const CHECKS = [
 // The site address normally comes from a dot file, which is not copied; this is the default in astro.config.mjs.
 const ENV = { ...process.env, NO_COLOR: '1', PUBLIC_SITE_URL: 'https://tantukala.embox.in' };
 
-function runChecks(dir) {
+function runChecks(dir, commands = CHECKS) {
   let failed = 0;
-  for (const command of CHECKS) {
+  for (const command of commands) {
     let out;
     let ok = true;
     try {
@@ -207,6 +208,15 @@ if (flag === '--remove') {
   remove(value);
 } else if (flag === '--make') {
   await make();
+} else if (flag === '--fee') {
+  // Another standard delivery fee: only the test that pins it (money-decisions) should turn red.
+  const dir = await make();
+  try {
+    change(dir, 'src/config/settings.mjs', /standard: \d+/, `standard: ${Number(value)}`);
+    process.exitCode = runChecks(dir, ['npx vitest run']) ? 1 : 0;
+  } finally {
+    remove(dir);
+  }
 } else {
   const dir = await make();
   try {
