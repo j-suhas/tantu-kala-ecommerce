@@ -82,7 +82,8 @@ describe('the script itself', () => {
   const run = () => spawnSync(process.execPath, [resolve('scripts/ci/check-pii.mjs')], { cwd: dir, encoding: 'utf8' });
 
   it('passes a changed config, then refuses a stranger without printing it', () => {
-    put('src/config/site.mjs', site);
+    // Without the commented address and the payment ID above: both are rightly refused.
+    put('src/config/site.mjs', site.split('\n').filter((l) => !/\/\/ email|vpa/.test(l)).join('\n'));
     put('src/config/legal.mjs', legal);
     put('page.md', `Mail ${SHOP.careEmail} or call ${SHOP.care}.`);
     git('init', '-q');
