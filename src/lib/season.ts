@@ -1,0 +1,155 @@
+/**
+ * The season customers land on (SEASON-1, D-120). Pure: no file access, no DOM. The one value that
+ * switches it is `activeSeason` in `src/config/seasons.mjs`.
+ *
+ * Only types are imported from catalog.ts, so this file also runs in the content check of the build.
+ */
+import type { ProductSummary } from './catalog';
+import { sortProducts } from './filters.ts';
+
+export type SeasonStanding = 'in-season' | 'year-round' | 'out-of-season';
+
+/** Home page choices for one season, as written in the config. */
+export interface SeasonHome {
+  hero: string;
+  heroAlt: string;
+  featured: string[];
+}
+
+export interface HomeChoices {
+  /** Null when the season has nothing to show: the page then has no hero photo. */
+  hero: { slug: string; alt: string } | null;
+  /** Slugs in page order. Empty: leave the featured section out. */
+  featured: string[];
+}
+
+interface Occasion {
+  slug: string;
+  label: string;
+}
+
+type Tagged = Pick<ProductSummary, 'occasions' | 'anyOccasion'>;
+
+/** How many pieces the home page features when the season has no entry of its own. */
+const FEATURED = 4;
+const RANK: Record<SeasonStanding, number> = { 'in-season': 0, 'year-round': 1, 'out-of-season': 2 };
+
+export function seasonStanding(product: Tagged, season: string): SeasonStanding {
+  if (product.occasions.includes(season)) return 'in-season';
+  return product.anyOccasion || product.occasions.length === 0 ? 'year-round' : 'out-of-season';
+}
+
+/**
+ * The same list, each piece marked with its place in the season. `sortProducts(list, 'featured')`
+ * then gives the season order, at build time and in the browser. Price sorts do not read the mark.
+ */
+export function withSeasonRank<T extends Tagged>(list: readonly T[], season: string): (T & { seasonRank: number })[] {
+  return list.map((product) => ({ ...product, seasonRank: RANK[seasonStanding(product, season)] }));
+}
+
+/** In season, year-round, out of season, data order inside each; sold out last of the whole list. */
+export function seasonOrder(list: readonly ProductSummary[], season: string): ProductSummary[] {
+  return sortProducts(withSeasonRank(list, season), 'featured');
+}
+
+/**
+ * The season's own entry, exactly as written. Without one: the first four orderable pieces with a
+ * photo, in-season ones before year-round ones; the first of them is the hero.
+ */
+export function homeChoices(
+  catalog: readonly ProductSummary[],
+  season: string,
+  homes: Record<string, SeasonHome> | undefined,
+): HomeChoices {
+  const own = homes?.[season];
+  if (own) return { hero: { slug: own.hero, alt: own.heroAlt }, featured: [...own.featured] };
+
+  const showable = catalog.filter((p) => p.status !== 'sold-out' && p.image);
+  const picked = (['in-season', 'year-round'] as const)
+    .flatMap((standing) => showable.filter((p) => seasonStanding(p, season) === standing))
+    .slice(0, FEATURED);
+  return {
+    hero: picked.length ? { slug: picked[0].slug, alt: picked[0].name } : null,
+    featured: picked.map((p) => p.slug),
+  };
+}
+
+/** "Made for <occasion>" on a piece that is out of season, otherwise null. */
+export function seasonNote(product: Tagged, season: string, occasions: readonly Occasion[]): string | null {
+  if (seasonStanding(product, season) !== 'out-of-season') return null;
+  const label = occasions.find((o) => o.slug === product.occasions[0])?.label;
+  return label ? `Made for ${label}` : null;
+}
+
+/* ------------------------------- Build check ------------------------------- */
+
+const FILE = 'src/config/seasons.mjs';
+const FIELDS = ['hero', 'heroAlt', 'featured'];
+
+const isGroup = (value: unknown): value is Record<string, unknown> =>
+  typeof value === 'object' && value !== null && !Array.isArray(value);
+
+/** Everything wrong with the season file, in plain words; `[]` when the build may go on. */
+export function seasonProblems(
+  activeSeason: unknown,
+  homes: unknown,
+  { occasions, products }: { occasions: readonly Occasion[]; products: readonly { slug?: unknown; status?: unknown }[] },
+): string[] {
+  const problems: string[] = [];
+  const bad = (text: string) => problems.push(`${FILE}: ${text}`);
+  const known = occasions.map((o) => o.slug);
+  const choices = known.map((slug) => `"${slug}"`).join(', ');
+  const status = new Map(products.map((p) => [p.slug, String(p.status ?? '').trim().toLowerCase()]));
+
+  if (typeof activeSeason !== 'string' || !known.includes(activeSeason)) {
+    const found = typeof activeSeason === 'string' ? `is "${activeSeason}"` : 'is missing';
+    bad(`activeSeason ${found}. Write one of ${choices} (the list is in src/config/taxonomy.mjs).`);
+  }
+  if (homes === undefined) return problems;
+  if (!isGroup(homes)) {
+    bad('SEASON_HOMES must be written between { and }. Write {} for no choices of your own.');
+    return problems;
+  }
+
+  // Every entry, not only the active one: a later switch must not surprise.
+  for (const [season, entry] of Object.entries(homes)) {
+    if (!known.includes(season)) {
+      bad(`SEASON_HOMES: "${season}" is not a season. Write one of ${choices}.`);
+      continue;
+    }
+    const say = (text: string) => bad(`home choices for "${season}": ${text}`);
+    if (!isGroup(entry)) {
+      say('write them as { hero: ..., heroAlt: ..., featured: [...] }, or remove the entry.');
+      continue;
+    }
+    for (const key of Object.keys(entry)) {
+      if (!FIELDS.includes(key)) say(`remove "${key}". An entry has only ${FIELDS.join(', ')}.`);
+    }
+
+    const piece = (field: string, slug: string) => {
+      if (!status.has(slug)) say(`${field} "${slug}" is not a product. Write the "slug" of a product, exactly as in the product file.`);
+      else if (status.get(slug) === 'hidden') say(`${field} "${slug}" is hidden. Write the slug of a product the shop shows.`);
+    };
+    const { hero, heroAlt, featured } = entry;
+    if (typeof hero !== 'string' || !hero.trim()) say('hero is missing. Write the slug of the product for the big photo.');
+    else piece('hero', hero);
+    if (typeof heroAlt !== 'string' || !heroAlt.trim()) {
+      say('heroAlt is missing. Write one sentence that says what the big photo shows.');
+    }
+    if (!Array.isArray(featured) || featured.length === 0) {
+      say(`featured must be a list of product slugs between [ and ], such as ['first-slug', 'second-slug'].`);
+      continue;
+    }
+    const seen = new Set<string>();
+    // Array.from, not forEach on the list: forEach skips the hole that a doubled comma leaves.
+    for (const slug of Array.from(featured as unknown[])) {
+      if (typeof slug !== 'string') say('featured has an entry that is not a slug. Write each slug in quotes and look for two commas in a row.');
+      else if (seen.has(slug)) say(`featured "${slug}" is listed twice. List it once.`);
+      else {
+        seen.add(slug);
+        piece('featured', slug);
+      }
+    }
+  }
+  return problems;
+}
