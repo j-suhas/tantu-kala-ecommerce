@@ -8,8 +8,8 @@ var TABS_ = {
   Orders: [
     'ref', 'key', 'payloadHash', 'createdAt', 'channel', 'source', 'campaign', 'name', 'phone', 'address',
     'pincode', 'city', 'state', 'note', 'giftMessage', 'giftWrap', 'itemsSubtotal', 'offerLabel', 'discount',
-    'delivery', 'wrapFee', 'total', 'status', 'statusAt', 'claimedAt', 'paidAt', 'shippedAt', 'deliveredAt',
-    'quoteValidUntil', 'courier', 'consignment', 'receiptUrl', 'labelUrl', 'ownerNotes', 'check',
+    'delivery', 'wrapFee', 'total', 'status', 'statusAt', 'claimedAt', 'paidAt', 'paymentRef', 'shippedAt',
+    'deliveredAt', 'quoteValidUntil', 'courier', 'consignment', 'receiptUrl', 'labelUrl', 'ownerNotes', 'check',
   ],
   OrderItems: [
     'ref', 'slug', 'name', 'type', 'occasion', 'qty', 'pieces', 'units', 'unitPrice', 'lineTotal',
@@ -40,6 +40,18 @@ var TIME_COLUMNS_ = [
 var STATUSES_ = {
   Orders: ['Placed', 'Payment claimed', 'Paid', 'In making', 'Shipped', 'Delivered', 'Cancelled', 'Expired'],
   Requests: ['New', 'Quoted', 'Accepted', 'Declined', 'Expired'],
+};
+
+/** What the owner fills in by hand (B-5). Sheets asks before a change in any other column of these tabs. */
+var OWNER_COLUMNS_ = {
+  Orders: ['status', 'courier', 'consignment', 'ownerNotes'],
+  OrderItems: [],
+  Customers: [],
+  Requests: ['status'],
+  Reviews: ['productSlug', 'approved'],
+  Uploads: [],
+  Log: [],
+  PriceList: [],
 };
 
 /**
@@ -187,6 +199,38 @@ function setCells_(tab, row, values) {
   tab.sheet.getRange(row, first + 1, 1, cells.length).setValues([cells]);
 }
 
+/**
+ * Writes cells of one column below each other, from `row` on, in one write. Only inside the lock, right
+ * after those rows were read.
+ */
+function setColumn_(tab, row, column, values) {
+  const cells = values.map(function (value) {
+    return [cell_(value)];
+  });
+  tab.sheet.getRange(row, columnIndex_(tab.name, column) + 1, cells.length, 1).setValues(cells);
+}
+
+/** Deletes rows of the Log from before this time (R-19). No other tab loses rows. Only inside the lock. */
+function deleteOldLogRows_(before) {
+  const tab = openTab_('Log');
+  const old = readRows_(tab, ['time'])
+    .filter(function (row) {
+      return isDate_(row.time) && row.time.getTime() < before;
+    })
+    .map(function (row) {
+      return row.row;
+    });
+  // Sheets does not let the last row below the first one go.
+  if (old.length >= tab.sheet.getMaxRows() - 1) old.shift();
+  // From below, so that the numbers above stay right. A sorted tab has few blocks; the rest goes tomorrow.
+  for (let end = old.length - 1, blocks = 0; end >= 0 && blocks < 50; blocks++) {
+    let start = end;
+    while (start > 0 && old[start - 1] === old[start] - 1) start--;
+    tab.sheet.deleteRows(old[start], end - start + 1);
+    end = start - 1;
+  }
+}
+
 /** The Log needs no lock: appendRow is safe when two runs write at the same time. */
 function appendLogRow_(row) {
   addRows_('Log', [row]);
@@ -231,8 +275,12 @@ function randomLetters_() {
 
 /* ------------------------------ Making tabs ------------------------------ */
 
-/** Makes the missing tabs. A tab with other columns, and with `empty` every tab with rows, is archived. */
+/**
+ * Makes the missing tabs. A tab with other columns, and with `empty` every tab with rows, is archived.
+ * Gives the names of new tabs that could not be protected.
+ */
 function makeTabs_(book, empty) {
+  const open = [];
   Object.keys(TABS_).forEach(function (name) {
     let sheet = book.getSheetByName(name);
     if (sheet && hasRightColumns_(sheet, name) && !(empty && sheet.getLastRow() > 1)) return;
@@ -240,8 +288,16 @@ function makeTabs_(book, empty) {
       sheet.setName(archiveName_(book, name)); // renamed, not copied: cells stay text (R-32)
       sheet = null;
     }
-    fillNewTab_(sheet || book.insertSheet(name), name);
+    const made = sheet || book.insertSheet(name);
+    fillNewTab_(made, name);
+    // Only a help against slips, so a tab without it is still a good tab.
+    const isProtected = soft_(function () {
+      protectColumns_(made, name);
+      return true;
+    }, false);
+    if (!isProtected) open.push(name);
   });
+  return open;
 }
 
 function archiveName_(book, name) {
@@ -270,4 +326,24 @@ function fillNewTab_(sheet, name) {
     sheet.getRange(2, columns.indexOf('status') + 1, rows, 1).setDataValidation(rule);
   }
   if (name === 'PriceList') sheet.hideSheet();
+}
+
+/** Sheets asks "are you sure" before a change to the first row or to a column that is not the owner's (B-5). */
+function protectColumns_(sheet, name) {
+  const mine = OWNER_COLUMNS_[name];
+  if (!mine) return;
+  const columns = TABS_[name];
+  const isMine = function (i) {
+    return mine.indexOf(columns[i]) !== -1;
+  };
+  for (let from = 0, to; from < columns.length; from = to) {
+    to = from + 1;
+    while (to < columns.length && isMine(to) === isMine(from)) to++;
+    // Of the owner's columns only the name in the first row.
+    sheet
+      .getRange(1, from + 1, isMine(from) ? 1 : sheet.getMaxRows(), to - from)
+      .protect()
+      .setDescription('Filled in by the script')
+      .setWarningOnly(true);
+  }
 }
