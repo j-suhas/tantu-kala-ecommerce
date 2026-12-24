@@ -44,6 +44,7 @@ for (const from of ['the shop', 'samples']) test(`a real order, pieces from ${fr
   await fill(page);
   await id(page, 'gift-wrap').check();
   await expect(id(page, 'sum-total')).toHaveText(new RegExp(expected.toLocaleString('en-IN')));
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').dblclick();
   await expect(id(page, 'order-screen')).toHaveAttribute('data-screen', 'placed');
   expect(rupees(await id(page, 'order-total').innerText())).toBe(expected);

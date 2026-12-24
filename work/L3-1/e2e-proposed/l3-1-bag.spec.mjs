@@ -119,10 +119,12 @@ test('offer codes: every answer, and Enter never places an order', async ({ page
   expect(sent).toHaveLength(0);
   // Typed but not applied: she must not think that it counts.
   await id(page, 'code').fill('SAMPLE30');
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'code-said')).toContainText('Tap Apply');
   expect(sent).toHaveLength(0);
   await id(page, 'code-apply').click();
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-total')).toHaveText('₹439');
   expect(sent[0].payload.offerCode).toBe('sample30'.toUpperCase());

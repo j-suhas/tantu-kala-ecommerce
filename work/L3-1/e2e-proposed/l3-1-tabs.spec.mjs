@@ -51,7 +51,7 @@ async function notHers(other) {
 test.beforeEach(({ page }) => closeNetwork(page));
 
 for (const [name, reply] of [['refused as a known key', KEY], ['no answer', 'offline'], ['new prices', PRICES], ['a piece sold out', GONE]])
-  for (const [when, waitForA, waitForB] of [['before the other tab has its order', 3000, 0], ['after it', 900, 2500]])
+  for (const [when, waitForA, waitForB] of [['before the other tab has its order', 3000, 0], ['after it', 2500, 4000]])
     test(`another address and one more piece, ${name} ${when}: her details stay, and it is not "placed"`, async ({ page, context }) => {
       test.setTimeout(90_000);
       const first = reply === 'offline' ? () => (waitForB ? { ok: false, error: { code: 'x' }, wait: waitForB } : 'offline') : { ...reply, wait: waitForB };

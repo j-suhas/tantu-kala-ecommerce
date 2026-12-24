@@ -89,3 +89,16 @@
 | 60 | On screens under 340 px the links in a notice start under its icon | Room for "(WhatsApp)" when the text is twice as large | One rule |
 | 61 | After a double tap the focus is not on the notice, because the second tap moves it. The notice is an alert, so it is read out by itself | See 52 | None known |
 | 62 | `source` is tied to the key of the order: the first try writes it to `localStorage` (`tk_checkout_source_v2`), every repeat takes it from there, also in another tab, and also when the first had none | The script hashes the whole message, source included. `tk_entry` belongs to one tab, so a new tab would get "We may already have this" for the same order | One small entry; it holds link names, nothing personal |
+
+## Fix round 2 of part B, 24 Dec
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 63 | The tab that gets the answer writes `{ key, sum }` to `localStorage` (`tk_checkout_saved_v2`); `sum` is a 32-bit check number of the message with its key. Another tab shows the order as its own only when both match what it sent and that was not refused. Anything else counts as another order | Two tabs have no other way to compare messages, and `src/lib` is outside this task | One small file, `tabs.ts` |
+| 64 | A tab that only typed, and sent nothing, no longer jumps to the order of the other tab. It says "Another tab placed an order", with the number and the link to that order. This replaces what 57 did there | The rule of S1: it sent no message | One condition |
+| 65 | After the other tab's order the bag holds what that order left. Its pieces are not put back | The bag belongs to all tabs; putting pieces back invites the same order twice | She adds the piece again |
+| 66 | After a load a tab still shows the last unpaid order of this phone first (part A, ruling 33), also when it was placed in another tab. The other tab's details are kept behind it | `firstStep` in `src/lib`; it names no pieces | One condition in the store |
+| 67 | A press with a finger or mouse within 700 ms after the total, the kind of screen or an answer changed is ignored, without a message. Keys and screen readers are not held up | The lead's S3. A message would be in the way of the next, right press | One number |
+| 68 | A first try also keeps the page as it was: changes of the bag in another tab are drawn after the answer | The same fault as C3, on the first press | One line |
+| 69 | "Try again" has its own small screen, "Placing your order", with the name, city, pieces and total that are sent | The bag of now can be another one, or need a quote | One block |
+| 70 | An emptied code field takes the code off at once, not at "Place order" | The button then shows the new total before she presses | One line |

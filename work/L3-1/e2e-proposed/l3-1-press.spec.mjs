@@ -166,6 +166,7 @@ test('C6: "Yes, this is another order" forgets the first one: its end in another
   await expect(page.locator('#co-problem')).toHaveCount(0);
   await expect(id(page, 'code')).toHaveValue('WAIT');
   await id(page, 'code').fill('');
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await button(page).click();
   await expect(id(page, 'order-screen')).toBeVisible();
   expect(sent[1].key).not.toBe(sent[0].key);
@@ -189,13 +190,13 @@ test('C7: "We have only 2" belongs to the quantity, and the link of a refused pi
 });
 
 test('C2 and S5: /privacy/ names what the order carries, and the phone lets go of it once the order is saved', async ({ page }) => {
+  await page.goto('/shop/?utm_source=instagram&utm_content=reel-12'); // the first page of the tab counts
   await page.goto('/privacy/');
   const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
   for (const s of ['the site you came from', 'the page you opened first', 'the names in the link you tapped', 'stay on your phone until that order is saved', 'two tabs from placing the same order twice'])
     expect(text).toContain(s);
 
   const kept = () => page.evaluate(() => localStorage.getItem('tk_checkout_source_v2'));
-  await page.goto('/shop/?utm_source=instagram&utm_content=reel-12');
   const sent = await answer(page, 'offline');
   await ready(page);
   await button(page).click();

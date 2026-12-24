@@ -67,6 +67,30 @@ Scripts now (min+gzip): the checkout 16.9 KB, with form checks and bag 20.8 KB (
 The attack and device tests are in `work/L3-1/tests/b/`. I changed steps in four of them because the page now behaves in another way:
 the notice words in `money`, the "Back" press in `privacy`, the WhatsApp log line in `orders`, the field name in `wild`.
 
+## Fix round 2 (24 Dec)
+
+| Finding | Fix |
+| --- | --- |
+| S1, S2, S3, C1, C3, C4, C5, C6, C7, S5 | `1baf23e`, rulings 63 to 70 |
+| C2 = S4 | `0bd1c5e` |
+| Tests that could not fail or could skip | `c9e7d4a` |
+
+These sit in one commit because they touch the same functions of `CheckoutApp.tsx`. The new tests are `l3-1-tabs.spec.mjs` and
+`l3-1-press.spec.mjs`. On the code before the fix 23 of the 25 failed. The two that passed were "the same message" (right before and
+after) and C6, which I then made stricter; I did not run the stricter C6 on the old code.
+
+Tests that expected the old behaviour, changed on purpose: the two empty cases in `tests/b/money.spec.mjs` (C1), and "two tabs with one
+bag" in the journey spec (S1). Presses that follow a change of the total now wait 0.8 s first (S3).
+
+Results, all on the source of `c9e7d4a`:
+
+- vitest 3,522 passed, 1 todo. `test:uat` 88 passed, 0 failed, 12 todo. Build and every `check:*` exit 0.
+- Own browser suite, three devices: 317 passed, 18 failed, 1 skipped. All 18 were faults of the tests (a press inside the 0.7 s, or a
+  wrong first page). After the correction each passed. Five of them first failed on desktop while another suite rebuilt the same folder, and
+  passed alone. The whole suite did not run again after the correction.
+- `tests/b`: 111 passed. `device.spec.mjs` fails there because it has its own configuration; with that one 9 of 9 passed.
+- Scripts (gzip): the checkout 17.7 KB (was 16.9), form checks 2.9 KB.
+
 ## Not verified
 
 - A real phone, TalkBack or VoiceOver, the in-app browsers of WhatsApp and Instagram.
@@ -79,6 +103,16 @@ the notice words in `money`, the "Back" press in `privacy`, the WhatsApp log lin
 - The festival warning counts with the delivery days in `site.mjs`, which nobody confirmed. It shows no number (ruling 49).
 - I changed existing tests: the expectations of `policy.test.ts` and `policy-pages.test.ts` (new sentence "or more after any offer", amounts
   as properties), and `sd1-look.test.mjs` L3 now reads the moved old cart.
+
+## For L3-3
+
+- A listener for `tk_last_order_v2`, so that an open page follows a new status.
+- The 72-hour check while the page stays open.
+- A build that stops when the switch says `'site'` and `PUBLIC_API_URL` is missing.
+- Events (LLD-06).
+- The patches for CutoffBanner and ProductCard.
+- After a load, `firstStep` shows the last unpaid order of the phone, also one of another tab (ruling 66). Decide it with the payment screens.
+- Size, all in `src/lib`: the reply rules of other actions, and the event queue that this page does not use.
 
 ## Later
 
@@ -93,6 +127,8 @@ the notice words in `money`, the "Back" press in `privacy`, the WhatsApp log lin
   on "Prices were updated" happened only on iPhone.
 - **Fix round:** a rule such as "send what she sees" needs the moment of seeing: the press itself changed the bag. And a harmless extra
   field (`source`) can break "same order again" when the server compares the whole message.
+- **Fix round 2:** two tabs that agree hide the fault; test tabs that differ. A test whose list can never fill, or that skips by itself, looks green
+  and proves nothing.
 - **Mistakes made:** In the fix round two of my new tests measured the page while it was still scrolling, and one ruling was a guess that a test disproved. I wrote a comment saying that imported styles stay global without having seen it in a browser; it was wrong. One
   read command named an environment file; the guard stopped it. A test helper written through the shell was refused because it named the product
   file; I wrote it with the Write tool, without that read.
