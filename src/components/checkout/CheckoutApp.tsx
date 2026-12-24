@@ -457,7 +457,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
             href={`#${id}`}
             onClick={(e) => {
               e.preventDefault();
-              document.getElementById(id)?.focus();
+              const field = document.getElementById(id);
+              field?.focus();
+              (field?.closest('.co-field') ?? field)?.scrollIntoView({ block: 'nearest' }); // with its label and message
             }}
           >
             {label}
