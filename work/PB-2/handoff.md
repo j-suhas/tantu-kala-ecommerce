@@ -17,18 +17,17 @@ Branch `task/PB-2-publish`, with OPS-MENU part A in it. Decisions are in `ruling
 
 | File | For |
 | --- | --- |
-| `check-pii.patch` | the rule for deploy addresses (R-46). `tests/ci/deploy-hook-rule.test.mjs` tests the rule in the patch now, and the real one once it is applied |
-| `lld-07.patch` | sections 3 and 5 as built |
-| `lld-06.patch` | `site.export`, and the row for the tab Publish log. Not asked for, but both lines there are wrong now |
+| `pull-site-data.patch` | a build of `main` while the Sheet does not answer (R-49). Then `tests/unit/live-build-fallback.test.ts` runs without skips |
+| `lld-07.patch` | LLD-07 section 3, and the row R-49 of THREATS |
 
 ## What a build gets
 
 | State | `site.export` | The site |
 | --- | --- | --- |
 | Nothing published yet | `SERVER`, retryable | committed settings, no reviews, `source: fallback` |
-| Published | settings of the newest publish that is not `Not sent`; reviews approved now | those |
-| Published, and the row is gone, changed or not allowed | `SERVER`, not retryable | build stops, site stays |
-| Google has a fault three times | `SERVER`, retryable | committed settings (PB-1, ruling 6) |
+| Published | settings of the last publish (version and hash agree) that is not `Not sent`; reviews approved now | those |
+| Published, and the row is gone, copied, changed or not allowed | `SERVER`, not retryable | build stops, site stays |
+| Google has a fault three times | `SERVER`, retryable | with the patch: `main` stops when the live site has settings from the Sheet, or when that cannot be seen; else committed settings |
 
 `PriceList.gs` is unchanged: it reads `SITE_URL/pricing.json` only, never the Sheet's settings. Tests show that customers can go on
 ordering after a publish that is not built yet, was refused or got no answer.
@@ -61,6 +60,7 @@ None. The call to Cloudflare uses `script.external_request`, which is there.
 | 11 | `shipping.standard` to another allowed amount, **do not publish**. At Cloudflare, retry the last build. When it is done, **Is it live?** | "Yes", and "Changed in Settings and not published yet: Delivery charge". The site has the old amount |
 | 11b | **Publish**, Yes, and at once an order from the site with its old total | The order is saved. After the build, a new page shows the new amount, and an order from it is saved too |
 | 12 | **Restore settings**, `2`, Yes | Old values in **Settings**, the site unchanged. Then **Publish** |
+| 12b | In **Publish log** change one amount in `snapshot` of the last row, then **Is it live?** | "It cannot be said". At Cloudflare, retry the last build: it stops, the site stays. **Publish** repairs it |
 | 13 | **Log** | `publish`, `publish.check`, `publish.live`, `publish.restore` with one word each. No address |
 
 Look at step 7 in the editor too (Executions): the address must not be in the run's record.
@@ -73,8 +73,6 @@ number written in a cell with the format plain text becomes text.
 
 ## Not closed
 
-- A fault of Google during a build of the live site still gives the committed prices of the repository (PB-1, ruling 6), also after a
-  publish. Is it live? says so when asked. So keep `src/config/settings.mjs` near the real prices.
 - When the last row of the Publish log is deleted, the build's own message speaks of the Settings tab. The step is **Publish**.
 - For up to 15 seconds after a new build an order can still be checked against the old prices (`PriceList.gs`, F-6).
 - LAUNCH-CHK: choose **Publish** once on the live Sheet before the first live build, or the site opens without reviews.
@@ -83,6 +81,11 @@ number written in a cell with the format plain text becomes text.
 - When she sorts Settings in the moment between look and write, another row can get a value. Restore sees it and names the row.
 - One rule has no test that fails without it: Restore also stops when only a row of her own changed and all settings are right
   (`checkWritten_`). I found no way to get there.
+
+## For L5-2
+
+- An approved review with a `productSlug` that no product has passes Check and Publish, and the build decides what happens to it. Check
+  cannot see the list of products (security review, point 5).
 
 ## Later
 
@@ -97,3 +100,6 @@ number written in a cell with the format plain text becomes text.
   breaking rules on purpose: 8 of 37 stayed green. Seven got a test, the eighth changes nothing the owner sees.
 - Round 2, concept: "use a default when nothing is there" needs a second question: was there something before? Without it a deleted row
   would have put the first prices on the live site.
+- Fix round 1, concept: a check that something is there is not a check that it is the same. The row was found by its version and then
+  chosen by its time, and both are cells that anybody can type in.
+- What to check: for each value that decides money, where the proof is kept, and who can change that place.

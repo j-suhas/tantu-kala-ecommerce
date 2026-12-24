@@ -101,7 +101,7 @@ The last column of **Log** says why an order was refused:
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
 | `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: the last row of **Publish log** holds a setting that is not allowed, so choose **Publish** again; an approved review holds a phone or an email address and was left out |
-| `NOT_PUBLISHED`, `PUBLISH_LOG` | for the build: nothing was published yet, so the site gets the default prices and no reviews; the row of the last publish is gone, so no build works until you choose **Publish** |
+| `NOT_PUBLISHED`, `PUBLISH_LOG` | for the build: nothing was published yet, so the site gets the default prices and no reviews; the row of the last publish was changed, copied or deleted, so no build works until you choose **Publish** |
 | `CAMPAIGN_ALL`, `EVENT_DAY` | too many questions about campaign places, or too many visit events |
 | `TOO_LONG`, `NOT_JSON`, `NOT_A_MESSAGE`, `TOO_DEEP`, `OLD_FORMAT`, `NO_ACTION` | not a message of the shop; `OLD_FORMAT` can be a page that has been open since before the change |
 | `UNEXPECTED` | a fault at Google or in the script |
@@ -422,8 +422,9 @@ that hook at Cloudflare, make a new one and put it in the property.
 | Yes | nothing |
 | Not yet | **Is it live?** again in a few minutes |
 | No … did not arrive | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
-| … other values than its row in the tab Publish log | somebody changed that row: look at **Settings**, then **Publish** |
-| … the row … should say "Not sent" | type `Not sent` in `result` of that row, or the next build takes those settings |
+| … other values than its row in the tab Publish log | look at **Settings**, then **Publish** |
+| It cannot be said … Publish log was changed, copied or deleted | look at **Settings**, then **Publish**. Until then no new build of the site works, and the site stays as it is |
+| … the row … should say "Not sent" | type `Not sent` in `result` of that row. Until then the next build may take those settings, or stop |
 | … the first row of the tab Publish log was changed | undo it, or rename the tab and **Publish**. Until then no new build of the site works |
 | … built without this Sheet | **Publish** again: the site has the default prices and no reviews |
 | … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing |
@@ -437,8 +438,13 @@ that hook at Cloudflare, make a new one and put it in the property.
 - Orders are checked against the prices that the site shows. Until the new build is online, and when a publish fails,
   customers order at the old prices.
 - **Is it live?** compares version and prices. It cannot see reviews: open a product page for those.
-- Leave the rows of the **Publish log** as they are. When the last one is deleted, no build works until the next **Publish**. `result` says `Sent`,
+- Leave the rows of the **Publish log** as they are. When the last one is changed, copied or deleted, no build works until the next
+  **Publish**: the site never gets settings that nobody published. Sorting the tab is fine. `result` says `Sent`,
   `Live`, `Not sent`, `Not known`, or `Started` when nobody knows how the call ended.
+- **When a build of the live site stops**, the live site stays as it is, with its prices and reviews, and customers can order.
+  You notice it because **Is it live?** says "did not arrive"; at Cloudflare the build is red and says `BUILD STOPPED` with the reason.
+  Most often Google did not answer: wait a few minutes and choose **Publish** again. If it stops again, choose **Check**, correct
+  what it names, and **Publish**. If that does not help, Suhas reads the reason at Cloudflare.
 - **Restore settings** brings back settings only, no reviews, products or texts.
 - Each of these items leaves a row in **Log**: `publish`, `publish.check`, `publish.live` or `publish.restore`, with a word for what
   happened. No address and no text of a customer is in it.

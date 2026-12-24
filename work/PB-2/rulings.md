@@ -22,9 +22,18 @@ Confirmed by the lead, 25 Dec: 1 to 16. Since then 1 and 16 are out of date: the
 ## Round 2
 
 17. Ruling: before the first publish `site.export` answers `SERVER`, `retryable: true`. Why: the build then takes the committed settings and no reviews, with today's build code and contract. Cost: the build says "the order script was busy", and asks three times.
-18. Ruling: when there was a publish and its row is gone, changed or not allowed, the answer is not retryable, so the build stops. Why: otherwise the live site would go back to the first prices in silence. A property `LAST_PUBLISHED` remembers the version for this. Cost: no build of the site works until she chooses Publish, also none for a code change.
-19. Ruling: a build gets the newest publish that is not `Not sent`; `Started` and `Not known` count. Why: the build asks seconds after the call, before the result is written. Cost: one that never arrived goes out with the next build. She did say Yes to it.
+18. Ruling: when there was a publish and its row is gone, changed or not allowed, the answer is not retryable, so the build stops. Why: otherwise the live site would go back to the first prices in silence. A property `LAST_PUBLISHED` remembers the version and a hash for this (true since fix round 1, see 24). Cost: no build of the site works until she chooses Publish, also none for a code change.
+19. Ruling: a build gets the last publish that is not `Not sent`; `Started` and `Not known` count. Why: the build asks seconds after the call, before the result is written. Cost: one that never arrived goes out with the next build. She did say Yes to it.
 20. Ruling: when `Not sent` cannot be written, the window tells her to type it. Why: otherwise a later build takes a publish that she was told did not happen. Cost: a rare long window.
 21. Ruling: reviews still have no snapshot (ruling 12). A build takes the approved ones of that moment, before the first publish none. Why: a review she takes back should not come back from a log. Cost: a tick set by mistake goes out with the next code change.
 22. Ruling: one window frame. `publishTask_` runs inside `ownerTask_` and uses its fault words and `ask_`. It adds the Log row and its own first sentence, because "Nothing was changed" says nothing about the site. `Owner.gs` is unchanged. Cost: none seen.
-23. Ruling: a time in the Publish log that is still to come counts as none. Why: typed by hand, it would be the newest for ever. Cost: one condition.
+23. (Only for the three minutes and the words of Is it live? since 24.) Ruling: a time in the Publish log that is still to come counts as none. Why: typed by hand, it would be the newest for ever. Cost: one condition.
+
+## Fix round 1 (security review)
+
+24. Ruling: `LAST_PUBLISHED` holds the last ten publishes as version and hash of the settings, the last one first. The build, Is it live? and Publish itself take the row through one function, `lastPublish_`, by version and hash, never by time. Why: R-48; ten, because several publishes in a row can end as `Not sent`. Cost: when a row that says `Not sent` was changed too, the build stops as well; the step is the same, Publish.
+25. Ruling: the time is not in the hash. Why: it decides nothing any more, and a changed time should not stop the site. Cost: windows can name a wrong time.
+26. Ruling: rows in the log without the property (a copy of the Sheet, or a deleted property) stop the build. Why: nobody can prove them. Cost: one Publish.
+27. Ruling: on `main` a JSON answer counts as "nothing from the Sheet" only with the source `fallback`, `defaults` or `sample`; a missing or unknown source stops. This is stricter than the order. Why: a page that is not ours should not open the way for old prices. Cost: a new source name must be added there, and only matters while the Sheet is away.
+28. Ruling: the address of the public site for that look is the committed `PUBLIC_SITE_URL`, not a variable of Cloudflare, as for the other addresses of `main`. Cost: none seen.
+29. Ruling: `tests/unit/live-build-fallback.test.ts` skips the tests for `main` until the patch is applied, then they run by themselves. Why: the branch would be red without it. Cost: the lead must look that nothing in that file is skipped after applying.
