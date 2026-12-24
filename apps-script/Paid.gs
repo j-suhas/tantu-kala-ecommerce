@@ -82,9 +82,9 @@ function isSamePayment_(old, number) {
 /* ------------------------------ Undo ------------------------------ */
 
 var UNDO_WORDS_ =
-  '\n\nUndo is only for a payment that was noted by mistake: it makes the number free for another order.\n' +
+  '\n\nUndo is only for a mistake: the wrong order, a wrong number or a wrong phone. It makes the number free for another order.\n' +
   'Did the money come for this order, and you sent it back? Then choose No, set the status to Cancelled, and leave the number.\n\n' +
-  'Was this payment noted by mistake?';
+  'Is there such a mistake?';
 
 function undoMarkPaid() {
   ownerTask_('Undo Mark paid', undoMarkPaid_);
@@ -104,8 +104,9 @@ function undoMarkPaid_(ui) {
     const status = isDate_(now.claimedAt) ? 'Payment claimed' : 'Placed';
     return cellsBetween_(now, 'status', 'paymentRef', { status: status, statusAt: new Date(), paidAt: '', paymentRef: '' });
   });
+  const number = order.paymentRef === '' ? '' : ' The payment was "' + order.paymentRef + '".'; // to type it again
   const shipped = shippedWords_(row, 'after Mark paid, set the status back to Shipped or Delivered.');
-  return order.ref + ' is "' + row.status + '" again, without a payment number.' + shipped + settleUnpaid_(row);
+  return order.ref + ' is "' + row.status + '" again, without a payment number.' + number + shipped + settleUnpaid_(row);
 }
 
 /** The way back leads over Paid, and from there Mark shipped would send a second parcel. */
@@ -128,7 +129,7 @@ function checkUndo_(row) {
 function askPayment_(ui, order) {
   const text =
     orderWords_(order) + '\n\nLook in your own bank or UPI app, not at a screenshot. Did exactly \u20b9' + order.total +
-    ' arrive?\nThen type the UPI transaction number, 12 digits (also called UTR).\n' +
+    ' arrive?\nDid you send it back? Then go on only for a refund: right after this, set the status to Cancelled.\nThen type the UPI transaction number, 12 digits (also called UTR).\n' +
     'Not paid by UPI? Type cash, or bank and its reference.' +
     (order.paymentRef === ''
       ? ''
@@ -359,32 +360,41 @@ function customerTotals_(paid, old) {
  * is never counted, whether it has a number or not. Only customers of such orders are looked at, and only a wrong
  * row is written.
  */
-function uncountOrders_(words, notes) {
-  const again = 'the next morning the job tries again.';
-  const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-    const orders = readRows_(openTab_('Orders'), COUNTED_COLUMNS_);
-    const customers = readRows_(openTab_('Customers'), CUSTOMER_COLUMNS_);
-    const seen = {};
-    const isOut = function (row) {
-      return row.status === 'Cancelled' || isUnpaidWithNumber_(row) || (row.status === 'Expired' && row.paidAt !== '');
-    };
-    orders.filter(isOut).forEach(function (order) {
-      const phone = phoneDigits_(order.phone);
-      if (phone.length < 10 || own_(seen, phone)) return;
-      seen[phone] = true;
-      const mine = customers.filter(function (row) {
-        return phoneDigits_(row.phone) === phone;
-      });
-      if (mine.length === 0) return;
-      if (mine.length === 1 && holds_(mine[0], customerTotals_(paidOrders_(orders, phone), mine[0]))) return;
-      const text = refreshCustomer_(order, again);
-      if (!text) return;
+function uncountOrders_(startedAt, words, notes) {
+  const seen = {};
+  const isDone = inTurns_(startedAt + CUSTOMERS_MINUTES_ * 60 * 1000, function () {
+    return uncountSome_(seen, words, notes);
+  });
+  if (!isDone) words.push('CUSTOMERS_NOT_ALL'); // the next morning finds the rest again
+}
+
+/** Inside the lock: puts the next few customers right. False when none is left. */
+function uncountSome_(seen, words, notes) {
+  const orders = readRows_(openTab_('Orders'), COUNTED_COLUMNS_);
+  const customers = readRows_(openTab_('Customers'), CUSTOMER_COLUMNS_);
+  const isOut = function (row) {
+    return row.status === 'Cancelled' || isUnpaidWithNumber_(row) || (row.status === 'Expired' && row.paidAt !== '');
+  };
+  const isWrong = function (order) {
+    const phone = phoneDigits_(order.phone);
+    if (phone.length < 10 || own_(seen, phone)) return false;
+    seen[phone] = true;
+    const mine = customers.filter(function (row) {
+      return phoneDigits_(row.phone) === phone;
+    });
+    if (mine.length === 0) return false;
+    return mine.length > 1 || !holds_(mine[0], customerTotals_(paidOrders_(orders, phone), mine[0]));
+  };
+  let count = 0;
+  return orders.filter(isOut).some(function (order) {
+    if (!isWrong(order)) return false;
+    const text = refreshCustomer_(order, 'the next morning the job tries again.');
+    if (text) {
       words.push('CUSTOMER_NOT_SET');
       notes.push(safeRef_(order) + ': ' + text.replace(/^Its/, 'its'));
-    });
-    return true;
+    }
+    return ++count === AT_ONCE_;
   });
-  if (!isDone) stop_(serverError_(true), 'LOCK');
 }
 
 /** Cancelled after a refund, or set back or closed by hand. */

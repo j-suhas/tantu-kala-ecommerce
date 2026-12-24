@@ -1,7 +1,7 @@
 // Fix round 3 of OPS-MENU part A: each "do this first" of the windows, the night and the README, followed once from every
 // status to the end. The expected results are the owner's words, not the conditions of the script.
 import { describe, expect, test } from 'vitest';
-import { HOUR } from './harness.mjs';
+import { HOUR, probe } from './harness.mjs';
 import { all, at, customer, DAY, ME, NEXT, OTHER, put, row, shop, start, UTR } from './owner-kit.mjs';
 
 const RIGHT = '600199999999';
@@ -99,7 +99,7 @@ describe('another number for an order that has one, from every unpaid status', (
     });
   test('two numbers in the cell: both typed go through, one alone or another pair does not', () => {
     const both = `${UTR} ${RIGHT}`;
-    for (const [typed, isPaid] of [[both, true], [`${RIGHT}, ${UTR}`, true], [UTR, false], [`${UTR} 600188888888`, false]]) {
+    for (const [typed, isPaid] of [[both, true], [`${RIGHT}, ${UTR}`, true], [UTR, false], [`${UTR} 600188888888`, false], [`${both} 600188888888`, false]]) {
       const s = put(shop(), ME, { status: 'Cancelled', paymentRef: both });
       start(s, 'markPaid', ME, typed, null);
       expect([row(s, ME).status, row(s, ME).paymentRef], typed).toEqual([isPaid ? 'Paid' : 'Cancelled', both]);
@@ -144,6 +144,15 @@ describe('a cancelled order is never counted, and a payment that came stays used
       expect(job(s, 'nightlyJob')).toBe('');
       expect(start(s, 'markPaid', NEXT, UTR)).toContain(`already used for ${ME}`);
     }
+  });
+  test('paid by hand, then closed as Expired: not counted either', () => {
+    const s = put(put(shop(), ME), 'TK-260101-CCCC');
+    choose(s, ME, 'Paid');
+    start(s, 'markPaid', 'TK-260101-CCCC', RIGHT);
+    choose(s, ME, 'Expired');
+    s.g.now += DAY;
+    job(s, 'dailyJob');
+    expect(customer(s).paidOrders).toBe(1);
   });
   test('it never came: Paid, Undo, Cancelled again ends the line; orders of the old shop have no number', () => {
     const s = put(shop(), ME);
@@ -225,4 +234,78 @@ test('a fault at Customers after Undo: the step in the text works', () => {
   start(s, 'undoMarkPaid', ME, 'YES');
   expect(all(s)).not.toBe(before);
   expect([row(s, ME).status, customer(s).paidOrders]).toEqual(['Placed', 0]);
+});
+
+describe('the last words of the security review', () => {
+  test('Undo says which number it took out, and typing it again works, also for a wrong phone', () => {
+    for (const number of [UTR, 'cash', 'bank AXISN52026010112345']) {
+      const s = put(shop(), ME);
+      start(s, 'markPaid', ME, number);
+      const text = start(s, 'undoMarkPaid', ME, 'YES');
+      expect(s.g.dialogs[0].text).toMatch(/only for a mistake[^\n]*wrong phone/);
+      const said = /The payment was "([^"]+)"/.exec(text)?.[1];
+      expect(said).toBe(number);
+      s.setCell('Orders', 0, 'phone', OTHER);
+      expect(start(s, 'markPaid', ME, said)).toBe(`${ME} is Paid.`);
+      expect(s.rows('Customers').map((c) => c.paidOrders)).toEqual([0, 1]);
+    }
+    const s = put(shop(), ME, { status: 'Paid' });
+    expect(start(s, 'undoMarkPaid', ME, 'YES')).not.toContain('The payment was');
+  });
+  test('Mark paid asks whether the money was sent back', () => {
+    const s = put(shop(), ME);
+    start(s, 'markPaid', ME, null);
+    expect(s.g.dialogs[0].text).toMatch(/Did you send it back\? Then go on only for a refund/);
+  });
+});
+
+describe('many refunds on one morning', () => {
+  const phoneOf = (i) => `+91${7000000000 + i}`;
+  const many = (n) => {
+    const s = shop();
+    for (let i = 0; i < n; i++) {
+      put(s, `TK-260101-${[...String(1000 + i)].map((d) => 'ABCDEFGHJK'[d]).join('')}`, { phone: phoneOf(i), status: 'Cancelled', paymentRef: String(600100000000 + i) });
+      s.seed('Customers', { phone: phoneOf(i), name: 'Sample', paidOrders: 1, netRevenue: 400 });
+    }
+    return s;
+  };
+  const wrong = (s) => s.rows('Customers').filter((c) => c.paidOrders !== 0).length;
+  test('35 customers: at most 10 for each hold of the lock, all in one run', () => {
+    const s = many(35);
+    const holds = [];
+    probe(s).hook = (c) => {
+      if (c.when !== 'before') return;
+      if (/\.tryLock$/.test(c.name)) holds.push(0);
+      if (/^Customers\.setValue/.test(c.name)) holds[holds.length - 1]++;
+    };
+    job(s, 'dailyJob');
+    expect(wrong(s)).toBe(0);
+    expect(holds.filter(Boolean)).toEqual([10, 10, 10, 5]);
+  });
+  test('no time left: the email still goes out, the Log says so, and the next morning goes on', () => {
+    const s = many(35);
+    const p = probe(s);
+    p.hook = (c) => { if (c.when === 'after' && /^Customers\.setValue/.test(c.name)) s.g.now += 10_000; };
+    expect(() => s.ctx.dailyJob()).toThrow(/CUSTOMERS_NOT_ALL/);
+    expect(s.g.mail).toHaveLength(1);
+    expect(wrong(s)).toBeGreaterThan(0);
+    expect(wrong(s)).toBeLessThan(35);
+    p.hook = null;
+    s.g.now += DAY;
+    job(s, 'dailyJob');
+    expect(wrong(s)).toBe(0);
+  });
+  test('the lock stays busy: told in the Log, nothing changed, the next morning goes on', () => {
+    const s = many(2);
+    const p = probe(s);
+    let locks = 0;
+    p.hook = (c) => { if (c.when === 'before' && /\.tryLock$/.test(c.name) && ++locks === 3) s.g.refuseLock = 3; };
+    expect(() => s.ctx.dailyJob()).toThrow(/CUSTOMERS_NOT_ALL/);
+    expect(wrong(s)).toBe(2);
+    p.hook = null;
+    s.g.refuseLock = 0;
+    s.g.now += DAY;
+    job(s, 'dailyJob');
+    expect(wrong(s)).toBe(0);
+  });
 });

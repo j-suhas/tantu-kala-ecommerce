@@ -151,7 +151,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       expect(start(s, 'markPaid', wrong.ref, typed)).toBe(`${wrong.ref} is Paid.`);
       expect(start(s, 'markPaid', o.ref, typed)).toBe(`Nothing was changed: this payment number is already used for ${wrong.ref}. One payment is for one order, also after a refund. Only if it was noted there by mistake, select ${wrong.ref}, then choose Undo Mark paid.`);
       const back = wrong.claimedAt === '' ? 'Placed' : 'Payment claimed';
-      expect(start(s, 'undoMarkPaid', wrong.ref, 'YES')).toBe(`${wrong.ref} is "${back}" again, without a payment number.`);
+      expect(start(s, 'undoMarkPaid', wrong.ref, 'YES')).toBe(`${wrong.ref} is "${back}" again, without a payment number. The payment was "${typed}".`);
       const name = live().some((x) => x.phone === wrong.phone && PAID.includes(x.status)) ? null : wrong.name;
       Object.assign(wrong, { status: back, statusAt: s.g.now });
       if (!people.has(wrong.phone)) people.set(wrong.phone, { first: wrong.createdAt, channel: wrong.channel, name: wrong.name });

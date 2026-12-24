@@ -74,7 +74,7 @@ describe('B5, D1: "Undo Mark paid"', () => {
       const text = undo(s, ME, 'YES');
       expect(s.g.dialogs[0].buttons).toBe('set YES_NO');
       for (const word of [ME, 'Sample Customer', '\u20b9519', UTR]) expect(s.g.dialogs[0].text).toContain(word);
-      expect(text).toBe(`${ME} is "${status}" again, without a payment number.`);
+      expect(text).toBe(`${ME} is "${status}" again, without a payment number. The payment was "${UTR}".`);
       expect(row(s, ME)).toMatchObject({ status, statusAt: at(HOUR), claimedAt, paidAt: '', paymentRef: '' });
       expect(row(s, NEXT)).toEqual(other);
       expect(s.rows('Customers')).toMatchObject([{ phone: '+919000000001', paidOrders: 0, netRevenue: 0, lastOrderAt: '' }]);

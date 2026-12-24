@@ -3,8 +3,9 @@
  * needs her. The email holds references, amounts and fixed words, and nothing that a customer typed (R-28).
  */
 
-var EXPIRE_AT_ONCE_ = 10; // orders for each hold of the lock, so that a customer waits a few seconds at most
+var AT_ONCE_ = 10; // rows for each hold of the lock, so that a customer waits a few seconds at most
 var EXPIRE_MINUTES_ = 3; // of the 6 that Google gives a run
+var CUSTOMERS_MINUTES_ = 4; // both counted from the start; the rest is for the email
 var SAVE_MINUTES_ = 10; // an order is in the Sheet at the latest this long after its createdAt
 var LIST_MAX_ = 30; // lines of a list that comes again the next day; the others are never cut
 var MAIL_MAX_ = 60000; // signs of one email: at most 180 KB, and Google takes 200
@@ -21,7 +22,7 @@ function dailyJob() {
       expireRequests_(words, notes);
     },
     CUSTOMERS_FAILED: function () {
-      uncountOrders_(words, notes);
+      uncountOrders_(startedAt, words, notes);
     },
     DIGEST_FAILED: function () {
       sendDigest_(notes);
@@ -72,14 +73,20 @@ function dayOf_(value) {
 function expireOrders_(startedAt, words, notes) {
   const tab = openTab_('Orders');
   const tried = {};
-  for (let busy = 0; Date.now() - startedAt < EXPIRE_MINUTES_ * 60 * 1000; ) {
-    const isMore = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-      return expireSome_(tab, tried, words, notes);
-    });
-    if (isMore === false) return;
-    if (isMore === null && ++busy === 3) break;
+  const isDone = inTurns_(startedAt + EXPIRE_MINUTES_ * 60 * 1000, function () {
+    return expireSome_(tab, tried, words, notes);
+  });
+  if (!isDone) words.push('EXPIRE_NOT_ALL'); // the rest is closed tomorrow
+}
+
+/** Takes the lock again and again until step gives false: then all is done. Gives false when time or lock ran out. */
+function inTurns_(until, step) {
+  for (let busy = 0; Date.now() < until; ) {
+    const isMore = inLock_(NUMBERS_.lockWaitSeconds * 1000, step);
+    if (isMore === false) return true;
+    if (isMore === null && ++busy === 3) return false;
   }
-  words.push('EXPIRE_NOT_ALL'); // the rest is closed tomorrow
+  return false;
 }
 
 /** Inside the lock: closes the next few orders. False when none is left. */
@@ -90,7 +97,7 @@ function expireSome_(tab, tried, words, notes) {
     .filter(function (row) {
       return row.ref !== '' && !own_(tried, row.ref) && expires_(row, new Date());
     })
-    .slice(0, EXPIRE_AT_ONCE_);
+    .slice(0, AT_ONCE_);
   if (due.length === 0) return false;
 
   const written = {};

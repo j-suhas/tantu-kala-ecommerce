@@ -112,7 +112,7 @@ describe('1. a refund is Cancelled with its number', () => {
     const s = put(shop(), ME);
     start(s, 'markPaid', ME, UTR);
     start(s, 'undoMarkPaid', ME, 'NO');
-    expect(s.g.dialogs[0].text).toMatch(/Undo is only for a payment that was noted by mistake[\s\S]*sent it back[\s\S]*No[\s\S]*Cancelled/);
+    expect(s.g.dialogs[0].text).toMatch(/Undo is only for a mistake[\s\S]*sent it back[\s\S]*No[\s\S]*Cancelled/);
     choose(s, ME, 'Cancelled');
     expect(start(s, 'undoMarkPaid', ME)).toMatch(/After a refund there is nothing to undo/);
   });

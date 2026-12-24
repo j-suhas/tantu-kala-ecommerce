@@ -148,7 +148,7 @@ An order with a number that was set back or cancelled takes only the same number
 
 ### Undo Mark paid
 
-**Only for a payment noted by mistake**: the wrong order or a wrong number. Not for a refund. Select the order, then
+**Only for a mistake**: the wrong order, a wrong number or a wrong phone. Not for a refund. Select the order, then
 **Tantu Kala → Undo Mark paid**. The window shows the order and its payment, and asks. **Yes** sets it back to
 `Payment claimed` or `Placed`, empties the number, and works the customer out again. The number is free then: choose Mark paid
 for the right order.
@@ -161,7 +161,7 @@ It works only from `Paid`, and leaves the order open. So from another status the
 | `Expired`, `Cancelled` | set `Paid`, Undo Mark paid, then set the old status back |
 | `In making`, `Shipped`, `Delivered` | set `Paid`, Undo Mark paid, Mark paid with the right number, then set the old status back. **Without the last step a shipped order looks unsent and could go out twice.** The windows remind you |
 
-**Wrong phone on a paid order:** undo it as above, correct `phone`, choose Mark paid with the same number, then set the old
+**Wrong phone on a paid order:** undo it as above, correct `phone`, choose Mark paid and type the same number again (the last window of Undo shows it), then set the old
 status back. If you correct the phone first, the old phone keeps counting this order: put the old phone back, then start again.
 
 ### Refund
@@ -174,6 +174,9 @@ status back. If you correct the phone first, the old phone keeps counting this o
 
 - The customer pays again later: write that down as a new order (at the end: a copied row).
 - Cancelled by mistake, and no money went back: choose Mark paid and type the same number, then set the old status back.
+- **Sent back without Mark paid**, because the customer paid twice or paid a wrong amount: note number, amount and date in
+  `ownerNotes` of that order, and do not choose Mark paid with that number. The script does not read `ownerNotes`, so look there
+  before you use a number for another order. When the right amount comes, choose Mark paid with its new number.
 - Do not delete the row of an order with a payment number: then nothing remembers that the payment was used.
 
 ### Mark shipped
@@ -239,7 +242,7 @@ If a job fails, Google sends an email about it to the account that set it up, an
 | `EXPIRE_MOVED` | the tab was sorted, or a row deleted, while an order was closed. Another order may say `Expired`: put back its `status` and `statusAt` from **File → Version history** |
 | `REQUESTS_FAILED` | an expired quote may still say `Quoted` in **Requests**; the next morning goes on |
 | `REQUEST_NOT_SET` | the request of an expired quote could not be set: do what the email says |
-| `CUSTOMERS_FAILED` | a refunded order may still count in **Customers**; the next morning goes on |
+| `CUSTOMERS_FAILED`, `CUSTOMERS_NOT_ALL` | a refunded order may still count in **Customers**; the next morning goes on |
 | `CUSTOMER_NOT_SET` | the same for one customer: do what the email says |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
