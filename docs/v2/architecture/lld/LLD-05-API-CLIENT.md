@@ -66,7 +66,8 @@ limits in §4a, and an example of every reply in `tests/contracts/`.
   field gets the WhatsApp route and never a pay screen for an order that does not exist. The page offers no
   Retry here: the field would still be filled.
 - **Build ID** never refuses a message by itself. If it differs from the price list the server holds, the
-  server fetches the list again, at most once a minute (R-02), and then compares totals. The page takes it from
+  server fetches the list again, at most once a minute (R-02), and then compares totals. An order that does not fit
+  the list makes one more fetch, when the last try is `mismatchRefetchSeconds` old (LLD-06 §3). The page takes it from
   `import.meta.env.PUBLIC_BUILD_ID`, which the build also writes in `/pricing.json`; without one it is `dev`. A
   build ID that is missing or breaks its rule counts as a different one, and the Log cell stays empty.
 - **`hp`** missing or `""` is fine. Anything else, of any type, is a filled hidden field.
