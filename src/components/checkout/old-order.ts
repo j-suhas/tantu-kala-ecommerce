@@ -13,7 +13,8 @@ const kept = slot('localStorage', 'tk_last_order_v1');
 export function oldOrder(record: any, now: number): { ref: string; total: number } | null {
   const { ref, payable, ts } = record ?? {};
   if (typeof ref !== 'string' || !/^TK-\d{4}-[0-9A-F]{4}$/.test(ref) || !Number.isInteger(payable) || payable <= 0) return null;
-  return Number.isFinite(ts) && now - ts <= 72 * 3_600_000 ? { ref, total: payable } : null;
+  const age = now - ts;
+  return age >= -3_600_000 && age <= 72 * 3_600_000 ? { ref, total: payable } : null;
 }
 
 if (typeof document !== 'undefined') {

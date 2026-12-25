@@ -323,8 +323,8 @@ export function unconfirmedOrder(products: OrderProduct[]): OrderMessage | null 
 const MOST = 2_000;
 
 /**
- * "Add ₹X more for free delivery": the smallest amount of full-price goods, as one more piece, that gives
- * free delivery after the offer is worked out again. `null` when there is nothing to promise: delivery costs
+ * "Add ₹X more for free delivery": the smallest amount of goods, as one more piece, that gives free delivery after
+ * the offer is worked out again. The piece counts as full price, unless the shop sells nothing at full price now. `null` when there is nothing to promise: delivery costs
  * nothing already or is never free, the order needs a quote, the server has other prices than this page, an
  * amount above X would lose it again, or there are more than 25 lines (too slow on a phone).
  */
@@ -343,10 +343,15 @@ export function addForFreeDelivery(input: TotalsInput): number | null {
   if (enough - from > MOST) return null;
 
   const products = input.products.filter((p) => input.lines.some((l) => l.slug === p?.slug));
+  const ask = { settings: input.settings, now: input.now };
+  const atFullPrice = input.products.some((p) => {
+    const one = p?.slug ? computeTotals({ ...ask, products: [p], lines: [{ slug: p.slug, qty: 1 }] }) : null;
+    return one?.ok && one.lines[0].fullPrice;
+  });
   const free = (price: number): boolean => {
     const totals = computeTotals({
       ...input,
-      products: [...products, { slug: '', price }],
+      products: [...products, atFullPrice ? { slug: '', price } : { slug: '', price: price * 2, discountPercent: 50 }],
       lines: [...input.lines, { slug: '', qty: 1 }],
     });
     return totals.ok && totals.freeDelivery.reached;

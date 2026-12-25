@@ -544,8 +544,8 @@ product that exists only on your computer is flagged as not in the price list.
 5. **Deploy → New deployment**, type **Web app**, execute as **Me**, access **Anyone**.
    Authorise when asked.
 6. Copy the web app URL (it ends in `/exec`) into `PUBLIC_API_URL`, which the new checkout uses, and into
-   `PUBLIC_ORDER_WEBHOOK_URL`, which the old one uses: in `.env.production` for the live site, in
-   `.env.development` on your computer for testing.
+   `PUBLIC_ORDER_WEBHOOK_URL`, which the old one uses, in `.env.development` on your computer for testing. For the
+   live site only the new script goes into `PUBLIC_API_URL`; the old address stays as it is (`GO-LIVE-SHEET.md`).
 7. Rebuild the site, or restart `npm run dev`.
 
 ## Updating the script later

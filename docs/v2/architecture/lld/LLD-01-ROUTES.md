@@ -155,7 +155,7 @@ content (R-7) or a canonical from one to the other.
 
 `home()`, `shop(state?)`, `typePage(type)`, `occasionPage(occasion)`, `comboPage(occasion, type)`,
 `product(slug)`, `collection(slug)`, `guide(slug)`, `cart()`, `pay(ref)`, `orderStatus(ref?)`,
-`newReview(ref)`, `absolute(path)` (adds `SITE.url`), plus `parseShopQuery(search)` →
+`absolute(path)` (adds `SITE.url`), plus `parseShopQuery(search)` →
 state. Builders know which combo pages exist (from the build-time product index), so rule 5.1
 never links to a page that wasn't built. These builders also make the later move to Workers
 (`/api/…`) a change in one file.

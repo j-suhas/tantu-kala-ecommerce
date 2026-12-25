@@ -296,7 +296,7 @@ test.describe('the form', () => {
     await expect(id(page, 'order-screen')).toHaveCount(0);
     expect(await page.locator('#checkout').innerHTML()).not.toMatch(/upi:/);
     expect(await storage(page)).toContain('full-500');
-    expect((await sheet(request)).orders).toHaveLength(0);
+    expect((await sheet(request)).v2?.Orders ?? []).toHaveLength(0);
   });
 });
 

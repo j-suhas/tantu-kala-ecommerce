@@ -5,7 +5,7 @@ import { createServer, type Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { SETTINGS } from '../../src/config/settings.mjs';
 import { BuildStop } from '../../scripts/build-target.mjs';
 import { GENERATED, pullSiteData } from '../../scripts/pull-site-data.mjs';
@@ -17,6 +17,7 @@ type Page = { code: number; body?: unknown } | 'cut' | 'silent';
 
 let server: Server;
 let base: string;
+const GOOGLE = 'https://script.google.com';
 let page: Page;
 let sheet: unknown; // 'cut', or what the order script says
 let asked: string[];
@@ -33,8 +34,12 @@ beforeAll(async () => {
   });
   await new Promise<void>((ok) => server.listen(0, '127.0.0.1', ok));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  // The live build takes only an address at Google: here the server above answers for it.
+  const real = fetch;
+  vi.stubGlobal('fetch', (url: string | URL, more?: RequestInit) => real(String(url).replace(GOOGLE, base), more));
 });
 afterAll(() => {
+  vi.unstubAllGlobals();
   server.closeAllConnections();
   server.close();
 });
@@ -51,8 +56,8 @@ afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 const file = () => join(root, GENERATED);
 const build = (branch: string | null, over: object = {}, token: string | undefined = TOKEN) => {
-  const api = `${base}/macros/s/FAKE/exec`;
-  const files = { PUBLIC_API_URL: api, PUBLIC_ORDER_WEBHOOK_URL: api, PUBLIC_SITE_URL: base, ...over };
+  const api = (id: string) => `${GOOGLE}/macros/s/${id}-${'0'.repeat(20)}/exec`;
+  const files = { PUBLIC_API_URL: api('FAKE'), PUBLIC_ORDER_WEBHOOK_URL: api('OLD'), PUBLIC_SITE_URL: base, ...over };
   const env = branch ? { WORKERS_CI: '1', WORKERS_CI_BRANCH: branch, BUILD_TOKEN: token } : { BUILD_TOKEN: TOKEN };
   return pullSiteData({ root, env, files, tryMs: 400, waitsMs: [1, 1], log: (line: string) => said.push(line) });
 };
@@ -60,7 +65,7 @@ const stops = async (over = {}, token?: string) => {
   const error = await build('main', over, token).then(() => null, (e: Error) => e);
   expect(error, 'the build must stop').toBeInstanceOf(BuildStop);
   expect(existsSync(file())).toBe(false);
-  for (const secret of [TOKEN, '127.0.0.1']) expect(error!.message + said.join()).not.toContain(secret);
+  for (const secret of [TOKEN, '127.0.0.1', '0'.repeat(20)]) expect(error!.message + said.join()).not.toContain(secret);
   return error!.message;
 };
 const online = (source: unknown) => ({ code: 200, body: { buildId: 'b1', settingsVersion: 'v', source, productCount: 3 } });
@@ -76,7 +81,7 @@ describe('main, and the Sheet does not answer', () => {
   it('the live site has prices from the Sheet: the build stops, and says what to do', async () => {
     page = online('sheet');
     expect(await stops()).toMatch(/Sheet.*again.*Publish/s);
-    expect(asked).toEqual([...Array(3).fill('POST /macros/s/FAKE/exec'), 'GET /build.json']);
+    expect(asked).toEqual([...Array(3).fill(`POST /macros/s/FAKE-${'0'.repeat(20)}/exec`), 'GET /build.json']);
   });
   it('the Sheet says "nothing published", but the live site has prices from it: stops too', async () => {
     sheet = example('try again');
@@ -119,7 +124,7 @@ describe('main, and the Sheet does not answer', () => {
     page = 'cut';
     sheet = example('settings and reviews');
     expect(await build('main')).toBe('sheet');
-    expect(asked).toEqual(['POST /macros/s/FAKE/exec']);
+    expect(asked).toEqual([`POST /macros/s/FAKE-${'0'.repeat(20)}/exec`]);
   });
 });
 

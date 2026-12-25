@@ -62,7 +62,7 @@ export function slot(area: 'localStorage' | 'sessionStorage', key: string) {
 const KEY = 'tk_cart_v2';
 const stored = slot('localStorage', KEY);
 const v1 = slot('localStorage', 'tk_cart_v1');
-/** This page holds the pieces of version 1, but could not store them: do not add them again. */
+/** Storage takes nothing, so the old pieces stay there and this page holds them in memory: do not add them again. */
 let moved = false;
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -95,9 +95,12 @@ export function getBag(): CartLine[] {
   const old = moved ? [] : tidy(v1.get());
   if (!old.length) return lines;
   // A bag of version 1, also one that a page left open filled later. It joins this bag once.
+  // The old one goes first: the write below wakes the other tabs, and they would add what is still there.
+  // Writing it back as it is only shows whether storage takes anything.
   const all = tidy([...lines, ...old]);
-  if (stored.set(all)) v1.clear();
+  if (v1.set(v1.get())) v1.clear();
   else moved = true;
+  stored.set(all);
   return all;
 }
 

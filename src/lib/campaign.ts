@@ -83,8 +83,9 @@ export type OfferProduct = PricedProduct & { stock?: number | null };
 /** The engine's limit for one line. */
 const MAX_LINE_QTY = 1000;
 
-/** How many of a piece one order can hold. Made-to-order pieces are not counted from stock. */
+/** How many of a piece one order can hold. Made-to-order pieces are not counted from stock, but 0 is sold out. */
 function mostOf(product: OfferProduct): number {
+  if (product.stock === 0) return 0;
   const status = String(product.status ?? '').trim().toLowerCase();
   const counted = (status === '' || status === 'available') && typeof product.stock === 'number';
   return counted ? Math.min(MAX_LINE_QTY, Math.max(0, Math.floor(product.stock!))) : MAX_LINE_QTY;

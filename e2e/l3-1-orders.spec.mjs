@@ -153,6 +153,7 @@ test('a second order after the first is a second order, also for the same piece'
   await id(page, 'leave-order').click();
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
   await expect(id(page, 'order-ref')).not.toHaveText(first, { timeout: 20_000 });
   expect(await orders(request)).toHaveLength(2);

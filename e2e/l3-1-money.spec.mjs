@@ -175,13 +175,13 @@ test('storage edited to nonsense: the page works or says so, and never sends an 
       await expect(page.locator('#co-title'), what).toBeVisible();
       expect(errors, what).toEqual([]);
       const text = await page.locator('#checkout').innerText();
-      if (/NaN|undefined|\[object|Infinity/.test(text)) console.log('ODD TEXT', what, '=>', /.{0,40}(NaN|undefined|\[object|Infinity).{0,20}/.exec(text)[0]);
+      expect(text, what).not.toMatch(/NaN|undefined|\[object|Infinity/);
       if (await id(page, 'retry').isVisible()) {
         const said = rupees((await id(page, 'sent-order').locator('dd').last().innerText()) || '0');
         const n = sent.length;
         await id(page, 'retry').click();
         await expect.poll(() => sent.length, what).toBe(n + 1);
-        console.log('retry', what.slice(0, 200).replace(/x{50,}/, 'x…'), 'shown', said, 'sent', sent.at(-1).payload.clientTotals.total);
+        expect(sent.at(-1).payload.clientTotals.total, what).toBe(said);
       }
     }
 });
