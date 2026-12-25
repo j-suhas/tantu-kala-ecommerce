@@ -50,7 +50,7 @@ export function buildOrder(input: {
     totals.lines.length === lines.length &&
     totals.lines.every((l, i) => l.slug === lines[i].slug && l.qty === lines[i].qty);
   if (!same || totals.total === null || lines.length > MAX_LINES)
-    return { ok: false, errors: { items: 'Please look at your bag again before you place the order.' } };
+    return { ok: false, errors: { items: 'Please look at your cart again before you place the order.' } };
 
   const errors: Record<string, string> = {};
   const items = lines.map(({ slug, qty, personalisation }, i): CartLine => {
@@ -224,9 +224,9 @@ const failed = (retry: boolean, message: string, known?: true): Step => ({
 });
 
 const NOT_NOW =
-  "We can't take this order on the site just now. Your bag and details are still here. Please send the order on WhatsApp.";
+  "We can't take this order on the site just now. Your cart and details are still here. Please send the order on WhatsApp.";
 const BUSY =
-  "We can't take this order on the site just now. Your bag and details are still here. Send the order on WhatsApp, or try again later.";
+  "We can't take this order on the site just now. Your cart and details are still here. Send the order on WhatsApp, or try again later.";
 /** Also for the page that is loaded again while no answer came (the event `unfinished`). */
 export const UNCONFIRMED =
   "We did not get a confirmation, so please don't pay yet. Try again, and you still get only one order. Or send the order on WhatsApp.";
@@ -323,8 +323,8 @@ export function unconfirmedOrder(products: OrderProduct[]): OrderMessage | null 
 const MOST = 2_000;
 
 /**
- * "Add ₹X more for free delivery": the smallest amount of full-price goods, as one more piece, that gives
- * free delivery after the offer is worked out again. `null` when there is nothing to promise: delivery costs
+ * "Add ₹X more for free delivery": the smallest amount of goods, as one more piece, that gives free delivery after
+ * the offer is worked out again. The piece counts as full price, unless the shop sells nothing at full price now. `null` when there is nothing to promise: delivery costs
  * nothing already or is never free, the order needs a quote, the server has other prices than this page, an
  * amount above X would lose it again, or there are more than 25 lines (too slow on a phone).
  */
@@ -343,10 +343,15 @@ export function addForFreeDelivery(input: TotalsInput): number | null {
   if (enough - from > MOST) return null;
 
   const products = input.products.filter((p) => input.lines.some((l) => l.slug === p?.slug));
+  const ask = { settings: input.settings, now: input.now };
+  const atFullPrice = input.products.some((p) => {
+    const one = p?.slug ? computeTotals({ ...ask, products: [p], lines: [{ slug: p.slug, qty: 1 }] }) : null;
+    return one?.ok && !one.quoteOnly && one.lines[0].fullPrice;
+  });
   const free = (price: number): boolean => {
     const totals = computeTotals({
       ...input,
-      products: [...products, { slug: '', price }],
+      products: [...products, atFullPrice ? { slug: '', price } : { slug: '', price: price * 2, discountPercent: 50 }],
       lines: [...input.lines, { slug: '', qty: 1 }],
     });
     return totals.ok && totals.freeDelivery.reached;

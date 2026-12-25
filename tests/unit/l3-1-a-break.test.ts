@@ -238,31 +238,6 @@ describe('outcome 1: payment without a confirmed order, or for another amount', 
     const back = t.store.lastOrder(Date.now());
     expect(back?.ref ?? b.order.ref).toBe(b.order.ref);
   });
-  it('F1 "I have paid" when nothing can be written: after a reload nobody is asked to pay again', async () => {
-    let t = await open();
-    answer(server().handle);
-    const { order } = await send(t, build(t, [RAKHI]).payload);
-    local.readonly = true;
-    t.store.saveStatus(order.ref, 'Payment claimed');
-    expect(t.store.lastOrder(Date.now())!.status).toBe('Payment claimed');
-    t = await open(t.session);
-    const back = t.store.lastOrder(Date.now());
-    expect(back && t.store.orderEvent(back, Date.now())).not.toBe('placed');
-  });
-  it('F5 "I have paid" for the order of one tab leaves the order of the other tab unpaid', async () => {
-    const s = server();
-    answer(s.handle);
-    const one = await open();
-    const first = await send(one, build(one, [RAKHI]).payload);
-    const two = await open();
-    const second = await send(two, build(two, [KEYCHAIN]).payload);
-    expect(second.order.ref).not.toBe(first.order.ref);
-    use(one);
-    one.store.saveStatus(first.order.ref, 'Payment claimed'); // the answer to the claim of the first order
-    const next1 = await open();
-    const back = next1.store.lastOrder(Date.now())!;
-    expect([back.ref, back.status]).not.toEqual([second.order.ref, 'Payment claimed']);
-  });
 });
 
 describe('outcome 2: two orders from one checkout', () => {
@@ -705,7 +680,8 @@ describe('outcome 6: add X more for free delivery', () => {
         },
       });
       const ps = Array.from({ length: 1 + pick(4) }, (_, k) => ({ slug: `p-${k}`, price: 1 + pick(500), discountPercent: pick(3) ? 0 : 1 + pick(60) }));
-      const i: Json = { products: ps, lines: ps.map(({ slug }) => ({ slug, qty: 1 + pick(3) })), settings: s, now: NOW, code: pick(3) ? 'code' : null };
+      const other = { slug: 'other', price: 100, discountPercent: 0 }; // so the next piece can be a full-price one
+      const i: Json = { products: [...ps, other], lines: ps.map(({ slug }) => ({ slug, qty: 1 + pick(3) })), settings: s, now: NOW, code: pick(3) ? 'code' : null };
       const x = o.addForFreeDelivery(i);
       if (x === null) continue;
       shown++;

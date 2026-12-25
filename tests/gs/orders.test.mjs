@@ -145,6 +145,14 @@ describe('which refusal comes first', () => {
   });
 });
 
+test('R-01: a quantity that only looks like a number, a part, none or too many: refused, nothing saved', () => {
+  for (const qty of ['0x10', '1e2', ' 3 ', '2', true, [2], {}, null, '', 0, -1, 1.5, 1001, 1e21]) {
+    const s = readyScript();
+    expect(post(s, order((p) => { p.items[0].qty = qty; })).error, JSON.stringify(qty)).toMatchObject({ code: 'INVALID_FIELD', field: 'items[0].qty' });
+    expect([s.rows('Orders'), s.rows('OrderItems'), s.g.mail]).toEqual([[], [], []]);
+  }
+});
+
 describe('R-10: keys', () => {
   test('the same key and message three times: one order and the same answer', () => {
     const s = readyScript();
@@ -493,18 +501,15 @@ describe('the setup list: a property missing or wrong', () => {
   });
 });
 
-test('R-59: with the switch on, a v1 order and a v2 order go to their own tabs', () => {
+test('R-59: an order of version 1 between two orders of today changes neither of them', () => {
   const s = readyScript();
-  const v1 = load('legacy').cases[0].request;
-  expect(s.post(v1)).toEqual({ ok: true });
   expect(code(post(s, order()))).toBe('OK');
-  expect(s.rows('Orders v1')).toHaveLength(1);
-  expect(s.rows('Orders')).toHaveLength(1);
-  s.ctx.V1_ENABLED = false;
-  expect(s.post(v1)).toEqual(load('legacy').cases[0].reply);
-  expect(s.rows('Orders v1')).toHaveLength(1);
+  const old = load('legacy').cases[0];
+  expect(s.post(old.request)).toEqual(old.reply);
   expect(s.rows('Log').at(-1)).toMatchObject({ action: 'legacy', code: 'SERVER' });
   expect(code(post(s, order()))).toBe('OK');
+  expect(s.rows('Orders')).toHaveLength(2);
+  expect(s.sheet('Orders v1')).toBeUndefined();
 });
 
 test('R-27: a customer is nowhere but in the order: not in the Log, the console or a reply', () => {

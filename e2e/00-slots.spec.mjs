@@ -21,34 +21,51 @@ for (const [mine, other] of [['A', 'B'], ['B', 'A']]) {
         .poll(() => existsSync(join(dir, `${other}-${step}`)), { message: `no second worker reached "${step}"`, timeout: 30_000 })
         .toBe(true);
     };
-    const ref = `TK-SLOT-${mine}`;
     await request.post(`${FAKE}/__reset`);
     await meet('reset');
-    const sent = await request.post(`${FAKE}/exec`, {
-      data: JSON.stringify({
-        ref,
-        createdAt: new Date().toISOString(),
-        items: [{ slug: 'slot-check', name: 'Slot check', price: 100, qty: 1 }],
-        itemCount: 1,
-        subtotal: 100,
-        coupon: null,
-        shipping: 0,
-        payable: 100,
-        customer: { name: 'UAT Tester', phone: '9000000001', address: '12 Test Lane', city: 'Pune', state: 'Maharashtra', pincode: '411038' },
-      }),
-    });
-    expect(await sent.json()).toEqual({ ok: true });
+    // A piece of this site at the price of its own list, which the fake reads too.
+    const feed = await (await request.get('/pricing.json')).json();
+    const piece = feed.products.find((p) => p.status !== 'sold_out' && !p.includes.length && !p.personalisation.length);
+    const send = (clientTotals) =>
+      request.post(`${FAKE}/exec`, {
+        data: JSON.stringify({
+          v: 1,
+          action: 'order.create',
+          key: `FAKE-slot-key-000000${mine}0`,
+          buildId: feed.buildId,
+          hp: '',
+          payload: {
+            items: [{ slug: piece.slug, qty: 1 }],
+            customer: { name: 'UAT Tester', phone: '9000000001', address: '12 Test Lane', pincode: '411038' },
+            note: `slot ${mine}`,
+            clientTotals,
+          },
+        }),
+      });
+    // The first answer says what it costs; with that the order is taken.
+    const asked = await (await send({ itemsSubtotal: 0, discount: 0, delivery: 0, wrapFee: 0, total: 0 })).json();
+    expect(asked.error.code).toBe('PRICE_CHANGED');
+    expect((await (await send(asked.error.detail.totals)).json()).ok).toBe(true);
     await meet('ordered');
     const { orders } = await (await request.get(`${FAKE}/api/state`)).json();
-    expect(orders.map((o) => o['Order Ref'])).toEqual([ref]);
+    expect(orders.map((o) => o.note)).toEqual([`slot ${mine}`]);
     // The site this worker drives and the sheet it reads belong to the same slot.
     expect(Number(new URL(baseURL).port) - 4321).toBe(Number(new URL(FAKE).port) - 8787);
-    // In CI the site is built: its cart code must send orders to this slot's sheet and no other.
-    if (process.env.CI) {
-      const cart = await (await request.get('/cart/')).text();
-      const scripts = [...cart.matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => src);
-      const code = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
-      expect([...new Set(code.join('').match(/http:\/\/[\w.]+:\d+\/exec/g))]).toEqual([`${FAKE}/exec`]);
+    // The code of its cart must send orders to this slot's sheet and no other. Most of it loads later, so the files
+    // that a script names are read too.
+    const todo = [await (await request.get('/cart/')).text()];
+    const read = new Set();
+    const found = new Set();
+    while (todo.length) {
+      const code = todo.pop();
+      for (const [address] of code.matchAll(/http:\/\/[\w.]+:\d+\/exec/g)) found.add(address);
+      for (const [name] of code.matchAll(/[\w.-]+\.js(?=["'`])/g)) {
+        if (read.has(name)) continue;
+        read.add(name);
+        const file = await request.get(`/_astro/${name}`);
+        if (file.ok()) todo.push(await file.text());
+      }
     }
+    expect([...found]).toEqual([`${FAKE}/exec`]);
   });
 }

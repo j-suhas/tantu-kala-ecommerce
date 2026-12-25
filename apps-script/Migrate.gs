@@ -12,7 +12,7 @@ var OLD_ORDERS_MINUTES_ = 4; // of the 6 that Google gives a run
 var OLD_CUSTOMERS_MINUTES_ = 4.5; // both counted from her Yes; the rest is for comparing
 var OLD_ROWS_SHOWN_ = 40; // row numbers in one line of a window
 
-/** What the old script writes, in the first row of its tab (appendOrderRow_ in Code.gs). */
+/** What the old script writes, in the first row of its tab (it has its own copy of Code.gs, not the one here). */
 var OLD_COLUMNS_ = [
   'Timestamp', 'Order Ref', 'Items', 'Item Count', 'Subtotal (INR)', 'Coupon', 'To Pay (client)', 'Verified Total', 'Match?',
   'Name', 'Phone', 'Address', 'Pincode', 'Note', 'Status',
@@ -110,7 +110,7 @@ function isOldHead_(cells) {
   return head.indexOf('Timestamp') !== -1 && head.indexOf('Order Ref') !== -1;
 }
 
-/** Google calls a second copy "Copy of Orders", in the language of the account. "Orders v1" belongs to the test copy. */
+/** Google calls a second copy "Copy of Orders", in the language of the account. "Orders v1" can still be on the test Sheet. */
 function otherOldTabs_() {
   return SpreadsheetApp.getActiveSpreadsheet()
     .getSheets()
@@ -198,8 +198,7 @@ function setupProblems_() {
   if (isLive && !isTestHook) {
     check(soft_(deployAddress_, ''), 'DEPLOY_HOOK_PRODUCTION is missing or not a deploy hook of Cloudflare.');
   }
-  // An old page that reaches this script must get no ok (R-59).
-  check(!takesOldOrders_(), 'No property, but a line in Code.gs: V1_ENABLED must be false in the live copy. The old site keeps its own script.');
+  check(!hasOldCode_(), 'No property, but a file: this copy has an old Code.gs, which takes orders of the old shop too. ' + NEW_CODE_);
   return problems;
 }
 
@@ -560,7 +559,7 @@ function isErrorShown_(text) {
 
 var OLD_MONTHS_ = ['jan', 'feb', 'mar', 'apr', 'may', 'jun', 'jul', 'aug', 'sep', 'oct', 'nov', 'dec'];
 
-/** "30 Jul 2026, 01:49 AM" as istStamp_ writes it, 2026-07-30 01:49, or the date that Sheets made of one. Else null. */
+/** "30 Jul 2026, 01:49 AM" as the old script writes it, 2026-07-30 01:49, or the date that Sheets made of one. Else null. */
 function oldTime_(value, now) {
   let time = isDate_(value) ? value : null;
   if (!time) {

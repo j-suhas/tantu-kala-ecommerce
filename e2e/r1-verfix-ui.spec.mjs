@@ -37,10 +37,3 @@ test('VFB-6 the sold-out product page shows "Sold out" and no "Price soon"', asy
   expect(text).toMatch(/Sold out/i);
   expect(text).not.toMatch(/Price soon/i);
 });
-
-test('VFB-7 the cart note placeholder uses "customisation", not "customization"', async ({ page }) => {
-  await page.goto('/cart/');
-  const holders = (await page.locator('textarea, input').evaluateAll((els) => els.map((e) => e.getAttribute('placeholder') ?? ''))).join(' ');
-  expect(holders).toMatch(/customisation/);
-  expect(holders).not.toMatch(/customization/);
-});

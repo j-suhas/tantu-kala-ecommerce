@@ -27,8 +27,8 @@ apps-script/
 - **Setup list: Script Properties of each copy.** No property has a default in the code. Google limits how often an
   account may read them in a day, so no file reads one while it loads, and a run reads each one when it needs it, once
   (`Props.gs`). Only what another run can write meanwhile is read again (`LAST_PUBLISHED`).
-- **Take orders on the site** refuses on every copy but the test one while `V1_ENABLED` is on (R-59), and says when the
-  daily jobs are not set up from this account.
+- **Take orders on the site** refuses on every copy that has an older `Code.gs`, which takes orders of the old shop (R-59), and
+  says when the daily jobs are not set up from this account.
 
 | Property           | Holds                                                             | Missing or wrong                                                                                      |
 | ------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |

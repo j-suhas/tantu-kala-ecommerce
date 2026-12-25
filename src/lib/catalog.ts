@@ -77,7 +77,8 @@ export function buildCatalog(products: Record<string, any>[], taxonomy: CatalogT
     if (status === 'hidden') return;
     // 0 when pricing.ts refuses the price or the discount: never offered (same rule as products.ts)
     const payable = payablePrice(raw as any);
-    if (payable === 0) status = 'sold-out';
+    // A piece that is counted and has none left: the product page and the cart say the same.
+    if (payable === 0 || raw.stock === 0) status = 'sold-out';
     const price = payable > 0 ? raw.price : 0;
     const discountPercent = payable > 0 && raw.discountPercent ? raw.discountPercent : undefined;
     const tags: string[] = Array.isArray(raw.tags) ? raw.tags.filter((t: unknown) => typeof t === 'string') : [];

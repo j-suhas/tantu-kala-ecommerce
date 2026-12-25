@@ -59,15 +59,6 @@ function slug(value: string, what = 'slug'): string {
   return value;
 }
 
-/** Order reference as made by order.ts: `TK-<ddMM or ddMMyy>-<4 uppercase hex/alphanumerics>`. A phone number can't fit. */
-const REF_RE = /^TK-\d{4,6}-[A-Z0-9]{4}$/;
-function ref(value: string): string {
-  if (typeof value !== 'string' || !REF_RE.test(value)) {
-    throw new Error('Invalid order reference: expected the form TK-1812-E607 (never a phone number)');
-  }
-  return value;
-}
-
 export const home = () => '/';
 export const cart = () => '/cart/';
 export const typePage = (type: string) => `/shop/${slug(type, 'type slug')}/`;
@@ -79,7 +70,6 @@ export const collection = (s: string) => `/collections/${slug(s, 'collection slu
 export const guide = (s: string) => `/guides/${slug(s, 'guide slug')}/`;
 /** Without the reference: that never goes into an address (L5-1, R-24). */
 export const orderStatus = () => '/order-status/';
-export const newReview = (r: string) => `/reviews/new/?ref=${ref(r)}`;
 
 export function absolute(path: string, siteUrl: string): string {
   if (typeof path !== 'string' || !path.startsWith('/')) throw new Error('absolute() needs a path that starts with "/"');

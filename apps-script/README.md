@@ -2,17 +2,17 @@
 
 Each website order becomes a row in a Google Sheet. It costs ₹0.
 
-There are two parts. **v1** is `Code.gs`: the live shop uses it today, and the sections after "v2" are
-about it. **v2** is the new order script: all other files here. Until task L3-3 both run side by side in
-the test copy. A message without `v` goes to v1, a message with `v` goes to v2.
+These files are the script of the new shop, and it takes only orders of the new shop. The old shop has a Sheet, a script and an
+address of its own, and none of these files go there: see [The old shop](#the-old-shop) below.
 
-## v2: the new order script
+## The order script
 
 The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in LLD-05 and
 `tests/contracts/`.
 
 | File | What is in it |
 | --- | --- |
+| `Code.gs` | the two functions that Google calls when a message or a visitor comes |
 | `Router.gs` | the entrance: size, form, hidden field, fixed replies |
 | `Contract.gs` | limits and numbers, a copy of `tests/contracts/contract.json` |
 | `Checks.gs` | cleaning and checking each field |
@@ -49,13 +49,12 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | --- | --- | --- |
 | `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse, and no payment link is made |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
-| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
+| `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
 | `REQUESTS_OPEN` | exactly `true` to take custom and bulk requests with their photos. Type `false` to stop them; there is no menu item for it | closed: the customer is sent to WhatsApp |
 | `PAY_TOKEN_SECRET` | random text of 32 characters or more | no orders |
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
-| `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
-| `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
+| `OWNER_EMAIL` | who gets an email for each order and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
 | `DEPLOY_HOOK_TEST`, `DEPLOY_HOOK_PRODUCTION` | one of the two, see [Setup, by Suhas only](#setup-by-suhas-only) below | **Publish** refuses |
 | `LAST_BACKUP_ORDERS`, `BACKUP_REFS_1`, `_2`, … | nothing: the script writes there how many orders the last backup had, and their references | the morning email cannot say that orders are gone, until the next backup |
 | `LAST_BACKUP` | nothing: the script writes there when the last good backup was made | the next night makes a backup, and until then the morning email says that there is none |
@@ -70,8 +69,9 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 The example secrets in this repository all start with "fake". **Take orders on the site** refuses them, and
-a `PAY_TOKEN_SECRET` that is too short. On the live copy it also refuses while `V1_ENABLED` is `true` in `Code.gs`: an old page
-would otherwise save its order there, in a tab nobody looks at. Write `false`, save, then follow "Updating the script later" below.
+a `PAY_TOKEN_SECRET` that is too short. It also refuses while the copy has an old `Code.gs`: that one can still take orders of the
+old shop, and nobody would look for them there. Put in the text of the one in this folder, delete any second copy of the old one, save, then
+follow "Updating the script later" below.
 It tells you when `OWNER_EMAIL` is empty, or when the daily jobs are not set up from your Google account.
 Setting `ORDERS_OPEN` by hand skips all these checks, so use the menu.
 
@@ -81,10 +81,10 @@ Setting `ORDERS_OPEN` by hand skips all these checks, so use the menu.
 2. Reload the Sheet. The menu **Tantu Kala** appears after a few seconds.
 3. Choose **Test Sheet: make missing tabs**. Google asks for permission the first time.
 4. There are now ten tabs; `PriceList` is hidden. An old **Orders** tab is now called
-   "Orders archive" with the date and time, and new v1 orders go to **Orders v1**.
+   "Orders archive" with the date and time.
 
 Running it again changes nothing. **Test Sheet: empty all tabs** empties these ten tabs and keeps the old
-rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
+rows in archive tabs. A tab "Orders v1", with test orders of the old shop, stays as it is. Both refuse on any other Sheet.
 
 ### The live Sheet, and the orders of the old shop
 
@@ -103,10 +103,9 @@ may be behind. Otherwise they are orders like all others: Mark paid, Mark shippe
 ### Check it
 
 1. Choose **Take orders on the site**.
-2. Place an order from a site that uses v2. **Orders** has one row with status `Placed`, **OrderItems** one
+2. Place an order from the test site. **Orders** has one row with status `Placed`, **OrderItems** one
    row for each line, and **Log** a row with `OK`.
-3. Choose **Stop orders on the site** and order again in the new checkout. The old checkout still takes
-   orders while `V1_ENABLED` is `true` in `Code.gs`; the menu says so. No new row, and Log says `SERVER` and `CLOSED`.
+3. Choose **Stop orders on the site** and order again. No new row, and Log says `SERVER` and `CLOSED`.
 
 After `SETUP`, `SECRET` or `SITE_URL` you also get an email, "the shop cannot save orders now". It comes once a day at most, until
 that is put right.
@@ -500,38 +499,33 @@ An unpaid order becomes `Cancelled` and an open request `Declined`, so no list a
 
 `npx vitest run tests/gs` runs every file here in Node, with stand-ins for Google's services.
 
-## v1: the script the live shop uses today
+## The old shop
 
-**Leave the live v1 copy as it is.** v2 gets a new Sheet, a new script and a **new** web-app address
-(launch checklist, and `docs/v2/guides/GO-LIVE-SHEET.md` for the steps). The old address stays live for people who still have the old page open, until the new
-site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59). The steps
-below are for the test copy.
+**Leave the old Sheet and its script as they are.** This script gets a new Sheet and a **new** web-app address (launch checklist, and
+`docs/v2/guides/GO-LIVE-SHEET.md` for the steps). The old address stays live for people who still have the old page open, until the new
+site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59).
 
-**None of these files go into the live project before L3-3.** `appsscript.json` has a new permission list:
-the live script would stop until its owner agrees again.
+An order of the old page that reaches **this** script is refused: no row, no email, only a line in **Log** with `legacy` and
+`OLD_FORMAT`. The old page cannot read the refusal and shows the payment screen all the same. That is why the two addresses may never be mixed up.
+
+In the old Sheet, until it is retired:
+
+- `Match?`: `MISMATCH` means that the total differs from the price list. `n/a` means that the script could not get the list.
+- `Status` goes from `NEW` to `CLAIMED PAID` when the customer taps "I've paid". That is no proof: look in your UPI app before you ship.
+- A payment without a row means that the order was not recorded: ask the customer for the details.
 
 ## Two copies: live and test
 
 | | Live | Test |
 | --- | --- | --- |
-| Spreadsheet | the real orders sheet | a separate spreadsheet with no real customer data |
+| Spreadsheet | the new orders sheet | a separate spreadsheet with no real customer data |
 | Script | the script bound to the live sheet | the script bound to the test sheet |
-| Site uses it when | built for release (`npm run build`) | running on your computer (`npm run dev`) |
+| Site uses it when | built for the branch `main` | running on your computer (`npm run uat:sheet`), and previews |
 
-The live copy runs an older `Code.gs` until the launch. Never test against the live sheet.
+Never test against the live Sheet.
 
-## Settings
-
-In the Apps Script editor open **Project Settings → Script Properties**.
-
-| Property | What it does | Live | Test |
-| --- | --- | --- | --- |
-| `NOTIFY_EMAIL` | who gets v1 order emails (comma-separated). Without it, none are sent | set by the launch checklist (LAUNCH-CHK) | your own inbox |
-| `SITE_URL` | where the script reads `/pricing.json` to check each order | the live site | always set it, as in the setup list above |
-
-One rule for `SITE_URL`: always fill it in. The new checkout takes no orders without it. Google cannot reach
-your own computer, so it is never `localhost`. Orders are checked against the price list of that site, so a
-product that exists only on your computer is flagged as not in the price list.
+`SITE_URL`: always fill it in. The script takes no orders without it. Google cannot reach your own computer, so it is never `localhost`. An
+order is checked against the price list of that site, so a product that exists only on your computer is refused.
 
 ## First-time setup (about 5 minutes per copy)
 
@@ -543,9 +537,8 @@ product that exists only on your computer is flagged as not in the price list.
 4. Set the Script Properties of the setup list above.
 5. **Deploy → New deployment**, type **Web app**, execute as **Me**, access **Anyone**.
    Authorise when asked.
-6. Copy the web app URL (it ends in `/exec`) into `PUBLIC_API_URL`, which the new checkout uses, and into
-   `PUBLIC_ORDER_WEBHOOK_URL`, which the old one uses: in `.env.production` for the live site, in
-   `.env.development` on your computer for testing.
+6. Copy the web app URL (it ends in `/exec`) into `PUBLIC_API_URL`, in `.env.development` on your computer for testing. For
+   the live site it goes into `PUBLIC_API_URL` only; `PUBLIC_ORDER_WEBHOOK_URL` is the old address and stays as it is (`GO-LIVE-SHEET.md`).
 7. Rebuild the site, or restart `npm run dev`.
 
 ## Updating the script later
@@ -558,34 +551,12 @@ Keep the same URL:
 
 **Deploy → New deployment** creates a second URL, and the site keeps calling the old one.
 
-Never do this in the live v1 copy: this folder already holds v2, which that Sheet has no tabs for.
+Never do this in the script of the old shop: these files take none of its orders.
 
 ## Test
 
 Place an order on your computer against the test copy. Within a few seconds there should be a new
-row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and an email when `NOTIFY_EMAIL` is set. If not, check that the deployment's access is **Anyone**.
-
-## Reading the sheet
-
-- `Match?` is `YES` when the total adds up. `MISMATCH` means the total differs, or an item needs a
-  look (not in the price list, sold out, a price or name that does not match the list, or a
-  quantity that is not a whole number from 1 to 1000). The email says which. `n/a` means the script
-  could not get a price list to check against.
-- An order sent twice (a double tap, a retry) shows as one row and sends one email. The script
-  treats it as the same order only when the ref, amount, name and phone all match.
-- `Status` starts as `NEW` and becomes `CLAIMED PAID` when the customer taps "I've paid". That tap
-  is not proof of payment, so check your UPI app before you ship.
-- Add your own columns only to the right of `Status`. The script writes new rows by position.
-- Text that starts with `=`, `+`, `-` or `@` is stored as plain text, so nothing a customer types
-  runs as a formula.
-
-## Limits
-
-- Gmail allows about 100 emails a day on a free account. The row is written before the email is
-  sent.
-- The site does not read the script's reply. If the script rejects an order or is down, the
-  customer still sees the payment screen. A payment with no matching row means the order was not
-  recorded: ask the customer for the details.
+row in the **Orders** tab, and an email when `OWNER_EMAIL` is set. If not, look at **Log**, and check that the deployment's access is **Anyone**.
 
 ## Publish: from the Sheet to the site (PB-2)
 

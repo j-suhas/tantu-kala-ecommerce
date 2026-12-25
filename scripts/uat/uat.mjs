@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 // One command to try Tantu Kala locally like a customer and like the owner (kit v4).
 //
-//   npm run uat              site + local fake Apps Script (real Code.gs; orders and emails stay on
+//   npm run uat              site + local fake Apps Script (the real script; orders and emails stay on
 //                            this computer — see the "local test sheet" link)
 //   npm run uat:sheet        site only; orders go to the TEST Google Sheet configured in
 //                            .env.development (PUBLIC_ORDER_WEBHOOK_URL must be the TEST deployment)
@@ -9,7 +9,6 @@
 //   node scripts/uat/uat.mjs --ci        for Playwright/agents: no banner, no browser
 //   TK_UAT_SLOT=2 ...                    ports 4341/8807 and data in uat/local-2/, so parallel
 //                                        test agents and test workers never collide
-//   --offline                            skip the India Post pincode lookup in the fake
 //   npm run uat:phone        for your phone on the same Wi-Fi: builds the site once and serves only
 //                            the built files (THREATS R-60), with the same local fake sheet. Run it
 //                            again to see a change. Not available with the Google Sheet backend.
@@ -81,7 +80,7 @@ if (phone && backend !== 'local') {
 let fake = null;
 const env = { ...process.env, PUBLIC_SITE_URL: siteUrl };
 if (backend === 'local') {
-  fake = createFake({ root, siteUrl, slot, offline: has('--offline') });
+  fake = createFake({ root, siteUrl, slot });
   await fake.listen(fakePort, listenOn);
   env.PUBLIC_ORDER_WEBHOOK_URL = `http://${host}:${fakePort}/exec`; // CLI env beats .env files
   env.PUBLIC_API_URL = env.PUBLIC_ORDER_WEBHOOK_URL; // the new checkout; the local fake answers both

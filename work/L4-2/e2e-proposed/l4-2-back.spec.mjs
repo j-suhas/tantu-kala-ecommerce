@@ -121,7 +121,7 @@ test('bulk: a piece added on another page shows after a real Back', async ({ pag
   await expect(id(page, 'request-form')).toBeVisible();
   if (await living(page)) {
     // Kept page: the list stays, and a line says that the bag is another one now.
-    await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+    await expect(id(page, 'bag-changed')).toHaveText('Your cart has changed since this list was made.');
     await id(page, 'fill-again').click();
   }
   await expect(id(page, 'bulk-line')).toHaveCount(3);
@@ -188,7 +188,7 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
         } else {
           await expect(id(page, 'field-name')).toHaveValue('Sample Customer');
           // What changed in the bag in the meantime is noticed.
-          if (name === 'bulk') await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+          if (name === 'bulk') await expect(id(page, 'bag-changed')).toHaveText('Your cart has changed since this list was made.');
         }
         await context.close();
         break;

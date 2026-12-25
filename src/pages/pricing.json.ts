@@ -22,7 +22,7 @@ export const GET: APIRoute = () => {
         name: p.name, // lets the order script check that a line's name belongs to its slug
         price: p.price,
         discountPercent: p.discountPercent ?? 0,
-        status: p.status,
+        status: p.stock === 0 ? 'sold_out' : p.status, // as on every page
         shippingClass: entry.shippingClass ?? 'standard',
         includes: entry.includes ?? [],
         personalisation: entry.personalisation ?? [],

@@ -40,3 +40,17 @@ with text at 200%).
 Purpose 5, hierarchy 4, specificity 3, restraint 5, mobile 4, truth 5. Weakest: specificity, as in L3-1.
 
 QR code: stays dark on light when Chrome darkens the site (tested with its own switch, not on a real phone).
+
+## Part B: what changed on the screen
+
+Pages: `/cart/` with an order from the old cart (360, 1280, 320 at 200% text), `/cart/` with the switch at `'whatsapp'`, `/privacy/`, `/contact/`. Pictures: `screens/b-*.jpg`.
+
+| Gate | Result |
+| --- | --- |
+| Sideways scroll | 0 px on all six pictures |
+| Look | Same box, link and button classes as part A; no new colour, font or size |
+| Found and fixed | The box for the old order touched the header |
+| Words | "cart" everywhere; the offer bar shows the label from the settings |
+| Mockup | There is none for the box of the old order. It uses the notice box of `order-placed.html` (ruling 42) |
+
+`Waive: broken words — 320 px with text at 200% only — the old order number needs two lines, as in part A.`

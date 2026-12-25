@@ -21,18 +21,31 @@ describe('envelope.json', () => {
   }
 });
 
-describe('R-59: a v1 message at the v2 script (V1_ENABLED off)', () => {
+describe('R-59, R-01: a message of version 1 gets the plain refusal, whatever the copy is', () => {
+  const copies = {
+    'test copy, shop open': {},
+    'live copy, shop open': { ENV: 'production' },
+    'shop closed': { ORDERS_OPEN: 'false' },
+    'the property of the old emails is still there': { NOTIFY_EMAIL: 'owner (fake)', OWNER_EMAIL: 'owner (fake)' },
+  };
   for (const c of load('legacy').cases) {
-    test(c.id, () => {
+    test.each(Object.entries(copies))(`${c.id}: %s`, (_, props) => {
       const s = readyScript();
-      s.ctx.V1_ENABLED = false;
-      const reply = s.post(c.request);
-      expect(reply).toEqual(c.reply);
+      Object.assign(s.g.props, props);
+      const before = JSON.stringify(s.g.sheets.filter((t) => t.name !== 'Log'));
+      expect(s.post(c.request)).toEqual(c.reply);
       expect(changes(s)).toEqual([]);
-      expect(s.rows('Orders')).toEqual([]);
-      expect(s.g.mail).toEqual([]);
+      expect(JSON.stringify(s.g.sheets.filter((t) => t.name !== 'Log'))).toBe(before); // no new tab either
+      expect(s.rows('Log')).toHaveLength(1);
+      expect(s.rows('Log')[0]).toMatchObject({ action: 'legacy', code: 'SERVER', error: 'OLD_FORMAT' });
+      expect([s.g.mail, s.g.fetches]).toEqual([[], []]);
     });
   }
+  test('on a Sheet without tabs it makes none, and says no ok', () => {
+    const s = createScript();
+    for (const c of load('legacy').cases) expect(s.post(c.request)).toEqual(c.reply);
+    expect([s.g.sheets, s.g.mail, s.g.fetches]).toEqual([[], [], []]);
+  });
 });
 
 test('R-13: a filled hidden field of any type gets ok with empty data, for every action', () => {
@@ -82,13 +95,10 @@ describe('R-27: nothing a stranger sends comes back or is logged', () => {
   const NAME = 'Zebra Testname';
   const seenAnywhere = (s, reply) => JSON.stringify([reply, s.sheet('Log')?.rows, s.g.console, s.rows('Orders')]);
   test('broken JSON with a name and a phone', () => {
-    for (const v1 of [true, false]) {
-      const s = readyScript();
-      s.ctx.V1_ENABLED = v1;
-      const reply = s.post(`{"v":1,"payload":{"name":"${NAME}","phone":"${PHONE}"`);
-      expect(reply).toEqual(REFUSED);
-      expect(seenAnywhere(s, reply)).not.toMatch(new RegExp(`Zebra|${PHONE}`));
-    }
+    const s = readyScript();
+    const reply = s.post(`{"v":1,"payload":{"name":"${NAME}","phone":"${PHONE}"`);
+    expect(reply).toEqual(REFUSED);
+    expect(seenAnywhere(s, reply)).not.toMatch(new RegExp(`Zebra|${PHONE}`));
   });
   test('a made-up action, build ID and field name', () => {
     const s = readyScript();
@@ -115,7 +125,6 @@ describe('R-17: large messages', () => {
       const reply = s.post(body(limit));
       expect(reply).not.toEqual(REFUSED);
       expect(lastError()).not.toBe('TOO_LONG');
-      expect(s.ctx.V1_ENABLED).toBe(true);
       const over = s.post(body(limit + 1));
       expect(over).toEqual(REFUSED);
       expect(lastError()).toBe('TOO_LONG');

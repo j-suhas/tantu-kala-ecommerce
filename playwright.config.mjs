@@ -2,8 +2,9 @@
 // Starts the site + local fake Apps Script itself via scripts/uat/uat.mjs.
 //
 // Full list, for the release pass: `npm run test:e2e` with CI unset. All four projects, one worker.
-// Pull request (CI set): `CI=1 npm run test:e2e`. Several workers, a shorter project list (below),
-// and the built site instead of the development server (uat.mjs).
+// Pull request (CI set): `CI=1 npm run test:e2e`. Several workers and a shorter project list (below).
+// Both test the built site, which is what ships. The site with another word at the switch `ordering` is built
+// once more, for the first slot (e2e/mode-server.mjs).
 //
 // Slots: slot n uses site port 4321+10n and fake port 8787+10n. Parallel test agents set
 // TK_UAT_SLOT=1..49 (anything else is an error). In CI each worker gets its own slot (TK_UAT_SLOT + its parallel index), so its
@@ -22,15 +23,26 @@ if (index >= workers) throw new Error(`Only ${workers} test servers are started:
 const slot = first + index;
 
 const siteOf = (n) => `http://localhost:${4321 + n * 10}`;
+export const SITE_URL = siteOf(slot);
+/** The same site with `ordering: 'whatsapp'`, and with a word nobody knows. All workers share them. */
+export const WHATSAPP_URL = `http://localhost:${4322 + first * 10}`;
+export const TYPO_URL = `http://localhost:${4323 + first * 10}`;
 export const FAKE = `http://localhost:${8787 + slot * 10}`;
 
 const server = (n) => ({
-  command: 'node scripts/uat/uat.mjs --ci --offline',
+  command: 'node scripts/uat/uat.mjs --ci',
   url: siteOf(n),
   reuseExistingServer: false, // never test another worktree's server by accident
-  timeout: 180_000, // in CI each server builds the site first
-  env: { TK_UAT_SLOT: String(n) },
+  timeout: 180_000, // each server builds the site first
+  env: { TK_UAT_SLOT: String(n), CI: '1' }, // CI: the built site, not the development server
 });
+const modes = {
+  command: 'node e2e/mode-server.mjs',
+  url: WHATSAPP_URL,
+  reuseExistingServer: false,
+  timeout: 180_000,
+  env: { TK_UAT_SLOT: String(first) },
+};
 
 const phone = (width, height) => ({ ...devices['Pixel 7'], viewport: { width, height } });
 const all = [
@@ -53,22 +65,30 @@ export const CI_SPECS = {
   // the device and data testers' specs (keyboard, focus, fonts, pasted and Devanagari text) and the
   // wildcard rounds.
   iphone: [
-    'core-order', 'cart-r', '*-device*', '*-data*', '*-journey*', '*-wild*', 'sd1-breaker',
-    'fix1-look', 'l1-2-product', 'l7-1-seo', 'r1-parity', 'r2-harden',
+    'core-order', '*-device*', '*-data*', '*-journey*', '*-wild*', 'l1-2-product', 'l7-1-seo', 'r1-parity',
+    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs',
   ],
-  // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the
-  // device specs, the wildcard rounds (one is desktop only) and the shop filter panel.
-  desktop: ['core-order', '*-device*', '*-wild*', 'l1-1b-shop'],
+  // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the pay
+  // screen (the QR code comes first), the device specs, the wildcard rounds and the shop filter panel.
+  desktop: ['core-order', '*-device*', '*-wild*', 'l1-1b-shop', 'l3-3-pay'],
   // 412 px. Only the spec that sets its own widths and skips on every other project.
   android: ['cart-r-device-layout'],
 };
 // Specs that use the cart, storage, a form or the order sheet and have nothing to run on iPhone.
 export const NOT_ON_IPHONE = {
   '00-slots': 'sends its orders straight to the fake sheet, no browser',
-  'cart-r-look': 'skips itself outside Chromium',
   'f3-look': 'its tests skip themselves outside android-small',
-  'fix1-breaker': 'skips itself outside android-small',
-  'fix1-checkout': 'skips itself outside android-small',
+  'l3-1-hostile': 'nonsense in the data and the fields; l3-1-bag and l3-1-journey type into every field on iphone',
+  'l3-1-look': 'measures at its own widths; l3-1-device and l3-3-device look on iphone',
+  'l3-1-memory': 'starts a Chromium of its own',
+  'l3-1-money': 'sums in the page; l3-1-journey and l3-3-pay compare every amount on iphone',
+  'l3-1-orders': 'repeats of the order path with several tabs; l3-3-tabs runs on iphone',
+  'l3-1-privacy': 'what storage holds; l3-3-pay reads it on iphone',
+  'l3-1-tabs': 'two tabs, slow; l3-3-tabs has two tabs on iphone',
+  'l3-1-switch': 'no path to an order; l3-1-bag has the whatsapp page on iphone',
+  'l3-3-breaker': 'the hard cases of l3-3-pay, which runs on iphone',
+  'l3-3-breaker-owner': 'the owner in the Sheet; the phone has no part in it',
+  'l3-3-look': 'measures at its own widths; l3-3-device looks on iphone',
   'ver1-breaker': 'skips itself outside android-small',
   'ver1-breaker-csp': 'skips itself outside android-small',
 };
@@ -89,5 +109,5 @@ export default defineConfig({
   reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
   use: { baseURL: siteOf(slot), trace: 'retain-on-failure', screenshot: 'only-on-failure' },
   projects: CI ? ciProjects : all,
-  webServer: Array.from({ length: workers }, (_, i) => server(first + i)),
+  webServer: [...Array.from({ length: workers }, (_, i) => server(first + i)), modes],
 });
