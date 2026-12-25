@@ -7,6 +7,7 @@ import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { products } from '../../src/data/products';
 import { SITE } from '../../src/config/site.mjs';
+import { REQUESTS_OPEN } from '../../src/components/request/open';
 import { payablePrice } from '../../src/lib/pricing';
 
 const DIST = join(process.cwd(), 'dist');
@@ -174,5 +175,19 @@ describe.skipIf(!built)('home and landing pages', () => {
       expect(crumbs, `${pagePath(f)} has no breadcrumb`).toBeDefined();
       expect(crumbs.itemListElement.at(-1).item, f).toBe(canonicals(html)[0]);
     }
+  });
+});
+
+describe.skipIf(!built)('the custom request form (L4-1)', () => {
+  // The words that only its page, links, script, style and privacy lines hold.
+  const marks = /custom-order|tk_request_v1|request-form|\.rq-|rq-page|For a custom request:/;
+  const found = built
+    ? readdirSync(DIST, { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => marks.test(f) || (/\.(?:html|js|css|xml|json|txt)$|_(?:headers|redirects)$/.test(f) && marks.test(read(f))))
+    : [];
+
+  it(REQUESTS_OPEN ? 'is open: its page, script and privacy lines are there' : 'is closed: nothing of it is in the build', () => {
+    if (!REQUESTS_OPEN) return expect(found).toEqual([]);
+    expect(found).toEqual(expect.arrayContaining(['custom-order/index.html', 'privacy/index.html']));
+    expect(found.some((f) => f.endsWith('.js'))).toBe(true);
   });
 });

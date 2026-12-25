@@ -1,0 +1,45 @@
+---
+// Custom order request (REQ-1, REQ-2, mockup custom-order.html). What stands in #request shows before the script
+// runs: a button that cannot be tapped and a way to WhatsApp, so no name or phone can end up in the address (R-25).
+import StoreLayout from '../../layouts/StoreLayout.astro';
+import { whatsappLink } from '../../lib/whatsapp';
+import { formMessage } from './request';
+
+const ask = whatsappLink(formMessage({}, 0));
+---
+<StoreLayout
+  title="Custom order"
+  description="Ask for a piece made for you in crochet, macramé or pipe cleaner. Send your idea and photos. You pay nothing now."
+  crumbs={[{ label: 'Home', href: '/' }, { label: 'Custom order' }]}
+>
+  <div class="wrap rq-page" id="request-page">
+    <div class="rq-intro">
+      <h1>Tell us what you have in mind</h1>
+      <p>A request for a quote, for a piece in crochet, macramé or pipe cleaner. You pay nothing now.</p>
+      <h2>How it works</h2>
+      <ol>
+        <li>You send the request. You pay nothing now.</li>
+        <li>We reply on WhatsApp with whether we can make it, and the price.</li>
+        <li>If you say yes, you pay in full in advance. The quote holds for 10 days.</li>
+      </ol>
+    </div>
+    <div id="request">
+      <noscript>
+        <style>.rq-wait { display: none; }</style>
+        <div class="rq-stack">
+          <p>This form needs JavaScript. Message us on WhatsApp with your idea and photos.</p>
+          <a class="rq-btn" href={ask}>Send my idea on WhatsApp</a>
+        </div>
+      </noscript>
+      <form class="rq-stack rq-wait" method="post" data-testid="request-loading">
+        <div class="rq-notice" role="note"><span class="rq-ic" aria-hidden="true">i</span><div><strong>Getting the form ready</strong>This takes a moment.</div></div>
+        <button class="rq-btn" type="submit" disabled>Send request</button>
+        <a class="rq-link" href={ask}>Not loading? Send it on WhatsApp</a>
+      </form>
+    </div>
+  </div>
+</StoreLayout>
+
+<style>
+  @import '../../styles/request.css';
+</style>
