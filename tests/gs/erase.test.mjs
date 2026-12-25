@@ -3,7 +3,7 @@
 import { describe, expect, test } from 'vitest';
 import { load, OTHER_PHONE, PHONE } from '../contracts/load.mjs';
 import { example, HOUR, MINUTE } from './harness.mjs';
-import { choose, probeAll as probe, withDrive } from './drive-kit.mjs';
+import { asKeeper, choose, probeAll as probe, withDrive } from './drive-kit.mjs';
 import { all, at, customer, DAY, flip, ME, NEXT, OTHER, put, row, shop, start, UTR } from './owner-kit.mjs';
 
 const MINE = `+91${PHONE}`;
@@ -22,7 +22,7 @@ const files = (s) => s.g.drive.filter((f) => f.bytes);
 
 /** This customer in every tab, in several ways of writing the phone, and another customer beside them. */
 function book(props) {
-  const s = withDrive(shop(props));
+  const s = asKeeper(withDrive(shop(props)));
   put(s, ME, { ...zebra, status: 'Delivered', statusAt: at(-DAY), paidAt: at(-9 * DAY), createdAt: at(-10 * DAY), deliveredAt: at(-DAY), paymentRef: UTR });
   put(s, 'TK-260101-CCCC', { ...zebra, key: 'key-zebra-2', phone: `0${PHONE.slice(0, 5)} ${PHONE.slice(5)}`, status: 'Expired', createdAt: at(-20 * DAY) });
   put(s, 'TK-260101-DDDD', { ...zebra, key: '', phone: Number(PHONE), status: 'Cancelled', createdAt: at(-30 * DAY) });
@@ -53,7 +53,7 @@ function book(props) {
   s.seed('Orders archive 2025-12-01 1200', { ref: 'TK-251101-AAAA', ...zebra, status: 'Delivered', total: 519 });
   s.seed('OrderItems archive 2025-12-01 1200 (2)', { ref: 'TK-251101-AAAA', slug: 'x', lineTotal: 500, personalisation: 'zebra' });
   s.seed('Requests archive 2025-12-01 1200', { id: 'RQ-251101-AAAA', phone: PHONE, name: 'Zebra Person', email: 'zebra', photoCount: 1, status: 'New' });
-  s.seed('Uploads archive 2025-12-01 1200', { id: 'RQ-251101-AAAA', index: 0, photoHash: 'zebrahash', fileId: 'gone' });
+  s.seed('Uploads archive 2025-12-01 1200', { id: 'RQ-251101-AAAA', index: 0, photoHash: 'h', fileId: 'gone' });
   s.seed('Log', { time: at(-HOUR), action: 'x', code: 'OK', error: `zebra ${PHONE}` });
   s.g.ops.length = 0;
   return Object.assign(s, { request, other });
@@ -68,7 +68,7 @@ describe('R-57: nothing of them is left', () => {
     const [sums, them] = [amounts(s), others(s)];
     expect(mineIn(s).length).toBeGreaterThan(40);
     expect(files(s)).toHaveLength(4);
-    expect(erase(s)).toMatch(/^Erased: 5 orders, 2 requests, 3 photos, 1 review and 1 row in Customers\./);
+    expect(erase(s)).toMatch(/^Erased: 5 orders, 2 requests, 2 photos, 1 review and 1 row in Customers\./);
     expect(mineIn(s)).toEqual([]);
     expect([amounts(s), others(s)]).toEqual([sums, them]);
     expect(files(s).map((f) => f.name.slice(0, 14))).toEqual([s.other.id, s.other.id]);
@@ -124,8 +124,8 @@ describe('R-57: nothing of them is left', () => {
     expect(erase(s)).toMatch(new RegExp(`receipt or a label.*${ME}`));
     expect(row(s, ME).receiptUrl).not.toBe('');
   });
-  test('25 orders: ten for each hold of the lock, and more than one search when one would be too long', () => {
-    const s = withDrive(shop());
+  test('65 orders: ten for each hold of the lock, and more than one search when one would be too long', () => {
+    const s = asKeeper(withDrive(shop()));
     for (let i = 0; i < 65; i++) put(s, `TK-260101-A${String.fromCharCode(65 + (i % 8))}${String.fromCharCode(65 + Math.floor(i / 8))}A`, { ...zebra, status: 'Delivered' });
     const text = erase(s);
     expect(mineIn(s)).toEqual([]);
@@ -159,56 +159,78 @@ describe('she stays in charge', () => {
     expect(all(s)).toBe(before);
   });
   for (const status of ['Payment claimed', 'Paid', 'In making', 'Shipped']) {
-    test(`${status}: a second question. No: this order, its request and the customer stay. Yes: all goes`, () => {
-      const ready = () => {
-        const s = book();
-        s.setCell('Orders', 0, 'status', status);
-        s.setCell('Requests', 0, 'orderRef', ME);
-        return s;
-      };
-      const s = ready();
-      const text = erase(s, 'NO');
-      expect(s.g.dialogs[2]).toMatchObject({ kind: 'alert', buttons: 'set YES_NO' });
-      expect(s.g.dialogs[2].text).toContain(`${ME} (${status})`);
-      expect(row(s, ME)).toMatchObject({ name: 'Zebra Person', phone: MINE, status });
-      expect(s.rows('OrderItems')[0].personalisation).toBe('Name: Zebra');
-      expect(s.rows('Requests')[0].description).toBe('a zebra please');
-      expect(files(s)).toHaveLength(4);
-      expect(customer(s).phone).toBe(MINE);
-      expect(row(s, 'TK-260101-CCCC').name).toBe('');
-      expect(text).toMatch(new RegExp(`${ME} stays`));
-      expect(text.split('\n').find((l) => l.startsWith('in:anywhere'))).not.toContain(ME);
-      s.setCell('Orders', 0, 'status', 'Delivered');
-      expect(erase(s)).toMatch(/^Erased/);
-      expect(mineIn(s)).toEqual([]);
-
+    test(`${status}: a second question. No, or closed: nothing at all is changed. Yes: all goes`, () => {
+      const ready = () => { const s = book(); s.setCell('Orders', 0, 'status', status); return s; };
+      for (const answer of ['NO', null]) {
+        const s = ready();
+        const before = all(s);
+        const text = erase(s, answer);
+        expect(s.g.dialogs[2]).toMatchObject({ kind: 'alert', buttons: 'set YES_NO' });
+        expect(s.g.dialogs[2].text).toContain(`${ME} (${status})`);
+        if (answer) expect(text).toMatch(new RegExp(`^Nothing was changed.*${ME}.*delivered`, 's'));
+        expect(all(s)).toBe(before);
+        expect(files(s)).toHaveLength(4);
+      }
       const yes = ready();
       erase(yes, 'YES');
       expect(mineIn(yes)).toEqual([]);
       expect(row(yes, ME)).toMatchObject({ status, total: 519, paymentRef: UTR });
-
-      const closed = ready();
-      const before = all(closed);
-      expect(erase(closed, null)).toBe(closed.g.dialogs[2].text); // no more windows
-      expect(all(closed)).toBe(before);
     });
   }
-  test('closed, but the customer says they paid: asked too. So is a status that nobody knows', () => {
+  test('No, then Mark paid and the morning job: the totals of the customer count the delivered order too', () => {
+    const s = asKeeper(withDrive(shop()));
+    put(s, ME, { ...zebra, status: 'Placed', createdAt: at(-9 * DAY), statusAt: at(-HOUR) });
+    start(s, 'markPaid', ME, UTR);
+    s.setCell('Orders', 0, 'status', 'Delivered');
+    put(s, 'TK-260101-CCCC', { ...zebra, status: 'Payment claimed', claimedAt: at(-HOUR) });
+    erase(s, 'NO');
+    start(s, 'markPaid', 'TK-260101-CCCC', '600112345000');
+    s.ctx.dailyJob();
+    expect(customer(s)).toMatchObject({ phone: MINE, paidOrders: 2, netRevenue: 800 });
+  });
+  test('closed, but the customer says they paid: asked too', () => {
     const s = book();
     s.setCell('Orders', 1, 'claimedAt', at(-MINUTE));
-    s.setCell('Orders', 2, 'status', 'zzz');
     erase(s, 'NO');
-    expect(s.g.dialogs[2].text).toMatch(/TK-260101-CCCC \(Expired\).*TK-260101-DDDD \(zzz\)/);
+    expect(s.g.dialogs[2].text).toContain('TK-260101-CCCC (Expired)');
   });
-  test('an order without a reference that is not delivered: named so, and it stays', () => {
-    const s = put(put(withDrive(shop()), '', { ...zebra, status: 'Paid' }), ME, { ...zebra, status: 'Delivered' });
-    expect(erase(s, 'NO')).toContain('an order without a reference stays');
-    expect(s.rows('Orders').map((r) => r.name)).toEqual(['Zebra Person', '']);
+  test('a status that is not on the list: Sheets would refuse the whole row, so she puts it right first', () => {
+    for (const [tab, n, name] of [['Orders', 2, 'Orders, TK-260101-DDDD'], ['Requests', 0, 'Requests, RQ-'], ['Orders archive 2025-12-01 1200', 0, 'Orders archive 2025-12-01 1200, TK-251101-AAAA']]) {
+      const s = book();
+      s.setCell(tab, n, 'status', 'delivered ');
+      const before = all(s);
+      const text = erase(s);
+      expect(text).toMatch(/^Nothing was changed.*not on the list/s);
+      expect(text).toContain(name);
+      expect(all(s)).toBe(before);
+      s.setCell(tab, n, 'status', tab === 'Requests' ? 'New' : 'Delivered');
+      expect(erase(s)).toMatch(/^Erased/);
+    }
   });
-  test('only an order that stays: nothing is erased', () => {
-    const s = put(withDrive(shop()), ME, { ...zebra, status: 'Paid', paymentRef: UTR });
+  test('the status of somebody else that is not on the list does not matter, nor the words of the old shop', () => {
+    const s = book();
+    s.setCell('Orders', 3, 'status', 'zzz');
+    s.setCell('Orders v1', 0, 'Status', 'VERIFIED');
+    erase(s, 'YES');
+    expect(mineIn(s)).toEqual([]);
+  });
+  test('the window asks where the message came from, and says how many names the rows have', () => {
+    const s = book();
+    erase(s);
+    expect(s.g.dialogs[1].text).toContain('Only if the message came from this phone.');
+    expect(s.g.dialogs[1].text).toContain('one name');
+    const two = book();
+    two.setCell('Orders', 0, 'name', 'Mother Of');
+    two.setCell('Orders', 1, 'name', ' zebra  person');
+    erase(two);
+    expect(two.g.dialogs[1].text).toContain('2 different names');
+    expect(two.g.dialogs[1].text).not.toMatch(/mother/i);
+  });
+  test('from an account without the daily jobs: nothing is changed', () => {
+    const s = book();
+    s.g.triggers.length = 0;
     const before = all(s);
-    expect(erase(s, 'NO')).toMatch(/^Nothing was changed/);
+    expect(erase(s)).toMatch(/^Nothing was changed.*account.*Set up the daily jobs/s);
     expect(all(s)).toBe(before);
   });
   test('something came in while the windows were open: start again', () => {
@@ -246,8 +268,48 @@ describe('rows of others', () => {
     s.setCell('Requests', 0, 'photosFolderUrl', `https://drive.google.com/drive/folders/${all4.id}`);
     s.setCell('Uploads', 0, 'fileId', files(s).find((f) => f.parents[0] === folder.id).id);
     s.setCell('Uploads', 1, 'fileId', all4.id);
-    erase(s);
+    const text = erase(s);
     expect(files(s).map((f) => f.name.slice(0, 14))).toEqual([s.other.id, s.other.id]);
+    expect(text).toMatch(/^Erased: 5 orders, 2 requests, 1 review/); // no photo by its number: they went with the folder
+    expect(text).toMatch(new RegExp(`Photos not found.*${s.request.id}`));
+  });
+  test('photos in the Drive of another account: not one is called erased, each request is named, and file and folder can still be found', () => {
+    const s = book();
+    s.g.drive.length = 0; // with drive.file another account sees nothing of them
+    const trace = s.rows('Uploads').slice(0, 2);
+    const link = s.rows('Requests')[0].photosFolderUrl;
+    const text = erase(s);
+    expect(text.split('\n')[0]).not.toMatch(/photo/);
+    expect(text).toMatch(new RegExp(`Photos not found.*${s.request.id}.*RQ-251101-AAAA`));
+    expect(text).toMatch(/deleted before, or are in the Drive of the account that set up the shop/);
+    expect(s.rows('Uploads').slice(0, 2)).toEqual(trace);
+    expect(s.rows('Requests')[0]).toMatchObject({ photosFolderUrl: link, phone: '', description: '', photoCount: 0 });
+  });
+  test('it breaks off after the request is empty: the next run cannot find that request, so this window names the lost photos', () => {
+    const s = book();
+    s.g.drive.length = 0;
+    const { eraseTab_ } = s.ctx;
+    s.ctx.eraseTab_ = (sheet, job) => { if (sheet.getName() === 'Orders') throw new Error('away'); return eraseTab_(sheet, job); };
+    const text = erase(s);
+    expect(text).toMatch(/^It is not finished/);
+    expect(text).toMatch(new RegExp(`Photos not found.*${s.request.id}`));
+    s.ctx.eraseTab_ = eraseTab_;
+    expect(erase(s)).not.toContain('Photos not found');
+  });
+  test('one photo of a request is missing: the other is counted, and only the row of the missing one stays', () => {
+    const s = book();
+    const gone = s.rows('Uploads')[0].fileId;
+    s.g.drive.splice(s.g.drive.findIndex((f) => f.id === gone), 1);
+    const text = erase(s);
+    expect(text).toMatch(/^Erased: 5 orders, 2 requests, 1 photo, 1 review/);
+    expect(s.rows('Uploads')[0].fileId).toBe(gone);
+    expect(s.rows('Uploads')[1]).toMatchObject({ id: '', fileId: '' });
+  });
+  test('any other "not found" is a fault, and not a photo that is gone', () => {
+    const s = book();
+    s.g.fail['drive get'] = () => { throw new Error('The requested URL was not found on this server.'); };
+    expect(erase(s)).toMatch(/^It is not finished/);
+    expect(s.rows('Uploads')[0].fileId).not.toBe('');
   });
   test('photos in a folder she renamed are found by their file', () => {
     const s = book();
@@ -266,6 +328,12 @@ describe('rows of others', () => {
 
 describe('a fault, a sort or a customer in between', () => {
   const tidy = (s) => JSON.stringify(s.g.sheets.filter((t) => t.name !== 'Log').map((t) => [t.name, t.rows.map((r) => Array.from(r, (v) => v ?? '').join('|').replace(/\|+$/, '').replaceAll(s.request.id, '(mine)').replaceAll(s.other.id, '(other)')).sort()]));
+  const noTrace = (s) => {
+    for (const r of s.sheet('Uploads').rows.slice(1)) if (r[0] === s.request.id) r[0] = r[3] = r[4] = '';
+    s.setCell('Requests', 0, 'photosFolderUrl', '');
+    return tidy(s);
+  };
+  const cleanNoTrace = () => { const s = book(); erase(s); return noTrace(s); };
   const clean = () => { const s = book(); erase(s); return tidy(s); };
   const calls = () => { const s = book(); const p = probe(s); erase(s); return p.calls; };
   // A fault after a call that only looks is the same as one before the next call.
@@ -273,7 +341,7 @@ describe('a fault, a sort or a customer in between', () => {
 
   for (const when of ['before', 'after']) {
     test(`Google fails ${when} any one call: she is not told that it is done, and once more finishes it`, () => {
-      const [wanted, names] = [clean(), calls()];
+      const [wanted, names] = [cleanNoTrace(), calls()];
       expect(names.length).toBeGreaterThan(100);
       let stopped = 0;
       for (let n = 1; n <= names.length; n++) {
@@ -294,8 +362,10 @@ describe('a fault, a sort or a customer in between', () => {
         if (/^It is not finished/.test(text)) { stopped++; expect(text, label).toContain('in:anywhere'); }
         s.g.now += 3 * MINUTE;
         s.g.locked = false;
-        erase(s);
-        expect(tidy(s), label).toBe(wanted);
+        const second = erase(s);
+        if (s.rows('Uploads').some((r) => r.id === s.request.id)) expect(text + second, label).toMatch(new RegExp(`Photos not found.*${s.request.id}`));
+        // A photo that the first run deleted is "not found" for the second: named, and its number stays.
+        expect(noTrace(s), label).toBe(wanted);
         expect(others(s), label).toBe(them);
         expect(files(s), label).toHaveLength(2);
       }
@@ -399,7 +469,7 @@ describe('afterwards the rest of the script is right', () => {
     expect(s.rows('Customers').map((r) => [r.phone, r.paidOrders, r.netRevenue])).toEqual([['', 1, 400], [OTHER, 1, 400], [MINE, 1, 400]]);
   });
   test('the old message of an order comes again: one new order, the erased row stays empty, and a third one adds nothing', () => {
-    const s = withDrive(shop());
+    const s = asKeeper(withDrive(shop()));
     const c = load('order.create').cases.find((x) => x.reply.ok && x.request.payload.customer.phone === PHONE);
     const { ref } = s.post(c.request).data;
     erase(s);

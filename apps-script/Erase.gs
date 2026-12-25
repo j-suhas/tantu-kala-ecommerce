@@ -35,31 +35,34 @@ function eraseCustomer() {
 }
 
 function eraseCustomer_(ui) {
+  keeperOnly_();
   Object.keys(ERASED_).forEach(openTab_); // a changed first row would hide a column, so it stops here
   const phone = askErasePhone_(ui);
   if (phone === null) return '';
   const found = findCustomer_(phone);
-  const whole = eraseJob_(found, {});
+  const whole = eraseJob_(found);
   if (countOpen_(found, whole).length === 0) return nothingFound_(found);
+  const wrong = wrongStatuses_(found, whole);
+  if (wrong.length > 0) {
+    return (
+      'Nothing was changed: the status of a row is not on the list, and Google Sheets would refuse the change. ' +
+      'Choose the right status in the list of that cell, then start again:\n- ' + wrong.join('\n- ')
+    );
+  }
   const typed = ask_(ui, ERASE_TITLE_, foundWords_(found, whole));
   if (typed === null) return '';
   if (wholePhone_(typed) !== phone) say_('Nothing was changed: that was not the same phone. Start again.');
 
-  const keep = {};
   if (found.running.length > 0) {
     const answer = ui.alert(ERASE_TITLE_, runningWords_(found.running), ui.ButtonSet.YES_NO);
-    if (answer !== ui.Button.YES && answer !== ui.Button.NO) return '';
-    if (answer === ui.Button.NO) {
-      found.running.forEach(function (order) {
-        keep[order.ref] = true;
-      });
-    }
+    if (answer === ui.Button.NO) return 'Nothing was changed. Not finished yet: ' + runningList_(found.running) + '. Choose Erase a customer again when it is delivered or settled.';
+    if (answer !== ui.Button.YES) return '';
   }
   const now = findCustomer_(phone);
   if (now.print !== found.print) say_('Nothing was changed: an order or a request of this phone came in or changed while the windows were open. Start again.');
-  const job = eraseJob_(now, keep);
+  const job = eraseJob_(now);
   const count = countOpen_(now, job);
-  if (count.length === 0) return 'Nothing was changed: only ' + keptWords_(keep) + ' was left, and it stays. Choose Erase a customer again after it is delivered.';
+  if (count.length === 0) return nothingFound_(now);
 
   noteErase_(job, 'STARTED');
   try {
@@ -71,11 +74,11 @@ function eraseCustomer_(ui) {
     return (
       'It is not finished: ' + ((err && err.tell) || known || 'Something went wrong at Google.') +
       '\n\nA part of it can be erased already. Choose Erase a customer again with the same phone: it goes on where it stopped. ' +
-      'Finds it nothing then? Then all of it is erased.\n\nKeep this for afterwards.' + mailWords_(job)
+      'Finds it nothing then? Then all of it is erased.\n\nKeep this for afterwards.' + lostWords_(job) + mailWords_(job)
     );
   }
   noteErase_(job, 'OK');
-  return doneWords_(now, job, count, keep);
+  return doneWords_(now, job);
 }
 
 var PHOTO_BUSY_WORDS_ = 'A photo of this customer is coming in just now. Wait two minutes.';
@@ -125,13 +128,14 @@ function eachRow_(tabs, kinds, work) {
 }
 
 /**
- * What has this phone: { phone, tabs, orders, requests, others, running, print }. others: references that are also in
+ * What has this phone: { phone, tabs, orders, requests, others, names, running, print }. others: references that are also in
  * a row with another phone. print: changes when an order or a request comes in or gets another status.
  */
 function findCustomer_(phone) {
   SpreadsheetApp.flush();
-  const found = { phone: phone, tabs: readTabs_(), orders: {}, requests: {}, others: {}, running: [] };
+  const found = { phone: phone, tabs: readTabs_(), orders: {}, requests: {}, others: {}, names: 0, running: [] };
   const prints = [];
+  const names = {};
   eachRow_(found.tabs, ['Orders', 'Requests'], function (tab, row) {
     const id = idOf_(tab, row);
     const cell = inRow_(tab, row, 'phone');
@@ -139,6 +143,8 @@ function findCustomer_(phone) {
       if (cell !== '') found.others[id] = true;
       return;
     }
+    const name = String(inRow_(tab, row, 'name')).trim().replace(/\s+/g, ' ').toLowerCase();
+    if (name !== '') names['name ' + name] = true;
     const status = String(inRow_(tab, row, 'status'));
     prints.push([tab.name, id, status].join(' '));
     if (tab.kind === 'Requests') {
@@ -148,6 +154,7 @@ function findCustomer_(phone) {
     found.orders[id] = true;
     if (isRunning_(tab, row)) found.running.push({ ref: id, status: status });
   });
+  found.names = Object.keys(names).length;
   found.print = prints.sort().join('\n');
   return found;
 }
@@ -163,20 +170,38 @@ function isRunning_(tab, row) {
   return isDate_(claimedAt) && !isSettled_({ claimedAt: claimedAt, statusAt: inRow_(tab, row, 'statusAt') }, Date.now());
 }
 
-/** What will be erased. An order that stays keeps its pieces, its request and the row in Customers. */
-function eraseJob_(found, keep) {
-  const job = { phone: found.phone, orders: {}, requests: {}, pieces: {}, photos: {}, shared: [], hasCustomer: Object.keys(keep).length === 0, turns: [] };
+/** Rows of this customer in tabs with a list for the status, whose status is not on it: Sheets refuses to write those. */
+function wrongStatuses_(found, job) {
+  const wrong = [];
+  found.tabs.forEach(function (tab) {
+    const list = tab.name === 'Orders v1' ? undefined : own_(STATUSES_, tab.kind);
+    if (!list) return;
+    openRows_(tab, job).forEach(function (n) {
+      const row = tab.rows[n - 1];
+      const status = inRow_(tab, row, 'status');
+      if (status === '' || list.indexOf(status) !== -1) return;
+      const id = idOf_(tab, row);
+      wrong.push(tab.name + ', ' + (matches_('orderRef', id) || matches_('requestId', id) ? id : 'row ' + n));
+    });
+  });
+  return wrong;
+}
+
+/**
+ * What will be erased. lost and lostFiles: requests and files whose photos were not
+ * found. Their trace stays in the Sheet, so that somebody can still look for them.
+ */
+function eraseJob_(found) {
+  const job = { phone: found.phone, orders: {}, requests: {}, pieces: {}, photos: {}, shared: [], turns: [], lost: {}, lostFiles: {} };
   const mayLead = function (id) {
     if (own_(found.others, id)) job.shared.push(id);
     return id !== '' && !own_(found.others, id);
   };
   Object.keys(found.orders).forEach(function (ref) {
-    if (own_(keep, ref)) return;
     job.orders[ref] = true;
     if (mayLead(ref)) job.pieces[ref] = true;
   });
   Object.keys(found.requests).forEach(function (id) {
-    if (own_(keep, found.requests[id])) return;
     job.requests[id] = true;
     if (mayLead(id)) job.photos[id] = true;
   });
@@ -197,7 +222,7 @@ function isTheirs_(tab, row, job) {
     case 'Requests':
       return own_(job.requests, idOf_(tab, row)) === true && hasPhone();
     case 'Customers':
-      return job.hasCustomer && hasPhone();
+      return hasPhone();
     case 'OrderItems':
     case 'Reviews':
       return own_(job.pieces, idOf_(tab, row)) === true;
@@ -211,12 +236,14 @@ function isTheirs_(tab, row, job) {
 }
 
 /** The new values of the cells that still have to change, as column: value. Empty when the row is done. */
-function erasedCells_(tab, row) {
+function erasedCells_(tab, row, job) {
   const get = function (column) {
     return inRow_(tab, row, column);
   };
   const out = {};
+  if (tab.kind === 'Uploads' && own_(job.lostFiles, String(get('fileId')))) return out;
   ERASED_[tab.kind].forEach(function (column) {
+    if (column === 'photosFolderUrl' && own_(job.lost, String(get('id')))) return;
     if (get(column) !== '') out[column] = '';
   });
   if (['Requests', 'Reviews'].indexOf(tab.kind) !== -1 && get('photoCount') !== '' && get('photoCount') !== 0) out.photoCount = 0;
@@ -251,10 +278,10 @@ function openRows_(tab, job) {
 }
 
 function isOpenRow_(tab, row, job) {
-  return isTheirs_(tab, row, job) && Object.keys(erasedCells_(tab, row)).length > 0;
+  return isTheirs_(tab, row, job) && Object.keys(erasedCells_(tab, row, job)).length > 0;
 }
 
-/** "2 orders", "1 photo", … for what there is. Without pieces of an order and the Log: their numbers say nothing to her. */
+/** "2 orders", "1 photo", … for what there is. Photos that were not found do not count. Without pieces of an order and the Log: their numbers say nothing to her. */
 function countOpen_(found, job) {
   const count = {};
   found.tabs.forEach(function (tab) {
@@ -324,16 +351,36 @@ function erasePhotos_(id, tabs, job) {
   });
   if (!isMine) stop_(serverError_(true), 'LOCK');
   job.turns.push(work);
+  let named = 0;
+  let wasFound = false;
   eachRow_(tabs, ['Uploads'], function (tab, row) {
     const fileId = String(inRow_(tab, row, 'fileId'));
     if (String(inRow_(tab, row, 'id')) !== id || fileId === '') return;
-    if (driveName_(fileId).indexOf(id + '-photo-') === 0) Drive.Files.remove(fileId);
+    named++;
+    if (driveName_(fileId).indexOf(id + '-photo-') === 0) {
+      Drive.Files.remove(fileId);
+      wasFound = true;
+    } else {
+      job.lost[id] = job.lostFiles[fileId] = true;
+    }
   });
-  if (!matches_('uploadId', id)) return; // typed by hand: it has no folder of the script
-  for (let i = 0, folder = ''; (folder = findItem_({ name: id, mimeType: FOLDER_TYPE_ })); i++) {
-    if (i === 10) throw new Error('the folder does not go');
-    Drive.Files.remove(folder);
+  if (matches_('uploadId', id)) { // one typed by hand has no folder of the script
+    for (let i = 0, folder = ''; (folder = findItem_({ name: id, mimeType: FOLDER_TYPE_ })); i++) {
+      if (i === 10) throw new Error('the folder does not go');
+      Drive.Files.remove(folder);
+      wasFound = true;
+    }
   }
+  if (!wasFound && named === 0 && hasFolderLink_(tabs, id)) job.lost[id] = true;
+}
+
+/** Does a request or review with this number have a link to a folder? */
+function hasFolderLink_(tabs, id) {
+  let hasLink = false;
+  eachRow_(tabs, ['Requests', 'Reviews'], function (tab, row) {
+    if (String(inRow_(tab, row, 'id')) === id && inRow_(tab, row, 'photosFolderUrl') !== '') hasLink = true;
+  });
+  return hasLink;
 }
 
 /** The name of a file, or '' when it is not there any more. Any other fault stops the run. */
@@ -341,7 +388,7 @@ function driveName_(id) {
   try {
     return Drive.Files.get(id, { fields: 'name' }).name;
   } catch (err) {
-    if (/not found/i.test(String(err && err.message))) return '';
+    if (/File not found/.test(String(err && err.message))) return '';
     throw err;
   }
 }
@@ -368,7 +415,7 @@ function eraseSome_(sheet, job) {
     SpreadsheetApp.flush();
     const row = sheet.getRange(n, 1, 1, tab.head.length).getValues()[0];
     if (!isOpenRow_(tab, row, job)) return; // moved: the next round finds it
-    const changes = erasedCells_(tab, row);
+    const changes = erasedCells_(tab, row, job);
     const places = Object.keys(changes).map(function (column) {
       return tab.head.indexOf(column);
     });
@@ -418,6 +465,7 @@ function eraseRefs_(job) {
 function foundWords_(found, job) {
   return (
     'With this phone there are ' + listWords_(countOpen_(found, job)) + '.\n' + eraseRefs_(job).join(', ') +
+    '\n\nThese rows have ' + (found.names === 1 ? 'one name' : found.names === 0 ? 'no name' : found.names + ' different names') + '. Only if the message came from this phone.' +
     '\n\nName, phone, address, notes (yours in ownerNotes too), what they wrote and chose, the tracking number and the photos are erased. ' +
     'Reference, pieces, amounts, dates and the payment number stay. An unpaid order is cancelled, an open request declined.\n\n' +
     'There is no way back from this menu. Is a note about a refund in ownerNotes? Write it down first, without the name.\n\n' +
@@ -425,22 +473,19 @@ function foundWords_(found, job) {
   );
 }
 
-function runningWords_(running) {
-  const list = running.map(function (order) {
-    return (order.ref || 'an order without a reference') + ' (' + (order.status || 'no status') + ')';
-  });
-  return (
-    'Not finished yet: ' + list.join(', ') + '.\n\nIt can be paid and not delivered. Without name, phone and address you cannot send it, ask, or pay back.\n\n' +
-    'Erase it too?\n\nYes: everything goes.\nNo: this order stays, with its request and the row in Customers. The rest is erased.'
-  );
-}
-
-function keptWords_(keep) {
-  return Object.keys(keep)
-    .map(function (ref) {
-      return ref || 'an order without a reference';
+function runningList_(running) {
+  return running
+    .map(function (order) {
+      return (order.ref || 'an order without a reference') + ' (' + (order.status || 'no status') + ')';
     })
     .join(', ');
+}
+
+function runningWords_(running) {
+  return (
+    'Not finished yet: ' + runningList_(running) + '.\n\nIt can be paid and not delivered. Without name, phone and address you cannot send it, ask, or pay back.\n\n' +
+    'Erase it too?\n\nYes: everything goes.\nNo: nothing is changed. Come back after the delivery.'
+  );
 }
 
 /** The exact searches for Gmail. Lists of the day hold references of others too and no details, so they stay. */
@@ -467,13 +512,23 @@ function nothingFound_(found) {
   return (
     'Nothing was changed: no order, request or customer has this phone.' + placesWords_(placesOf_(found.tabs, found.phone)) +
     '\n\nDid an earlier run break off? Then all of it is erased now. The references for the emails are in Log, in the rows "erase".' +
-    mailWords_(eraseJob_(found, {}))
+    mailWords_(eraseJob_(found))
   );
 }
 
-function doneWords_(before, job, count, keep) {
+/** Also after a run that broke off: the next one may not find these requests any more. */
+function lostWords_(job) {
+  const lost = Object.keys(job.lost);
+  if (lost.length === 0) return '';
+  return (
+    '\n\nPhotos not found: ' + lost.join(', ') + '. They were deleted before, or are in the Drive of the account that set up the shop. ' +
+    'Search that Drive for the number, and delete what you find for good. Their rows in Uploads and the link to the folder stay.'
+  );
+}
+
+function doneWords_(before, job) {
   const notes = [];
-  if (Object.keys(keep).length > 0) notes.push(keptWords_(keep) + ' stays, with the row in Customers. Choose Erase a customer again after it is delivered.');
+  const count = countOpen_(before, job);
   if (job.shared.length > 0) {
     notes.push(job.shared.join(', ') + ' is in rows of two phones. So its pieces, review and photos were left alone: look yourself in OrderItems, Reviews and Uploads.');
   }
@@ -488,12 +543,12 @@ function doneWords_(before, job, count, keep) {
   if (wasPublic) notes.push('Their review is off, but the site still shows it: choose Publish.');
   const places = soft_(function () {
     const after = findCustomer_(job.phone);
-    const came = eraseRefs_(eraseJob_(after, keep));
+    const came = eraseRefs_(eraseJob_(after));
     if (came.length > 0) notes.push('Something of this phone came in meanwhile and was not erased: ' + came.join(', ') + '.');
     return placesWords_(placesOf_(after.tabs, job.phone));
   }, '\n\nIt could not be seen whether the phone stands anywhere else. Search the Sheet for it.');
   return (
-    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + places + mailWords_(job) +
+    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + lostWords_(job) + places + mailWords_(job) +
     '\n\nThe weekly backups still have the details. Those copies go by themselves within 8 weeks. File, Version history has them too: Google has no button to delete that.'
   );
 }
