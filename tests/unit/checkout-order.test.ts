@@ -578,6 +578,7 @@ describe('add X more for free delivery', () => {
     }
     const other = (p: Json) => ({ ...input([sale('a', 100, 10)]), products: [{ slug: 'a', price: 100, discountPercent: 10 }, { slug: 'b', price: 300, ...p }] });
     expect(o.addForFreeDelivery(other({ status: 'sold_out' }))).toBe(509);
+    expect(o.addForFreeDelivery(other({ shippingClass: 'large' }))).toBe(509); // needs a quote: never paid here
     expect(o.addForFreeDelivery(other({}))).toBeGreaterThan(509); // a full-price piece can bring the offer in
   });
   it('is null when delivery is free, never free, for a quote, an empty bag or a bag with a problem', () => {

@@ -40,3 +40,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L4-2 | #116 | 597e7ab | none | With MIG-1: build, 5029 unit tests, every `check:*`; 88 order tests before that merge; CI all green |
 | FIX, script | #117 | af54820 | none | Final review area 1. With L4-2: build, 5061 unit tests, 88 order tests, every `check:*`; CI all green |
 | FIX, content | #118 | 18bf98b | none | Final review areas 3 and 4. Build, 5110 unit tests, 88 order tests, every `check:*`; CI all green |
+| L6-1 part B | #119 | 86e0db3 | none | Build, 5175 unit tests, 88 order tests, every `check:*`, the page's browser tests on three devices; CI all green |

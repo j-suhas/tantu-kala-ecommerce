@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import { SITE } from '../../config/site.mjs';
 import { inr } from '../../lib/format';
 import { isMobile, upiLink } from '../../lib/upi';
+import { NOT_REAL, TEST_SHOP } from '../preview';
 import { Notice } from './parts';
 import { moved } from './taps';
 
@@ -148,6 +149,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
           <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Tap I've paid</button>
         </p>
       )}
+      {import.meta.env.PUBLIC_PREVIEW === '1' && <Notice title={TEST_SHOP}>{NOT_REAL}</Notice>}
       {phone ? (
         <>
           {app}

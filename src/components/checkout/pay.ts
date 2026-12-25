@@ -107,6 +107,7 @@ export function closedText(view: View, ref: string): string {
 export function question(view: View, { ref, total, claimed }: Order, said = claimed !== undefined): string {
   if (view === 'late' || view === 'clock') return `Hello, is order ${ref} still open?`;
   if (view === 'noUpi') return `Hello, how can I pay for order ${ref}?`;
+  if (view === 'pay') return `Hello, I have paid ${inr(total)} for order ${ref}.`;
   const closed = view === 'expired' || view === 'cancelled';
   return `Hello, I have a question about order ${ref}.${closed && !said ? '' : ` I paid ${inr(total)}.`}`;
 }

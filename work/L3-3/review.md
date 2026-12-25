@@ -20,3 +20,17 @@ Rulings 24 to 39 confirmed. 35: after a fault in the script the page says "We do
 **SECURITY.md at SEC-REL.** T3: "The pay screen takes payee and UPI ID only from `SITE.upi`; a test pins a hash of the UPI ID. No reply, stored value or page address can change them." T1: "'I've paid' needs the order's claim token and only ever sets `Payment claimed`." T4: "After an order the phone keeps number, total, status, times and claim token. No contact details."
 
 Verdict: approve
+
+# L3-3 part B: review
+
+**Round 1 (tk-security, Opus, 780f0b6):** approve, no High. 11 points in the change and in area 2 of the final review. Repaired: shape of the live addresses, the preview words always set, the old cart in a full storage, two tests that only logged, the box about the old order, a line on every preview that it is a test shop, `newReview` and `saveStatus` gone. Accepted: a page of the old shop left open in another tab does nothing until it is loaded again; rules written twice (LATER).
+
+**Round 2 (tk-security, Opus, the repairs up to 99ea5ac):** approve, no High. Repaired by the lead: the old cart comes back when the new one does not fit; ordered pieces do not come back when storage takes nothing; a piece that needs a quote does not count as full price for the free-delivery sentence. Nobody else has looked at these last three; each has a test. Accepted: with some pieces on sale and some not, the sentence can ask for more than is needed, never for less; when the main script file does not load, "Add to cart" stays off (`<noscript>` helps only without JavaScript).
+
+Rulings 40 to 63 confirmed.
+
+**Threats:** R-05, R-06, R-12, R-15, R-16, R-24, R-25, R-26, R-27, R-28, R-31, R-34, R-43 and R-53 are closed in code for the cart and the pay screen. R-43 still needs one look at a real Cloudflare preview. R-01 and R-59 close with `task/FIX-old-order-path`.
+
+**For SECURITY.md:** "A live build stops without both committed order addresses, or when one is not a web app address of Google. Only a preview without its own test script is built with the WhatsApp cart, and only the build script sets that word. A cart of version 1 joins the new one once; an order of version 1 shows number and amount for 3 days, never a way to pay."
+
+Verdict: approve

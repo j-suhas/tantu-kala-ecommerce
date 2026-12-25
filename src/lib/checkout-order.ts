@@ -346,7 +346,7 @@ export function addForFreeDelivery(input: TotalsInput): number | null {
   const ask = { settings: input.settings, now: input.now };
   const atFullPrice = input.products.some((p) => {
     const one = p?.slug ? computeTotals({ ...ask, products: [p], lines: [{ slug: p.slug, qty: 1 }] }) : null;
-    return one?.ok && one.lines[0].fullPrice;
+    return one?.ok && !one.quoteOnly && one.lines[0].fullPrice;
   });
   const free = (price: number): boolean => {
     const totals = computeTotals({

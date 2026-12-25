@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Seo from '../components/Seo.astro';
+import TestShop from '../components/TestShop.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../config/site.mjs';
@@ -47,6 +48,7 @@ const { title, description, ogImage, jsonLd, ogType, price, robots } = Astro.pro
   </head>
   <body class="flex min-h-screen flex-col">
     <a class="skip-link" href="#main">Skip to content</a>
+    <TestShop />
     <Header />
     <main id="main" class="flex-1">
       <slot />
