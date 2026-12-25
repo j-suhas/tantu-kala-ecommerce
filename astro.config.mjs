@@ -1,3 +1,4 @@
+import { fileURLToPath } from 'node:url';
 import { defineConfig } from 'astro/config';
 import { loadEnv } from 'vite';
 import tailwind from '@astrojs/tailwind';
@@ -22,4 +23,7 @@ export default defineConfig({
   build: { format: 'directory' },
   // Prefetch linked pages on hover for snappy catalog browsing (tiny runtime).
   prefetch: { prefetchAll: true, defaultStrategy: 'hover' },
+  // The agents' working copies are in .claude/worktrees. Watching all of them, the development server in the main
+  // folder never answered. The path is absolute, so a server started inside such a copy still watches its own files.
+  vite: { server: { watch: { ignored: [fileURLToPath(new URL('./.claude/', import.meta.url)).replaceAll('\\', '/') + '**'] } } },
 });
