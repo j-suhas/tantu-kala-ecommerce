@@ -233,9 +233,9 @@ describe('the nightly job makes one a week', () => {
   });
   test('an order that comes in after the check of the night is in the copy too', () => {
     const s = ready();
-    let locks = 0;
-    s.g.fail.lock = () => { if (++locks === 2) put(s, 'TK-260101-CCCC'); }; // the check had the first one
-    expect(night(s)).toBe('OK');
+    // The step before the backup finds the Sheet busy, so nothing but the backup itself makes Google look again.
+    s.g.fail.unlock = () => { s.g.fail = { 'lock refused': () => put(s, 'TK-260101-CCCC') }; s.g.refuseLock = 1; };
+    expect(night(s)).toContain('LOG_FAILED LOCK');
     expect(opened(files(s)[0]).Orders.map((r) => r[0])).toContain('TK-260101-CCCC');
   });
   test('a time in LAST_BACKUP that cannot be right counts as none', () => {
