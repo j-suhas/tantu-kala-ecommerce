@@ -53,7 +53,7 @@ export const STATUS: Record<OrderStatus, Words> = {
   'In making': { title: 'Being made', text: 'Your pieces are being made by hand.', step: 2 },
   Shipped: { title: 'Shipped', text: 'Your parcel is on the way.', step: 3 },
   Delivered: { title: 'Delivered', text: 'We hope it is liked.', step: 4 },
-  Cancelled: { title: 'Cancelled', text: 'This order was cancelled. If you paid or did not expect this, message us.' },
+  Cancelled: { title: 'Cancelled', text: 'This order was cancelled. If you did not expect this, or are still waiting for money back, message us.' },
   Expired: {
     title: 'This order is closed',
     text: 'It closed because we could not match a payment to it. If you paid, message us with your reference so we can look for it.',

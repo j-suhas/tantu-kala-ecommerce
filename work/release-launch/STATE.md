@@ -37,14 +37,14 @@ Release branch: release/launch   Wave: 1
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
   9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
-  10. L4-1 part A (custom order page, closed by a switch): PR 111, all reviews approve, waits for CI, then merge. What opening needs: `work/L4-1/review.md`
-  13. L4-2 (bulk and corporate request, `task/L4-2-a-page`, agent a3b129036bbcb28fa, Opus): being built since 05:57
+  10. L4-1 part A (custom order page, closed by a switch): merged (#111, f5173b4). What opening needs: `work/L4-1/review.md`
+  13. L4-2 (bulk and corporate request, `task/L4-2-a-page`, agent a3b129036bbcb28fa, Opus): step 1 half done, uncommitted in its worktree; stopped by the limit, resume when a slot is free (3 by day)
       L4-1 part B (script): merged (#108, 6f8f982). NOT on the test copy yet, see Needs Suhas. LAUNCH-CHK: Script Property `REQUESTS_OPEN` = true opens requests; one photo from an iPhone on the test copy first
   11. PB-2 (publish from the Sheet): merged (#109, 48e55b7). LAUNCH-CHK: choose Publish once on the live Sheet before the first live build, and after a rollback at Cloudflare
   7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
   8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
   5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens, `task/L3-3-a-pay`, builder a0d681275c3f60fb6): four reviews in, main point paying twice. Fix round 1 runs with one list
-  12. L5-1 script half (`order.status`): merged (#110, 6597c22). Page half (`task/L5-1-b-page`, agent a41a8fd4cb42c3baa, Opus): being built. L6-1 part A (`task/L6-1-a-script`, agent a3e2cf644eb64fbc1, Opus): being built
+  12. L5-1 script half (`order.status`): merged (#110). Page half (`task/L5-1-b-page` 10ccea9): built, in review (agent a262fba2f684ac9b9), then device test. Before opening: `work/L5-1/address.patch`, `links.patch`. L6-1 part A (`task/L6-1-a-script`, agent a3e2cf644eb64fbc1, Opus): being built
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 

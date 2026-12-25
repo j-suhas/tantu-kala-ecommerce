@@ -27,12 +27,14 @@ type Payload<A extends BrowserAction> = ApiActions[A]['payload'];
 type Key = string | null;
 
 const LOOKUP = [1000, 3000];
+/** Once only: the script counts a wrong pair also when its answer gets lost, and five close the lookup (R-22). */
+const ONCE = [1000];
 const WRITE = [2000];
 /** Time for one try, and the waits before each automatic retry (LLD-05 §3 and §5). */
 const TIMES: Record<BrowserAction, [number, number[]]> = {
   'order.create': [15_000, WRITE],
   'order.claimPaid': [10_000, WRITE],
-  'order.status': [10_000, LOOKUP],
+  'order.status': [10_000, ONCE],
   'order.payInfo': [10_000, LOOKUP],
   'request.create': [15_000, WRITE],
   'request.uploadPhoto': [30_000, WRITE],

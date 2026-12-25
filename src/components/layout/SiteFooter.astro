@@ -2,7 +2,9 @@
 // One footer on every page, in the mockup's three groups: Shop, Tantu Kala, Say hello. Links are only to
 // pages that exist in the build (a type appears once it has a piece); contact links come from site.mjs.
 import { SITE } from '../../config/site.mjs';
-import { typePage } from '../../lib/urls';
+import { orderStatus, typePage } from '../../lib/urls';
+import { customOrderHref } from '../request/open';
+import { STATUS_OPEN } from '../status/open';
 import { pageTypes } from '../shop/shopData';
 
 const year = new Date().getFullYear();
@@ -12,7 +14,8 @@ const groups = [
   {
     title: 'Tantu Kala',
     links: [
-      { label: 'Custom orders', href: '/contact/#custom' },
+      ...(STATUS_OPEN ? [{ label: 'Order status', href: orderStatus() }] : []),
+      { label: 'Custom orders', href: customOrderHref },
       { label: 'Our story', href: '/about/' },
       { label: 'Shipping & returns', href: '/shipping-returns/' },
       { label: 'Privacy', href: '/privacy/' },

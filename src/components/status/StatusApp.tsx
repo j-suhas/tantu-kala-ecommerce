@@ -4,7 +4,6 @@
  */
 import { Component, type ComponentChildren } from 'preact';
 import { orderStatus } from '../../lib/api';
-import { noReply } from '../../lib/api-guards';
 import type { ApiActions } from '../../lib/types';
 import { whatsappLink } from '../../lib/whatsapp';
 import { Err, Notice, PROBLEM, WhatsApp } from '../checkout/parts';
@@ -16,8 +15,6 @@ export type Typed = Record<Field, string>;
 
 const TITLE = 'os-title';
 const RESULT = 'os-result';
-/** The client tries three times in about 34 seconds. After this long, its second try has ended and nobody waits on. */
-const WAIT = 22_000;
 
 interface Now {
   typed: Typed;
@@ -45,7 +42,7 @@ const PROBLEMS: Record<Problem, [title: string, text: string]> = {
 };
 
 const check = { ref: readRef, phone: readPhone };
-const EMPTY: Typed = { ref: '', phone: '' };
+export const EMPTY: Typed = { ref: '', phone: '' };
 
 /**
  * `ready` is false in the built page, until the script runs: then nothing can be sent (R-25).
@@ -101,12 +98,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
     if (this.now.busy) return;
     const mine = ++this.turn;
     this.set({ busy: true, errors: {} });
-    let timer;
-    const answer = await Promise.race([
-      orderStatus(asked),
-      new Promise<ReturnType<typeof noReply>>((done) => (timer = setTimeout(() => done(noReply('TIMEOUT')), WAIT))),
-    ]);
-    clearTimeout(timer);
+    const answer = await orderStatus(asked); // two tries at most, 21 seconds
     if (mine !== this.turn) return;
     this.focus = answer.ok ? RESULT : PROBLEM;
     this.set({ busy: false, asked, answers: this.now.answers + 1, copied: 0, ...(answer.ok ? { order: answer.data, problem: undefined } : { problem: problemOf(answer.error) }) });
@@ -192,8 +184,8 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
             </>
           )}
           {(step === 0 || step === 1 || isClosed) && (
-            <WhatsApp href={whatsappLink(step === 0 ? `Hello, how can I pay for order ${asked.ref}?` : questionAbout(asked.ref))} second={!isClosed} testid="whatsapp">
-              {step === 0 ? 'Ask for payment details on WhatsApp' : 'Message us on WhatsApp'}
+            <WhatsApp href={whatsappLink(step === 0 ? `Hello, this is about the payment for order ${asked.ref}.` : questionAbout(asked.ref))} second={!isClosed} testid="whatsapp">
+              {step === 0 ? 'Message us about payment' : 'Message us on WhatsApp'}
             </WhatsApp>
           )}
           {another}

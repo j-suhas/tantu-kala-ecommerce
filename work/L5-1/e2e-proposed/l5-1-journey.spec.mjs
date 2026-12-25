@@ -114,17 +114,17 @@ test('a fault that stays is not "not found"', async ({ page, context }) => {
 });
 
 test('offline: the client tries by itself, then Retry works', async ({ page, context }) => {
-  const server = await pretend(context, (m, n) => (n <= 3 ? 'offline' : is('In making')));
+  const server = await pretend(context, (m, n) => (n <= 2 ? 'offline' : is('In making')));
   await open(page);
   await look(page);
   await expect(id(page, 'waiting')).toHaveText('Checking. This can take up to 20 seconds.');
   await expect(page.getByRole('alert')).toContainText('Check your connection', { timeout: 10_000 });
   await id(page, 'retry').dblclick();
   await expect(id(page, 'status-title')).toHaveText('Being made');
-  expect(server.sent).toHaveLength(4);
+  expect(server.sent).toHaveLength(3);
 });
 
-test('a network that never answers has a way out after about 20 seconds, and its late answer is not used', async ({ page, context }) => {
+test('a network that never answers has a way out after about 20 seconds', async ({ page, context }) => {
   await page.clock.install();
   await pretend(context, () => 'silent');
   await open(page);
@@ -331,6 +331,31 @@ test('after a load nothing of the last question is left', async ({ page, context
   await page.locator('[data-testid="check"]:not([disabled])').waitFor();
   await expect(id(page, 'field-ref')).toHaveValue('');
   await expect(id(page, 'field-phone')).toHaveValue('');
+});
+
+for (const [name, reply] of [['her status', () => shipped()], ['not found', () => example('wrong phone')]])
+  test(`Back after ${name}: nothing of it is left for the next person on this phone`, async ({ page, context }) => {
+    await pretend(context, reply);
+    await open(page);
+    await look(page);
+    await expect(page.locator('[data-testid="status-title"], [role="alert"]').first()).toBeVisible();
+    await page.goto('/shop/');
+    await page.goBack();
+    await page.locator('[data-testid="check"]:not([disabled])').waitFor();
+    await expect(id(page, 'field-ref')).toHaveValue('');
+    await expect(id(page, 'field-phone')).toHaveValue('');
+    expect(await page.locator('main').innerText()).not.toMatch(new RegExp(`${REF}|${NUMBER}|${PHONE}`));
+  });
+
+test('a page the browser keeps is emptied when she leaves it', async ({ page, context }) => {
+  await pretend(context, () => shipped());
+  await open(page);
+  await look(page);
+  await expect(id(page, 'tracking-number')).toHaveText(NUMBER);
+  await page.evaluate(() => dispatchEvent(new PageTransitionEvent('pagehide', { persisted: true })));
+  await expect(id(page, 'field-phone')).toHaveValue('');
+  await expect(id(page, 'field-ref')).toHaveValue('');
+  await expect(id(page, 'tracking-number')).toHaveCount(0);
 });
 
 test('without JavaScript: a true sentence and WhatsApp, no form', async ({ browser }) => {

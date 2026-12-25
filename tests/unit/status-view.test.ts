@@ -86,7 +86,8 @@ describe('what the page says', () => {
   it('never tells someone that she has not paid', () => {
     for (const s of ['Placed', 'Payment claimed', 'Cancelled', 'Expired'] as const)
       expect(words(s), s).not.toMatch(/not paid|unpaid|without payment|did not pay|have not paid|not received/i);
-    for (const s of ['Cancelled', 'Expired'] as const) expect(words(s), s).toMatch(/If you paid.*message us/);
+    expect(words('Expired')).toMatch(/If you paid.*message us/);
+    expect(words('Cancelled')).toMatch(/waiting for money back, message us/); // a refunded order is Cancelled too
   });
   it('promises no day', () => {
     for (const s of Object.keys(STATUS) as OrderStatus[]) expect(words(s), s).not.toMatch(/\d|\b(?:days?|soon|tomorrow|week)\b/i);
