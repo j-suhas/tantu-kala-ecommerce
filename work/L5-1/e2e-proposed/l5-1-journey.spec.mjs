@@ -208,13 +208,16 @@ test.describe('the parcel', () => {
   test('a link with the number in it: opens in a new tab, without opener and referrer', async ({ page, context }) => {
     const url = `https://www.dtdc.com/track?no=${NUMBER}`;
     const server = await pretend(context, () => shipped({ trackingUrl: url }));
+    // A page and not a refusal: WebKit reports no new tab for an address that cannot be loaded.
+    await context.route('https://www.dtdc.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Sample courier</p>' }));
     await open(page);
     await look(page);
     const link = page.getByRole('link', { name: 'Track with the courier' });
     await expect(link).toHaveAttribute('href', url);
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
     const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
-    expect(await tab.evaluate(() => window.opener).catch(() => null)).toBe(null);
+    await expect(tab.getByText('Sample courier')).toBeVisible();
+    expect(await tab.evaluate(() => [window.opener, document.referrer])).toEqual([null, '']);
     await expect.poll(() => server.heard.find((h) => h.startsWith('https://www.dtdc.com/'))).toBe(`${url} `);
     await expect(id(page, 'tracking-number')).toHaveText(NUMBER);
   });
@@ -269,7 +272,7 @@ test.describe('the parcel', () => {
       await look(page);
       const button = id(page, 'copy');
       await expect(button).toHaveAccessibleName('Copy number');
-      const boxes = () => page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('.co-unseen')).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y, b.width, b.height].map(Math.round).join(); }));
+      const boxes = () => page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('.co-unseen, noscript')).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height].map(Math.round).join(); })); // the click may scroll
       const before = await boxes();
       await button.click();
       await expect(button).toHaveAccessibleName(works ? 'Copied' : 'Copy by hand');

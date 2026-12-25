@@ -13,3 +13,19 @@
 11. Ruling: without a number there is no link, also not the page of the courier. Why: there would be nothing to type there. Cost: one line.
 12. Ruling (lead): both counts are on values the caller chooses, reference and phone. No total that refuses. Why: with a total anyone could close the lookup for everybody. Cost: new pairs each time mean many reads of the Orders tab.
 13. Ruling (lead): the reference is never in the address, against LLD-01 (`?ref=`). The page may fill in the last order of this phone from its own storage.
+
+# Rulings: L5-1, the page
+
+14. Ruling: the switch is `STATUS_OPEN` in `src/components/status/open.ts`. Why: `src/config/` is closed to my role, and the lead asked for a file of the task. Cost: one line.
+15. Ruling: `/order-status/` is a page with a parameter that builds nothing while closed. Its route also imports the shop layout without using it. Why: without that import the one stylesheet of every other page is cut in two, also in the closed build. Cost: the page loads the small shared script of the shop, as `/cart/` does.
+16. **Lead: please confirm.** Four texts differ from the mockup, because they said more than is known. `Placed`: "We have not confirmed a payment for it yet" for "not paid yet". `Expired`: "This order is closed. It closed because we could not match a payment to it" for "Closed without payment. We did not receive payment". Too many tries: "They may not have been yours, and your details may be right". Waiting: "up to 20 seconds" for "a few seconds". Cost: text only.
+17. New: "We cannot show the status here", for a fault that stays (`SERVER`, not retryable) and for the reply to a filled hidden field. It never says "not found". Cost: text only.
+18. **Lead: please confirm.** The WhatsApp message has the reference in it, never the phone. The link leads to WhatsApp and opens only when she taps it. Why: without the reference the shop has to ask for it. Cost: one line to leave it out.
+19. Every status has a way to WhatsApp, also the five without one in the mockup. "Write a review" under Delivered is left out until its page exists (L5-2). Cost: one line.
+20. The tracking number stands there with its Copy button also when the link has the number in it. Why: a courier's link can stop working. Cost: one row.
+21. After 22 seconds the page stops waiting. Why: the client's second try ends after 21 seconds, its third after 34. The third one still goes out, its answer is not used, and with wrong details it counts as a try. Cost: to stop it, `src/lib/api.ts` needs a way to cancel.
+22. The page has its own small phone check and its own reader for the last order. Why: `form-checks` and `checkout-store` add 2.9 KB of checkout code. Tests compare both with the originals. Cost: about 20 lines.
+23. No hidden trap field. Why: a lookup writes nothing, and the tries are limited. Browsers sometimes fill such a field, and then a real customer gets no answer. Cost: one field.
+24. A reference may be typed without dashes, with spaces, in small letters or with `#`. No letter or digit is changed. What cannot be a reference is refused on the page and costs no try. Cost: none seen.
+25. "Check another order" empties both fields. "Back to what you typed" keeps them. Why: the next person on a shared phone. Cost: typing the phone again.
+26. Two taps at one place (24 px) within half a second are one, as on the custom order page. Cost: none seen.

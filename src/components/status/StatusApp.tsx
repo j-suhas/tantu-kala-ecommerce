@@ -39,7 +39,7 @@ const day = new Intl.DateTimeFormat('en-IN', { dateStyle: 'medium', timeStyle: '
 const PROBLEMS: Record<Problem, [title: string, text: string]> = {
   missing: ['We could not find that order', 'Check the reference and the phone number, then try again.'],
   limit: ['Too many tries just now', 'They may not have been yours, and your details may be right. Wait 10 minutes and try again, or ask us on WhatsApp.'],
-  offline: ['We could not check just now', 'Check your connection, then retry. What you typed is still here.'],
+  offline: ['We could not check just now', 'Check your connection and retry. What you typed is still here.'],
   fault: ['We could not check just now', 'Something went wrong on our side. Retry, or ask us on WhatsApp. What you typed is still here.'],
   closed: ['We cannot show the status here', 'Ask us on WhatsApp, with your order reference.'],
 };
