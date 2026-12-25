@@ -255,10 +255,13 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     focus.current = null;
   });
 
+  /** She is on the screen of an order that is not there yet. A timer of an earlier one says nothing about the next. */
+  const waits = useRef(false);
+  waits.current = needsOrder && !drawn;
   useEffect(() => {
     if (!needsOrder || drawn || s.stuck) return;
     // A file that never comes is told after 10 s. If it does come later, the order is drawn after all.
-    const wait = setTimeout(() => set({ stuck: true }), 10_000);
+    const wait = setTimeout(() => waits.current && set({ stuck: true }), 10_000);
     void loadOrderScreens().then(() => {
       clearTimeout(wait);
       if (document.activeElement?.id === HEADING) focus.current = HEADING;

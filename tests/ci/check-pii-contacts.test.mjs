@@ -115,4 +115,8 @@ describe('an address where a long line is cut', () => {
   it('of anybody else is one find, wherever it stands', () => {
     expect(emails(mail('stranger'), new Set())).toEqual(places.map(() => 1));
   });
+  it('that starts like the one of the shop is a find too', () => {
+    const short = `hello${at}example-shop.co`;
+    expect(emails(`${short}.test`, new Set([`email|${short}`]))).toEqual(places.map(() => 1));
+  });
 });

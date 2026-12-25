@@ -2,6 +2,6 @@
 export const CARD_WIDTH = 520;
 
 /** The file name without its ending, as it stands in the address of the small copy. */
-export const cardName = (image: string) => image.replace(/\.[^.]+$/, '');
+export const cardName = (image: string) => image.replace(/\.[^.]+$/, '').normalize(); // Astro writes the file with this spelling of ä
 
 export const cardImage = (image: string) => `/images/cards/${cardName(image)}.webp`;
