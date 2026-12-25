@@ -1,0 +1,27 @@
+---
+// What stands in #status is the same form as the script draws, with a button that cannot be tapped: no phone can end
+// up in the address before the script runs or without it (R-25). The layout keeps the page out of search engines and
+// sends no referrer (R-24).
+import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
+import { whatsappLink } from '../../lib/whatsapp';
+import StatusApp from './StatusApp';
+---
+<TransactionalLayout title="Order status" description="See where your order is, with its reference and your phone number.">
+  <noscript>
+    <style>#status { display: none; }</style>
+    <div class="wrap co-page">
+      <div class="os-page co-narrow">
+        <h1>Order status</h1>
+        <p>This check needs JavaScript. Send us your reference on WhatsApp.</p>
+        <a class="co-btn" href={whatsappLink('Hello, I would like to know the status of my order.')} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a>
+      </div>
+    </div>
+  </noscript>
+  <div class="wrap co-page" id="status"><StatusApp /></div>
+</TransactionalLayout>
+
+<style>
+  /* Here and not in an import or "is:global": Astro leaves out only this kind of style when the page is not used. */
+  @import '../../styles/checkout.css';
+  @import '../../styles/status.css';
+</style>

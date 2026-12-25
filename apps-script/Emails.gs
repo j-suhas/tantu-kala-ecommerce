@@ -68,7 +68,7 @@ function orderEmail_(row, items, link) {
 function emailOwner_(work, row, run) {
   if (row.check) return;
   const to = soft_(function () {
-    return (PropertiesService.getScriptProperties().getProperty('OWNER_EMAIL') || '').trim();
+    return prop_('OWNER_EMAIL').trim();
   }, null);
   if (to === '') return;
   const isSent = soft_(function () {
@@ -97,4 +97,35 @@ function markNoEmail_(work, ref) {
   if (row.check !== '') return;
   setCells_(tab, row.row, { check: 'no-email' });
   SpreadsheetApp.flush();
+}
+
+/* ------------------------------ A fault of the set-up ------------------------------ */
+
+/** The words of stop_ that mean: no customer can go on until somebody puts the set-up right. */
+var SETUP_FAULTS_ = ['SETUP', 'SECRET', 'SITE_URL'];
+
+/**
+ * Tells the owner that the site cannot save orders: fixed words, and nothing of the message. One email a day at most,
+ * by the property SETUP_TOLD, because the cache can forget. The cache keeps a flood away from the properties: one look
+ * in six hours. It uses none of the emails that are kept back.
+ */
+function tellSetupFault_() {
+  if (isDayFull_('setup')) return;
+  markDayFull_('setup', Date.now());
+  const to = prop_('OWNER_EMAIL').trim();
+  if (to === '' || MailApp.getRemainingDailyQuota() - to.split(',').length < NUMBERS_.emailReserve) return;
+  const today = indiaDay_(Date.now());
+  const isMine = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+    if (prop_('SETUP_TOLD') === today) return false;
+    setProps_({ SETUP_TOLD: today }); // before the email: rather none than two, and the next day tells again
+    return true;
+  });
+  if (!isMine) return;
+  MailApp.sendEmail(
+    to,
+    'Tantu Kala, the shop cannot save orders now',
+    'A customer could not go on, because something in the set-up is not right: a tab or its first row was changed, or a Script Property is missing. ' +
+      'Open the Sheet and look at the last word of the newest rows in Log: SETUP, SECRET or SITE_URL. The README says what to do for each. ' +
+      'This email comes once a day at most, until it is put right.',
+  );
 }

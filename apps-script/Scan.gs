@@ -1,6 +1,6 @@
 /**
- * The job of each night (LLD-06 section 7): looks for rows that cannot be right (R-08), and clears old rows
- * of the Log. It repairs nothing. The email holds references and fixed words (R-28).
+ * The job of each night (LLD-06 section 7): looks for rows that cannot be right (R-08), clears old rows
+ * of the Log, and makes the weekly backup. It repairs nothing. The email holds references and fixed words (R-28).
  */
 
 var SCAN_AGAIN_DAYS_ = 7; // the same list comes again after this many days
@@ -22,6 +22,7 @@ function nightlyJob() {
       });
       if (!isDone) stop_(serverError_(true), 'LOCK');
     },
+    BACKUP_FAILED: backUpWeekly_, // last: with a large Sheet it takes the longest
   });
   endJob_('nightlyJob', startedAt, words);
 }
@@ -31,11 +32,10 @@ function nightlyJob() {
  * changes, or after a week. SCAN_SEEN moves only after the email went out.
  */
 function mailProblems_(lists) {
-  const props = PropertiesService.getScriptProperties();
-  const to = (props.getProperty('OWNER_EMAIL') || '').trim();
-  const seen = (props.getProperty('SCAN_SEEN') || '').split(' ');
+  const to = prop_('OWNER_EMAIL').trim();
+  const seen = prop_('SCAN_SEEN').split(' ');
   if (lists.length === 0) {
-    if (seen[0] !== '') props.setProperties({ SCAN_SEEN: '' });
+    if (seen[0] !== '') setProps_({ SCAN_SEEN: '' });
     return;
   }
   if (to === '') return;
@@ -44,7 +44,7 @@ function mailProblems_(lists) {
   const days = (Date.parse(today) - Date.parse(seen[1])) / (24 * 60 * 60 * 1000);
   if (seen[0] === print && days >= 0 && days < SCAN_AGAIN_DAYS_) return;
   sendLists_(to, 'Tantu Kala, rows to put right in the Sheet', lists);
-  props.setProperties({ SCAN_SEEN: print + ' ' + today });
+  setProps_({ SCAN_SEEN: print + ' ' + today });
 }
 
 /** Inside the lock, so that no order is half saved while the tabs are read. */

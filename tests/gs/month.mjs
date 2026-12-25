@@ -328,6 +328,20 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     s.g.locked = false;
     return error;
   };
+  /** What each weekly backup had, by the record: { day, refs }. A deleted order is named until a backup of 14 days after the last one that has it. */
+  const saves = [];
+  const goneLines = () => {
+    if (saves.length === 0) return [];
+    const last = saves.at(-1);
+    const byDay = {};
+    for (const ref of new Set(saves.flatMap((x) => x.refs))) {
+      if (book.has(ref) || !/^TK-(\d{6}-[A-HJ-NP-Z2-9]{4}|\d{4}-[0-9A-F]{4})$/.test(ref)) continue;
+      const { day } = saves.filter((x) => x.refs.includes(ref)).at(-1);
+      if (Date.parse(last.day) - Date.parse(day) < 14 * DAY) (byDay[day] ??= []).push(ref);
+    }
+    const lines = Object.keys(byDay).sort().map((day) => `In the backup of ${day} and gone now: ${byDay[day].sort().slice(0, 10).join(', ')}${byDay[day].length > 10 ? ` and ${byDay[day].length - 10} more` : ''}`);
+    return (book.size < last.refs.length ? [`${book.size} now, ${last.refs.length} before`] : []).concat(lines);
+  };
   const daily = () => {
     const t = s.g.now;
     for (const o of live()) {
@@ -351,6 +365,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     const lateOnes = all.filter((o) => ['Expired', 'Cancelled'].includes(o.status) && o.claimedAt !== '' && o.claimedAt >= o.statusAt && (o.claimedAt > t - 7 * DAY || o.claimedAt > from));
     const closed = all.filter((o) => o.status === 'Expired' && o.statusAt > from && (o.claimedAt === '' || o.claimedAt < o.statusAt));
     const claimed = all.filter((o) => o.status === 'Payment claimed');
+    // The newest claim first (FIX, 1.3); one that she set by hand has no time and stands on top.
+    for (const l of [lateOnes, claimed]) l.sort((a, b) => (b.claimedAt === '' ? Infinity : +b.claimedAt) - (a.claimedAt === '' ? Infinity : +a.claimedAt) || 0);
     const lists = [
       ['Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid, also when you will send it back (see Refund in the README); not found, then a WhatsApp message', lateOnes.map((o) => since(o) + (o.paymentRef === '' ? '' : '. A payment is noted in its row already: if you sent it back, do not send it again'))],
       ['Payment claimed, not checked yet. Look in your UPI app, then Mark paid', claimed.map(since)],
@@ -359,6 +375,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       ['Closed since the last list, because nobody paid', closed.map((o) => `${line(o)}, ordered ${clock(o.createdAt)}`), ONCE],
       ['Quotes that end soon and are not paid. Send the customer a reminder', quotes.map((o) => line(o) + (o.quote === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quote}`)), ONCE],
       ['Requests without an answer', sheet('Requests').rows.slice(1).map((r) => requests.get(r[0])).filter((r) => r?.status === 'New').sort((a, b) => b.createdAt - a.createdAt).map((r) => `${r.id}, ${r.type}, ${clock(r.createdAt)}`)],
+      ['Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', goneLines()],
       ['Messages that were refused and got no row in Log. Many of them can mean an attack', skipped ? [`at least ${skipped} other`] : []],
     ];
     const mails = s.g.mail.length;
@@ -399,7 +416,9 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     const today = dayOf(s.g.now);
     const isDue = text !== '' && (text !== lastScan.text || Date.parse(today) - Date.parse(lastScan.day) >= 7 * DAY);
     const mails = s.g.mail.length;
+    const files = s.g.drive.length;
     const error = runJob('nightlyJob');
+    if (s.g.drive.length > files) saves.push({ day: today, refs: [...book.keys()] });
     if (mailDown && isDue) {
       expect(error).toMatch(/SCAN_FAILED/);
     } else {

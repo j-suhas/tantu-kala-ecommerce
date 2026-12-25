@@ -6,6 +6,7 @@ import LegalFact from '../components/policy/LegalFact.astro';
 import { LEGAL } from '../config/legal.mjs';
 import { SITE } from '../config/site.mjs';
 import { REQUESTS_OPEN } from '../components/request/open';
+import { STATUS_OPEN } from '../components/status/open';
 
 // What the site keeps and sends depends on the cart that is switched on (src/lib/checkout-store.ts for the new one).
 const old = SITE.ordering === 'old';
@@ -23,15 +24,17 @@ const old = SITE.ordering === 'old';
   : <Fragment><p>For an order: your name, phone number, address, pincode, city, state, what you choose for a piece, and any gift message or note you add.</p>
   <p>With your order we also receive the site you came from, the page you opened first, and the names in the link you tapped, such as the name of a post or a video.</p></Fragment>}
   {REQUESTS_OPEN && <p>For a custom request: what you would like made, your name and phone number, and the quantity, occasion, date, budget, email and photos if you add them.</p>}
+  {REQUESTS_OPEN && <p>For a bulk request: the pieces you ask for and how many, what you choose for a piece, your name and phone number, and the company or group, budget, date, notes, photos, email, delivery address and pincode if you add them.</p>}
   <p>If you message us on WhatsApp, Instagram or email, for example about a custom order, we see what you send there.</p>
 
   <h2>Why</h2>
   <p>To check, make and send your order, and to reply to you. We use your phone number to reach you on WhatsApp about your order.</p>
-  {REQUESTS_OPEN && <p>For a custom request we use your details to reply, and for the order that may follow. We use your photos only to quote and make your order, and never publish them.</p>}
+  {REQUESTS_OPEN && <p>For a custom or bulk request we use your details to reply, and for the order that may follow. A delivery address in a bulk request is for the delivery price and for sending the order. We use your photos only to quote and make your order, and never publish them.</p>}
 
   <h2>Where it goes</h2>
   <p>Your order is kept in a private Google Sheet and emailed to us. Your pincode is sent to a public pincode service to fill in and check your city and state. The courier gets your name, address and phone number.</p>
-  {REQUESTS_OPEN && <p>A custom request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your phone before it is sent. This removes the location and camera details in it.</p>}
+  {REQUESTS_OPEN && <p>A custom or bulk request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your phone before it is sent. This removes the location and camera details in it.</p>}
+  {STATUS_OPEN && <p>When you check an order here, its reference and your phone number are sent to us to find it. The status page does not save them in your browser. We count wrong tries for 10 minutes, to make guessing harder.</p>}
   <p>We never ask for your UPI PIN, card number or bank password.</p>
   {(LEGAL.analytics || SITE.showOwnerMarkers) && (
     <p><LegalFact value={LEGAL.analytics} marker="[OWNER: confirm whether site analytics is switched on, and name it]" /></p>
@@ -41,10 +44,11 @@ const old = SITE.ordering === 'old';
   {old ? <p>Your cart is saved in your browser, and so are your last order's number and amount, so the payment screen can open again. The link that brought you here is kept while the tab is open. The order form is not saved in your browser.</p>
   : <p>Your cart is saved in your browser, with what you chose for a piece. So are your last order's number, amount, status and time, so that order can open again. The site and link that brought you here are kept while the tab is open. When you place an order, they also stay on your phone until that order is saved. If it is not saved, they stay until your next order. What you type in the order form is kept in this tab until your order is saved or you close the tab. We also keep a number that stops two tabs from placing the same order twice. It does not hold your details.</p>}
 
-  {REQUESTS_OPEN && <p>What you send in a custom request is kept in this tab until the request is saved, you clear the page or close the tab. If you open the page again after more than 24 hours, it is removed. After the request is saved, the tab keeps only its number and how many photos arrived, until you finish. Your photos are never kept in the browser.</p>}
+  {REQUESTS_OPEN && <p>{!old && 'The bulk form is filled with the pieces in your cart, and does not change your cart. '}What you send in a custom or bulk request is kept in this tab until the request is saved, you clear the page or close the tab. If you open the page again after more than 24 hours, it is removed. After the request is saved, the tab keeps only its number and how many photos arrived, until you finish. Your photos are never kept in the browser.</p>}
 
   <h2>Keeping and deleting your details</h2>
-  <p>We do not delete records automatically. To have your details deleted, message us on WhatsApp. We delete your personal details from our order records and order emails. We keep the order reference, pieces and total.</p>
-  {REQUESTS_OPEN && <p>This also goes for a custom request. Its photos are not deleted automatically. We delete them, with your details, when you ask.</p>}
-  <p>A deleted record can stay in our weekly backups for up to 8 weeks.</p>
+  <p>We do not delete records automatically. To have your details deleted, message us on WhatsApp. We delete your personal details from our order records and order emails. If an order is not delivered yet, we delete them after it is delivered.</p>
+  <p>We keep the order reference, pieces, amounts, dates, status, payment number and how you found us.</p>
+  {REQUESTS_OPEN && <p>This also goes for a custom or bulk request, with the company name and delivery address in it. Its photos are not deleted automatically. We delete them, with your details, when you ask.</p>}
+  <p>A deleted record can stay in our weekly backups for up to 8 weeks. Google also keeps older versions of our Sheet, which we cannot delete.</p>
 </PolicyPage>

@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest';
 import { products } from '../../src/data/products';
 import { SITE } from '../../src/config/site.mjs';
 import { REQUESTS_OPEN } from '../../src/components/request/open';
+import { STATUS_OPEN } from '../../src/components/status/open';
 import { payablePrice } from '../../src/lib/pricing';
 
 const DIST = join(process.cwd(), 'dist');
@@ -178,16 +179,37 @@ describe.skipIf(!built)('home and landing pages', () => {
   });
 });
 
-describe.skipIf(!built)('the custom request form (L4-1)', () => {
+describe.skipIf(!built)('the order status page (L5-1)', () => {
+  // Words that only its page, links, script and style hold.
+  const marks = /order-status\/|status-form|os-page|os-steps|We could not find that order/;
+  const found = built
+    ? readdirSync(DIST, { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => marks.test(f) || (/\.(?:html|js|css|xml|json|txt)$|_(?:headers|redirects)$/.test(f) && marks.test(read(f))))
+    : [];
+
+  it(STATUS_OPEN ? 'is open: its page, script and style are there' : 'is closed: nothing of it is in the build', () => {
+    if (!STATUS_OPEN) return expect(found).toEqual([]);
+    expect(found).toContain('order-status/index.html');
+    expect(found.some((f) => f.endsWith('.js'))).toBe(true);
+    const html = read('order-status/index.html');
+    expect(html).toContain('<meta name="robots" content="noindex"');
+    expect(html).toContain('<meta name="referrer" content="no-referrer"');
+    expect(html).not.toContain('cloudflareinsights');
+    expect(read('sitemap-0.xml')).not.toContain('/order-status/');
+    expect(read('privacy/index.html')).toContain('When you check an order here');
+    expect(read('index.html')).toContain('href="/order-status/"');
+  });
+});
+
+describe.skipIf(!built)('the custom and bulk request forms (L4-1, L4-2)', () => {
   // The words that only its page, links, script, style and privacy lines hold.
-  const marks = /custom-order|tk_request_v1|request-form|\.rq-|rq-page|For a custom request:/;
+  const marks = /custom-order|bulk-order|tk_request_v1|tk_bulk_v1|request-form|\.rq-|rq-page|For a (?:custom|bulk) request:/;
   const found = built
     ? readdirSync(DIST, { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => marks.test(f) || (/\.(?:html|js|css|xml|json|txt)$|_(?:headers|redirects)$/.test(f) && marks.test(read(f))))
     : [];
 
   it(REQUESTS_OPEN ? 'is open: its page, script and privacy lines are there' : 'is closed: nothing of it is in the build', () => {
     if (!REQUESTS_OPEN) return expect(found).toEqual([]);
-    expect(found).toEqual(expect.arrayContaining(['custom-order/index.html', 'privacy/index.html']));
+    expect(found).toEqual(expect.arrayContaining(['custom-order/index.html', 'bulk-order/index.html', 'privacy/index.html']));
     expect(found.some((f) => f.endsWith('.js'))).toBe(true);
   });
 });

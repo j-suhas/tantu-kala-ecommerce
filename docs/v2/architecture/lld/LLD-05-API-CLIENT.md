@@ -371,7 +371,8 @@ and `review.create`.
 
 | Actions                                                                   | Automatic retries                                                  |
 | ------------------------------------------------------------------------- | ------------------------------------------------------------------ |
-| `order.status`, `order.payInfo`, `campaign.remaining`                     | 2, after 1 s and 3 s                                               |
+| `order.payInfo`, `campaign.remaining`                                     | 2, after 1 s and 3 s                                               |
+| `order.status`                                                            | 1, after 1 s: a wrong pair counts also when its answer gets lost (L5-1) |
 | `order.create`, `request.create`, `review.create`                         | 1, after 2 s, with the **same key** and the same payload (A-3)     |
 | `order.claimPaid`                                                         | 1, after 2 s; a repeat changes nothing                             |
 | `request.uploadPhoto`                                                     | 1, after 2 s, with the same photo and token; then Retry for that photo |
