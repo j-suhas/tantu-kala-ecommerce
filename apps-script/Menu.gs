@@ -6,12 +6,19 @@
 function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Tantu Kala')
+    .addItem('Log off-site order', 'logOffsiteOrder')
+    .addItem('Make payment link', 'makePaymentLink')
     .addItem('Mark paid', 'markPaid')
     .addItem('Mark shipped', 'markShipped')
     .addItem('Undo Mark paid', 'undoMarkPaid')
     .addSeparator()
     .addItem('Take orders on the site', 'openOrders')
     .addItem('Stop orders on the site', 'closeOrders')
+    .addSeparator()
+    .addItem('Check', 'checkBeforePublish')
+    .addItem('Publish', 'publishSite')
+    .addItem('Is it live?', 'isItLive')
+    .addItem('Restore settings', 'restoreSettings')
     .addSeparator()
     .addItem('Set up the daily jobs', 'setUpDailyJobs')
     .addSeparator()
@@ -96,7 +103,10 @@ function changeTestSheet_(empty) {
   const done = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
     if (book.getSpreadsheetTimeZone() !== 'Asia/Kolkata') book.setSpreadsheetTimeZone('Asia/Kolkata');
     const open = makeTabs_(book, empty);
-    if (empty) forgetTotals_();
+    if (empty) {
+      forgetTotals_();
+      props.setProperty('LAST_PUBLISHED', '');
+    }
     SpreadsheetApp.flush();
     return open;
   });

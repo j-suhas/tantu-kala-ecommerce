@@ -4,6 +4,7 @@
 import '../../styles/shop.css';
 import FilterBar from './FilterBar';
 import ProductCard from '../ProductCard.astro';
+import { customOrderHref } from '../request/open';
 import { canSortNew } from '../../lib/filters';
 import type { ProductSummary } from '../../lib/catalog';
 import type { ShopState } from '../../lib/urls';
@@ -36,7 +37,7 @@ const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
     types={chipTypes}
     occasions={occasions}
     canNew={canSortNew(catalog)}
-    customHref="/contact/#custom"
+    customHref={customOrderHref}
   />
 
   <ul class="sh-grid" data-shop-grid>

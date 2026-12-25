@@ -21,6 +21,7 @@ var MESSAGES_ = {
 var NOT_FOUND_ = {
   'order.claimPaid': 'We could not find an order with those details.',
   'order.payInfo': 'This payment link is not valid.',
+  'order.status': 'We could not find an order with those details.',
   'request.uploadPhoto': 'This photo could not be added. Please send it on WhatsApp.',
 };
 
@@ -72,6 +73,8 @@ function handlerOf_(action) {
       return claimPaid_;
     case 'order.payInfo':
       return payInfo_;
+    case 'order.status':
+      return orderStatus_;
     case 'request.create':
       return createRequest_;
     case 'request.uploadPhoto':

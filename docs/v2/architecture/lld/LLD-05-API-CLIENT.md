@@ -109,7 +109,7 @@ Examples: `tests/contracts/legacy.json`.
   `Expired` and `Cancelled` the server also notes the time of the claim and tells the owner (LLD-06 §3),
   because this customer may have paid. LLD-04 §4a has the screen and the text for each status, and says when
   the pay screen closes by itself.
-- **`order.status`** gives in `updatedAt` the time of the last status change. It leaves out a tracking number that breaks the `consignment` rule or is a phone number
+- **`order.status`** gives in `updatedAt` the time of the last status change, and the parcel only for `Shipped` and `Delivered`. It leaves out a tracking number that breaks the `consignment` rule or is a phone number
   typed in the wrong cell, and a link that is not https (R-22).
 - **`order.payInfo`** does not return a payee or UPI ID. The page takes both from `SITE.upi` (R-05).
 - **`request.uploadPhoto`** serves requests and reviews: a token works only with the ID it came with, for

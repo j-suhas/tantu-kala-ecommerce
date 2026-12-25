@@ -1,3 +1,17 @@
+# L4-1 part A: review
+
+**tk-security (Opus), 25 Dec:** approve while closed. 1 Major before opening (the privacy page said nothing about requests and photos), 4 Minor; repaired in 9527551. R-10, R-15 and R-37 closed for this half.
+
+**tk-reviewer (Opus), 25 Dec:** approve. 6 Minor, 2 Nit; repaired in 0f2f399 and 26a9db1. Rulings 1 to 42 confirmed.
+
+**Before the page opens** (`src/components/request/open.ts`): the script live with its property `REQUESTS_OPEN` = `true`, `/custom-order/` in the URL registry, the browser tests into CI, `check:seo` on an open build, one run against the real script, one photo from an iPhone.
+
+**Later:** `clean` of form-checks and the shared styles stand twice. SECURITY.md at SEC-REL: T7 "Request photos are redrawn on the phone; the original, its name and its location are never sent." T4 "Upload tokens stay in page memory; an unfinished request stays in its tab only, for 24 hours at most." T12 "The privacy page names request details and photos whenever the form is open."
+
+Verdict: approve
+
+---
+
 # L4-1 part B: review
 
 **tk-security (Opus), 25 Dec:** first changes needed: 1 Major (copies of one photo could fill the Drive, R-38), 5 Minor. Repaired in 1209d2f. Second look: approve. R-10, R-14, R-18, R-28, R-32, R-37, R-38, R-39 and R-42 closed in code; Google's consent still to be seen.

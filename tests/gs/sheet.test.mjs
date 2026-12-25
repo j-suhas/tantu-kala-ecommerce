@@ -98,7 +98,7 @@ describe('references (B-1)', () => {
   });
 });
 
-const TABS = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Log', 'PriceList'];
+const TABS = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Publish log', 'Log', 'PriceList'];
 
 describe('migrate and reset on the test Sheet', () => {
   test('migrate makes every tab with the columns of LLD-06 section 4', () => {
@@ -106,6 +106,7 @@ describe('migrate and reset on the test Sheet', () => {
     s.ctx.migrateTestSheet();
     expect(s.g.sheets.map((t) => t.name)).toEqual(TABS);
     const doc = readFileSync('docs/v2/architecture/lld/LLD-06-BACKEND.md', 'utf8');
+    expect(s.sheet('Publish log').rows).toEqual([['time', 'version', 'snapshot', 'result']]);
     for (const tab of TABS) {
       const row = doc.split('\n').find((l) => new RegExp(`^\\| ${tab} +\\|`).test(l) && l.includes('\u00b7'));
       const columns = row.split('|')[2].replace(/\*\*/g, '').split('\u00b7').map((c) => c.trim().split(' (')[0]);
