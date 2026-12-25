@@ -13,9 +13,8 @@ const feed = () => structuredClone(load('pricing-feed').feed);
 /** Starts the menu item and answers its windows. Gives the text of the last one. An answer null closes a window. */
 function log(s, ...answers) {
   s.g.answers = answers;
-  s.g.canAsk = true; // the harness learns the menu items with work/L6-1/shared.patch
   s.g.dialogs.length = 0;
-  try { s.ctx.logOffsiteOrder(); } finally { s.g.canAsk = false; }
+  s.ctx.logOffsiteOrder();
   expect(s.g.answers, 'answers nobody asked for').toEqual([]);
   return s.g.dialogs.at(-1)?.text ?? '';
 }
@@ -212,6 +211,17 @@ describe('her own price', () => {
     expect(text).toContain('until 2026-01-11');
     expect(text).not.toContain('made to a photo');
   });
+  test('a price for "taken along" goes when an address is typed after all, and the other way round', () => {
+    const s = shop();
+    log(s, ...five('2 sample rakhi red', { address: '' }), '', '', '', '5', ADDRESS, '');
+    expect(orders(s)[0]).toMatchObject({ itemsSubtotal: 360, delivery: 89, ownerNotes: '' });
+  });
+  test('30 seconds after a good price list nothing says that the site did not answer', () => {
+    const s = shop();
+    log(s, ...five().slice(0, 4), () => { s.g.now += 30_000; return ADDRESS; }, '');
+    expect(orders(s)).toHaveLength(1);
+    expect(texts(s).join()).not.toContain('did not answer');
+  });
   test('taken along in person: no address, the goods at the price of the shop, three times Enter', () => {
     const s = shop();
     log(s, ...five('2 sample rakhi red', { channel: '3', address: '' }), '', '', '', '');
@@ -361,7 +371,6 @@ describe('one order, whatever happens', () => {
           throw new Error('Google is away');
         };
         s.g.answers = [...five(), () => { from = p.n; return ''; }, '', '', ''];
-        s.g.canAsk = true;
         try { s.ctx.logOffsiteOrder(); } catch { /* the window itself */ }
         const about = `${when} call ${k}: ${p.calls[from + k - 1]}`;
         if (/^(prompt|Ui|SpreadsheetApp\.getUi)/.test(p.calls[from + k - 1])) {

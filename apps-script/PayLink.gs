@@ -111,9 +111,12 @@ function noLinkWords_(row, code) {
     if (row.status === 'Placed') return is + ', but a payment is noted in paymentRef. Look at that payment first, see Mark paid in the README.';
     return is + ', so there is nothing to pay.';
   }
+  // This customer has no "I've paid" button, so a closed order may well be a paid one (R-09).
+  if (row.status !== 'Placed' && row.paymentRef !== '') return is + ', and a payment is noted in paymentRef. If you sent it back and the customer orders again, log a new order.';
+  const look = row.status === 'Placed' ? '' : ' First look in your UPI app: did the money come' + (row.claimedAt === '' ? '' : ', as the customer said') + '? Then choose Mark paid.';
   const lastDay = row.quoteValidUntil === '' ? null : dayOf_(row.quoteValidUntil);
   const isOver = row.quoteValidUntil !== '' && (lastDay === null || indiaDay_(Date.now()) > lastDay);
   const steps = (isOver ? ['type a new last day in quoteValidUntil, like 2026-01-31'] : []).concat(row.status === 'Placed' ? [] : ['set the status to Placed']);
   const why = row.status === 'Placed' ? 'the price of ' + row.ref + ' was good until ' + lastDay : is;
-  return why + '. If the customer still gets it at this price, ' + steps.join(', then ') + ', and try again.';
+  return why + '.' + look + (look ? ' Not paid, and the customer' : ' If the customer') + ' still gets it at this price' + (look ? '? Then ' : ', ') + steps.join(', then ') + ', and try again.';
 }

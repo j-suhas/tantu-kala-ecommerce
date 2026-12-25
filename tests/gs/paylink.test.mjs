@@ -26,9 +26,8 @@ const setItems = (s, ref, lineTotal) => { for (const [i, r] of s.rows('OrderItem
 const make = (s, ref = ME, ...answers) => {
   if (ref) select(s, ref);
   s.g.answers = answers;
-  s.g.canAsk = true; // the harness learns the two new menu items with work/L6-1/shared.patch
   s.g.dialogs.length = 0;
-  try { s.ctx.makePaymentLink(); } finally { s.g.canAsk = false; }
+  s.ctx.makePaymentLink();
   return s.g.dialogs.at(-1)?.text ?? '';
 };
 const linkIn = (text) => /https?:\/\/\S+/.exec(text)?.[0];
@@ -208,6 +207,19 @@ describe('the menu item', () => {
     // An old quote that is only set back to Placed would close again.
     expect(make(order({ status: 'Expired', quoteValidUntil: '2025-12-31' }))).toMatch(/quoteValidUntil/);
     expect(make(order({ status: 'Expired', quoteValidUntil: '2026-12-31' }))).not.toMatch(/quoteValidUntil/);
+  });
+  test('R-09: a closed order may be a paid one, so she looks for the money before she asks for it', () => {
+    for (const status of ['Expired', 'Cancelled']) {
+      const got = make(order({ status }));
+      expect(got.indexOf('First look in your UPI app'), status).toBeGreaterThan(0);
+      expect(got.indexOf('Mark paid')).toBeLessThan(got.indexOf('Placed'));
+      expect(got).not.toContain('as the customer said');
+      expect(make(order({ status, claimedAt: new Date(DAY) }))).toContain('as the customer said');
+      const refunded = make(order({ status, paymentRef: UTR }));
+      expect(refunded).toContain('log a new order');
+      expect(refunded).not.toMatch(/set the status|try again/);
+    }
+    expect(make(order({ quoteValidUntil: '2025-12-31' }))).not.toContain('UPI app'); // Placed: only its last day is over
   });
   test('no order selected: it asks for the reference; Cancel and an unknown one make no link', () => {
     const s = order();

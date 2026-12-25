@@ -136,6 +136,7 @@ function askAddress_(ui, draft) {
     if (!pin) return false;
     got.pincode = pin.value;
   }
+  if ((draft.address || '') === '' !== (got.value === '')) draft.own = null; // that price was with or without delivery
   draft.address = got.value;
   draft.pincode = got.pincode;
   return true;
@@ -171,7 +172,7 @@ function readExtras_(typed) {
 
 /* ------------------------------ Pieces ------------------------------ */
 
-/** The price list of the site, or null. `isOld`: the site did not answer now. */
+/** The price list of the site, or null. Its `isOld` is for a page with a buildId, and this window has none. */
 function pricesNow_(run) {
   return soft_(function () {
     return priceList_(run, false);
@@ -355,7 +356,7 @@ function listPrice_(draft, run) {
   const { code, detail } = priced.reply.error;
   // Without amounts to compare with, an order that is fine gets the right ones as "the price changed".
   if (code === 'PRICE_CHANGED') {
-    return { amounts: detail.totals, lines: detail.lines, offerLabel: detail.offerLabel, codeStatus: detail.codeStatus, isOld: prices.isOld };
+    return { amounts: detail.totals, lines: detail.lines, offerLabel: detail.offerLabel, codeStatus: detail.codeStatus, isOld: !prices.isFresh };
   }
   if (code === 'QUOTE_REQUIRED') {
     const why = detail.reason === 'large-item' ? 'A large piece is in it' : 'There are many pieces in it';
@@ -509,7 +510,8 @@ function saveDraft_(ui, draft, priced, run) {
       return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twin.ref + '.' };
     }
     const work = draftWork_(draft, priced, run, new Date());
-    if (twin && twin.isMine && twin.payloadHash !== work.hash) {
+    if (twin && twin.isMine && twin.payloadHash === work.hash) return { text: savedWords_(twin) };
+    if (twin && twin.isMine) {
       return { text: twin.ref + ' was saved at the first try, \u20b9' + twin.total + '. What changed after that is not in it. Correct its row, or for another total set it to Cancelled and log a new order.' };
     }
     draft.isTried = true;

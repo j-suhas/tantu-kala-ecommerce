@@ -183,7 +183,8 @@ text, copy it, and send it to this customer only. Whoever has the link sees the 
 order shows the same message at its end.
 
 The link stays the same however often you make it. It shows an amount only while the order is `Placed`, and for your own price
-only until its last day. Once the order is paid, cancelled or expired, it shows no amount. For another price, set the order to `Cancelled` and log a
+only until its last day. Once the order is paid, cancelled or expired, it shows no amount. Before you set such an order back to
+`Placed`, look in your UPI app: this customer has no "I've paid" button, so the money can be there. Then choose Mark paid. For another price, set the order to `Cancelled` and log a
 new one: the old link then shows no amount any more. Never change the total of a saved order.
 
 No link is made when the amounts in the row do not fit together, or when `SITE_URL` and `ENV` do not belong together: the
