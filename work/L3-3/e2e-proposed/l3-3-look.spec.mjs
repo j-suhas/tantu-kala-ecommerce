@@ -150,7 +150,7 @@ test('nothing moves for someone who asked for less motion', async ({ page }) => 
 test('M1 and M2: room under the heading, and after "too many orders" WhatsApp is the solid first button', async ({ page }) => {
   await closeNetwork(page);
   await STATES['23-too-many-orders'](page);
-  const gap = await page.evaluate(() => document.querySelector('.co-notice').getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom);
+  const gap = await page.evaluate(() => document.querySelector('#checkout .co-notice').getBoundingClientRect().top - document.querySelector('h1').getBoundingClientRect().bottom);
   expect(gap).toBeGreaterThanOrEqual(12);
   const buttons = page.locator('#checkout .co-btn');
   await expect(buttons).toHaveText(['Send this order on WhatsApp', 'Try again']);

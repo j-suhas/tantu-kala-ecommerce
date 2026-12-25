@@ -58,3 +58,4 @@ LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix rou
 | 47 | Browser tests always use the built site, also without `CI` | The new tests read the policy file and the script files, which the development server does not have; and what ships is tested | The run starts a little later |
 | 48 | On the pages of the switch (`'whatsapp'`, and a word nobody knows) one build serves all workers | They send nothing to a sheet, so nothing can get mixed up. Four more builds would cost a minute | – |
 | 49 | `price` is no longer written on the "Add to cart" button | Nothing reads it: the cart takes prices from the product data | – |
+| 50 C | In CI, `l3-1-tabs` runs on android-small only. The other new files that iphone leaves out each have their reason in `NOT_ON_IPHONE` | Two pages at once in WebKit are the slowest tests; `l3-3-tabs` still has two tabs on iphone. `npm run test:e2e` without `CI` runs everything on every device | One word in `CI_SPECS` |

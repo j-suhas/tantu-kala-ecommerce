@@ -93,8 +93,8 @@ test('only the address differs: the bag is empty then, the text is still there, 
   const { other, sentB, letA } = await two(page, context, OTHER, null, KEY);
   await press(other);
   await sentBy(other, sentB);
-  letA();
   await expect(id(other, 'place-failed')).toBeVisible();
+  letA();
   await notHers(other);
   await expect(id(other, 'bag-empty')).toBeVisible();
   await page.evaluate((l) => localStorage.setItem('tk_cart_v2', JSON.stringify(l)), A);

@@ -933,14 +933,14 @@ diff --git a/playwright.config.mjs b/playwright.config.mjs
  
  const phone = (width, height) => ({ ...devices['Pixel 7'], viewport: { width, height } });
  const all = [
-@@ -53,22 +65,29 @@
+@@ -53,22 +65,30 @@
    // the device and data testers' specs (keyboard, focus, fonts, pasted and Devanagari text) and the
    // wildcard rounds.
    iphone: [
 -    'core-order', 'cart-r', '*-device*', '*-data*', '*-journey*', '*-wild*', 'sd1-breaker',
 -    'fix1-look', 'l1-2-product', 'l7-1-seo', 'r1-parity', 'r2-harden',
 +    'core-order', '*-device*', '*-data*', '*-journey*', '*-wild*', 'l1-2-product', 'l7-1-seo', 'r1-parity',
-+    'l3-1-bag', 'l3-1-press', 'l3-1-tabs', 'l3-3-pay', 'l3-3-tabs',
++    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs',
    ],
 -  // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the
 -  // device specs, the wildcard rounds (one is desktop only) and the shop filter panel.
@@ -962,8 +962,9 @@ diff --git a/playwright.config.mjs b/playwright.config.mjs
 +  'l3-1-look': 'measures at its own widths; l3-1-device and l3-3-device look on iphone',
 +  'l3-1-memory': 'starts a Chromium of its own',
 +  'l3-1-money': 'sums in the page; l3-1-journey and l3-3-pay compare every amount on iphone',
-+  'l3-1-orders': 'repeats of the order path with several tabs; l3-1-tabs and l3-3-tabs run on iphone',
-+  'l3-1-privacy': 'what storage holds; l3-1-tabs and l3-3-pay read it on iphone',
++  'l3-1-orders': 'repeats of the order path with several tabs; l3-3-tabs runs on iphone',
++  'l3-1-privacy': 'what storage holds; l3-3-pay reads it on iphone',
++  'l3-1-tabs': 'two tabs, slow; l3-3-tabs has two tabs on iphone',
 +  'l3-1-switch': 'no path to an order; l3-1-bag has the whatsapp page on iphone',
 +  'l3-3-breaker': 'the hard cases of l3-3-pay, which runs on iphone',
 +  'l3-3-breaker-owner': 'the owner in the Sheet; the phone has no part in it',
@@ -971,7 +972,7 @@ diff --git a/playwright.config.mjs b/playwright.config.mjs
    'ver1-breaker': 'skips itself outside android-small',
    'ver1-breaker-csp': 'skips itself outside android-small',
  };
-@@ -89,5 +108,5 @@
+@@ -89,5 +109,5 @@
    reporter: [['list'], ['html', { open: 'never', outputFolder: 'playwright-report' }]],
    use: { baseURL: siteOf(slot), trace: 'retain-on-failure', screenshot: 'only-on-failure' },
    projects: CI ? ciProjects : all,

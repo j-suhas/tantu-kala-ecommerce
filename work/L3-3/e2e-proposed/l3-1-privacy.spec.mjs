@@ -38,6 +38,7 @@ test('after an order: nowhere in the browser, and only one request had it', asyn
   expect(await found(page)).toEqual([]);
   await page.reload();
   expect(await found(page)).toEqual([]);
+  await page.waitForTimeout(800); // a tap right after the screen came does not count
   await id(page, 'leave-order').click();
   expect(await found(page)).toEqual([]);
   await page.goto('/shop/');
@@ -104,6 +105,7 @@ test('a second order for another person starts with an empty form, also after ty
   await expect(id(page, 'order-screen')).toBeVisible();
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-200","qty":1}]'));
   await page.reload();
+  await page.waitForTimeout(800); // a tap right after the screen came does not count
   await id(page, 'leave-order').click();
   for (const f of Object.keys(WHO)) await expect(id(page, `field-${f}`)).toHaveValue('');
   await id(page, 'field-name').fill('Other Person');

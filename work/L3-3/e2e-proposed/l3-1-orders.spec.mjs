@@ -144,10 +144,12 @@ test('a second order after the first is a second order, also for the same piece'
   await open(page);
   await id(page, 'place-order').click();
   const first = await id(page, 'order-ref').innerText();
+  await page.waitForTimeout(800); // a tap right after the screen came does not count
   await id(page, 'leave-order').click();
   await page.evaluate((s) => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: s, qty: 1 }])), piece);
   await page.reload();
   await expect(id(page, 'order-ref')).toHaveText(first); // the unpaid one first
+  await page.waitForTimeout(800); // a tap right after the screen came does not count
   await id(page, 'leave-order').click();
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
