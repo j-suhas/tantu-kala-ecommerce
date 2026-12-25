@@ -2,6 +2,7 @@
 // Home making-story band: umber, one real photo, short text, one way to ask about a custom piece.
 // The story in the owner's own words is still an open input (D-114), so the text uses only catalog-level facts.
 import { getProduct, productImage, productImageWebp } from '../../data/products';
+import { customOrderHref } from '../request/open';
 
 interface Props { photoSlug: string; alt: string; ownerNote?: string; }
 const { photoSlug, alt, ownerNote } = Astro.props;
@@ -20,7 +21,7 @@ const photo = getProduct(photoSlug);
       <h2 id="h-story">Made by hand, one piece at a time</h2>
       <p>Every piece is made to order: crochet, macramé and pipe cleaner. Handmade in Delhi &amp; Pune.</p>
       {ownerNote && <p class="owner-line"><span class="owner">{ownerNote}</span></p>}
-      <a class="btn" href="/contact/#custom" data-testid="story-custom">Start a custom order</a>
+      <a class="btn" href={customOrderHref} data-testid="story-custom">Start a custom order</a>
     </div>
   </div>
 </section>
