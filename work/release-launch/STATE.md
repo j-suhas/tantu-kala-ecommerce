@@ -1,4 +1,4 @@
-# Launch sprint state (updated 25 Dec 2026, 15:25)
+# Launch sprint state (updated 25 Dec 2026, 16:03)
 Release branch: release/launch   Wave: 5 to 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -32,7 +32,7 @@ Release branch: release/launch   Wave: 5 to 7
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (25 Dec, 15:25).** At most 3 agents from 08:00 to 22:00, 4 at night. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`), L6-1 part B (a5a47f79ae9532bf3, `task/L6-1-b-page`), repairs of final review area 1 (`task/FIX-review-script`). L4-2 is PR 116 and waits for CI. Final review: `FINAL-REVIEW.md`. Next in line: review areas 3 and 4, ROB-1 part B after L3-3 part B, then area 2, SEC-REL, NFR-PASS, DES-REL
+- **Restart here (25 Dec, 16:03).** At most 3 agents from 08:00 to 22:00, 4 at night. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`), L6-1 part B (a5a47f79ae9532bf3, `task/L6-1-b-page`), repairs of final review area 1 (afcb639287548f2b9, `task/FIX-review-script`). L4-2 is merged (#116, 597e7ab), closed by `REQUESTS_OPEN`; what comes before opening is in `work/L4-2/review.md`. Final review: `FINAL-REVIEW.md`. Next in line: review areas 3 and 4, ROB-1 part B after L3-3 part B, then area 2, SEC-REL, NFR-PASS, DES-REL
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
@@ -74,7 +74,7 @@ Release branch: release/launch   Wave: 5 to 7
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 115)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 116)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
