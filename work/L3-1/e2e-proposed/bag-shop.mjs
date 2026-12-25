@@ -97,6 +97,12 @@ export async function fill(page, who = WHO) {
   for (const [field, value] of Object.entries(who)) await page.getByTestId(`field-${field}`).fill(value);
 }
 
+/** An answer that waits until the test lets it go: `{ ...reply, until: hold.until }`, then `hold.release()`. */
+export function holdAnswer() {
+  let release;
+  const until = new Promise((r) => (release = r));
+  return { until, release };
+}
 /** Answers in place of the order script. One reply for each request; the last one repeats. Gives what was sent. */
 export async function answer(page, ...replies) {
   const sent = [];
@@ -107,7 +113,8 @@ export async function answer(page, ...replies) {
     const next = replies[Math.min(sent.length, replies.length) - 1];
     const reply = typeof next === 'function' ? next(body) : next;
     if (reply === 'offline') return route.abort();
-    const { wait, ...json } = reply;
+    const { wait, until, ...json } = reply;
+    await until;
     if (wait) await new Promise((r) => setTimeout(r, wait));
     await route.fulfill({ json: { serverTime: new Date().toISOString(), ...json } }).catch(() => {}); // the page may be gone
   });

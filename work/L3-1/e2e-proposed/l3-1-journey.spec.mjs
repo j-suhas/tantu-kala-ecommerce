@@ -2,7 +2,7 @@
 // R-26, R-34; LLD-04 section 7). Amounts typed here were worked out by hand.
 import { test, expect } from '@playwright/test';
 import { FAKE } from './playwright.config.mjs';
-import { FIX, NO, TOKEN, WHO, answer, closeNetwork, festival, fill, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
+import { FIX, NO, TOKEN, WHO, answer, closeNetwork, festival, fill, holdAnswer, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];
 const OWN = [{ slug: 'own', qty: 1, personalisation: { initials: 'QZX', colour: 'Red' } }];
@@ -82,7 +82,8 @@ for (const from of ['the shop', 'samples']) test(`a real order, pieces from ${fr
 });
 
 test('500 and 200 with 20% off, delivery 89 and wrap 30 is 679, and that is what is sent', async ({ page }) => {
-  const sent = await answer(page, { wait: 300, ...NO({ code: 'SERVER', message: 'x', retryable: false }) });
+  const hold = holdAnswer();
+  const sent = await answer(page, { until: hold.until, ...NO({ code: 'SERVER', message: 'x', retryable: false }) });
   await openBag(page, AB);
   await expect(id(page, 'sum-pieces')).toHaveText('₹700');
   await expect(id(page, 'sum-offer')).toHaveText('−₹140');
@@ -98,6 +99,7 @@ test('500 and 200 with 20% off, delivery 89 and wrap 30 is 679, and that is what
   await place(page);
   await expect(id(page, 'place-order')).toHaveAttribute('aria-busy', 'true');
   await expect(id(page, 'placing')).toBeVisible();
+  hold.release();
   await expect(id(page, 'place-failed')).toBeVisible();
   expect(sent).toHaveLength(1);
   expect(sent[0].payload).toEqual({

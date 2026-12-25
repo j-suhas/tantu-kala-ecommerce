@@ -1,7 +1,7 @@
 // L3-1 part B, fix round 2: what a press may do, and what she sees around it.
 import { test, expect } from '@playwright/test';
 import { WHATSAPP_URL } from './playwright.config.mjs';
-import { NO, WHO, answer, closeNetwork, fill, openBag, saved } from './bag-shop.mjs';
+import { NO, WHO, answer, closeNetwork, fill, holdAnswer, openBag, saved } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];
 const id = (page, name) => page.getByTestId(name);
@@ -51,20 +51,49 @@ test('S2: a press that leaves the cursor in the quantity orders nothing old', as
   expect(sent[0].payload.items).toEqual([{ slug: 'full-200', qty: 2 }]);
 });
 
-test('S3: two separate taps: the second one does not order a total that has just changed', async ({ page }) => {
+/**
+ * Taps without a pause from the moment the button names `total` until 0.6 seconds later, all of them too early. Measured
+ * in the page: on a busy computer the test itself would come after the 0.7 seconds. `firstTap`: a tap that causes the change.
+ */
+const tapTooEarly = (page, total, firstTap = false) =>
+  button(page).evaluate(async (b, [total, firstTap]) => {
+    const tap = () => {
+      const finger = { bubbles: true, cancelable: true, pointerType: 'touch', isPrimary: true };
+      b.dispatchEvent(new PointerEvent('pointerdown', finger));
+      b.dispatchEvent(new PointerEvent('pointerup', finger));
+      b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+    };
+    const changed = new Promise((done) => {
+      new MutationObserver((_, watch) => {
+        if (!b.textContent.includes(total)) return;
+        watch.disconnect();
+        done();
+      }).observe(b, { childList: true, characterData: true, subtree: true });
+    });
+    if (firstTap) tap();
+    await changed;
+    const from = performance.now();
+    let taps = 0;
+    for (; performance.now() - from < 600; taps++) {
+      tap();
+      await new Promise((r) => setTimeout(r, 50));
+    }
+    return { taps, ordered: b.getAttribute('aria-busy') === 'true' };
+  }, [total, firstTap]);
+
+test('S3: separate taps: none of them orders a total that has just changed', async ({ page }) => {
   const sent = await answer(page, saved());
   await ready(page, [{ slug: 'full-200', qty: 1 }]);
   await id(page, 'line-qty').fill('2');
-  await tap(page);
+  const { taps, ordered } = await tapTooEarly(page, '₹489', true);
+  expect(taps).toBeGreaterThan(0);
+  expect(ordered).toBe(false);
   await expect(page.getByRole('alert')).toContainText('Your total is now ₹489');
-  await tap(page);
-  await page.waitForTimeout(250);
-  await tap(page);
-  await page.waitForTimeout(300);
   expect(sent).toHaveLength(0);
-  await page.waitForTimeout(500);
+  await page.waitForTimeout(800);
   await tap(page);
   await expect(id(page, 'order-total')).toHaveText('₹489');
+  expect(sent).toHaveLength(1);
 });
 
 test('S3: a total that another tab changed under her finger', async ({ page, context }) => {
@@ -72,14 +101,17 @@ test('S3: a total that another tab changed under her finger', async ({ page, con
   await ready(page);
   const other = await context.newPage();
   await other.goto('/robots.txt');
+  await page.waitForTimeout(800); // so that only the change below can stop a tap
+  const early = tapTooEarly(page, '₹800');
   await other.evaluate(() => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: 'full-1000', qty: 1 }])));
-  await expect(button(page)).toHaveText('Place order for ₹800');
-  await tap(page);
-  await page.waitForTimeout(300);
+  const { taps, ordered } = await early;
+  expect(taps).toBeGreaterThan(0);
+  expect(ordered).toBe(false);
   expect(sent).toHaveLength(0);
-  await page.waitForTimeout(600);
+  await page.waitForTimeout(800);
   await tap(page);
   await expect(id(page, 'order-total')).toHaveText('₹800');
+  expect(sent).toHaveLength(1);
 });
 
 for (const [name, now] of [['another bag', [{ slug: 'full-1000', qty: 1 }]], ['a bag that needs a quote', [{ slug: 'full-200', qty: 30 }]], ['an empty bag', []]])
@@ -104,7 +136,8 @@ for (const [name, now] of [['another bag', [{ slug: 'full-1000', qty: 1 }]], ['a
   });
 
 test('C3: the bag of another tab does not change the page while the first try is on its way', async ({ page, context }) => {
-  await answer(page, (b) => ({ ...saved()(b), wait: 2000 }));
+  const hold = holdAnswer();
+  await answer(page, (b) => ({ ...saved()(b), until: hold.until }));
   await ready(page);
   await button(page).click();
   await expect(id(page, 'placing')).toBeVisible();
@@ -114,6 +147,7 @@ test('C3: the bag of another tab does not change the page while the first try is
   await page.waitForTimeout(400);
   await expect(id(page, 'placing')).toBeVisible();
   await expect(id(page, 'sum-total')).toContainText('649');
+  hold.release();
   await expect(id(page, 'order-total')).toHaveText('₹649');
 });
 
