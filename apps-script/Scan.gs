@@ -1,6 +1,6 @@
 /**
- * The job of each night (LLD-06 section 7): looks for rows that cannot be right (R-08), and clears old rows
- * of the Log. It repairs nothing. The email holds references and fixed words (R-28).
+ * The job of each night (LLD-06 section 7): looks for rows that cannot be right (R-08), clears old rows
+ * of the Log, and makes the weekly backup. It repairs nothing. The email holds references and fixed words (R-28).
  */
 
 var SCAN_AGAIN_DAYS_ = 7; // the same list comes again after this many days
@@ -22,6 +22,7 @@ function nightlyJob() {
       });
       if (!isDone) stop_(serverError_(true), 'LOCK');
     },
+    BACKUP_FAILED: backUpWeekly_, // last: with a large Sheet it takes the longest
   });
   endJob_('nightlyJob', startedAt, words);
 }

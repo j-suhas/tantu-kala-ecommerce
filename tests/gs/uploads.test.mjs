@@ -112,7 +112,7 @@ describe('where a photo goes', () => {
   });
   test('R-39: nothing in the script shares anything, and no file but Uploads.gs uses Drive', () => {
     for (const f of gsFiles()) expect(gsSource(f), f).not.toMatch(/setSharing|\badd(?:Viewer|Editor|Commenter)s?\b|\bANYONE|Permissions\b|DriveApp|webContentLink|thumbnailLink|trashed: true/);
-    expect(gsFiles().filter((f) => /\bDrive\.Files\b/.test(gsSource(f)))).toEqual(['Uploads.gs']);
+    expect(gsFiles().filter((f) => /\bDrive\.Files\b/.test(gsSource(f)))).toEqual(['Backup.gs', 'Uploads.gs']);
   });
 });
 

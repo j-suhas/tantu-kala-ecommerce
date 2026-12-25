@@ -16,3 +16,9 @@ Photos: folder named after the request inside "Tantu Kala photos", file `<id>-ph
 ## Rulings
 
 1. **Limits: nothing built.** The two gaps of v1 end with L3-3, and the third needs a change of the contract. Cost: until then as it is today.
+2. **Backup as one `.xlsx`, with numbers, times and yes/no as such**, not all as text as proposed: a total that comes back as text is no total for the script ("I've paid", Mark paid). Cost: some more lines.
+3. **Read back by checksum.** The script opens the zip it made and counts the rows of each tab, then asks Drive for the MD5 of the file it holds and compares it with those same bytes. A download would need the account's token in a web call. To confirm. Cost if wrong: a file that Google holds rightly but cannot open would pass; one try on the test copy shows that.
+4. **Log and PriceList are not in the backup.** The price list comes from the site, and a flood in Log (up to 3,200 rows a day for 90 days) would make the file too large. Cost: after a damage the old Log is only in the version history.
+5. **None stays longer than 56 days**, even when there are fewer than 8: the privacy page promises that. The new good one always stays.
+6. **"(not checked)" in the name until it is checked**; removed after a day. Old ones are removed for good, not into the bin. A failed night tries again the next night.
+7. **The harness of the tests needs three lines** (`harness.patch`): without it the older tests of the nightly job fail, because the harness knows no zip. The stand-ins are in `tests/gs/drive-kit.mjs`.

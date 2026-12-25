@@ -343,6 +343,7 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
           return id + type + ', ' + timeWords_(row.createdAt) + checkWords_(row.check).replace('orders', 'requests').replace('order', 'request');
         }),
     },
+    { title: 'No good backup of the Sheet in the last 8 days. Choose Back up now in the menu; if that fails, see Backup in the README', lines: backupLines_(now) },
     { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];
