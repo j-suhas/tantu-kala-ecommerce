@@ -308,6 +308,12 @@ describe('check 6: links', () => {
   it('reports each broken target once per page', () => {
     expect(find(withBody('<a href="/nope/">a</a><a href="/nope/">b</a>'), 'links')).toHaveLength(1);
   });
+  it('counts the redirects that the built site holds', () => {
+    const files = { ...cleanSite(), 'index.html': page({ path: '/', body: '<a href="/about/">About</a><a href="/old/">o</a>' }) };
+    expect(find(lint(files), 'links')).toHaveLength(1);
+    expect(find(lint({ ...files, _redirects: '# note\n/old/ /about/ 301\n' }), 'links')).toEqual([]);
+  });
+
   it('accepts the from of a redirect', () => {
     const redirects = [{ from: '/old/', to: '/about/', status: 301 }];
     expect(find(withBody('<a href="/old/">o</a>', {}, { redirects }), 'links')).toEqual([]);

@@ -1,10 +1,5 @@
 # Rulings: final review, areas 3 and 4 (findings 3.1, 3.2, 3.3, 3.4, 3.7)
 
-## Apply with the branch
-
-`guide.patch`, `seo-lint.patch` and `lld-01.patch`. Without `guide.patch` one test is red on purpose
-(`guide-examples`: the four examples of the guide share one `shortDescription`).
-
 ## Rulings to confirm
 
 - Ruling (3.1): `scripts/build-site.mjs` runs `gen-redirects.mjs` before Astro; `package.json` is not changed. Why: the build's step list is pinned by a test, and this needs no patch. Cost if wrong: one step moves.
