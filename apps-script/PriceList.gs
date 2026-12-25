@@ -5,7 +5,7 @@
  */
 
 /**
- * Gives { list, isOld, mayFetchAgain }. isOld: the script could not get a fresh list, and the page of this
+ * Gives { list, isFresh, isOld, mayFetchAgain }. isFresh: the site gave this list when it was last asked. isOld: the script could not get a fresh list, and the page of this
  * message comes from another build, so the page may be right where the list says no. `isMismatch`: the order
  * does not fit the list this gave before, and mayFetchAgain was true: fetch now.
  */
@@ -51,6 +51,7 @@ function priceList_(run, isMismatch) {
   };
   return {
     list: list,
+    isFresh: isFresh,
     isOld: run.buildId !== list.buildId && !(isFresh && !isPast(state.okAt)),
     mayFetchAgain: isPast(state.triedAt),
   };
