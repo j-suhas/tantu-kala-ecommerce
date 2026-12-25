@@ -75,7 +75,7 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
   a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: underline; text-underline-offset: 3px; }
   .row-l { display: grid; gap: var(--s1); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
   .acts { position: relative; display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-  .done { position: absolute; left: 0; top: -0.5rem; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); }
+  .done { position: absolute; left: 0; top: -0.5rem; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); pointer-events: none; }
   .copy { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s4); font: 600 var(--text-body)/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); }
   .copy:active { background: var(--sand); }
   .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }

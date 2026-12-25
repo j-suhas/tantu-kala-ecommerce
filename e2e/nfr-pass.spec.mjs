@@ -2,8 +2,6 @@
 // the cart, names, headings, language, target size, focus, motion, 390 and 430 px, 320 px with text twice as large).
 // The cart states, the policy pages and the product page have their own specs; this one is the net under all pages.
 // The checks themselves are in nfr-scan.mjs; the first test shows that each of them finds a fault put there.
-// A test marked `test.fail` stands for a known fault of work/NFR-PASS/report.md: it turns red when the fault is
-// repaired, and the mark is then taken off.
 import { test, expect } from '@playwright/test';
 import { contrast, hydrated, misfits, motion, smallTargets, structure, unnamed, unseenFocus } from './nfr-scan.mjs';
 import { ON_SALE, PLAIN, SOLD, line, path } from './shop.mjs';
@@ -124,18 +122,15 @@ test('with the keyboard open, the field that is being typed in stays in sight', 
   expect(hidden).toEqual([]);
 });
 
-// Known fault (report.md, Major): the word "Copied", not yet shown, lies over the Copy button and takes the tap.
+// The word "Copied", not yet shown, lies over the Copy button (work/NFR-PASS/report.md).
 test('contact: the Copy button takes a tap in its middle with text twice as large', async ({ page }) => {
-  test.fail();
   await page.setViewportSize({ width: 360, height: 800 });
   await open(page, { url: '/contact/' });
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
   await page.locator('#copy-email').click({ timeout: 3000 });
 });
 
-// Known fault (report.md, Minor): the buttons of the shop still shrink over 0.15 s for someone who asked for less motion.
 test('product: no button moves for someone who asked for less motion', async ({ page }) => {
-  test.fail();
   await open(page, { url: longest ? path(longest) : '/shop/' });
   expect((await motion(page)).filter((m) => KNOWN_MOTION.test(m))).toEqual([]);
 });

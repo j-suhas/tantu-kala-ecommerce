@@ -115,6 +115,8 @@ test('the file of the pay screen never comes: her order number and WhatsApp are 
   await expect(id(page, 'order-loading')).toContainText(row.ref);
   await expect(id(page, 'order-whatsapp')).toBeVisible();
   await noWayToPay(page);
+  await expect(id(page, 'order-loading')).toContainText('Your order is saved. This page did not load completely.', { timeout: 15_000 });
+  await expect(page.getByRole('link', { name: 'Load the page again' })).toBeVisible();
   release();
   await expect(id(page, 'ive-paid')).toBeVisible();
 });

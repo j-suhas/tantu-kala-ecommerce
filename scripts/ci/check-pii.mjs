@@ -120,6 +120,8 @@ function findAll(rule, line) {
     const end = Math.min(line.length, start + CHUNK);
     for (const m of line.slice(start, end).matchAll(re)) {
       const index = start + m.index;
+      // Cut off by the end of this piece: the next piece has all of it. Else half an allowed address counts as a strange one.
+      if (end < line.length && index + m[0].length === end && index >= end - OVERLAP) continue;
       const last = found[found.length - 1];
       if (last && index < last.index + last.text.length) continue; // seen in the previous chunk
       found.push({ index, text: m[0] });

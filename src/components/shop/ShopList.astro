@@ -41,7 +41,7 @@ const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
   />
 
   <ul class="sh-grid" data-shop-grid>
-    {main.map((p, i) => <ProductCard summary={p} eager={i < 2} />)}
+    {main.map((p, i) => <ProductCard summary={p} eager={i < 4} />)}
   </ul>
 
   {also.length > 0 && (

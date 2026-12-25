@@ -257,7 +257,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   useEffect(() => {
     if (!needsOrder || drawn || s.stuck) return;
+    // A file that never comes is told after 10 s. If it does come later, the order is drawn after all.
+    const wait = setTimeout(() => set({ stuck: true }), 10_000);
     void loadOrderScreens().then(() => {
+      clearTimeout(wait);
       if (document.activeElement?.id === HEADING) focus.current = HEADING;
       set({ stuck: !orderScreens });
     });

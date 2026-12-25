@@ -221,3 +221,11 @@ describe.skipIf(!built)('a festival or type page without pieces', () => {
     for (const file of pages) expect([file, metas(read(file), 'robots')]).toEqual([file, cardPaths(read(file)).length ? [] : ['noindex']]);
   });
 });
+
+describe.skipIf(!built)('the photos of the cards (NFR-1)', () => {
+  it('are small copies, there for every card', () => {
+    const cards = new Set(htmlFiles.flatMap((f) => [...read(f).matchAll(/srcset="(\/images\/cards\/[^"]+)"/g)].map((m) => decode(m[1]))));
+    expect(cards.size).toBe(new Set(products.map((p) => p.image)).size);
+    for (const card of cards) expect(readFileSync(join(DIST, decodeURI(card))).length, card).toBeLessThan(90_000);
+  });
+});
