@@ -35,3 +35,7 @@
 - The QR code library loads on phones before somebody asks for the code, 9.6 KB (NFR-PASS)
 - No script checks the TypeScript types; by hand it names 10 errors, 3 of them in `src/` (NFR-PASS)
 - The browser tests of the closed pages (requests, status, payment link) run only by hand: into `e2e/` before a switch opens
+- Cart with an unpaid order: remember "Back to your cart" for this visit, so a reload does not show the order again (REL-D)
+- Checkout: tell somebody who sends a gift whose phone number to give (REL J-4, the owner's wording)
+- "Add to cart" tapped twice fast adds two (REL)
+- The backup and "Erase a customer" read every tab: try them once with a chart on a sheet of its own (OPS-MENU B)
