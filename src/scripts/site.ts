@@ -2,6 +2,7 @@
  * Site-wide client behaviour: delegated "Add to cart" + toast.
  * Extracted to a typed module so it compiles as TypeScript unambiguously.
  */
+import { PAYLINK_OPEN } from '../components/paylink/open';
 import { REQUESTS_OPEN } from '../components/request/open';
 import { SITE } from '../config/site.mjs';
 import { addItem } from '../lib/cart';
@@ -87,3 +88,5 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
 // The custom order form. Started from here and not by a script of its page: Astro puts such a script into the
 // build also while the form is closed (REQUESTS_OPEN).
 if (REQUESTS_OPEN && document.getElementById('request')) void import('../components/request/mount');
+// The page behind a payment link, in the same way (PAYLINK_OPEN).
+if (PAYLINK_OPEN && document.getElementById('paylink')) void import('../components/paylink/mount');

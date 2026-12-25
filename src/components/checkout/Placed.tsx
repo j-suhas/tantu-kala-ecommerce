@@ -2,7 +2,7 @@
  * The screens of an order the server has: pay, "I've paid", and an order that is closed (LLD-04 §4 and §4a). This file,
  * the payment and the QR maker load only when there is such an order. The page keeps showing this one order.
  */
-import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
 import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
 import { next } from '../../lib/checkout-machine';
@@ -11,18 +11,16 @@ import { inr } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
-import { Err, Notice, PROBLEM, Payee, WhatsApp } from './parts';
+import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
 import type { Own } from './CheckoutApp';
 import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
 import { keptOrder, onItsWay, record, keep, said, type Order } from './record';
-import { moved, tooSoon } from './taps';
+import { useCopying, useTapGuard } from './screen';
+import { moved } from './taps';
 import type { Shop } from './view';
 
 const HEADING = 'co-title';
 const WORKING = 'co-claiming';
-/** A browser can ask her first and never answer. */
-const COPY_WAIT = 2000;
-const NAMES: Record<string, string> = { upi: 'UPI ID', amount: 'Amount', note: 'Note', ref: 'Order number' };
 
 interface Props {
   order: Order;
@@ -84,21 +82,8 @@ export default function Placed(props: Props) {
     };
   }, []);
 
-  // On the whole page, because a shorter screen can put the header or nothing at all under her finger. The second half of
-  // a double tap must not take the focus away either.
-  useLayoutEffect(() => {
-    const stop = (e: MouseEvent) => {
-      if (!e.detail || !tooSoon()) return;
-      e.preventDefault();
-      if (e.type === 'click') e.stopPropagation();
-    };
-    document.addEventListener('mousedown', stop, true);
-    document.addEventListener('click', stop, true);
-    return () => {
-      document.removeEventListener('mousedown', stop, true);
-      document.removeEventListener('click', stop, true);
-    };
-  }, []);
+  useTapGuard();
+  const { copied, setCopied, copyButton, copyError, spoken } = useCopying(root, check);
 
   const before = useRef<string>();
   useLayoutEffect(() => {
@@ -159,42 +144,6 @@ export default function Placed(props: Props) {
     put({ claimed: undefined });
   }
 
-  // One line for every copy button, and for screen readers.
-  const [copied, setCopied] = useState<{ what: string; ok: boolean } | null>(null);
-  /** The same words twice are read out once, so every second time they end in a space. */
-  const times = useRef(0);
-  useEffect(() => {
-    if (!copied?.ok) return;
-    // Only its own words: on a busy phone the next copy can be there before this is cancelled.
-    const timer = setTimeout(() => setCopied((now) => (now === copied ? null : now)), 3000);
-    return () => clearTimeout(timer);
-  }, [copied]);
-  async function copy(what: string, text: string) {
-    if (!check()) return;
-    let ok = true;
-    try {
-      await Promise.race([navigator.clipboard.writeText(text), new Promise((_, no) => setTimeout(no, COPY_WAIT))]);
-    } catch {
-      ok = false;
-      const shown = root.current?.querySelector(`[data-copy="${what}"]`);
-      if (shown) getSelection()?.selectAllChildren(shown);
-      logEvent('client_error', { code: 'SCRIPT' });
-    }
-    times.current++;
-    setCopied({ what, ok });
-  }
-  // Both words have the same cell, so nothing moves when they change (`data-other` is the one that does not show).
-  const copyButton = (what: string, text: string, label: string, look = 'co-btn co-btn-second co-btn-small') => {
-    const done = copied?.what === what && copied.ok;
-    return (
-      <button class={`${look} co-two`} type="button" data-testid={`copy-${what}`} data-other={done ? label : '✓ Copied'} onClick={() => void copy(what, text)}>
-        <span>{done ? '✓ Copied' : label}</span>
-      </button>
-    );
-  };
-  const copyError = (what: string) =>
-    copied?.what === what && !copied.ok && <Err>Copying did not work here. We marked the text for you, so you can copy it by hand.</Err>;
-
   const waits = onItsWay(order, Date.now());
   /** Lines and buttons that come and go and push the rest. */
   const pushes = [newer, copied?.ok === false && copied.what, inBag > 0, waits].join();
@@ -224,7 +173,7 @@ export default function Placed(props: Props) {
 
   return (
     <div ref={root}>
-      <p class="co-unseen" role="status" data-testid="copied">{copied ? `${copied.ok ? `${NAMES[copied.what]} copied` : 'Copying did not work. The text is marked.'}${times.current % 2 ? '' : '\u00a0'}` : ''}</p>
+      {spoken}
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
         <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>

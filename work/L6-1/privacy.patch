@@ -1,0 +1,20 @@
+diff --git a/src/pages/privacy.astro b/src/pages/privacy.astro
+index 4c160c5..e56f32e 100644
+--- a/src/pages/privacy.astro
++++ b/src/pages/privacy.astro
+@@ -5,6 +5,7 @@ import PolicyPage from '../components/policy/PolicyPage.astro';
+ import LegalFact from '../components/policy/LegalFact.astro';
+ import { LEGAL } from '../config/legal.mjs';
+ import { SITE } from '../config/site.mjs';
++import { PAYLINK_OPEN } from '../components/paylink/open';
+ import { REQUESTS_OPEN } from '../components/request/open';
+ 
+ // What the site keeps and sends depends on the cart that is switched on (src/lib/checkout-store.ts for the new one).
+@@ -32,6 +33,7 @@ const old = SITE.ordering === 'old';
+   <h2>Where it goes</h2>
+   <p>Your order is kept in a private Google Sheet and emailed to us. Your pincode is sent to a public pincode service to fill in and check your city and state. The courier gets your name, address and phone number.</p>
+   {REQUESTS_OPEN && <p>A custom request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your phone before it is sent. This removes the location and camera details in it.</p>}
++  {PAYLINK_OPEN && <p>When you open a payment link from us, its order reference and key are sent to us to look up the amount. The payment page does not save them in your browser.</p>}
+   <p>We never ask for your UPI PIN, card number or bank password.</p>
+   {(LEGAL.analytics || SITE.showOwnerMarkers) && (
+     <p><LegalFact value={LEGAL.analytics} marker="[OWNER: confirm whether site analytics is switched on, and name it]" /></p>
