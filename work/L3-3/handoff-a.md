@@ -21,7 +21,21 @@
 
 ## Verified by
 
-@V@
+Code at commit 5c32344; after it only `l3-3-tabs.spec.mjs`, pictures and notes changed. Browser suites and sizes: a copy of that commit with `lib.patch`.
+
+- `npm run build`: exit 0. Against the build of 35625e5, from the same folder path: only `build.json` differs
+- `npx vitest run`: 114 files, 4,508 passed, 1 todo. In the copy `tests/unit`: 2,887 passed; 22 skipped, because the copy has no `dist/`
+- `check:` scope, deps, pii, seo, urls, csp, content, ui: exit 0. `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
+- android-small and desktop: L3-3 130 of 130 each, breaker 40 of 40 each, device findings 2 of 2 (android-small), L3-1 112 and 111 passed (1 skipped on desktop, a touch test)
+- iphone, on a computer at 100%: L3-3 128 of 130, breaker 37 of 40, L3-1 with seven failures. See below
+- Size, gzip: `mount` 18,037; only with an order: `Placed` 6,258 and the QR maker 9,523
+
+### Unsteady on iphone (WebKit) when the computer is busy
+
+- Passed when repeated: the two of L3-3 (their file is now 19 of 19 on iphone and android-small, with more time), and H1, H2 and H3 of the breaker (time-outs)
+- Open, `l3-1-journey` line 84, `l3-1-press` lines 54, 70 and 106: they need two steps within 0.3 to 0.7 seconds. The traces read for lines 84 and 70 show the page doing the right thing. Lines 84, 54 and 70 failed again in the repeats
+- Open, `l3-1-tabs` line 55, four of its eight cases: tab B must press within 2.5 or 3 seconds of tab A. "Refused as a known key after it" failed 3 of 4 repeats. One trace shows the press 20 ms after A was saved; for the others that is likely, not proven
+- C4 of round 1 passed on all three devices. Its one failure is still without a cause; failed tests now keep a trace
 
 - Pictures: `work/L3-3/screens/` (360 px, 1280 px, 320 px with text at 200%). Opened and looked at
 

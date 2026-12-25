@@ -10,8 +10,8 @@ const newTab = async (context) => {
   await closeNetwork(tab);
   return tab;
 };
-/** Another order on a phone that has one that is not paid: that one comes first. */
-async function orderAfter(tab) {
+/** Another order on a phone that has one that is not paid: that one comes first. `then`: what happens before the last tap. */
+async function orderAfter(tab, then = async () => {}) {
   await openBag(tab, [{ slug: 'full-1000', qty: 1 }]);
   await expect(id(tab, 'order-ref')).toHaveText(REF);
   await settled(tab);
@@ -19,9 +19,13 @@ async function orderAfter(tab) {
   await fill(tab);
   await expect(id(tab, 'field-city')).toHaveValue('Sample City');
   await tab.waitForTimeout(750);
+  await then();
   await id(tab, 'place-order').click();
 }
-test.beforeEach(({ page }) => closeNetwork(page));
+test.beforeEach(({ page }) => {
+  test.setTimeout(120_000); // two tabs, one or two orders: WebKit on a busy computer needs more than 45 seconds
+  return closeNetwork(page);
+});
 
 test('another tab places an order: this one keeps its order, says so, and "I\'ve paid" is about its own', async ({ page, context }) => {
   const sent = await server(page, { claim: [claimed()] });
@@ -140,10 +144,14 @@ test('an answer to "I\'ve paid" that comes after another tab ordered touches onl
   const other = await newTab(context);
   await server(other, { create: [orderB] });
   await order(page);
-  await id(page, 'ive-paid').click();
-  await expect(id(page, 'claiming')).toBeVisible();
-  await front(other, page);
-  await orderAfter(other);
+  // The form is ready before the claim starts: a slow computer needs longer for it than the 9.5 seconds of the answer.
+  await orderAfter(other, async () => {
+    await front(page, other);
+    await id(page, 'ive-paid').click();
+    await expect(id(page, 'claiming')).toBeVisible();
+    await front(other, page);
+  });
+  await expect(id(other, 'order-ref')).toHaveText(B);
   await expect(id(page, 'claiming')).toBeVisible(); // the case is real: no answer yet
   await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed', { timeout: 20_000 });
   await expect(id(page, 'order-ref')).toHaveText(REF);
@@ -250,7 +258,6 @@ test('a press that began before the order screen came does nothing on it, howeve
 // ---- Fix round 2 ----
 for (const [name, reply] of [['is saved', claimed()], ['gets no answer', LOST]])
   test(`hidden tab: another tab claims this order (the claim ${name}) and then places a new one: this one never asks to pay again`, async ({ page, context }) => {
-    test.setTimeout(120_000); // two orders in two tabs
     await server(page, {});
     await order(page);
     const other = await newTab(context);
