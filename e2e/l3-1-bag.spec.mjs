@@ -182,6 +182,35 @@ test('Enter goes to the next field and never places the order', async ({ page })
   expect(sent).toHaveLength(0);
 });
 
+test('a pincode, another one that is not found, and the first again: city and state fill in again', async ({ page }) => {
+  await closeNetwork(page);
+  await page.route('https://api.postalpincode.in/pincode/411039', (route) => route.fulfill({ json: [{ Status: 'Error', PostOffice: null }] }));
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  const [pin, city, hint] = [id(page, 'field-pincode'), id(page, 'field-city'), page.locator('#co-pincode-hint')];
+  await pin.fill('411038');
+  await expect(city).toHaveValue('Sample City');
+  await pin.fill('411039');
+  await expect(hint).toContainText("couldn't look this up");
+  await expect(city).toHaveValue('');
+  await pin.fill('411038');
+  await expect(city).toHaveValue('Sample City');
+  await expect(id(page, 'field-state')).toHaveValue('Sample State');
+  await expect(hint).toHaveText('City and state fill in from this.');
+});
+
+test('a gift from abroad: whose details to give, and a way for a number that is not Indian', async ({ page }) => {
+  await closeNetwork(page);
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  await expect(id(page, 'checkout')).toContainText('Sending a gift? Give the name and address of the person who gets it, and a mobile number in India.');
+  await expect(id(page, 'no-indian-number')).toHaveCount(0);
+  await id(page, 'field-phone').fill('+1 212 000 0000');
+  await id(page, 'field-phone').blur();
+  await expect(id(page, 'no-indian-number')).toContainText('No Indian number?');
+  const link = id(page, 'no-indian-number').getByRole('link', { name: 'Message us on WhatsApp.' });
+  await expect(link).toHaveAttribute('href', /^https:\/\/wa\.me\/\d+\?text=/);
+  expect((await link.boundingBox()).height).toBeGreaterThanOrEqual(44);
+});
+
 test('the pincode: down or unknown never blocks, and typed text is never replaced', async ({ page, browser }) => {
   await page.unrouteAll();
   await closeNetwork(page, 'down');

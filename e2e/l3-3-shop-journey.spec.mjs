@@ -1,7 +1,7 @@
 // L3-3 part B: what the browser tests of the old cart proved and no other new test did. work/L3-3/old-tests.md says
 // which test took over from which.
 import { test, expect } from '@playwright/test';
-import { NO, WHO, answer, closeNetwork, fill, id, openBag, openPieces, reset, rupees, saved, sheet, storage, useFixture, putBag } from './bag-shop.mjs';
+import { NO, WHO, answer, closeNetwork, fill, holdAnswer, id, openBag, openPieces, reset, rupees, saved, sheet, storage, useFixture, putBag } from './bag-shop.mjs';
 import { record, reopen, settled } from './pay-shop.mjs';
 import { WHATSAPP_URL } from '../playwright.config.mjs';
 
@@ -214,6 +214,26 @@ test.describe('a phone from before the switch', () => {
     expect(decodeURIComponent(href.replace(/\+/g, ' '))).toContain('my order TK-2512-E915 for ₹490');
     expect(await box.innerHTML()).not.toMatch(/upi:|@/);
     await expect(id(page, 'bag-line')).toHaveCount(2);
+  });
+  test('its last order stands only with the cart: not while an order is sent, and not on its failure', async ({ page }) => {
+    const hold = holdAnswer();
+    await answer(page, { ...NO({ code: 'SERVER', message: 'x', retryable: false }), until: hold.until });
+    await phone(page, { tk_last_order_v1: V1_ORDER(2) });
+    await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+    const box = id(page, 'old-order');
+    await expect(box).toBeVisible();
+    await fill(page);
+    await settled(page);
+    await id(page, 'place-order').click();
+    await expect(id(page, 'placing')).toBeVisible();
+    await expect(box).toBeHidden();
+    hold.release();
+    await expect(id(page, 'place-failed')).toBeVisible();
+    await expect(box).toBeHidden();
+    await settled(page);
+    await id(page, 'back-to-details').click();
+    await expect(id(page, 'bag-line')).toHaveCount(1);
+    await expect(box).toBeVisible();
   });
   for (const [name, value] of [['older than 3 days', V1_ORDER(73)], ['with markup in the number', V1_ORDER(1, { ref: '<img src=x>' })], ['without an amount', V1_ORDER(1, { payable: 0 })], ['cut short', '{"ref":']])
     test(`a last order ${name} is not shown, and does not stay`, async ({ page }) => {

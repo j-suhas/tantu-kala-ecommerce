@@ -19,3 +19,11 @@ All rulings in `rulings-content.md` confirmed. Accepted: a product that is merge
 3.5 and 3.6 wait for L3-3 part B.
 
 Verdict: approve
+
+## The old order path goes (`task/FIX-old-order-path`)
+
+tk-security (Opus), 26 Dec: approve, no High. An order of version 1 and odd messages get one fixed refusal. No removed function is still called. Moving, listing and erasing old orders use nothing that went. The five permissions are still needed.
+
+Accepted: the guard sees the saved code, not the deployed one; the checklist has the step. The script no longer asks India Post about the pincode: the checkout does that while she types, but the owner gets no hint about a place without delivery (LATER). R-01 and R-59 are closed in code; retiring the old script is Suhas's step.
+
+Verdict: approve

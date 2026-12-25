@@ -1,10 +1,9 @@
-// F-5 data tester: the cart of version 1 and its order script (Code.gs) must reach the
-// same rupee for every product on sale today. Code.gs runs here as it is, in a sandbox.
-// Until F-6 gives Code.gs the whole-number rounding, a red test here means: a product now has a price and
-// percent that the site and the Sheet round differently, so good orders would be flagged MISMATCH.
-// It must not turn red when the owner changes a price, the delivery fee or the offer; the variants check that.
-import { readFileSync } from 'node:fs';
-import vm from 'node:vm';
+// The script of the old shop stays live until a week after the new site, and works out its totals from the
+// /pricing.json of the new site (R-59, LLD-05 section 9a). So that file must give it the rupee that a page left open
+// shows, for every product on sale today. That script is not in this repository any more: its sum is copied below.
+// A red test here means: a product now has a price and percent that the old page and the old script round
+// differently, or the file lost a field. It must not turn red when the owner changes a price, the delivery fee or the
+// offer; the variants check that. Delete this file when the old script is retired.
 import { describe, expect, it, vi } from 'vitest';
 import { SITE } from '../../src/config/site.mjs';
 import { payablePrice } from '../../src/lib/pricing';
@@ -13,10 +12,18 @@ import { GET } from '../../src/pages/pricing.json';
 
 vi.setConfig({ testTimeout: 30_000 }); // 30,000 orders per run: 1 to 2 s, more on a busy laptop
 
-const gs: any = vm.createContext({
-  PropertiesService: { getScriptProperties: () => ({ getProperty: () => null }) },
-});
-vm.runInContext(readFileSync('apps-script/Code.gs', 'utf8'), gs);
+/** unitPrice and expectedTotal_ of the live script (branch main, Code.gs). Do not repair the rounding: the live one has it. */
+const old = {
+  unitPrice: (p: any) => (p.discountPercent > 0 ? Math.ceil(p.price * (1 - p.discountPercent / 100)) : p.price),
+  expectedTotal(order: any, cfg: any) {
+    const bySlug = Object.fromEntries(cfg.products.map((p: any) => [p.slug, p]));
+    const sub = order.items.reduce((n: number, i: any) => n + (bySlug[i.slug] ? old.unitPrice(bySlug[i.slug]) * i.qty : 0), 0);
+    let best: any = null;
+    for (const t of cfg.coupons.autoOrderValue) if (sub >= t.minSubtotal && (!best || t.minSubtotal > best.minSubtotal)) best = t;
+    const goods = best ? Math.ceil(sub * (1 - best.percentOff / 100)) : sub;
+    return goods + (cfg.shipping.freeAbove && sub >= cfg.shipping.freeAbove ? 0 : cfg.shipping.flat || 0);
+  },
+};
 
 const readFeed = async () => ((GET as any)({}) as Response).json();
 const sellable = products.filter((p) => p.status !== 'sold_out');
@@ -44,8 +51,8 @@ function compare(feed: any) {
   const seen = { orders: 0, withOffer: 0, freeDelivery: 0, paidDelivery: 0 };
   const check = (picks: [any, number][]) => {
     const o = siteOrder(picks);
-    const verified = gs.expectedTotal_(o, feed);
-    if (verified !== o.payable || gs.badLines_(o, feed).length) wrong.push([o.items, o.payable, verified]);
+    const verified = old.expectedTotal(o, feed);
+    if (verified !== o.payable) wrong.push([o.items, o.payable, verified]);
     seen.orders++;
     if (o.coupon) seen.withOffer++;
     if (o.delivery) seen.paidDelivery++;
@@ -83,17 +90,17 @@ const expectAgreement = async () => {
   return seen;
 };
 
-describe('site and Code.gs agree today', () => {
-  it('every product on sale costs the same on the site and in Code.gs', async () => {
+describe('the old page and the old script agree today', () => {
+  it('every product on sale costs the same in both', async () => {
     const feed = await readFeed();
     expect(sellable.length).toBeGreaterThan(0);
     const differ = sellable
-      .map((p) => ({ slug: p.slug, site: payablePrice(p), sheet: gs.unitPrice_(feed.products.find((f: any) => f.slug === p.slug)) }))
+      .map((p) => ({ slug: p.slug, site: payablePrice(p), sheet: old.unitPrice(feed.products.find((f: any) => f.slug === p.slug)) }))
       .filter((r) => r.site !== r.sheet);
     expect(differ, 'site and order script round these products differently').toEqual([]);
   });
 
-  it('same total for every product at 1 to 1000 pieces and for 5,000 mixed bags, nothing flagged', async () => {
+  it('same total for every product at 1 to 1000 pieces and for 5,000 mixed bags', async () => {
     await expectAgreement();
   });
 });
@@ -118,7 +125,7 @@ describe('stays green when the owner changes a setting or a price', () => {
     }));
 });
 
-describe('turns red when site and Code.gs disagree', () => {
+describe('turns red when they disagree', () => {
   it('the script is given another price, delivery fee or offer than the site', async () => {
     const feed = await readFeed();
     const slug = sellable[0].slug;
@@ -132,13 +139,13 @@ describe('turns red when site and Code.gs disagree', () => {
     }
   });
 
-  it('Code.gs rounds one piece ₹1 higher', async () => {
-    const real = gs.unitPrice_;
-    gs.unitPrice_ = (p: any) => real(p) + 1;
+  it('the script rounds one piece ₹1 higher', async () => {
+    const real = old.unitPrice;
+    old.unitPrice = (p: any) => real(p) + 1;
     try {
       expect(compare(await readFeed()).wrong.length).toBeGreaterThan(0);
     } finally {
-      gs.unitPrice_ = real;
+      old.unitPrice = real;
     }
   });
 });

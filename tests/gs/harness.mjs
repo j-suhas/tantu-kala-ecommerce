@@ -32,12 +32,11 @@ export const SETUP = {
   LAST_BACKUP: '2026-01-01T00:00:00.000Z', // this morning
 };
 
-/** The contract guard on every v2 reply of every test. The empty ok of a hidden field is no real reply. */
-function checkReply(contents, reply, v1Enabled) {
+/** The contract guard on every reply of every test. The empty ok of a hidden field is no real reply. */
+function checkReply(contents, reply) {
   let sent = null;
-  try { sent = JSON.parse(contents); } catch { /* not JSON: a v2 refusal */ }
+  try { sent = JSON.parse(contents); } catch { /* not JSON: a refusal */ }
   const isMessage = sent !== null && typeof sent === 'object' && !Array.isArray(sent);
-  if (v1Enabled && isMessage && !Object.hasOwn(sent, 'v') && contents.length <= 600000) return;
   if (reply.ok === true && Object.keys(reply.data).length === 0) return;
   const action = isMessage && typeof sent.action === 'string' && Object.hasOwn(contract.actions, sent.action) ? sent.action : 'order.create';
   const problems = replyProblems(action, reply);
@@ -498,7 +497,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       const out = ctx.doPost({ postData: { contents } });
       if (out.type !== 'application/json') throw new Error('harness: the reply is not JSON');
       const reply = JSON.parse(out.text);
-      checkReply(contents, reply, ctx.V1_ENABLED);
+      checkReply(contents, reply);
       return reply;
     },
     /** The rows of a tab as objects, by the names in its first row. */

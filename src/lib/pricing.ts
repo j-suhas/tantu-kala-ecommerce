@@ -45,10 +45,9 @@ function unitPriceOf(price: unknown, discountPercent: unknown): number | null {
  * A product the engine would refuse gives `final: 0`, which the cards leave blank, so no page
  * shows a price that can't be charged. The content check stops such a product at build time.
  *
- * apps-script/Code.gs (unitPrice_, expectedTotal_) works the price out again on its own, to
- * detect tampering. It still has the old rounding, `price * (1 - d / 100)`, until F-6, so for some
- * prices and percents it expects ₹1 more per piece. tests/unit/f5-data-parity.test.ts turns red
- * if a product on sale is one of them. Rules (prices/discounts) are shared via /pricing.json.
+ * apps-script/Pricing.gs works every total out again, with the same shared test cases, and reads the prices from
+ * /pricing.json. The script of the old shop, which lives until some days after go-live, still rounds
+ * `price * (1 - d / 100)`: tests/unit/f5-data-parity.test.ts turns red if a piece on sale would differ by ₹1.
  */
 export function priceInfo(p: Product): PriceInfo {
   const final = unitPriceOf(p.price, p.discountPercent);

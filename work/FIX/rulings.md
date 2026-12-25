@@ -37,3 +37,12 @@ Form: what, why, cost if wrong. No earlier ruling or test says that one of the e
 | 1.6 | **Stop orders on the site** | it would have failed after the old path is taken out: repaired |
 | 1.6 | `doPost` takes old messages also on a live copy with `V1_ENABLED` on, whatever `ORDERS_OPEN` says | not changed: First set-up and now "Take orders" refuse. Ends with L3-3 |
 | 1.8 | visit events, campaign places | no customer waits for those |
+
+# Rulings: the old order path goes
+
+1. The check for an old `Code.gs` looks for the function `markClaimed_`, not for `V1_ENABLED`. Why: the script of the live shop has no such
+   switch, but every version has that function, and a second copy of the file is found too. Cost: nobody may use that name again.
+2. It refuses on the test copy too, and also when the old file says `false`. Why: nothing needs the old path any more. Cost: one file to replace.
+3. "Stop orders" always works, and only adds a warning. Why: stopping may never be refused.
+4. `legacy` in Log, the tab name "Orders v1" in Erase and Migrate, and the `v2` field of the local sheet stay. Why: the contract, rows
+   that can be on the test Sheet, and tests in `e2e/` use them. Cost: a few names that say more than they need to.
