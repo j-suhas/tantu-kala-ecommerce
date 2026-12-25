@@ -30,7 +30,7 @@ export const TYPO_URL = `http://localhost:${4323 + first * 10}`;
 export const FAKE = `http://localhost:${8787 + slot * 10}`;
 
 const server = (n) => ({
-  command: 'node scripts/uat/uat.mjs --ci --offline',
+  command: 'node scripts/uat/uat.mjs --ci',
   url: siteOf(n),
   reuseExistingServer: false, // never test another worktree's server by accident
   timeout: 180_000, // each server builds the site first
