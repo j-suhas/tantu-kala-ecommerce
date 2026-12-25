@@ -145,7 +145,8 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
   try {
     for (const [name, { path, fill }] of Object.entries(PAGES))
       for (const sent of [false, true]) {
-        // Chromium sometimes lets a page go without a reason. That is no fault of the page, so it gets five tries.
+        // Chromium sometimes lets a page go and names only "masked": it does not say why. Five tries, then the test is
+        // skipped, not passed. Any reason it does name fails the test.
         for (let left = 5; ; left--) {
         const context = await browser.newContext({ ...contextOptions });
         const page = await context.newPage();
@@ -167,11 +168,13 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
         await page.evaluate(() => void history.back());
         await page.waitForURL(`**${path}`, { waitUntil: 'commit' });
         await page.waitForTimeout(500);
-        if (left > 1 && !(await page.evaluate(() => window.kept).catch(() => false))) {
+        const kept = await page.evaluate(() => window.kept ?? (performance.getEntriesByType('navigation')[0].notRestoredReasons?.reasons ?? []).map((r) => r.reason).join());
+        if (kept === 'masked') {
           await context.close();
+          test.skip(left === 1, `NOT CHECKED: Chromium kept no page (${name}, ${sent ? 'sent' : 'half filled in'}), reason "masked"`);
           continue;
         }
-        await expect.poll(() => page.evaluate(() => window.kept ?? JSON.stringify(performance.getEntriesByType('navigation')[0].notRestoredReasons?.reasons ?? 'loaded again')).catch(() => ''), `${name}, ${sent}`).toBe(true);
+        expect(kept, `${name}, ${sent}`).toBe(true);
         console.log(`   ${info.project.name}, a kept page, ${name}, ${sent ? 'sent: the number only' : 'half filled in: as it was'}`);
         if (sent) {
           await expect(id(page, 'request-sent')).toBeVisible();
