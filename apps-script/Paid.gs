@@ -308,7 +308,7 @@ function refreshCustomer_(order, again) {
   if (mine.length > 1) return 'Its phone is in two rows of Customers, so neither was changed. Delete one, then ' + again;
   const totals = customerTotals_(paid, mine[0]);
   if (mine.length === 0) {
-    addRows_(tab, [Object.assign({ phone: '+91' + phone, channelFirst: paid[0].channel }, totals)]);
+    addRows_(tab, [newCustomer_(phone, paid)]);
     SpreadsheetApp.flush();
     return '';
   }
@@ -320,6 +320,11 @@ function refreshCustomer_(order, again) {
     'Customers was sorted or changed at that moment, and another customer may have got the new values. Look in File, Version ' +
     'history, and put back these cells of that customer: ' + Object.keys(totals).join(', ') + '. Then ' + again
   );
+}
+
+/** The row for a phone that is not in Customers yet. */
+function newCustomer_(phone, paid) {
+  return Object.assign({ phone: '+91' + phone, channelFirst: paid[0].channel }, customerTotals_(paid));
 }
 
 /** The paid orders of a phone, each once, the oldest first. */
@@ -343,9 +348,13 @@ function customerTotals_(paid, old) {
   const timeOf = function (row) {
     return row && isDate_(row.createdAt) ? row.createdAt : '';
   };
+  // What is there stays. Only an order of the old shop, brought in after a first one in the new shop, can be earlier.
+  const firstAt = timeOf(first);
+  const isOldShop = first && first.channel === 'legacy' && firstAt !== '';
+  const keepsFirst = old && isDate_(old.firstOrderAt) && !(isOldShop && firstAt < old.firstOrderAt);
   return {
     name: (last && last.name) || (old ? old.name : ''),
-    firstOrderAt: old && isDate_(old.firstOrderAt) ? old.firstOrderAt : timeOf(first),
+    firstOrderAt: keepsFirst ? old.firstOrderAt : firstAt,
     paidOrders: paid.length,
     // Without delivery and gift wrap (METRICS section 1).
     netRevenue: paid.reduce(function (sum, row) {

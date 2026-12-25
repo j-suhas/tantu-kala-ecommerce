@@ -47,7 +47,8 @@ const old = SITE.ordering === 'old';
   {REQUESTS_OPEN && <p>{!old && 'The bulk form is filled with the pieces in your cart, and does not change your cart. '}What you send in a custom or bulk request is kept in this tab until the request is saved, you clear the page or close the tab. If you open the page again after more than 24 hours, it is removed. After the request is saved, the tab keeps only its number and how many photos arrived, until you finish. Your photos are never kept in the browser.</p>}
 
   <h2>Keeping and deleting your details</h2>
-  <p>We do not delete records automatically. To have your details deleted, message us on WhatsApp. We delete your personal details from our order records and order emails. We keep the order reference, pieces and total.</p>
+  <p>We do not delete records automatically. To have your details deleted, message us on WhatsApp. We delete your personal details from our order records and order emails. If an order is not delivered yet, we delete them after it is delivered.</p>
+  <p>We keep the order reference, pieces, amounts, dates, status, payment number and how you found us.</p>
   {REQUESTS_OPEN && <p>This also goes for a custom or bulk request, with the company name and delivery address in it. Its photos are not deleted automatically. We delete them, with your details, when you ask.</p>}
-  <p>A deleted record can stay in our weekly backups for up to 8 weeks.</p>
+  <p>A deleted record can stay in our weekly backups for up to 8 weeks. Google also keeps older versions of our Sheet, which we cannot delete.</p>
 </PolicyPage>

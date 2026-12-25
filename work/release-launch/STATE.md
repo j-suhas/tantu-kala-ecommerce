@@ -1,4 +1,4 @@
-# Launch sprint state (updated 25 Dec 2026, 15:05)
+# Launch sprint state (updated 25 Dec 2026, 15:25)
 Release branch: release/launch   Wave: 5 to 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -32,7 +32,7 @@ Release branch: release/launch   Wave: 5 to 7
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (25 Dec, 15:05).** At most 3 agents from 08:00 to 22:00, 4 at night. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`), L6-1 part B (a5a47f79ae9532bf3, `task/L6-1-b-page`), L4-2 fix round 1 (a3b129036bbcb28fa). Next in line: ROB-1 part B after L3-3 part B, the Opus review of each area (final review), then SEC-REL, NFR-PASS, DES-REL
+- **Restart here (25 Dec, 15:25).** At most 3 agents from 08:00 to 22:00, 4 at night. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`), L6-1 part B (a5a47f79ae9532bf3, `task/L6-1-b-page`), repairs of final review area 1 (`task/FIX-review-script`). L4-2 is PR 116 and waits for CI. Final review: `FINAL-REVIEW.md`. Next in line: review areas 3 and 4, ROB-1 part B after L3-3 part B, then area 2, SEC-REL, NFR-PASS, DES-REL
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
@@ -45,7 +45,7 @@ Release branch: release/launch   Wave: 5 to 7
   8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
   5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens): merged (#113, 1e467a1), closed by the switch. Part B: `work/L3-3/handoff-a.md`, and first the four iphone tests of `work/L3-3/verify.md`
   12. L5-1 page half: merged (#114, 5cc1480), closed by a switch. L6-1 part A: merged (#112, aaf8433); not on the test copy yet. Part B (`/pay/`) after L3-3 part A
-  14. ROB-1 part A and MIG-1: one PR from `task/MIG-1-kit` (#115 if nothing came between), waits for CI. ROB-1 part B (network pass over all forms) after L3-3 part B
+  14. ROB-1 part A and MIG-1: merged (#115, 0034041). ROB-1 part B (network pass over all forms) after L3-3 part B
   6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
 - R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
 
@@ -74,7 +74,7 @@ Release branch: release/launch   Wave: 5 to 7
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 114)
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 115)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
