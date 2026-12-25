@@ -13,7 +13,7 @@ const minimal = (over: Record<string, unknown> = {}): any => ({
   image: 'a-thing.jpg',
   status: 'available',
   tags: ['type:rakhis'],
-  shortDescription: 'Short.',
+  shortDescription: `About ${over.name ?? 'A thing'} ${over.slug ?? 'a-thing'}.`,
   description: 'Long.',
   ...over,
 });
@@ -50,6 +50,29 @@ describe('unknown field names', () => {
   });
 });
 
+// Final review 3.3: a discount under a wrong name must not leave the shop selling at full price.
+describe('a price or discount under a name the shop does not read', () => {
+  const said = (name: string) =>
+    `a-thing: ${name}: is not a field name, so the shop would ignore it. The shop reads "price" (the full price in rupees, such as 149) and "discountPercent" (10 means 10% off). Write one of these and remove "${name}"`;
+  test.each(['discount', 'offer', 'salePrice', 'mrp', 'sale_price', 'Discount', 'offerPrice', 'discountPct', 'off', 'percentOff', 'MRP', 'finalPrice', 'cost', 'rupees', 'sellingprice', 'amount', 'deal'])(
+    '"%s" stops the check and names the two fields',
+    (name) => {
+      expect(one({ [name]: 10 })).toEqual([said(name)]);
+      expect(warnings([minimal({ [name]: 10 })], 'unknown-field')).toEqual([]);
+    },
+  );
+  test.each(['colour', 'material', 'wholesale', 'occasionNote', 'offWhiteShade', 'rating', 'saleable', 'costume', 'notes'])(
+    '"%s" stays a warning',
+    (name) => {
+      expect(one({ [name]: 'x' })).toEqual([]);
+      expect(warnings([minimal({ [name]: 'x' })], 'unknown-field')).toHaveLength(1);
+    },
+  );
+  test('a slip in "price" still names "price" alone', () => {
+    expect(one({ prise: 100 })).toEqual(['a-thing: prise: is not a field name, and "price" is already there; check which field you meant before changing it']);
+  });
+});
+
 describe('names, slugs and pictures', () => {
   test('a name with a space at the start or end is a warning', () => {
     expect(one({ name: 'A thing ' })).toEqual([]);
@@ -72,11 +95,29 @@ describe('names, slugs and pictures', () => {
     expect(at('A-Thing.JPG')).toEqual(['a-thing: image: file "A-Thing.JPG" not found in public/images/products/ (names are case-sensitive); write "a-thing.jpg"']);
     expect(at(' a-thing.jpg')).toEqual(['a-thing: image: file " a-thing.jpg" not found in public/images/products/ (names are case-sensitive); write "a-thing.jpg"']);
   });
-  test('descriptions: not text is an error, left out is a warning', () => {
+  test('descriptions: not text is an error, a long one left out is a warning', () => {
     expect(one({ description: ['x'] })).toEqual(['a-thing: description: must be text in quotes']);
-    const p = minimal({ shortDescription: ' ' });
+    expect(one({ shortDescription: 5 })).toEqual(['a-thing: shortDescription: must be text in quotes']);
+    const p = minimal({ description: ' ' });
     expect(errors([p])).toEqual([]);
-    expect(warnings([p], 'missing-text')).toEqual(['a-thing: shortDescription: empty, so the page shows no text there; write one or two sentences']);
+    expect(warnings([p], 'missing-text')).toEqual(['a-thing: description: empty, so the page shows no text there; write one or two sentences']);
+  });
+  // Final review 3.4: the line is the page description, so the SEO check refuses an empty or a repeated one.
+  test.each([['  '], [''], [undefined]])('a shortDescription of %j stops the check', (shortDescription) => {
+    const p = minimal({ shortDescription });
+    expect(errors([p])).toEqual([
+      'a-thing: shortDescription: empty; the product page and search results need it. Write one short line about this product, in quotes, different from every other product',
+    ]);
+    expect(warnings([p], 'missing-text')).toEqual([]);
+  });
+  test('two shown products with the same shortDescription stop the check, and all are named', () => {
+    const line = (slug: string, shortDescription: string, over = {}) => minimal({ slug, shortDescription, ...over });
+    expect(errors([line('one', 'Soft  thread.'), line('two', ' Soft thread. '), line('three', 'Soft thread.'), line('four', 'Another.')])).toEqual([
+      'one, two, three: shortDescription: they all have the same line, "Soft thread.", but each product page needs its own. Write a different line for each one',
+    ]);
+  });
+  test('a hidden product has no page, so its line may be empty or repeated', () => {
+    expect(errors([minimal(), minimal({ slug: 'two', status: 'hidden' }), minimal({ slug: 'three', status: 'hidden', shortDescription: '' })])).toEqual([]);
   });
 });
 

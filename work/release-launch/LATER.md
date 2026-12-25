@@ -11,3 +11,5 @@
 - One `sharp` version: an override would remove Astro's own older copy. This site does not use that copy.
 - CI-E2E (Sourcery, PR #90): close the fake sheet to other devices in `uat:phone`; reserve test slots; device name in screenshot names. For Suhas: a time limit on the browser install step in `ci.yml`, so a slow download fails fast
 - `scripts/make-placeholders.mjs` makes no `.webp`, so its placeholders fail the content check (CONTENT-FW)
+- Two tests pin today's offer and fail with other products (`money-decisions`, `promo-and-tiles`; found by `scripts/uat/other-shop.mjs`, FIX content)
+- `/pay/`: when the first script file is lost, "Loading" stays and the key stays in the address; the WhatsApp link and a reload work (L6-1)

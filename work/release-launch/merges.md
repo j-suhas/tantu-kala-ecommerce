@@ -39,3 +39,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | MIG-1, ROB-1 A | #115 | 0034041 | none | With L5-1: build, 5001 unit tests, every `check:*`; 88 order tests before that merge; CI all green |
 | L4-2 | #116 | 597e7ab | none | With MIG-1: build, 5029 unit tests, every `check:*`; 88 order tests before that merge; CI all green |
 | FIX, script | #117 | af54820 | none | Final review area 1. With L4-2: build, 5061 unit tests, 88 order tests, every `check:*`; CI all green |
+| FIX, content | #118 | 18bf98b | none | Final review areas 3 and 4. Build, 5110 unit tests, 88 order tests, every `check:*`; CI all green |
