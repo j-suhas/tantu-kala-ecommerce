@@ -124,9 +124,10 @@ describe('the capture in src/scripts/site.ts', () => {
       getItem: (k: string) => stored.get(k) ?? null,
       setItem: (k: string, v: string) => void stored.set(k, v),
     });
-    vi.stubGlobal('document', { referrer: '', getElementById: () => null, addEventListener: () => {} });
+    vi.stubGlobal('document', { referrer: '', getElementById: () => null, querySelectorAll: () => [], addEventListener: () => {} });
     vi.stubGlobal('matchMedia', () => ({ matches: false }));
     await import('../../src/scripts/site');
+    await vi.dynamicImportSettled(); // it loads its second part by itself, and needs `document` for that
 
     const entry = JSON.parse(stored.get('tk_entry')!);
     for (const key of ['source', 'medium', 'campaign', 'content']) {
