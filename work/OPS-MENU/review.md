@@ -20,3 +20,9 @@ For MIG-1: bring the old orders into Orders **before** these jobs run on the liv
 Sentences for SECURITY.md: "T1: a payment number stays on its order after a refund and is never accepted for another order; only Undo of a mistaken Mark paid frees it." "T2: the nightly check finds totals that do not add up, not a consistent change of discount and total." "T10: the script may manage its own time triggers (`script.scriptapp`); no web action reaches that code."
 
 Verdict: approve
+
+# Part B, "Quote a request"
+
+tk-security (Opus) at cbe86b5: 4 Medium, 3 Low, repaired in fix round 1 (5622fe9). Second look at fd80066: those are closed; 1 new Medium, 3 new Low, repaired in fix round 2 (45df8b9). The lead read the changes of round 2 line by line; no reviewer has read them. No High at any time. Rulings 45 to 68 confirmed.
+
+Verdict: approve

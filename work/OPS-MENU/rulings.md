@@ -102,3 +102,5 @@ Confirmed by the lead: 45 to 56.
 66. Ruling: a number in a key has at most six digits; a longer one is a slip and is not read. After 999999 the first free number is taken. Cost: one number, `LAST_NUMBER_`.
 67. Ruling: an order that only the number of the request leads to, with another phone, is refused: she types the order in `orderRef`, or gives the request a number of its own. After a run that stopped half way the phones are the same, so it goes on. Cost: one step when she corrected a phone in only one row and emptied `orderRef`.
 68. Ruling: a tab that cannot be read is left out when the number is looked for. Cost: ruling 57, what is left.
+
+**Lead, 26 Dec:** 65 to 68 confirmed. Later: Erase and the backup read all tabs too; whether a chart on its own sheet stops them is not checked.
