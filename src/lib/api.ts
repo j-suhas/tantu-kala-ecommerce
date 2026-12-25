@@ -102,9 +102,9 @@ export const claimPaid = (payload: Payload<'order.claimPaid'>, opts?: SendOption
 export const orderStatus = (payload: Payload<'order.status'>, opts?: SendOptions) =>
   call('order.status', STATUS, [10_000, ONCE], () => ({ ...payload, ref: tidyRef(payload.ref), phone: tidyPhone(payload.phone) }), opts);
 
-/** The amount only. Payee and UPI ID come from `SITE.upi` (R-05). */
+/** The amount only, with one automatic retry (L6-1). Payee and UPI ID come from `SITE.upi` (R-05). */
 export const payInfo = (payload: Payload<'order.payInfo'>, opts?: SendOptions) =>
-  call('order.payInfo', PAY_INFO, [10_000, LOOKUP], () => payload, opts);
+  call('order.payInfo', PAY_INFO, [10_000, [1000]], () => payload, opts);
 
 export const createRequest = (payload: Payload<'request.create'>, key: Key, opts?: SendOptions) =>
   call('request.create', REQUEST, [15_000, WRITE], () => ({ ...payload, contact: { ...payload.contact, phone: tidyPhone(payload.contact.phone) } }), opts, key);
