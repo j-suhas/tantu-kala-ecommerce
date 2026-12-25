@@ -50,7 +50,7 @@ test('R-13: a filled hidden field of any type gets ok with empty data, for every
 });
 
 describe('R-41: owner functions cannot be reached from the web', () => {
-  const names = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}];
+  const names = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}, 'backUpNow', 'eraseCustomer'];
   test('each of those names gets the same reply and changes nothing', () => {
     for (const action of names) {
       const s = readyScript();
@@ -60,7 +60,7 @@ describe('R-41: owner functions cannot be reached from the web', () => {
   });
   test('functions without _ at the end are on this list, and no other', () => {
     const publishing = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings']; // PB-2
-    const approved = [...publishing, 'doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders', 'makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs'];
+    const approved = [...publishing, 'doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders', 'makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'backUpNow', 'eraseCustomer'];
     const found = gsFiles().flatMap((f) => [...gsSource(f).matchAll(/^(?:async )?function\s*\*?\s*([\w$]+)/gm)].map((m) => m[1]));
     expect(found.filter((n) => !n.endsWith('_')).sort()).toEqual([...approved].sort());
     // Also functions kept in a variable, seen by running the files.
