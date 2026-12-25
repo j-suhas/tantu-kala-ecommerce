@@ -12,8 +12,8 @@
 
 ## Patches for the lead (made against `release/launch`)
 
-- `shared.patch`: the two menu items in `Menu.gs`, and their names in `tests/gs/harness.mjs`. **Without it nobody can start them.** After PB-2 the lines around may have moved.
-- `lld.patch`: LLD-06 sections 3 and 6.
+- `shared.patch (applied)`: the two menu items in `Menu.gs`, and their names in `tests/gs/harness.mjs`. **Without it nobody can start them.** After PB-2 the lines around may have moved.
+- `lld.patch (applied)`: LLD-06 sections 3 and 6.
 - `envelope.test.mjs` has a list of public functions: PB-2 changed the same line, so keep the names of both.
 - `task/L5-1-status` changes the same line in `tests/gs/limits.test.mjs` ("actions of later tasks"): after both only `review.create` is left. In `Router.gs` both add lines next to each other: keep all.
 
