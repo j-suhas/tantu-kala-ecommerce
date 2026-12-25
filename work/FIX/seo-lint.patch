@@ -1,0 +1,42 @@
+diff --git a/scripts/ci/seo-lint.mjs b/scripts/ci/seo-lint.mjs
+index cbea2cd..35912bc 100644
+--- a/scripts/ci/seo-lint.mjs
++++ b/scripts/ci/seo-lint.mjs
+@@ -7,7 +7,7 @@
+ import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
+ import { join } from 'node:path';
+ import { pathToFileURL } from 'node:url';
+-import { redirects as defaultRedirects } from '../../src/config/redirects.mjs';
++import { parseRedirects } from '../../src/lib/redirects.mjs';
+ 
+ export const TITLE_MAX = 60; // the standard says "about 60": longer is a warn
+ export const DESCRIPTION_MAX = 155; // "about 155": longer is a warn
+@@ -221,8 +221,10 @@ function jsonldProblem(text) {
+  * @param {{strict?: boolean, allowLocal?: boolean, redirects?: {from: string}[]}} [opts]
+  * @returns {{pages: number, findings: {level: 'ERROR'|'WARN', rule: string, file: string, detail: string}[]}}
+  */
+-export function lintSite(dir, { strict = false, allowLocal = false, redirects = defaultRedirects } = {}) {
++export function lintSite(dir, { strict = false, allowLocal = false, redirects } = {}) {
+   const files = new Set(listFiles(dir));
++  // Only what the built site holds: a rule that never reached _redirects there redirects nobody.
++  redirects ??= files.has('/_redirects') ? parseRedirects(readFileSync(join(dir, '_redirects'), 'utf8')) : [];
+   const redirectFroms = new Set(redirects.map((r) => r.from));
+   const findings = [];
+   const add = (level, rule, file, detail = '') => findings.push({ level, rule, file, detail });
+diff --git a/tests/ci/seo-lint.test.mjs b/tests/ci/seo-lint.test.mjs
+index 04d4765..6c0ad3e 100644
+--- a/tests/ci/seo-lint.test.mjs
++++ b/tests/ci/seo-lint.test.mjs
+@@ -308,6 +308,12 @@ describe('check 6: links', () => {
+   it('reports each broken target once per page', () => {
+     expect(find(withBody('<a href="/nope/">a</a><a href="/nope/">b</a>'), 'links')).toHaveLength(1);
+   });
++  it('counts the redirects that the built site holds', () => {
++    const files = { ...cleanSite(), 'index.html': page({ path: '/', body: '<a href="/about/">About</a><a href="/old/">o</a>' }) };
++    expect(find(lint(files), 'links')).toHaveLength(1);
++    expect(find(lint({ ...files, _redirects: '# note\n/old/ /about/ 301\n' }), 'links')).toEqual([]);
++  });
++
+   it('accepts the from of a redirect', () => {
+     const redirects = [{ from: '/old/', to: '/about/', status: 301 }];
+     expect(find(withBody('<a href="/old/">o</a>', {}, { redirects }), 'links')).toEqual([]);
