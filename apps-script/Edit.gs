@@ -49,7 +49,9 @@ function noteTimes_(tab, from, to, typed) {
   const now = new Date();
   const changed = rows.map(function (row) {
     const isMine = row.ref !== '' && STATUSES_.Orders.indexOf(row.status) !== -1;
-    return isMine && (typed === null || row.status === typed);
+    if (!isMine || (typed !== null && row.status !== typed)) return false;
+    // A change of many rows leaves out those that a filter hides. With a new time a late claim in one would look settled.
+    return rows.length === 1 || !tab.sheet.isRowHiddenByFilter(row.row);
   });
   // Only columns that change are written: she may be typing in the next cell already.
   ['statusAt', 'paidAt', 'shippedAt', 'deliveredAt'].forEach(function (column) {

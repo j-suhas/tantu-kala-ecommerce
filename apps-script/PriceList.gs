@@ -59,8 +59,7 @@ function priceList_(run, isMismatch) {
 
 /** SITE_URL from the setup list: an address without a path. http only on the test copy. */
 function siteUrl_() {
-  const props = PropertiesService.getScriptProperties();
-  const url = props.getProperty('SITE_URL') || '';
+  const url = prop_('SITE_URL');
   const start = isTestCopy_() ? '^https?' : '^https';
   if (!new RegExp(start + '://[A-Za-z0-9.-]+(:[0-9]+)?$').test(url)) stop_(serverError_(false), 'SITE_URL');
   return url;

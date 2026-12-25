@@ -93,7 +93,10 @@ function noteErase_(job, code) {
 
 /* ------------------------------ Finding ------------------------------ */
 
-/** Every tab as it is now: { name, kind, isOld, sheet, head, rows }. isOld: a copy from the old shop. rows[0] is the first row of the Sheet. */
+/**
+ * Every tab as it is now: { name, kind, isOld, sheet, left, head, rows }. isOld: a copy from the old shop. rows[0] is the
+ * first row of the Sheet. left: the column where head and rows start.
+ */
 function readTabs_() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheets().map(readAnyTab_);
 }
@@ -101,13 +104,21 @@ function readTabs_() {
 function readAnyTab_(sheet) {
   const name = sheet.getName();
   const base = name === 'Orders v1' ? 'Orders' : name.replace(/ archive \d{4}-\d\d-\d\d \d{4}(?: \(\d+\))?$/, '');
-  const rows = allCells_(sheet);
+  const kind = own_(ERASED_, base) ? base : '';
+  // Log can have very many rows, and only "error" can hold what somebody typed.
+  const left = kind === 'Log' ? columnNamed_(sheet, 'error') : 0;
+  const rows = left > 0 ? sheet.getRange(1, left, sheet.getLastRow(), 1).getValues() : allCells_(sheet);
   const head = (rows[0] || []).map(function (title) {
     return own_(V1_COLUMNS_, title) || title;
   });
-  const kind = own_(ERASED_, base) ? base : '';
   const isOld = kind === '' && (name === OLD_TAB_ || isOldHead_(rows[0] || []));
-  return { name: name, kind: kind, isOld: isOld, sheet: sheet, head: head, rows: rows };
+  return { name: name, kind: kind, isOld: isOld, sheet: sheet, left: left || 1, head: head, rows: rows };
+}
+
+/** The number of the column with this title in the first row, or 0. */
+function columnNamed_(sheet, title) {
+  const last = sheet.getLastColumn();
+  return last < 1 ? 0 : sheet.getRange(1, 1, 1, last).getValues()[0].indexOf(title) + 1;
 }
 
 /** The cell of a row in this column, '' when the tab has no such column. */
@@ -251,8 +262,10 @@ function erasedCells_(tab, row, job) {
   });
   if (['Requests', 'Reviews'].indexOf(tab.kind) !== -1 && get('photoCount') !== '' && get('photoCount') !== 0) out.photoCount = 0;
   if (tab.kind === 'Reviews' && get('approved') !== '' && get('approved') !== false) out.approved = false;
-  // Items of the old shop that could not be split: one text as it was typed, perhaps with a name or an address in it.
-  if (tab.kind === 'OrderItems' && get('name') !== '' && get('slug') === '' && get('unitPrice') === '') out.name = '';
+  // Not the name of a piece of the shop, but free text, perhaps with a name or an address in it: the line of an order at an
+  // own price (ownPriced_), and items of the old shop that could not be split.
+  const isFreeText = get('slug') === 'quote' || (get('slug') === '' && get('unitPrice') === '');
+  if (tab.kind === 'OrderItems' && get('name') !== '' && isFreeText) out.name = '';
   if (tab.kind === 'Requests') {
     const cart = piecesOnly_(get('cart'));
     if (cart !== get('cart')) out.cart = cart;
@@ -338,7 +351,7 @@ function eraseAll_(found, job) {
   });
   Object.keys(ERASED_).forEach(function (kind) {
     found.tabs.forEach(function (tab) {
-      if (tab.kind === kind) eraseTab_(tab.sheet, job);
+      if (tab.kind === kind) eraseTab_(tab, job);
     });
   });
 }
@@ -398,27 +411,44 @@ function driveName_(id) {
   }
 }
 
-/** Some rows for each hold of the lock, so that a customer waits a few seconds at most. */
-function eraseTab_(sheet, job) {
+/**
+ * Some rows for each hold of the lock, so that a customer waits a few seconds at most. Log can be so long that reading it
+ * takes seconds too, so that is done before and after the lock. Nobody else writes this phone there meanwhile.
+ */
+function eraseTab_(tab, job) {
+  const isLog = tab.kind === 'Log';
+  let seen = isLog ? seeOpen_(tab.sheet, job) : null;
   for (let round = 0; round < 1000; round++) {
-    const isMore = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-      return eraseSome_(sheet, job);
+    if (seen && seen.open.length === 0) return;
+    const written = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
+      if (isLog) return eraseSome_(seen, job);
+      const before = seeOpen_(tab.sheet, job);
+      if (before.open.length === 0) return 'none';
+      checkErased_(before, eraseSome_(before, job), job);
+      return 'some';
     });
-    if (isMore === null) stop_(serverError_(true), 'LOCK');
-    if (!isMore) return;
+    if (written === null) stop_(serverError_(true), 'LOCK');
+    if (written === 'none') return;
+    if (isLog) seen = checkErased_(seen, written, job);
   }
   throw new Error('no end');
 }
 
-/** Inside the lock: empties the next few rows. False when none is left. */
-function eraseSome_(sheet, job) {
+/** The tab as it is now, and the numbers of its rows that still have to be emptied: { tab, open }. */
+function seeOpen_(sheet, job) {
+  SpreadsheetApp.flush();
   const tab = readAnyTab_(sheet);
-  const open = openRows_(tab, job);
-  if (open.length === 0) return false;
+  return { tab: tab, open: openRows_(tab, job) };
+}
+
+/** Inside the lock: empties the first few of these rows, each looked at once more. Gives how many. */
+function eraseSome_(seen, job) {
+  const tab = seen.tab;
+  const sheet = tab.sheet;
   let written = 0;
-  open.slice(0, AT_ONCE_).forEach(function (n) {
+  seen.open.slice(0, AT_ONCE_).forEach(function (n) {
     SpreadsheetApp.flush();
-    const row = sheet.getRange(n, 1, 1, tab.head.length).getValues()[0];
+    const row = sheet.getRange(n, tab.left, 1, tab.head.length).getValues()[0];
     if (!isOpenRow_(tab, row, job)) return; // moved: the next round finds it
     const changes = erasedCells_(tab, row, job);
     const places = Object.keys(changes).map(function (column) {
@@ -429,18 +459,20 @@ function eraseSome_(sheet, job) {
       const change = own_(changes, tab.head[first + i]);
       return change === undefined ? value : change;
     });
-    setCellsAt_(sheet, n, first + 1, values); // one write: the whole row is erased, or nothing of it
+    setCellsAt_(sheet, n, tab.left + first, values); // one write: the whole row is erased, or nothing of it
     written++;
   });
-  // The lock does not hold back the owner's hand: did the right rows get it?
-  SpreadsheetApp.flush();
-  if (openRows_(readAnyTab_(sheet), job).length > open.length - written) {
-    say_(
-      'The tab ' + tab.name + ' was sorted or changed at that moment, and a row of somebody else may have got the cells of this customer. ' +
-        'Look in File, Version history, and put that row back.',
-    );
-  }
-  return true;
+  return written;
+}
+
+/** The lock does not hold back the owner's hand: did the right rows get it? Gives the tab as it is after that. */
+function checkErased_(seen, written, job) {
+  const after = seeOpen_(seen.tab.sheet, job);
+  if (after.open.length <= seen.open.length - written) return after;
+  return say_(
+    'The tab ' + seen.tab.name + ' was sorted or changed at that moment, and a row of somebody else may have got the cells of this customer. ' +
+      'Look in File, Version history, and put that row back.',
+  );
 }
 
 /* ------------------------------ Words ------------------------------ */

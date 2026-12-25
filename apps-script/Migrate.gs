@@ -160,9 +160,8 @@ function tabsToMake_(book) {
 
 /** The Script Properties that are missing, wrong or still an example. Names them and never shows a value. */
 function setupProblems_() {
-  const props = PropertiesService.getScriptProperties();
   const read = function (name) {
-    return (props.getProperty(name) || '').trim();
+    return prop_(name).trim();
   };
   const isExample = function (text) {
     return /^fake/i.test(text);
@@ -175,15 +174,15 @@ function setupProblems_() {
   const isLive = read('ENV').toLowerCase() === 'production';
   check(isLive, 'ENV must be production. On the test Sheet choose "Test Sheet: make missing tabs" in place of this.');
   check(
-    (props.getProperty('SITE_URL') || '') === LIVE_SITE_,
+    prop_('SITE_URL') === LIVE_SITE_,
     'SITE_URL must be the address of the live shop, with https:// in front and without a / at the end.',
   );
-  const secret = props.getProperty('PAY_TOKEN_SECRET') || '';
+  const secret = prop_('PAY_TOKEN_SECRET');
   check(
     secret.length >= NUMBERS_.secretMinLength && !isExample(secret),
     'PAY_TOKEN_SECRET is missing, shorter than ' + NUMBERS_.secretMinLength + ' characters, or an example.',
   );
-  const token = props.getProperty('BUILD_TOKEN') || '';
+  const token = prop_('BUILD_TOKEN');
   const isToken = cleanValue_(token, ACTIONS_['site.export'].fields.buildToken) !== null;
   check(isToken && !isExample(token), 'BUILD_TOKEN is missing, an example, or not 22 to 64 letters, digits, _ or -.');
   check(!token || token !== secret, 'BUILD_TOKEN and PAY_TOKEN_SECRET are the same. Make a second secret.');
@@ -200,8 +199,7 @@ function setupProblems_() {
     check(soft_(deployAddress_, ''), 'DEPLOY_HOOK_PRODUCTION is missing or not a deploy hook of Cloudflare.');
   }
   // An old page that reaches this script must get no ok (R-59).
-  const takesOld = typeof V1_ENABLED !== 'undefined' && V1_ENABLED;
-  check(!takesOld, 'No property, but a line in Code.gs: V1_ENABLED must be false in the live copy. The old site keeps its own script.');
+  check(!takesOldOrders_(), 'No property, but a line in Code.gs: V1_ENABLED must be false in the live copy. The old site keeps its own script.');
   return problems;
 }
 

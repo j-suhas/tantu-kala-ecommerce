@@ -4,21 +4,12 @@
  * and emails the team. Free. See apps-script/README.md for deploy steps.
  */
 
-// Per-deployment config lives in Script Properties (Project Settings -> Script
-// Properties), so the SAME code runs in every copy. See the setup list in the README.
-var PROPS_ = PropertiesService.getScriptProperties();
-
-// The email address(es) to notify on each order (comma-separated). No default: a copy where nobody set it
-// sends nothing (THREATS R-44).
-var NOTIFY_EMAIL = PROPS_.getProperty("NOTIFY_EMAIL") || "";
-
-// Deployed site URL. Used to fetch the authoritative price list (/pricing.json)
-// and re-verify the order total server-side. Set to '' (in Script Properties) to
-// skip verification — e.g. in the test project, where localhost is unreachable.
-var SITE_URL =
-  PROPS_.getProperty("SITE_URL") != null
-    ? PROPS_.getProperty("SITE_URL")
-    : "https://tantukala.embox.in";
+// Per-deployment config lives in Script Properties (Project Settings -> Script Properties), so the SAME code
+// runs in every copy. See the setup list in the README. They are read when an order needs them and never while
+// this file loads: see Props.gs. This path has its own reader, because it goes as a whole with L3-3.
+function v1Prop_(name) {
+  return PropertiesService.getScriptProperties().getProperty(name);
+}
 
 // Is the old site's message format still taken? A message without "v" then goes to the v1 code in this
 // file. L3-3 removes the path and this switch; from then on such a message gets the fixed refusal of
@@ -438,7 +429,10 @@ function noLink_(v) {
 }
 
 function sendEmail_(order, expected, bad) {
-  if (!NOTIFY_EMAIL) return;
+  // The email address(es) to notify on each order (comma-separated). No default: a copy where nobody set it
+  // sends nothing (THREATS R-44).
+  var notifyEmail = v1Prop_("NOTIFY_EMAIL");
+  if (!notifyEmail) return;
   var c = order.customer || {};
   var items = (order.items || [])
     .map(function (i) {
@@ -598,14 +592,18 @@ function sendEmail_(order, expected, bad) {
       ? "  ⚠ (" + flags.length + " flag" + (flags.length > 1 ? "s" : "") + ")"
       : "  ✓");
 
-  MailApp.sendEmail(NOTIFY_EMAIL, subject, body);
+  MailApp.sendEmail(notifyEmail, subject, body);
 }
 
-/** Fetch the authoritative price/coupon feed from the deployed site. */
+/**
+ * Fetch the authoritative price/coupon feed (/pricing.json) from the deployed site, to re-verify the order total.
+ * SITE_URL set to '' skips that. Without an answer the order is recorded unverified: better than a lost order.
+ */
 function fetchPricing_() {
-  if (!SITE_URL) return null;
   try {
-    var url = SITE_URL.replace(/\/$/, "") + "/pricing.json";
+    var site = v1Prop_("SITE_URL");
+    if (site === "") return null;
+    var url = (site || "https://tantukala.embox.in").replace(/\/$/, "") + "/pricing.json";
     var resp = UrlFetchApp.fetch(url, { muteHttpExceptions: true });
     if (resp.getResponseCode() !== 200) return null;
     return JSON.parse(resp.getContentText());

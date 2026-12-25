@@ -70,7 +70,7 @@ function campaignRemaining_(message) {
 /** Public settings and approved reviews, for the build only (R-47). The token comes before any Sheet read. */
 function exportSite_(message, run) {
   const given = readLookup_(message, 'site.export').buildToken;
-  const wanted = PropertiesService.getScriptProperties().getProperty('BUILD_TOKEN');
+  const wanted = prop_('BUILD_TOKEN');
   const isSetUp = cleanValue_(wanted, ACTIONS_['site.export'].fields.buildToken) !== null;
   if (!isSetUp || !sameText_(wanted, given)) {
     const isPast = take_('token.wrong', 'site.export', 1) === 0;

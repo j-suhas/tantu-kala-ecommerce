@@ -65,7 +65,8 @@ describe('L3-2, repaired findings of the breaker', () => {
       undo();
       expect(reply).toEqual(example('order.create', 'try again').reply);
       expect(lastLog(s).error).toBe('SETUP');
-      expect([s.rows('Orders'), s.rows('OrderItems'), s.g.mail]).toEqual([[], [], []]);
+      // No email for the order, but the one about the set-up (FIX, 1.7).
+      expect([s.rows('Orders'), s.rows('OrderItems'), s.g.mail.map((m) => m[1])]).toEqual([[], [], ['Tantu Kala, the shop cannot save orders now']]);
       expect(s.post(order(1)).ok).toBe(true);
       expect(s.rows('Orders')[0].total).toBe(519);
     });
