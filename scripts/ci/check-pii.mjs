@@ -36,6 +36,8 @@ export const RULES = [
   { name: 'email', re: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, chunk: true },
   { name: 'upi-id', re: new RegExp(`(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{2,}@(?:${UPI_HANDLES})\\b`, 'i'), chunk: true },
   { name: 'webhook-url', re: /script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}/ },
+  // A Cloudflare deploy hook: whoever has the address can start builds (THREATS R-46).
+  { name: 'deploy-hook', re: /api\.cloudflare\.com\/client\/v4\/(?:workers\/builds|pages\/webhooks)\/deploy_hooks\/[A-Za-z0-9_-]{8,}/ },
   { name: 'hex-token', re: /(?<![A-Za-z0-9])[A-Fa-f0-9]{32,}(?![A-Za-z0-9])/ },
   // Base64 and base64url (with "/", "_" and "-"). Path-like and identifier-like runs are told apart
   // from random ones in `looksRandom` below.

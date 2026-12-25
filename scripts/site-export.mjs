@@ -117,12 +117,8 @@ export function readReply(text) {
   if (code === 'SERVER' && retryable === true) return { retry: 'the order script was busy' };
   if (code === 'SERVER') {
     throw new BuildStop(
-      'The order script says that a setting in the Sheet is not allowed or is missing. It does not say which one. Look in the Settings tab, correct it, then publish again. Every amount is a whole number without a sign:\n' +
-        '  - shipping.standard: 0 to 500\n' +
-        '  - shipping.freeAbove: 0 for never free, or more than the delivery charge, up to 10,000\n' +
-        '  - giftWrap.fee: 0 to 500\n' +
-        '  - percentOff of every offer and code: 1 to 50\n' +
-        '  - no row there twice, and none missing',
+      'The order script cannot prove which settings were published last: the row in the Publish log tab was changed, copied or deleted, or its settings are not allowed. The build stops, so the site stays as it is.\n' +
+        'Open the Sheet, choose Check, and correct what it names. Then choose Publish: that makes a new row and starts a new build.',
     );
   }
   // RATE_LIMITED: the script counts wrong tokens only, so a right one never gets it (LLD-06 §2a).

@@ -96,7 +96,7 @@ function shownNumber_(order, orders) {
   if (typeof order.consignment === 'number' && order.consignment >= 1e15) return null;
   const number = tidyNumber_(order.consignment);
   const isNumber = /[0-9]/.test(number) && cleanValue_(number, { rule: 'consignment', min: 4, max: 40 }) !== null;
-  if (!isNumber || isReference_(number) || holdsPhone_(order)) return null;
+  if (!isNumber || isReference_(number) || isPhoneTyped_(order)) return null;
   // A copied row can still have the number of the other customer's parcel.
   const isOfTwo = orders.some(function (row) {
     return tidyNumber_(row.consignment) === number && wholePhone_(row.phone) !== wholePhone_(order.phone);
@@ -118,7 +118,7 @@ function tidyNumber_(value) {
  * inside a longer number, or right behind letters, are no phone. Alone, between spaces or dashes, or more than
  * one in a row they are, and the phone of this customer is one anywhere.
  */
-function holdsPhone_(order) {
+function isPhoneTyped_(order) {
   const typed = String(order.consignment);
   const groups = typed.match(/(?:^|[\s-])[0-9](?:[\s-]*[0-9])*(?=$|[\s-])/g) || [];
   const isPhone = groups.concat(typed.split(/[\s-]+/)).some(function (part) {
