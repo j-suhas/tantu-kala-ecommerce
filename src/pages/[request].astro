@@ -1,11 +1,11 @@
 ---
-// /custom-order/ (LLD-01). A page with a parameter, because only such a page can be left out of the build.
+// /custom-order/ and /bulk-order/ (LLD-01). A page with a parameter, because only such a page can be left out of the build.
 import { REQUESTS_OPEN } from '../components/request/open';
 
 export function getStaticPaths() {
-  return REQUESTS_OPEN ? [{ params: { request: 'custom-order' } }] : [];
+  return REQUESTS_OPEN ? [{ params: { request: 'custom-order' } }, { params: { request: 'bulk-order' } }] : [];
 }
 // Not an import at the top: that leaves the page's stylesheet in the build while the form is closed.
 const RequestPage = REQUESTS_OPEN ? (await import('../components/request/RequestPage.astro')).default : null;
 ---
-{RequestPage && <RequestPage />}
+{RequestPage && <RequestPage bulk={Astro.params.request === 'bulk-order'} />}
