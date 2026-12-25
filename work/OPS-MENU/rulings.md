@@ -63,3 +63,18 @@ Confirmed by the lead: 30 to 36.
 42. Ruling: Mark paid asks "Did you send it back? Then go on only for a refund: right after this, set the status to Cancelled", not a plain "not sent back". Why: the night and the README send her to Mark paid for a refund whose number is missing, and a plain no would stop that road. Cost: one sentence.
 43. Ruling: money sent back without Mark paid (paid twice, wrong amount) is noted in `ownerNotes`, and the script does not check it. Why: the row has one place for a payment, and that is for the right one. Cost: only the README keeps her from using that number again.
 44. Ruling: the customers of refunds are put right ten for each hold of the lock, until 4 minutes after the start (expiry until 3), then `CUSTOMERS_NOT_ALL` and the next morning. Why: customers wait 10 seconds at most, and the email needs the rest. Cost: two numbers.
+
+# Part B: Quote a request
+
+45. Ruling: `key` of such an order is `quote:RQ-…:n`, not empty as LLD-06 said. Why: without it nobody can tell, after a run that stopped half way, that the order is there, and the request would get a second one. A stranger cannot send such a key: its form is refused. Cost if wrong: one column value. **Lead: please confirm, `patches/lld-06-quote.patch`.**
+46. Ruling: `channel` is `website` for a request that came through the site (it has a `key`); for one she wrote down herself the window asks. A second quote keeps the first one's. Why: METRICS sets it automatically for the site. Cost: one line. **Lead: please confirm.**
+47. Ruling: quotes do not count for the 300 orders of a day, also not in the digest. Why: that limit is for strangers (ruling 11 of L6-1). Cost: one condition.
+48. Ruling: the old order is closed first, then the new one is saved, then the request changes, all in one hold of the lock. Why: a stop in between leaves at most one open order. Cost: for that moment the old link is closed and there is no new one; the window says to choose the item once more.
+49. Ruling: an order she cancelled by hand, without a payment, gets a new order and link, also at the same price. Why: the customer may know that the old one is over. Cost: one condition.
+50. Ruling: a cancelled order with a payment noted (a refund) is not quoted again: Log off-site order. Why: the row must stay used (ruling 33). Cost: she types the order once more.
+51. Ruling: for a second price, name, phone and address come from the old order. Why: the README sends her there to correct them. Cost: a correction made in Requests after the first quote is not seen.
+52. Ruling: an order in `orderRef` that was not made by this item stops it. Why: a slip in that cell could otherwise cancel the order of another customer. Cost: she empties a cell.
+53. Ruling: the same price renews the order only if its row still adds up; otherwise it is cancelled and a new one is made (R-08). Cost: a new link.
+54. Ruling: no price of the shop is shown for a bag. Why: LLD-06 asks for her price only, and the site may be down. Cost: she looks it up in the shop. In the list "Later".
+55. Ruling: another order of this phone from the last 24 hours is named in the last window and stops nothing. Cost: one line.
+56. Ruling: **Make payment link** on a closed order of a request sends her to Quote a request, not to typing a new last day. Why: LLD-06 section 4, and the request would keep the old date. Cost: one condition.

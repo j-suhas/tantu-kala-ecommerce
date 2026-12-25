@@ -146,7 +146,7 @@ describe('the windows', () => {
     quote(s, PRICE);
     const o = isWhole(s, 1589);
     expect(o).toMatchObject({ name: '=1+1', address: '+1 Evil Street', city: '=2+2' });
-    expect(items(s)[0].name).toMatch(/^=HYPERLINK.*<img src=x onerror=alert\(1\)> {1,2}TOTAL/);
+    expect(items(s)[0].name).toMatch(/^=HYPERLINK.*<img src=x onerror=alert\(1\)>; ; TOTAL/);
     expect(texts(s)[0]).toContain('<img src=x onerror=alert(1)>');
     expect(texts(s)[0]).not.toMatch(/\nTOTAL|\u202e/);
     expect(s.g.html).toBe(0);
@@ -180,9 +180,9 @@ describe('quoting again', () => {
     expect(orders(s)).toHaveLength(1);
     expect(isWhole(s, 1589).quoteValidUntil).toBe('2026-01-14');
     expect(linkIn(text).toString()).toBe(first.toString());
-    expect(texts(s)[2]).toMatch(/same link/i);
+    expect(texts(s)[2]).toMatch(/keeps its price and its link/);
   });
-  test('the same price after Expired: the order is open again, also when the claim came in between', () => {
+  test('the same price after Expired: the order is open again, for the job too', () => {
     const s = quoted();
     s.g.now += 11 * DAY;
     s.ctx.dailyJob();
@@ -354,6 +354,7 @@ describe('never two open orders for one request', () => {
     for (const other of ['1500', '1700'])
       for (const isAgain of [false, true]) {
         const s = isAgain ? quoted() : asked();
+        s.g.now += DAY;
         const goods = isAgain ? '1800' : '1500';
         const text = quote(s, [goods, '89', () => {
           const mine = [s.g.answers, s.g.dialogs.slice()];
@@ -398,7 +399,7 @@ describe('never two open orders for one request', () => {
           const text = texts(s).at(-1);
           expect(open(s).length, about).toBeLessThanOrEqual(1);
           if (/^Nothing was changed/.test(text)) expect(all(s), about).toBe(before);
-          else if (!/^Ui|prompt|alert/.test(name)) expect(text, about).toMatch(/is saved|open again|once more/);
+          else if (!/^Ui|prompt|alert/.test(name)) expect(text, about).toMatch(/is saved|The link is the same|once more/);
           quote(s, [goods, '89', 'YES']);
           isWhole(s, total);
         }
