@@ -273,6 +273,8 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
     const alive = running.length ? running : mine.filter((o) => o.paymentRef !== '').slice(-1);
     if (alive.length > 1) return ['two', /more than one order that is not cancelled/];
     const o = alive[0];
+    const last = o ?? mine.at(-1);
+    if (last && r.orderRef === '' && digits(last.phone) !== r.phone) return ['apart', /the phones are not the same.*Type TK-\S+ in "orderRef"/];
     if (o && PAID.includes(o.status)) return ['paid', /so it is paid and its price stays/];
     if (o && o.paymentRef !== '') return ['noted', /a payment is noted in paymentRef/];
     if (o && o.status === 'Payment claimed') return ['claimed', /the customer says it is paid/];
@@ -386,6 +388,7 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
     if (no === 'accepted') { if (!mine.some((o) => PAID.includes(o.status))) { setRequest(r, 'Quoted', 'told: set to Quoted'); again(); } return; }
     if (no === 'declined') { setRequest(r, 'New', 'told: set to New'); return again(); }
     if (no === 'other' || no === 'gone') { setLink(r, '', 'told: empty orderRef'); return again(); }
+    if (no === 'apart') { setLink(r, (mine.find((o) => o.status !== 'Cancelled') ?? mine.filter((o) => o.paymentRef !== '').at(-1) ?? mine.at(-1)).ref, 'told: orderRef'); return again(); }
     if (no === 'two') {
       const keep = mine.find((o) => PAID.includes(o.status)) ?? mine.filter((o) => o.status !== 'Cancelled').at(-1);
       for (const o of mine) if (o !== keep) setOrder(o, 'Cancelled', 'told: set to Cancelled');
@@ -412,7 +415,7 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
     if (mine.length > 1) expect(text).toContain('is in two rows of Requests');
     if (r?.where === 'here') {
       const others = ofRequest(r).filter((x) => x !== o && isOpen(x));
-      for (const x of others) expect(text).toMatch(new RegExp(`Now set [^.]*${x.ref}[^.]* to Cancelled`));
+      for (const x of others) expect(text).toMatch(new RegExp(`set [^.]*${x.ref}[^.]* to Cancelled`));
       if (others.length) add('told of the other order');
       const isApart = r.orderRef !== o.ref && r.status !== 'Accepted';
       if (isApart) expect(text).toContain(`set ${r.id} in Requests to Accepted`);

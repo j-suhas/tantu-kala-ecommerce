@@ -278,3 +278,108 @@ describe('words', () => {
     expect(text).not.toMatch(/\S[^\S\n]{2,}\S/);
   });
 });
+
+describe('fix round 2', () => {
+  const copied = (s, i, over) => {
+    const copy = [...lines(s)[i + 1]];
+    for (const [column, value] of Object.entries({ ref: 'TK-260101-CCCC', phone: OTHER, ...over })) copy[lines(s)[0].indexOf(column)] = value;
+    lines(s).push(copy);
+    s.seed('OrderItems', { ...s.rows('OrderItems')[i], ref: 'TK-260101-CCCC' });
+  };
+  test('R-08: a copied row with its key: Mark paid never says to cancel or accept anything, whichever of the rows is paid', () => {
+    for (const paid of [0, 1, 2]) {
+      const s = quoted({}, '100', '200');
+      copied(s, 1);
+      const { ref } = orders(s)[paid];
+      const text = start(s, 'markPaid', ref, UTR);
+      expect(text).toContain('is Paid');
+      for (const w of [s.g.dialogs[0].text, text]) {
+        expect(w).toMatch(new RegExp(`${orders(s)[1].ref} and TK-260101-CCCC have the same "key".*Empty "key" in the copy`));
+        expect(w).not.toMatch(/set TK-\S+ to Cancelled|to Accepted/);
+      }
+      cell(s, 2, 'key', '');
+      const next = start(s, 'markPaid', ref); // as the window said
+      expect(next).not.toContain('TK-260101-CCCC to Cancelled');
+      if (paid === 0) expect(next).toContain(`Now set ${orders(s)[1].ref} to Cancelled, and set ${RQ}`);
+      else expect(next).not.toMatch(/to Cancelled/);
+    }
+  });
+  test('R-08: the copied row is left and the first one is gone: the phones are compared before anything is cancelled', () => {
+    const s = quoted({}, '100');
+    copied(s, 0);
+    lines(s).splice(1, 1);
+    askCell(s, 'orderRef', '');
+    cell(s, 0, 'key', '');
+    quote(s, '200', '0', 'YES'); // the good order
+    cell(s, 0, 'key', `quote:${RQ}:1`);
+    const text = start(s, 'markPaid', 'TK-260101-CCCC', UTR);
+    expect(text).toMatch(/the phones are not the same.*Another customer\? Then TK-260101-CCCC is a copied row: empty its "key"/);
+    expect(text).not.toMatch(/Now set/);
+    cell(s, 0, 'key', '');
+    expect(start(s, 'markPaid', 'TK-260101-CCCC')).not.toMatch(/key|to Cancelled/);
+  });
+  test('a very large number in a cell is no number, and the last one that can be read leads back to a free one', () => {
+    for (const [cells, wanted] of [[['999999999'], '2'], [['9999999'], '2'], [['999999'], '2'], [['999998'], '999999']]) {
+      const s = quoted({}, '100');
+      cell(s, 0, 'status', 'Cancelled');
+      copied(s, 0, { key: `quote:${RQ}:${cells[0]}`, phone: `+91${PHONE}` });
+      for (const goods of ['300', '400', '500']) {
+        expect(quote(s, goods, '0', 'YES'), `${cells[0]}, ${goods}`).toContain('is saved');
+        expect(open(s).map((o) => o.total)).toEqual([Number(goods)]);
+      }
+      expect(numbers(s)[2]).toBe(wanted);
+      expect(new Set(numbers(s)).size).toBe(5);
+      if (cells[0].length < 7) continue;
+      cell(s, 4, 'status', 'Cancelled');
+      cell(s, 4, 'address', 'Newest Street');
+      quote(s, '600', '0', 'YES'); // the slip is not taken for the newest order
+      expect(orders(s).at(-1).address).toBe('Newest Street');
+    }
+  });
+  test('one number for two requests: a copy goes, another request gets a number of its own', () => {
+    const s = quoted({}, '100');
+    ask(s, { phone: OTHER, name: 'Other Customer' });
+    const text = quote(s);
+    expect(text).toMatch(/two rows of Requests.*Delete the copy.*two requests.*new number.*orderRef/s);
+    s.setCell('Requests', 1, 'id', 'RQ-260101-AAAB');
+    s.g.active = { tab: 'Requests', row: 3 };
+    start(s, 'quoteRequest', null, '900', '0', 'YES');
+    expect(orders(s).map((o) => [o.phone, o.total, o.status])).toEqual([[`+91${PHONE}`, 100, 'Placed'], [OTHER, 900, 'Placed']]);
+    expect(quote(s, '', '', 'YES')).toContain(orders(s)[0].ref);
+  });
+  test('an order found by its number only, with another phone: compare first, and both steps work', () => {
+    const make = () => { const s = quoted({}, '100'); askCell(s, 'orderRef', ''); askCell(s, 'phone', OTHER); return s; };
+    const s = make();
+    const before = all(s);
+    const { ref } = orders(s)[0];
+    expect(quote(s)).toMatch(new RegExp(`^Nothing was changed.*Compare name and phone.*Type ${ref} in "orderRef".*give "id" another last letter`, 's'));
+    expect(s.g.dialogs).toHaveLength(1);
+    expect(all(s)).toBe(before);
+    askCell(s, 'orderRef', ref);
+    expect(quote(s, '', '', 'YES')).toContain(`${ref} stays at`);
+    const t = make();
+    askCell(t, 'id', 'RQ-260101-AAAB');
+    quote(t, '900', '0', 'YES');
+    expect(orders(t).map((o) => [o.phone, o.total, o.status])).toEqual([[`+91${PHONE}`, 100, 'Placed'], [OTHER, 900, 'Placed']]);
+  });
+  test('after a run that stopped half way the phones are the same, and it goes on', () => {
+    const s = quoted({}, '100');
+    for (const column of ['orderRef', 'quotedValue', 'quoteValidUntil']) askCell(s, column, '');
+    askCell(s, 'status', 'New');
+    askCell(s, 'phone', Number(PHONE));
+    expect(quote(s, '', '', 'YES')).toContain(orders(s)[0].ref);
+    expect(request(s)).toMatchObject({ status: 'Quoted', orderRef: orders(s)[0].ref });
+  });
+  test('a tab that Google does not let us read does not stop a quote, and the others are still read', () => {
+    const s = quoted({}, '100', '200');
+    cell(s, 1, 'status', 'Cancelled');
+    s.addSheet('Chart');
+    Object.assign(s.addSheet('Old things'), { rows: lines(s).splice(1, 2), maxCols: 40 });
+    askCell(s, 'orderRef', '');
+    const book = s.ctx.SpreadsheetApp.getActiveSpreadsheet();
+    const { getSheets } = book;
+    book.getSheets = () => getSheets().map((t) => (t.getName() === 'Chart' ? { getName: () => 'Chart', getLastRow: () => { throw new Error('This is a chart'); } } : t));
+    expect(quote(s, '300', '0', 'YES')).toContain('is saved');
+    expect(numbers(s)).toEqual(['3']);
+  });
+});
