@@ -59,6 +59,25 @@ describe('the cart of version 1 moves while storage is full', () => {
     first.keepInBag([{ slug: 'c', qty: 1 }]); // what checkout-store does when the order is saved
     expect((await page()).getBag()).toEqual([{ slug: 'c', qty: 1 }]);
   });
+  it('the new cart does not fit where the old one was: the pieces are still there on the next page, once', async () => {
+    store = new Map([[V1, JSON.stringify([{ slug: 'a', qty: 2 }])], [V2, JSON.stringify([{ slug: 'b', qty: 1 }])], ['x', '']]);
+    const a = area();
+    const refuse = a.setItem;
+    a.setItem = (k, v) => { if (k === V2) throw new Error('full'); refuse(k, v); };
+    const both = [{ slug: 'b', qty: 1 }, { slug: 'a', qty: 2 }];
+    const first = await page(a);
+    expect([first.getBag(), first.getBag()]).toEqual([both, both]);
+    expect((await page()).getBag()).toEqual(both);
+  });
+  it('storage takes nothing while the cart moves and while the order is saved: the ordered pieces do not come back', async () => {
+    store = new Map([[V1, JSON.stringify(old)]]);
+    const a = area();
+    a.setItem = () => { throw new Error('full'); };
+    const first = await page(a);
+    first.getBag();
+    first.keepInBag([{ slug: 'c', qty: 1 }]);
+    expect((await page()).getBag()).toEqual([]);
+  });
   it('H: after an order of everything nothing comes back', async () => {
     store = new Map([[V1, JSON.stringify(old)]]);
     room = size() + 10;

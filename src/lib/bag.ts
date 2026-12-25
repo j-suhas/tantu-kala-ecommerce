@@ -96,12 +96,18 @@ export function getBag(): CartLine[] {
   if (!old.length) return lines;
   // A bag of version 1, also one that a page left open filled later. It joins this bag once.
   // The old one goes first: the write below wakes the other tabs, and they would add what is still there.
-  // Writing it back as it is only shows whether storage takes anything.
+  // Writing it back as it is only shows whether storage takes anything; if the new bag does not fit, it comes back.
   const all = tidy([...lines, ...old]);
-  if (v1.set(v1.get())) v1.clear();
+  const kept = v1.get();
+  if (v1.set(kept)) v1.clear();
   else moved = true;
-  stored.set(all);
+  if (!stored.set(all) && !moved) moved = v1.set(kept);
   return all;
+}
+
+function forgetV1(): void {
+  v1.clear();
+  moved = false;
 }
 
 function announce(items: CartLine[], cause: CartChangeCause): void {
@@ -111,7 +117,8 @@ function announce(items: CartLine[], cause: CartChangeCause): void {
 
 function save(lines: CartLine[], cause: CartChangeCause): void {
   const items = tidy(lines);
-  stored.set(items);
+  // Storage takes the bag again, with the pieces of version 1 in it.
+  if (stored.set(items) && moved) forgetV1();
   announce(items, cause);
 }
 
@@ -142,13 +149,14 @@ export const removeLine = (key: string): void =>
 /** Removes instead of writing an empty list: that works in a full storage too (R-26). */
 export function clearBag(): void {
   stored.clear();
-  v1.clear();
+  forgetV1();
   announce([], 'clear');
 }
 
 /** What is left after an order. A bag that cannot be stored may not come back with the ordered pieces. */
 export function keepInBag(lines: CartLine[]): void {
   if (!lines.length) return clearBag();
+  forgetV1();
   stored.set(lines, true);
   announce(lines, 'remove');
 }
