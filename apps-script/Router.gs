@@ -9,7 +9,7 @@ var MESSAGES_ = {
   key: 'We may already have this with other details. Please message us on WhatsApp.',
   INVALID_FIELD: 'Please check this detail and try again.',
   PRICE_CHANGED: 'Prices were updated. Please check your new total.',
-  UNAVAILABLE: 'A piece in your bag is not available now. Remove it to continue.',
+  UNAVAILABLE: 'A piece in your cart is not available now. Remove it to continue.',
   QUOTE_REQUIRED: 'This order needs a quote. You pay nothing now.',
   RATE_LIMITED: 'Too many tries just now. Please wait a few minutes, or message us on WhatsApp.',
   NOT_FOUND: 'Not available.',

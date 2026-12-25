@@ -3,8 +3,8 @@
 // what was typed in, with its own status table (copied from the guide) and never with a function of the script.
 import { expect, test } from 'vitest';
 import { load, PHONE } from '../contracts/load.mjs';
-import { createScript, example, HOUR, SETUP } from './harness.mjs';
-import { formula, HEAD, oldTab, phoneOf, refOf, run, shopWith } from './old-kit.mjs';
+import { example, HOUR } from './harness.mjs';
+import { formula, HEAD, oldRowOf, oldTab, phoneOf, refOf, run, shopWith } from './old-kit.mjs';
 import { asKeeper, unzipped } from './drive-kit.mjs';
 
 const DAY = 24 * HOUR;
@@ -29,18 +29,6 @@ const tokens = (p) => [p.name.split(' ')[0], p.address.split(' ')[1], p.note.spl
 
 const PIECES = [['Quill Rakhi', 180], ['Loom Keychain', 140], ['Petal Bouquet', 349], ['Knot Hanger', 75]];
 
-function oldShop() {
-  const s = createScript({ props: { ...SETUP, SITE_URL: '' }, now: START });
-  // harness.formatDate does not know the pattern of istStamp_, so it is done here as Google does it.
-  s.ctx.Utilities.formatDate = (d) => {
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h12' })
-      .formatToParts(d).map((x) => [x.type, x.value]));
-    const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[Number(p.month) - 1];
-    return `${p.day} ${month} ${p.year}, ${p.hour === '00' ? '12' : p.hour}:${p.minute} ${p.dayPeriod.toUpperCase()}`;
-  };
-  return s;
-}
-
 const SPELL = [
   (d) => `+91 ${d.slice(0, 5)} ${d.slice(5)}`,
   (d) => d,
@@ -50,8 +38,8 @@ const SPELL = [
   (d) => `${d.slice(0, 5)} ${d.slice(5)}`,
 ];
 
-/** Sends one order through the old script and gives what was typed, as the record. */
-function placeOld(shop, k, p, at) {
+/** Adds the row of one order to the old book and gives what was typed, as the record. */
+function placeOld(oldRows, k, p, at) {
   const lines = Array.from({ length: 1 + (k % 3) }, (_, n) => {
     const [name, price] = PIECES[(k + n) % PIECES.length];
     return { name, price, qty: 1 + ((k + n) % 2), slug: `made-up-${n}` };
@@ -67,17 +55,12 @@ function placeOld(shop, k, p, at) {
     customer: { name: p.name, phone: SPELL[k % SPELL.length](p.phone), address: p.address, city: 'Pune', state: 'Maharashtra', pincode: '411038', note: p.note },
   };
   if (disc) message.coupon = { percentOff: 20, discount: disc };
-  expect(shop.post(message), `old script, order ${k}`).toEqual({ ok: true });
+  oldRows.push(oldRowOf(message));
   return {
     k, ref, who: p, phone: p.phone, at, sub, disc, del, total, lines: lines.map((l) => [l.name, l.qty, l.qty * l.price]),
     name: p.name, address: `${p.address}, Pune, Maharashtra`, note: p.note, status: 'Placed', paymentRef: '', out: '', legacy: true,
   };
 }
-
-const rowsOf = (shop) => {
-  const [head, ...rows] = shop.sheet('Orders').rows;
-  return rows.map((r) => Object.fromEntries(head.map((h, i) => [h, r[i] ?? ''])));
-};
 
 /* ------------------------------ Hand edits ------------------------------ */
 
@@ -160,11 +143,10 @@ const backupText = (file) => unzipped(file.bytes).map(([, text]) => text).join('
 /* ------------------------------ The story ------------------------------ */
 
 test('150 old orders, the switch, 70 days, 10 customers erased: every order, sum, customer and row count matches an own record', () => {
-  const shop = oldShop();
+  const oldRows = [];
   const book = newBook();
   const first = Date.parse('2025-08-01T04:00:00.000Z');
-  const oldRecord = Array.from({ length: 150 }, (_, k) => placeOld(shop, k, people[(k * 7) % 55], first + k * 23 * HOUR));
-  const oldRows = rowsOf(shop);
+  const oldRecord = Array.from({ length: 150 }, (_, k) => placeOld(oldRows, k, people[(k * 7) % 55], first + k * 23 * HOUR));
   expect(oldRows).toHaveLength(150);
 
   const s = asKeeper(shopWith([], { REQUESTS_OPEN: 'true' }, WIDE));
@@ -306,8 +288,8 @@ test('150 old orders, the switch, 70 days, 10 customers erased: every order, sum
       const verified = open.slice(6, 8);
       for (const o of claimed) oldRows[o.k].Status = 'CLAIMED PAID';
       for (const o of verified) oldRows[o.k].Status = 'VERIFIED';
-      const later = [12, 15, 63, 64, 1, 2, 65, 66].map((i, n) => placeOld(shop, 150 + n, people[i], START + 2 * DAY + n * HOUR));
-      const laterRows = rowsOf(shop).slice(150);
+      const laterRows = [];
+      const later = [12, 15, 63, 64, 1, 2, 65, 66].map((i, n) => placeOld(laterRows, 150 + n, people[i], START + 2 * DAY + n * HOUR));
       secondCopy = [...oldRows, ...laterRows, { ...oldRows[10] }];
       oldTab(s, shuffled(secondCopy, 53), WIDE);
       const look = run(s, 'tryOldOrders');

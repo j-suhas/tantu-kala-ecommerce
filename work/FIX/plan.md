@@ -32,3 +32,19 @@ Table of findings: `work/release-launch/FINAL-REVIEW.md`. Tests first, each red 
 At the end: build, then every `check:*` and vitest side by side, `test:uat` alone.
 
 Approved: lead, 25 Dec 2026
+
+## The old order path goes (`task/FIX-old-order-path`, tk-apps-script, Opus)
+
+The new shop never sends an order of version 1, and the old shop keeps its own script at its own address until a week
+after go-live (`GO-LIVE-SHEET.md`). So the script of this release needs one way to take an order (R-59, R-01).
+
+1. Test first: an order of version 1 at `doPost` gets the plain refusal, writes nothing in any tab but Log, sends no email, asks no other address. Red before.
+2. `Code.gs`: `doPost` and `doGet` stay, everything only the old path used goes, with `V1_ENABLED`. Helpers the new files use move to the file that uses them.
+3. `Menu.gs`, `Migrate.gs`: the questions about the old path go. A check stays that stops "Take orders" when an older `Code.gs` was left in the copy by mistake.
+4. `appsscript.json`: no permission that only the old path needed.
+5. Tests of the old path go, each with one line that says which test of the new path proves the same, or why nothing needs it.
+6. The local fake (`scripts/uat/`) as a patch for the lead. README, GO-LIVE-SHEET: only what is no longer true. `Router.gs` says cart, not bag.
+
+At the end: build, then every `check:*` and vitest side by side, `test:uat` alone.
+
+Approved: lead, 26 Dec 2026

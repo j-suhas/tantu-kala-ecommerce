@@ -29,3 +29,11 @@ The address check compared the build with what `origin/v2` and `origin/main` pub
 **Not checked:** the `_redirects` file on a Cloudflare preview; an empty `shortDescription` from product file to failed build (the parts are tested one by one).
 
 Result: PASS
+
+## The old order path goes (`task/FIX-old-order-path`)
+
+By the lead on aa8abf2, with L3-3 part B in it: build ok, all 8 `check:*` ok, vitest 5198 passed and 1 todo, `test:uat` 48 passed. Browser: `00-slots` and `core-order` on android-small 3 passed; the complete suite at GitHub before the merge. By the builder: the 13 tests of R-59 failed on the old code, both guard tests fail with the guard off.
+
+No attack tester ran: the change only takes code away, and the reviewer tried odd messages on paper. The release test covers the order path again. Not checked: Google. Steps for the test Sheet: an order in the old form gets one Log row (`legacy`, `SERVER`, `OLD_FORMAT`), no other row, no email.
+
+Result: PASS

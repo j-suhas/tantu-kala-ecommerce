@@ -55,19 +55,18 @@ describe('the Script Properties come first', () => {
   test('all of them at once, on a copy where nobody set anything', () => {
     const s = createScript({ props: {} });
     const text = setUp(s);
-    for (const name of ['ENV', 'SITE_URL', 'PAY_TOKEN_SECRET', 'BUILD_TOKEN', 'OWNER_EMAIL', 'V1_ENABLED']) expect(text).toContain(name);
+    for (const name of ['ENV', 'SITE_URL', 'PAY_TOKEN_SECRET', 'BUILD_TOKEN', 'OWNER_EMAIL']) expect(text).toContain(name);
     expect(s.g.sheets).toEqual([]);
   });
   test('two owners with a comma between them are right', () => {
     expect(setUp(liveScript({ OWNER_EMAIL: `${LIVE.OWNER_EMAIL}, ${LIVE.OWNER_EMAIL}` }))).toMatch(/^The tabs are there/);
   });
-  test('R-59: a copy that still takes orders of the old site is not set up', () => {
+  test('R-59: a copy with an old Code.gs is not set up', () => {
     const s = liveScript();
-    s.ctx.V1_ENABLED = true;
-    expect(setUp(s)).toMatch(/V1_ENABLED must be false/);
+    s.ctx.markClaimed_ = () => {}; // each older version has this function
+    expect(setUp(s)).toMatch(/^Nothing was changed[\s\S]*old Code\.gs/);
     expect(s.g.sheets).toHaveLength(1);
-    delete s.ctx.V1_ENABLED; // after the old path is taken out
-    s.ctx.V1_ENABLED = undefined;
+    s.ctx.markClaimed_ = undefined;
     expect(setUp(s)).toMatch(/^The tabs are there/);
   });
 });
