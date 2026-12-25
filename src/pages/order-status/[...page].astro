@@ -1,0 +1,13 @@
+---
+// /order-status/ (LLD-01). A page with a parameter, because only such a page can be left out of the build.
+import { STATUS_OPEN } from '../../components/status/open';
+// Not used here. Without it the build cuts the one stylesheet of every other page in two.
+import '../../layouts/StoreLayout.astro';
+
+export function getStaticPaths() {
+  return STATUS_OPEN ? [{ params: { page: undefined } }] : [];
+}
+// Not an import at the top: that leaves the page's stylesheet in the build while the page is closed.
+const StatusPage = STATUS_OPEN ? (await import('../../components/status/StatusPage.astro')).default : null;
+---
+{StatusPage && <StatusPage />}
