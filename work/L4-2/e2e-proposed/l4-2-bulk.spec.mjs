@@ -295,14 +295,32 @@ if (OLD) {
     expect(decodeURIComponent(await id(page, 'whatsapp-photos').getAttribute('href'))).toContain(`my bulk request ${server.requests[0].requestId}`);
   });
 
-  test('a double tap on "Ask for a quote" sends once', async ({ page, context }) => {
-    const server = await pretend(context, () => 300);
-    await open(page, TWO);
-    await who(page);
-    await id(page, 'send').dblclick();
-    await expect(id(page, 'request-sent')).toBeVisible();
-    expect(creates(server)).toHaveLength(1);
-  });
+  // After the first tap the page is short, and the footer can stand under the finger with its own links.
+  for (const [name, path] of [['bulk', BULK], ['custom', URL]])
+    test(`a double tap on the button sends once and opens nothing, wherever the footer lands (${name})`, async ({ page, context }) => {
+      const server = await pretend(context, () => 1500);
+      if (name === 'bulk') await setBag(page, TWO);
+      await page.goto(path);
+      await fill(page);
+      const button = id(page, 'send');
+      await button.scrollIntoViewIfNeeded();
+      const box = await button.boundingBox();
+      const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+      // Puts a link of the footer under the finger as soon as the form has gone.
+      await page.evaluate(([x, y]) => {
+        const link = document.querySelector('footer a[href]');
+        new MutationObserver(() => {
+          if (!document.querySelector('[data-testid="request-form"]')) link.style.cssText = `position:fixed;z-index:99;left:${x - 40}px;top:${y - 22}px;width:80px;height:44px`;
+        }).observe(document.getElementById('request'), { childList: true, subtree: true });
+      }, [x, y]);
+      await page.mouse.click(x, y);
+      await expect(id(page, 'request-sending')).toBeVisible();
+      await page.mouse.click(x, y);
+      await expect(id(page, 'request-sent')).toBeVisible();
+      expect(new globalThis.URL(page.url()).pathname).toBe(path);
+      expect(context.pages()).toHaveLength(1);
+      expect(creates(server)).toHaveLength(1);
+    });
 
   for (const size of ['100%', '130%', '200%'])
     test(`with text at ${size} what has the focus is never under the header`, async ({ page, context }) => {

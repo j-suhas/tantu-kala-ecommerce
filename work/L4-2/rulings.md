@@ -17,7 +17,8 @@ lead confirms the ones marked **confirm**.
 12. The form keeps its own place in the tab, `tk_bulk_v1`. A bulk request without words is kept there too. Cost: none.
 13. The page state no longer uses `preact/hooks`. Splitting the form had made the custom page 551 bytes larger, and this made it 1,239 bytes smaller. Drawing still happens after the tap, all changes of one tap at once. Cost: the next developer finds a small own function and no hook.
 14. "One more" and "One less" count every quick tap. The rule "two taps at one place are one" holds for everything else. Cost: none seen.
-15. The bulk page has no way in from the custom page, the footer or the contact page. The brief names the two in the checkout. Cost: until the patch is in, only the address leads there.
+15. "Two taps at one place are one" now covers the whole page, not only the form, on both request pages. After "Send" the page gets short and the footer can stand under the finger: a second tap opened its WhatsApp link and left the page while the request was on its way. Found in the final run, and shown by a test on both pages before the repair. Cost: none seen.
+16. The bulk page has no way in from the custom page, the footer or the contact page. The brief names the two in the checkout. Cost: until the patch is in, only the address leads there.
 
 ## Back on a shared phone (asked by the lead, 25 Dec)
 
@@ -29,4 +30,4 @@ Tested on both pages, with a real Back and with dispatched `pagehide` and `pages
 | Half filled in, never sent | Empty form. Nothing was stored | The form as it was, in this tab only |
 | Tried, no saved request | The request is still there for 24 hours, in this tab only, until "Clear this page" | The same |
 
-16. **confirm** A half-filled form in a kept page stays as it was. Only the same tab can bring it back, and only while the browser keeps the page. Emptying it would take the typed words from everyone who reads the Terms and comes back. Cost: on a shared phone the next person can press Back right after.
+17. **confirm** A half-filled form in a kept page stays as it was. Only the same tab can bring it back, and only while the browser keeps the page. Emptying it would take the typed words from everyone who reads the Terms and comes back. Cost: on a shared phone the next person can press Back right after.

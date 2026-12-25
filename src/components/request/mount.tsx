@@ -24,11 +24,11 @@ export function start(kind: Kind) {
   return show;
 }
 
-// A double tap is one tap. The second one would land on what the first one brought under the finger: the next "Remove",
-// or WhatsApp on the last screen. A click from the keyboard has no `detail` and always counts.
-// "One more" (.rq-step) counts every time, as long as it is the same button.
+// A double tap is one tap, on the whole page. The second one would land on what the first one brought under the finger:
+// the next "Remove", WhatsApp on the last screen, or a link of the footer when the page gets short. A click from the
+// keyboard has no `detail` and always counts. "One more" (.rq-step) counts every time, as long as it is the same button.
 let last: any = { timeStamp: -1e9, clientX: 0, clientY: 0 };
-root.addEventListener('click', (e) => {
+document.addEventListener('click', (e) => {
   const on = (e.target as Element).closest('a, button');
   if (!e.detail || !on) return;
   if (!(on.matches('.rq-step') && on.contains(last.target)) && e.timeStamp - last.timeStamp < 500 && Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) < 24) {
