@@ -29,3 +29,17 @@ R-05, R-08, R-09, R-23, R-24, R-32, R-33.
 ## Not to touch
 
 `Menu.gs`, `Contract.gs`, `tests/gs/harness.mjs`, `tests/contracts/`, `src/`. If saving an order needs a small change in the order files so that it can be shared, name it in the handoff. Other lines for shared files go as a patch in the handoff. No new npm package.
+
+## Part B, the page `/pay/` (added 25 Dec)
+
+She gets a link on WhatsApp, `/pay/#ref=…&t=…`, and pays exactly the amount of her order.
+
+1. Read reference and token from behind the `#` once, check their form (contract), and take them out of the address at once (`history.replaceState`). They stay in memory: not in storage, the console, an event, a link or a message to another site. Without a script: a sentence and WhatsApp.
+2. Ask `order.payInfo` through the API client, with its time limit and one retry. The amount, and the state, come only from the answer. While it is on its way there is nothing to pay with.
+3. States: loading; to pay (amount, reference, UPI button, QR code, copy rows, the payee sentence) with the parts of L3-3 (`UpiPay`, `canPay`, `payeeText`); already paid (also for `Payment claimed`); closed; not found or damaged link; too many tries; offline or fault with Retry. Words from `pay-link.html`, where the contract gives them.
+4. "Paid already? Do not pay again, message us" stands beside the way to pay: the link shows the amount until the owner marks it paid. There is no "I've paid" here (no claim token).
+5. Before each way to pay, and when the tab is shown again after a minute, the state is asked again; an answer other than "to pay" takes button, QR code, UPI ID and amount off the page. Back and a kept page: the same.
+6. `noindex`, not in the sitemap, no referrer, and never framed (R-53, `public/_headers` as a patch if it is outside your scope). `src/lib/urls.ts` no longer builds `/pay/?ref=`; an old `?ref=` address gives the "damaged link" screen and is not sent anywhere.
+7. Closed by a switch like the status page, until the script is on the live address.
+
+Threats, each with a test: R-05 (another payee or amount in the address, in storage, in the answer), R-09, R-24, R-53.
