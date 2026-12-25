@@ -7,6 +7,7 @@
 :global(.pl-hidden) { visibility: hidden; }
 :global(.pl-again) { position: sticky; top: var(--s3); }
 :global(.pl-line) { display: block; color: var(--charcoal); scroll-margin-top: var(--s3); }
+:global(.pl-line .co-link) { margin-left: 0; } /* checkout.css pulls it under the icon on narrow screens, and this line has none */
 /* The page puts the focus on these for screen readers. Nobody can press them, so they get no ring when the page opens. */
 :global(.pl-page h1:focus-visible), :global(.pl-page .co-notice:focus-visible) { outline: none; }
 :global(.pl-page .co-part) { padding-top: var(--s3); }

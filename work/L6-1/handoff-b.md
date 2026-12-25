@@ -5,7 +5,7 @@
 
 ## Done
 
-- `src/components/paylink/`: `view.ts` (rules and words), `PayLinkApp.tsx`, `Opening.tsx`, `PayLinkPage.astro`, `mount.tsx` (reads the link, clears the address, forgets it when the page is left). `src/pages/pay/`, `src/styles/paylink.css`, two lines in `src/scripts/site.ts`
+- `src/components/paylink/`: `view.ts` (rules and words), `PayLinkApp.tsx`, `Opening.tsx`, `PayLinkPage.astro`, `mount.tsx` (reads the link, forgets it when the page is left). `src/pages/pay/`, `src/styles/paylink.css`, and in `src/scripts/site.ts` the lines that clean the address and load the page
 - Tests: `tests/unit/paylink-view.test.ts`, `tests/unit/built-paylink.test.ts`, `work/L6-1/e2e-proposed/` (`l6-1-pay`, `l6-1-look`). The fake answers when the test lets it, and the page's clock belongs to the test
 
 ## Shared files
@@ -65,6 +65,13 @@ A real phone, a UPI app, the browser inside WhatsApp, TalkBack and VoiceOver, th
 | 4, R-24 | `site.ts` cleans the address itself. If the next file does not come: "This page did not load", WhatsApp, and the same link tapped again loads the page anew | file held back, and refused |
 | 5 | Every body is noted; only `order.payInfo` may hold reference or token. The test makes an event first | was green: no event held one |
 | 6 | `once.patch`; this file | – |
+
+## Checked after fix round 1
+
+- Build and all eight `check:`: exit 0. Vitest 5,126 passed, 1 todo. `test:uat` 88 passed, 0 failed, 12 todo (known)
+- This page: `l6-1-pay` passes on three devices, and `l6-1-look` found one fault on all three: "Message us" stuck out by 3 pixels at 320 px with text at 200%. After one CSS line for it: `l6-1-look` again, all passed (android-small 28, iphone 27, desktop 26). `l6-1-pay` was not repeated after that line, nor vitest as a whole
+- The page's own script: 8,345 bytes, 224 more
+- L3-3 was not run again: no file of the checkout changed in this round
 
 ## Checked before fix round 1
 
