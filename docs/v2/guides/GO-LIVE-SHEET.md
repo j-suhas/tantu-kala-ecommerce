@@ -78,6 +78,8 @@ It changes nothing when a tab of that name holds something already, or when a pr
 
 1. In the **old** Sheet, click the small arrow on the tab **Orders**, then **Copy to → Existing spreadsheet**, and choose the new Sheet.
 2. In the **new** Sheet there is now a copy at the end. Rename it to `Old orders`, exactly like this.
+3. Does Google show a bar with **Allow access** in that tab? Never click it. A customer can have typed a formula that sends
+   something to another site, and it stays off until you allow it.
 
 It worked when: the new Sheet has a tab `Old orders` with your orders. The old Sheet is as it was.
 
@@ -89,8 +91,10 @@ Choose **Old orders: try first**. It changes no cell. The window shows only numb
 - the same order again: the old script sometimes wrote an order twice. It counts once
 - left out, with the reason and the row numbers in the tab `Old orders`
 - the statuses they would get
+- items kept as one text: that order has one row in **OrderItems**, because its lines could not be split safely
+- `MISMATCH` in the old shop: compare the total with the payment in your UPI app
 
-For rows that are left out: correct the cell in the **old** Sheet. Then delete the tab `Old orders` in the new Sheet, do step 6
+For rows that are left out: correct the cell in the **old** Sheet, and only in the rows that the window names. Then delete the tab `Old orders` in the new Sheet, do step 6
 again and try again. When you correct only the copy, the next copy has the mistake again.
 
 It worked when: the numbers fit what you know about the shop, and you can live without the rows that are left out.
@@ -102,7 +106,10 @@ It worked when: the numbers fit what you know about the shop, and you can live w
 3. It says "Not finished yet", or no window comes within ten minutes? Choose the same item once more. It looks at what is
    there and brings only the rest. No order comes twice.
 
-It worked when: the window says "Finished", and that the old tab and Orders have **the same** number of orders and the same sum.
+It worked when: the window begins with "Finished" and says "That is the same": every order of the old tab is in Orders, with the same sum.
+
+It says "Not everything fits"? What could come in is in. The window says how many orders of the old tab are **not** in Orders, with
+their rows and the reason. Correct them as in step 7, or decide that they stay out.
 
 No customer gets a message, and the script sends you no email about these orders.
 
@@ -150,10 +157,12 @@ On the day after the switch, and again whenever the old Sheet has a new row:
 2. **Old orders: try first**. Only the new ones are "To bring in". The others are "Already in Orders".
 3. **Old orders: bring in**, then delete the tab.
 
-The window may name rows where the customer pressed "I've paid" in the old shop after you brought the order over. Look in your UPI
-app, then choose **Mark paid** in the new Sheet.
+The window may name rows that are further on in the old tab than in Orders. There the customer pressed "I've paid" in the old shop,
+or somebody changed the status in the old Sheet. The script does not change Orders for it, and no email reminds you. Find the
+order by its reference. For `Payment claimed` or `Paid` look in your UPI app, then choose **Mark paid** in the new Sheet. Set any other
+status by hand.
 
-It worked when: the window says "Finished" and "the same".
+It worked when: the window begins with "Finished", or "Not everything fits" names only rows that you know and leave out.
 
 ## 13. Retire the old script
 
@@ -172,8 +181,9 @@ Sheet has them too. If you are in doubt, wait: the old script costs nothing.
 
 ## The way back
 
-- **Before step 11** there is nothing to undo. The old shop has worked all the time. Leave the new Sheet, or delete it and
-  start again at step 2.
+- **Before step 11** there is nothing to undo. The old shop has worked all the time. Before you give up a new
+  Sheet after step 9, open its editor, choose **Triggers** (the clock) and delete the two, `dailyJob` and `nightlyJob`. Otherwise they go
+  on by themselves. Then leave that Sheet, or delete it and start again at step 2.
 - **After step 11**: choose **Stop orders on the site** in the new Sheet, and put the old site back at Cloudflare (launch
   checklist). The old script still takes its orders. Orders that came into the new Sheet stay there: finish them there. Nothing
   goes back to the old Sheet by itself, also not the statuses you changed.
@@ -186,7 +196,8 @@ Sheet has them too. If you are in doubt, wait: the old script costs nothing.
 | --- | --- |
 | First put this right … Script Properties | correct what it names, then choose the item again. It never shows the values |
 | `V1_ENABLED` must be false | step 3, point 4 |
-| These tabs hold something else | a tab of the new Sheet has a name that the script needs. Is it the copy of the old orders? Rename it to `Old orders` |
+| This looks like the old Sheet. Stop here and close it | you are in the old Sheet, or its script got the new files. Rename nothing and close it. Were the files pasted into the old script? Do not deploy there. Put its old text back from the editor's **Project history**. Is it surely the new Sheet? Then the copy of step 6 is called `Orders`: delete that copy and do step 6 again |
+| These tabs hold something else | the set-up is only for the new, empty Sheet. Look whether you have the right one open |
 | The Sheet is in use already, but these tabs are missing | somebody renamed or deleted a tab. Look in **File → Version history**. Do not make an empty one in its place |
 | there is no tab "Old orders" | step 6, look at the name |
 | in the first row of "Old orders" each of these names must be there once | a column was renamed in the old Sheet, or it is another tab. Put the name right in the copy |
@@ -195,7 +206,8 @@ Sheet has them too. If you are in doubt, wait: the old script costs nothing.
 | A tab is missing, or its first row was changed | undo that change first. Do not make new tabs |
 | The Sheet is busy, or "Not finished yet" | choose the same item once more |
 | It stopped before the end | the same. What came in stays, and nothing comes twice |
-| NOT the same | do not go on. Look in **Orders** for a reference that is there twice or whose total was changed. If you find nothing, stop here: the old shop still works |
+| Not everything fits, … NOT in Orders: row … | those rows of the old tab have no order in Orders, or one with another time, total or customer. The reasons below say what to do. An order whose total you corrected in the new Sheet is named each time: leave it |
+| More than once in Orders | somebody copied a row in **Orders**. Look for the reference of that row, and give the copy another `ref` or delete it |
 
 Why a row is left out:
 
@@ -206,9 +218,10 @@ Why a row is left out:
 | Phone is not one whole Indian phone | leave one phone in the cell. Move the second one to `Note` |
 | Subtotal, Coupon and To Pay do not fit together | To Pay is the subtotal less the coupon, plus delivery. A coupon looks like `20% (-100)` or is empty |
 | Status is a word that is not in the table | use a word from the table below |
+| A cell holds a formula, and what it shows can change | click the cell, read the text above, and type it again with `'` in front. For a number or a time type only the value |
 | A cell shows an error like #NAME? | the text began with `=` or `+`, and Google took it for a formula. Click the cell, read the text above, and type it again with `'` in front |
-| The same Order Ref is in rows that are not the same | one order: delete the wrong row. Two orders: change the last sign of one |
-| Orders already has another order with this reference | look at both rows. Two real orders: change the last sign in the old Sheet |
+| The same Order Ref is in rows that are not the same | one order: delete the wrong row. Two orders: change the last sign of one. Change only the rows named here |
+| Orders already has this reference, with another time, total or customer | the same order, corrected in the new Sheet: leave it. Another order: change the last sign of **only the row named here**. If you change the other row, that order comes in a second time |
 | OrderItems has rows of this reference with other contents | in the **new** Sheet delete those rows in **OrderItems** |
 
 ### Status words
