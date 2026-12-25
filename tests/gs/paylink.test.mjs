@@ -221,7 +221,7 @@ describe('the menu item', () => {
     expect(linkIn(make(copy(live)))).toMatch(new RegExp(`^${LIVE}/pay/#`));
     const bad = [
       { SITE_URL: LIVE }, { SITE_URL: LIVE.toUpperCase().replace('HTTPS', 'https') }, { SITE_URL: LIVE.replace('https', 'http') }, { SITE_URL: `${LIVE}:443` }, { SITE_URL: `${LIVE}.` },
-      { ...live, ENV: '' }, { ...live, ENV: 'prod' }, { ...live, SITE_URL: 'https://shop.example' }, { ...live, SITE_URL: LIVE.replace('https', 'http') }, { ...live, SITE_URL: `${LIVE}.evil.example` },
+      { ...live, ENV: '' }, { ENV: '' }, { ENV: 'staging' }, { ...live, ENV: 'prod' }, { ...live, SITE_URL: 'https://shop.example' }, { ...live, SITE_URL: LIVE.replace('https', 'http') }, { ...live, SITE_URL: `${LIVE}.evil.example` },
       { SITE_URL: '' }, { SITE_URL: 'https://shop.example/path' }, { SITE_URL: 'javascript:alert(1)' },
     ];
     for (const props of bad) {
