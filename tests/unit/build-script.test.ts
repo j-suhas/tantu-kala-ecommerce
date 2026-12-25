@@ -48,4 +48,14 @@ describe('what astro build gets', () => {
       PUBLIC_GIT_SHA: commit,
     });
   });
+
+  test('the checks at GitHub get an address on their own computer, and only when there is none', () => {
+    const github = { GITHUB_ACTIONS: 'true' };
+    expect(siteEnv(github, {}, commit)).toMatchObject({ PUBLIC_API_URL: 'http://localhost:8787/exec' });
+    expect(siteEnv(github, files, commit)).not.toHaveProperty('PUBLIC_API_URL');
+    expect(siteEnv({ ...github, PUBLIC_API_URL: 'x' }, {}, commit)).toMatchObject({ PUBLIC_API_URL: 'x' });
+    // Nowhere else: there the cart stops the build instead of going online without an order script.
+    expect(siteEnv({}, {}, commit)).not.toHaveProperty('PUBLIC_API_URL');
+    expect(siteEnv({ ...github, WORKERS_CI_BRANCH: 'v2' }, {}, commit)).toMatchObject({ PUBLIC_API_URL: '' });
+  });
 });

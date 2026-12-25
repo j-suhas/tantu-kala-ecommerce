@@ -1,0 +1,98 @@
+diff --git a/README.md b/README.md
+--- a/README.md
++++ b/README.md
+@@ -75,18 +75,27 @@
+ - `whatsapp`: international format, digits only (e.g. `919812345678`).
+ - `upi.vpa` + `upi.payeeName`: your UPI ID and display name.
+ - `orderCutoffISO` / `rakhiDateISO`: drives the countdown banner.
+-- `shipping.flat` / `shipping.freeAbove`: set flat shipping, or leave `0` to confirm it yourself.
+-- `shipping.strikethroughFrom`: the "was" shipping price shown struck-through on the cart to signal free shipping (e.g. `49` → "₹49 FREE"); `0` hides it.
+-- `delivery.dispatchDays` / `transitDaysMin` / `transitDaysMax`: drives the "Delivery in ~X–Y days" estimate shown on product, cart and pay screens.
+-- `coupons.autoOrderValue`: auto-applied order-value discounts (e.g. `{ minSubtotal: 500, percentOff: 20 }` = Extra 20% off orders over ₹500). Stacks on top of per-product `discountPercent`; highest matching tier wins. These rules are also served at `/pricing.json` and re-checked server-side by the Apps Script to catch tampering — so keep the rules here as the single source of truth.
++- `ordering`: `'site'` means customers order and pay on the site. `'whatsapp'` keeps the cart and the totals, and the
++  customer sends the order on WhatsApp. To go back to WhatsApp only, for example while the order script is down, change
++  this one word and publish.
++- `shipping`, `coupons`: do not change these. No page uses them. `/pricing.json` still sends them to the order script of
++  version 1, which checks orders from pages that were left open.
++
++Delivery, gift wrap, offers and bulk limits are in `src/config/settings.mjs`.
+ - `url`: set to your live domain before deploying (used for social previews & sitemap).
+ 
+ Security headers (incl. a Content-Security-Policy) ship in **`public/_headers`** and apply automatically on Cloudflare Pages / Netlify. If you add a new external script/style/font/API domain, add it to the matching CSP directive there.
+ 
+ ### 4. Turn on order recording (Sheet + email)
+ 
+-Follow `apps-script/README.md` (5 min), then paste the Web App URL into
+-`site.mjs → orderWebhookUrl`. Until you do, the site still works — orders just aren't logged.
++Follow `apps-script/README.md`. The site gets the address of the order script when it is built, as `PUBLIC_API_URL`.
++While `ordering` is `'site'`, a build without that address stops, so a site that cannot save orders never goes online.
++
++- Live site (branch `main`): `PUBLIC_API_URL` and `PUBLIC_ORDER_WEBHOOK_URL` in the committed production settings file.
++- Preview links (every other branch): the build variable `PREVIEW_API_URL` at Cloudflare, with the address of the
++  **test** script. Without it a preview stops too.
++- On your own computer: `npm run uat` needs nothing. It brings its own test sheet. To run `npm run build` yourself, set
++  `PUBLIC_API_URL` first.
+ 
+ ---
+ 
+@@ -106,16 +115,16 @@
+ ## Payment note (v1)
+ 
+ Direct UPI, ₹0 fees. Payment confirmation is **manual**: match the incoming UPI credit to
+-the order ref (`#TK-…`) in the Sheet, verify the amount, then ship. Automated confirmation
++the order number (`TK-…`) in the Sheet, verify the amount, then ship. Automated confirmation
+ via Razorpay is a planned fast-follow (start KYC early — see `MVP-SCOPE.md`).
+ 
+ ## Project map
+ 
+ ```
+-src/config/site.mjs      ← all settings you edit
++src/config/              ← all settings you edit (site.mjs, settings.mjs, legal.mjs)
+ src/data/products.json   ← the catalog
+ src/pages/               ← index, products/[slug], cart (checkout), about, etc.
+-src/lib/                 ← cart, order, upi, format
++src/lib/                 ← cart, prices, form checks, upi, order messages
+ apps-script/             ← Google order recorder (sheet + email)
+ scripts/                 ← image optimization + placeholders
+ ```
+diff --git a/docs/v2/guides/ADD-CONTENT.md b/docs/v2/guides/ADD-CONTENT.md
+--- a/docs/v2/guides/ADD-CONTENT.md
++++ b/docs/v2/guides/ADD-CONTENT.md
+@@ -58,7 +58,7 @@
+ 
+ Occasion tags (optional): `occasion:raksha-bandhan`, `occasion:ganesh-chaturthi`, `occasion:navratri`, `occasion:diwali`, or `occasion:any` for a piece that suits all of them. You can also add your own plain tags, such as `evil-eye`. The full lists are in `src/config/taxonomy.mjs`.
+ 
+-`stock: 0` does not stop an order in today's cart. Use `"status": "sold-out"` for that.
++`stock: 0` shows an `available` piece as "Sold out" on the whole site, and nobody can order it. Put a higher number back when you have more.
+ 
+ ```json example product
+ {
+@@ -283,12 +283,8 @@
+ 
+ | What | File and line | What it changes |
+ |---|---|---|
+-| Delivery charge today | `src/config/site.mjs`, `shipping` → `flat` | Rupees added to an order. |
+-| Free delivery amount today | `src/config/site.mjs`, `shipping` → `freeAbove` | Order value from which delivery is free. `0` means never. |
+-| Crossed-out delivery price | `src/config/site.mjs`, `strikethroughFrom` | The "was" delivery price in the cart. `0` hides it. |
+-| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page shows only when `src/config/settings.mjs` (`offers` → `auto`) has the same numbers and a piece without its own discount can get the offer. So change both files. |
+-| Rakhi date | `src/config/site.mjs`, `rakhiDateISO` | The delivery estimate in today's cart. The banner at the top comes from "A festival". |
+-| Delivery days in the cart | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMin`, `transitDaysMax` | The estimate in the cart. |
++| Order on the site or on WhatsApp only | `src/config/site.mjs`, `ordering` | `'site'`: customers order and pay on the site. `'whatsapp'`: the cart shows the total and the customer sends the order on WhatsApp. |
++| Days a parcel takes | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMax` | Nobody reads these numbers. While a festival runs, the cart warns when a parcel may come too late. |
+ | Delivery wording | `src/config/legal.mjs`, `deliveryTimes` | The sentence on the shipping page. |
+ | Seller and care details | `src/config/legal.mjs`, `sellerName`, `sellerAddress`, `careEmail`, `carePhone`, `grievanceContact`, `grievanceTimes` | Contact and policy pages. |
+ | Other policy facts | `src/config/legal.mjs`, `updatedOn` (year-month-day, `'2027-01-15'`), `notShippedTo`, `cancelBeforeMaking`, `analytics` | Policy pages. |
+@@ -297,11 +293,11 @@
+ 
+ While a line in `legal.mjs` is empty (`''`), the page shows an `[OWNER: ...]` note there. Fill it only with a fact you are sure of. The payee line (`confirmPayee`) and the UPI ID decide where money is named and sent: ask a developer.
+ 
+-`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). Today only the offer bar and the price list for the new order script read it. Today's cart does not: it charges what `site.mjs` says. The new cart reads it. New cart settings: Arrives with L3-1
++`src/config/settings.mjs` holds the settings of the cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). The cart, the offer bar, the product pages, the shipping page and the order script all use it. Change the `label` of an offer with its numbers: customers read the label. The offer bar shows only while a piece without its own discount can get the offer. Leave `shipping` and `coupons` in `site.mjs` as they are: only the old order script reads them.
+ 
+ ### The Settings tab of the Google Sheet
+ 
+-Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. This counts for the new cart. Until the new cart is switched on, customers pay what `site.mjs` says, so do not announce a new delivery charge or offer from the Sheet before that. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
++Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
+ 
+ Anyone can read your codes: they are in a public file of the site, also before their first day. Give a code a last day and a minimum order, and do not use one for a discount meant for one person.
+ 

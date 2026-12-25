@@ -43,3 +43,18 @@ LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix rou
 | 37 | "I've paid" by another tab is taken from the storage event itself, for every order number, and not from the record | The record can be of the next order when the event is read | Ten lines in `record.ts` |
 | 38 | `record.ts` writes claim and status in one go; the checkout does not use `saveStatus` of `src/lib` any more | One write cannot be cut in half, and the main script gets 38 bytes smaller | One import |
 | 39 | The link in the bag names the last order of the phone as soon as another tab changes it | It named the old one until the next event came | One condition in `CheckoutApp.tsx` |
+
+## Part B
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 40 C | The checks at GitHub get an address on their own computer when they have none (`b-scripts.patch`). Everywhere else a build without an address stops | With `'site'` the build stops without `PUBLIC_API_URL`, so every pull request would turn red. `.github/` is not mine, and a build at GitHub never goes online | One line in `ci.yml` in place of three in `build-site.mjs` |
+| 41 C | A cart of version 1 joins the new cart also when that one already exists, once. The unit test that said "is left alone" now says "joins" | A tab of the old shop that stays open writes to the old place. Before the switch nobody had both | `getBag` in `b-lib.patch` |
+| 42 C | An order from the old cart (`tk_last_order_v1`) shows for 3 days above the cart: number, amount, a link to WhatsApp, and "If you have paid, please don't pay again". No way to pay | The old pay screen is gone, and somebody who ordered just before the switch would find nothing. Whether she paid is not known to the page | `old-order.ts` and one block in `CheckoutPage.astro`; both can go some days after the launch |
+| 43 | The offer bar shows the label of the first automatic offer from the settings and "No code needed." | One text in one place; the summary shows the same label. "Extra 20% OFF" was typed in the page | One line in `promo.ts` |
+| 44 | "Cart" on the whole site, also in messages to a screen reader. Names inside the code (`Bag.tsx`, `data-testid="bag-line"`) stay | VOICE.md and DESIGN.md say "cart"; renaming code changes nothing for a customer | – |
+| 45 | The old order's number and amount in `/privacy/` stay described in both positions of the switch | A phone can hold an order from before the switch was turned to WhatsApp | One paragraph |
+| 46 C | `mount` weighs more than 18,037 bytes, though nothing was added to the checkout: the price sums were in a part that it shared with the old cart, and now they are in `mount`. All script that `/cart/` loads went from 38,910 to 32,680 bytes | Splitting it again would only add a request | – |
+| 47 | Browser tests always use the built site, also without `CI` | The new tests read the policy file and the script files, which the development server does not have; and what ships is tested | The run starts a little later |
+| 48 | On the pages of the switch (`'whatsapp'`, and a word nobody knows) one build serves all workers | They send nothing to a sheet, so nothing can get mixed up. Four more builds would cost a minute | – |
+| 49 | `price` is no longer written on the "Add to cart" button | Nothing reads it: the cart takes prices from the product data | – |
