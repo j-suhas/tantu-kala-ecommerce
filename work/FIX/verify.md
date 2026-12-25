@@ -14,4 +14,18 @@ By the lead on 83419ab (release/launch with the bulk page merged in), 25 Dec.
 
 **Not checked:** nothing has run at Google. Steps for the test Sheet: `handoff-script.md`.
 
+## Areas 3 and 4, content and redirects
+
+By the lead on ad3f128 (with release/launch 8cd7752 merged in), 25 Dec.
+
+| Check | Result |
+| --- | --- |
+| Build; check: seo, deps, pii, urls, csp, content, ui, scope | all ok |
+| vitest | 5110 passed, 1 todo |
+| test:uat | 88 passed, 0 failed |
+
+The address check compared the build with what `origin/v2` and `origin/main` publish: 41 addresses, all built or redirected.
+
+**Not checked:** the `_redirects` file on a Cloudflare preview; an empty `shortDescription` from product file to failed build (the parts are tested one by one).
+
 Result: PASS

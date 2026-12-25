@@ -104,6 +104,17 @@ function nearest(word: string, known: string[]): string | undefined {
   return best;
 }
 
+// A name about money that the shop does not know. It must stop: a warning would leave the piece at full price.
+const MONEY_PART = /price|discount|mrp/i;
+const MONEY_WORDS = ['offer', 'sale', 'percent', 'deal', 'cost', 'amount', 'rupees', 'rs'];
+/** `salePrice`, `sale_price` and `MRP` are read as their words. "off" counts only at the end, as in `percentOff`. */
+function aboutMoney(name: string): boolean {
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  return MONEY_PART.test(name) || words.at(-1) === 'off' || words.some((w) => MONEY_WORDS.includes(w));
+}
+/** Not a field, too far from one to be a typing slip, and about money. */
+const unreadMoney = (name: string) => !FIELDS.includes(name) && !nearest(name, FIELDS) && aboutMoney(name);
+
 const slugFrom = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, SLUG_MAX).replace(/^-+|-+$/g, '');
 
@@ -170,6 +181,8 @@ export function validateProducts(
   const occasionSlugs = new Set([...taxonomy.occasions.map((t) => t.slug), 'any']);
   const allSlugs = new Set(entries.map((e) => e.p.slug));
   const seen = new Map<string, unknown>();
+  // The shortDescription is the description of the product's page, which must be there and be its own.
+  const lines = new Map<string, Set<string>>();
 
   for (const { p, number } of entries) {
     const slug = typeof p.slug === 'string' && p.slug ? p.slug : '(no slug)';
@@ -196,6 +209,13 @@ export function validateProducts(
     }
 
     for (const key of Object.keys(p)) {
+      if (unreadMoney(key)) {
+        fail(
+          key,
+          `is not a field name, so the shop would ignore it. The shop reads "price" (the full price in rupees, such as 149) and "discountPercent" (10 means 10% off). Write one of these and remove "${key}"`,
+        );
+        continue;
+      }
       const meant = FIELDS.includes(key) ? undefined : nearest(key, FIELDS);
       if (!meant) continue;
       // Renaming onto a field that exists would leave it written twice, and one of the two would go.
@@ -210,6 +230,15 @@ export function validateProducts(
     if (!isText(p.name)) fail('name', 'missing; write the name customers will read, in quotes');
     for (const field of ['shortDescription', 'description']) {
       if (p[field] !== undefined && typeof p[field] !== 'string') fail(field, 'must be text in quotes');
+    }
+    if (!isHidden(p) && (p.shortDescription === undefined || typeof p.shortDescription === 'string')) {
+      const line = (p.shortDescription ?? '').replace(/\s+/g, ' ').trim();
+      // A slip in the field's name already has its own message.
+      const misspelt = () => Object.keys(p).some((k) => !FIELDS.includes(k) && nearest(k, FIELDS) === 'shortDescription');
+      if (!line) {
+        if (!misspelt()) fail('shortDescription', 'empty; the product page and search results need it. Write one short line about this product, in quotes, different from every other product');
+      // A set, so that a product pasted twice is reported once, for its slug.
+      } else lines.set(line, (lines.get(line) ?? new Set()).add(who));
     }
     // 0 is refused: the site would quietly mark the piece sold out. Use null while the price is not set.
     if (p.price !== null && !(Number.isSafeInteger(p.price) && p.price > 0)) {
@@ -312,6 +341,12 @@ export function validateProducts(
     }
   }
 
+  for (const [line, products] of lines) {
+    const who = [...products];
+    if (who.length < 2) continue;
+    errors.push({ slug: who[0], field: 'shortDescription', message: `${who.join(', ')}: shortDescription: they all have the same line, ${show(line)}, but each product page needs its own. Write a different line for each one`, legacy: false });
+  }
+
   // Cycles: A includes B includes A (DFS; each cycle reported once, on the product that starts it).
   const graph = new Map<string, string[]>();
   for (const { p } of entries) if (Array.isArray(p.includes)) graph.set(p.slug, p.includes.filter((i: unknown) => typeof i === 'string' && i !== p.slug));
@@ -350,14 +385,12 @@ export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig):
       warn('name-space', 'name', `${show(p.name)} has a space at the start or end; write ${show(p.name.trim())}`);
     }
     for (const key of Object.keys(p)) {
-      if (!FIELDS.includes(key) && !nearest(key, FIELDS)) {
+      if (!FIELDS.includes(key) && !nearest(key, FIELDS) && !aboutMoney(key)) {
         warn('unknown-field', key, 'the shop does not read this field, so it changes nothing; remove it');
       }
     }
-    for (const field of ['shortDescription', 'description']) {
-      if (p[field] === undefined || (typeof p[field] === 'string' && !p[field].trim())) {
-        warn('missing-text', field, 'empty, so the page shows no text there; write one or two sentences');
-      }
+    if (p.description === undefined || (typeof p.description === 'string' && !p.description.trim())) {
+      warn('missing-text', 'description', 'empty, so the page shows no text there; write one or two sentences');
     }
     if (Array.isArray(p.includes) && p.includes.length > 0) {
       const parts = p.includes.map((s: string) => bySlug.get(s));

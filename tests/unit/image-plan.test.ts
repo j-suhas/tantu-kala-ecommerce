@@ -62,6 +62,7 @@ describe('the script', () => {
 
   const piece = (over: Record<string, unknown> = {}) => ({
     slug: 'piece',
+    shortDescription: 'A made-up line for the piece.',
     name: 'Piece',
     price: 100,
     image: 'main.jpg',
