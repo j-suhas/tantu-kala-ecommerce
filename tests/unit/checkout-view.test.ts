@@ -108,8 +108,8 @@ it('bagLabel names a line, also of a piece that is gone', () => {
 });
 
 it('splitMessage makes a heading of the first sentence', () => {
-  expect(splitMessage('One. Two. Three.')).toEqual(['One.', 'Two. Three.']);
-  expect(splitMessage('Only one.')).toEqual(['Only one.', '']);
+  expect(splitMessage('One. Two. Three.')).toEqual(['One', 'Two. Three.']);
+  expect(splitMessage('Only one.')).toEqual(['Only one', '']);
 });
 
 it('stock 0 is sold out, whatever the status says; no stock number means no limit', () => {

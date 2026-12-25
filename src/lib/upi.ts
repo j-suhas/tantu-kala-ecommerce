@@ -13,7 +13,8 @@ export function upiLink(amount: number, ref: string): string {
     cu: 'INR',
     tn: `Tantu Kala ${ref}`,
   });
-  return `upi://pay?${params.toString()}`;
+  // A space as %20: some UPI apps show the "+" of a web form as it is. A real "+" is %2B by now.
+  return `upi://pay?${params.toString().replace(/\+/g, '%20')}`;
 }
 
 /** Crude but reliable mobile check for choosing button vs QR. */

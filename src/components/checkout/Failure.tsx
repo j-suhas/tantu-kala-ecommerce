@@ -11,6 +11,8 @@ interface Props {
   sent: OrderMessage | null;
   href: string;
   retry: boolean;
+  /** Too many orders just now: WhatsApp is the way that works, so it comes first. */
+  busy: boolean;
   /** The server may already have this order. */
   known: boolean;
   onRetry: () => void;
@@ -32,15 +34,17 @@ export const SentOrder = ({ sent }: { sent: OrderMessage }) => (
   </dl>
 );
 
-export default function Failure({ message, sent, href, retry, known, onRetry, onBack, onAnother, onDone }: Props) {
+export default function Failure({ message, sent, href, retry, busy, known, onRetry, onBack, onAnother, onDone }: Props) {
   const [opened, setOpened] = useState(false);
   const [title, rest] = splitMessage(message);
+  const again = retry && <button class={busy ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="retry" onClick={onRetry}>Try again</button>;
   return (
     <div class="co-narrow" data-testid="place-failed">
       <Notice title={title} problem>{rest}</Notice>
       {sent && <SentOrder sent={sent} />}
-      {retry && <button class="co-btn" type="button" data-testid="retry" onClick={onRetry}>Try again</button>}
-      <WhatsApp href={href} second={retry} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>
+      {!busy && again}
+      <WhatsApp href={href} second={retry && !busy} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>
+      {busy && again}
       {opened && (
         <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={onDone}>I have sent it. Empty my bag</button>
       )}
