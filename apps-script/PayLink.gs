@@ -117,6 +117,11 @@ function noLinkWords_(row, code) {
   const lastDay = row.quoteValidUntil === '' ? null : dayOf_(row.quoteValidUntil);
   const isOver = row.quoteValidUntil !== '' && (lastDay === null || indiaDay_(Date.now()) > lastDay);
   const steps = (isOver ? ['type a new last day in quoteValidUntil, like 2026-01-31'] : []).concat(row.status === 'Placed' ? [] : ['set the status to Placed']);
+  const request = quotedIn_(row);
+  if (request !== '') {
+    const over = row.status === 'Placed' ? 'the price of ' + row.ref + ' was good until ' + lastDay : is;
+    return over + '.' + (look || ' First look in your UPI app: did the money come? Then choose Mark paid.') + ' Not paid, and the customer still wants it? Then choose Quote a request for ' + request + '.';
+  }
   const why = row.status === 'Placed' ? 'the price of ' + row.ref + ' was good until ' + lastDay : is;
   return why + '.' + look + (look ? ' Not paid, and the customer' : ' If the customer') + ' still gets it at this price' + (look ? '? Then ' : ', ') + steps.join(', then ') + ', and try again.';
 }

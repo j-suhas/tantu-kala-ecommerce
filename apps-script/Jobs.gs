@@ -180,7 +180,7 @@ function sendDigest_(notes) {
   if (last.isToday) return; // set up from two Google accounts, or started twice
   SpreadsheetApp.flush();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
+    'ref', 'key', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
   ]).filter(function (row) {
     return row.channel !== 'legacy'; // the old script wrote about them, and the window after bringing them in counts them
   });
@@ -193,7 +193,7 @@ function sendDigest_(notes) {
     return readRows_(openTab_('Uploads'), ['createdAt']);
   }, []);
   const siteOrders = orders.filter(function (row) {
-    return row.channel === 'website'; // the ones that count for the limit, see orderWork_
+    return isFromSite_(row); // the ones that count for the limit, see orderWork_
   });
   const fullDays = fullDays_(siteOrders, 'order.day', 'orders', last.at, now).concat(
     fullDays_(fromSite, 'request.day', 'requests', last.at, now),

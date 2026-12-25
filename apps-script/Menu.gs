@@ -7,6 +7,7 @@ function onOpen() {
   SpreadsheetApp.getUi()
     .createMenu('Tantu Kala')
     .addItem('Log off-site order', 'logOffsiteOrder')
+    .addItem('Quote a request', 'quoteRequest')
     .addItem('Make payment link', 'makePaymentLink')
     .addItem('Mark paid', 'markPaid')
     .addItem('Mark shipped', 'markShipped')

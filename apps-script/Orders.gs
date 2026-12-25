@@ -27,7 +27,7 @@ function orderWork_(key, hash, order, now) {
     return hasSameDetails_(row, order);
   };
   work.counts = function (row) {
-    return row.channel === 'website';
+    return isFromSite_(row);
   };
   // Items of an order that broke off have a reference without an Orders row: not free either.
   work.alsoTaken = function () {
@@ -51,6 +51,11 @@ function orderWork_(key, hash, order, now) {
     addCustomer_(row, work.now);
   };
   return work;
+}
+
+/** Did a stranger send this order through the site? A quote for a request of the site is typed by the owner. */
+function isFromSite_(row) {
+  return row.channel === 'website' && quotedIn_(row) === '';
 }
 
 function hasSameDetails_(row, order) {

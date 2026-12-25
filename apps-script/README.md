@@ -21,6 +21,7 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Claims.gs` | "I've paid" |
 | `PayLink.gs` | **Make payment link**, and the amount for the page of that link |
 | `Offsite.gs` | **Log off-site order** |
+| `Quote.gs` | **Quote a request** |
 | `Status.gs` | "Where is my order?" |
 | `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
 | `Saving.gs` | what orders and requests share: one key, one row, the limits |
@@ -202,6 +203,39 @@ customer never sees it. An order at the price of the shop closes after 72 hours 
 You get no email for an order you log yourself, and it works while **Stop orders on the site** is on. Is it paid already? Choose **Mark paid**
 right after it.
 
+### Quote a request
+
+For a custom or bulk request in **Requests**. Click its row, then **Tantu Kala → Quote a request**. With nothing selected it asks for
+the number of the request.
+
+1. The first window shows what the customer wants. Type the price of **all** pieces together, without delivery.
+2. Type the delivery, or `0`.
+3. The last window shows everything with the **total** and the last day, 10 days from today. **Yes** saves it. **No** goes back to the
+   price. If you close a window, nothing is saved.
+4. Copy the message with the link and send it to the customer. The script sends nothing.
+
+Now **Orders** has a row at that price, and the request is `Quoted`. In `ownerNotes` you see which request it came from. When the money comes, choose
+**Mark paid** for that order: the request becomes `Accepted`. If nobody pays, both become `Expired` on the morning after the last day.
+
+**No address in the request?** The order is saved without one. Ask the customer, and type address and pincode in the row of the order.
+Is a name, phone or address wrong? Before the first quote correct it in **Requests**, after that in the row of the order.
+
+**Once more for the same request.** First look in your UPI app: the customer may have paid already.
+
+| What you type | What happens |
+| --- | --- |
+| the same price and delivery (Enter twice) | the order stays, with the same link and a new last day. An `Expired` one is open again |
+| another price or delivery | the old order becomes `Cancelled` and its link shows no amount. There is a new order with a new link: send that one |
+
+An order that is paid keeps its price, so the window refuses it. For something more, choose **Log off-site order**. If the customer says it is
+paid, look in your UPI app and choose **Mark paid**. No money there? Set the order to `Placed`, then quote again.
+
+The window can say that Google did not answer. Then choose **Quote a request** once more for the same request, and type the same price. It
+goes on from there and never leaves two open orders. Leave `key` in these rows as it is: it is how the script knows the order again.
+
+It needs the same set-up as a payment link, and says so before you type a price. It works while orders and requests of the site are
+switched off.
+
 ### Make payment link
 
 Select the order, then **Tantu Kala → Make payment link**. The window shows a message with the total and the link: select the
@@ -211,7 +245,7 @@ order shows the same message at its end.
 The link stays the same however often you make it. It shows an amount only while the order is `Placed`, and for your own price
 only until its last day. Once the order is paid, cancelled or expired, it shows no amount. Before you set such an order back to
 `Placed`, look in your UPI app: this customer has no "I've paid" button, so the money can be there. Then choose Mark paid. For another price, set the order to `Cancelled` and log a
-new one: the old link then shows no amount any more. Never change the total of a saved order.
+new one, or choose **Quote a request** again if it came from a request: the old link then shows no amount any more. Never change the total of a saved order.
 
 No link is made when the amounts in the row do not fit together, or when `SITE_URL` and `ENV` do not belong together: the
 live copy has `ENV` `production` and the address of the shop, the test copy has `test` and another address.
