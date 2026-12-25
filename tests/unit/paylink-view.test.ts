@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { load } from '../contracts/load.mjs';
 import { checkReply, noReply } from '../../src/lib/api-guards';
-import { FRESH, WORDS, isFresh, question, readLink, viewOf, type View } from '../../src/components/paylink/view';
+import { FRESH, WORDS, isFresh, isOld, question, readLink, viewOf, type View } from '../../src/components/paylink/view';
 
 const REF = 'TK-000000-FAKA';
 const TOKEN = 'FAKE-pay-token-0000001';
@@ -65,6 +65,7 @@ describe('the answer', () => {
 
 describe('how long an answer counts', () => {
   it.each([[0, true], [FRESH - 1, true], [FRESH, false], [-1, false], [NaN, false]])('%s ms old: %s', (age, want) => expect(isFresh(1_000_000, 1_000_000 + age)).toBe(want));
+  it.each([[0, false], [599_999, false], [600_000, true], [10_800_000, true], [-1, true], [NaN, true]])('%s ms old, off the page: %s', (age, want) => expect(isOld(1_000_000, 1_000_000 + age)).toBe(want));
 });
 
 describe('the words', () => {
@@ -72,6 +73,8 @@ describe('the words', () => {
   it('every screen without the amount says what someone who has paid must do, or that there is nothing to pay', () => {
     for (const v of views.filter((v) => !['opening', 'pay', 'invalid', 'limit'].includes(v))) expect(WORDS[v].join(' '), v).toMatch(/do not pay/i);
   });
+  it('a phone that dropped the page while she paid lands on "open it again": not paying twice comes first', () =>
+    expect(WORDS.none[1]).toMatch(/^If you have already paid, do not pay again\./));
   it('the reference goes into the message only after our script knew it, and never the token', () => {
     for (const v of views) expect(question(v, REF).includes(REF), v).toBe(['pay', 'noUpi', 'paid', 'rest', 'closed'].includes(v));
   });

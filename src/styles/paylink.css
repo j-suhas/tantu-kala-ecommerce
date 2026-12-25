@@ -2,11 +2,11 @@
    elements come from Preact and do not carry Astro's mark. */
 :global(.pl-page) { max-width: 30rem; }
 :global(.pl-page:has(.co-desk)) { max-width: 40rem; }
-/* While the order is checked again: the way to pay keeps its place, and can be neither seen, scanned nor pressed. */
+/* While the order is checked again: the way to pay keeps its place, and can be neither seen, scanned nor pressed. The line
+   above it stays on the screen however far she has scrolled. */
 :global(.pl-hidden) { visibility: hidden; }
-/* Over that empty place, and on the screen however far she has scrolled. It takes no room, so nothing moves. */
-:global(.pl-again) { position: sticky; top: var(--s3); height: 0; }
-:global(.pl-again > .co-notice) { position: absolute; inset: 0 0 auto; display: block; color: var(--charcoal); font-weight: 600; }
-/* The page puts the focus on the heading or the notice for screen readers. Nobody can press them, so they get no ring when the page opens. */
-:global(.pl-page h1:focus-visible), :global(.pl-page .co-notice-problem:focus-visible) { outline: none; }
+:global(.pl-again) { position: sticky; top: var(--s3); }
+:global(.pl-line) { display: block; color: var(--charcoal); scroll-margin-top: var(--s3); }
+/* The page puts the focus on these for screen readers. Nobody can press them, so they get no ring when the page opens. */
+:global(.pl-page h1:focus-visible), :global(.pl-page .co-notice:focus-visible) { outline: none; }
 :global(.pl-page .co-part) { padding-top: var(--s3); }

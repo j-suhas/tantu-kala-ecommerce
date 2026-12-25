@@ -13,10 +13,11 @@ const STATES = {
   '02-pay-qr-open': seen('pay', [PAY], async (p) => { if (await id(p, 'show-qr').count()) await tap(p, 'show-qr'); await expect(id(p, 'qr')).toBeVisible(); }),
   '03-pay-longest': seen('pay', [amount(9999999)]),
   '04-checked-again': seen('pay', [PAY, 'silent'], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(id(p, 'again')).toContainText('Checking'); }),
+  '04b-still-right': seen('pay', [PAY], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(id(p, 'again')).toContainText('Have you just paid?'); }),
   '05-changed': seen('pay', [PAY, amount(700)], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(p.locator('#paylink .co-notice')).toBeVisible(); }),
   '06-copy-refused': seen('pay', [PAY], async (p) => { await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject() } })); await tap(p, 'copy-upi'); await expect(p.locator('.co-err')).toBeVisible(); }),
   '07-opening': { replies: ['silent'], do: async (p) => { await open(p); await view(p, 'opening'); } },
-  '08-rest': seen('pay', [PAY], async (p) => { await pass(p, 10 * MINUTE + 1000); await view(p, 'rest'); }),
+  '08-rest': seen('pay', [PAY], async (p) => { await pass(p, 10 * MINUTE + 31_000); await view(p, 'rest'); }),
   '09-none': { replies: [PAY], do: async (p) => { await open(p, '/pay/'); await view(p, 'none'); } },
   ...Object.fromEntries(Object.entries(NOT_TO_PAY).map(([name, r], i) => [`${10 + i}-${name}`, seen(name, [r])])),
 };
@@ -78,10 +79,35 @@ for (const [name, s] of Object.entries(STATES))
         expect.soft(await page.evaluate(tooWide), `${width} px, text ${text}`).toEqual([]);
         expect.soft(await page.evaluate(broken), `${width} px, text ${text}`).toEqual([]);
         expect.soft(await page.evaluate(small), `${width} px, text ${text}`).toEqual([]);
-        if (process.env.TK_SHOTS && ((info.project.name === 'desktop') === (width === 1280)) && info.project.name !== 'iphone' && ((text === '100%' && (width === 360 || width === 1280)) || (width === 320 && text === '200%')))
+        if (process.env.TK_SHOTS && ((info.project.name === 'desktop') === (width === 1280)) && info.project.name !== 'iphone' && ((text === '100%' && (width === 360 || width === 1280)) || (width === 320 && (text === '200%' || name === '01-pay'))))
           await page.screenshot({ fullPage: true, path: `work/L6-1/screens/${name}-${width}${text === '200%' ? '-text200' : ''}.jpg`, type: 'jpeg', quality: 60, scale: 'css' });
       }
   });
+
+test('did not load: fits, and can be read', async ({ page, context }) => {
+  await pretend(context, PAY);
+  await page.route('**/_astro/mount*.js', (route) => route.abort());
+  await open(page);
+  await expect(page.locator('main [role="alert"]')).toBeVisible();
+  expect(await page.evaluate(weak)).toEqual([]);
+  for (const text of ['100%', '200%'])
+    for (const width of [320, 360, 1280]) {
+      await page.setViewportSize({ width, height: 800 });
+      await page.evaluate((t) => (document.documentElement.style.fontSize = t), text);
+      expect([...(await page.evaluate(tooWide)), ...(await page.evaluate(small))], `${width} px, text ${text}`).toEqual([]);
+    }
+});
+
+test('"Paid already?" stands before the pay button, also at 320 px', async ({ page, context, isMobile }) => {
+  test.skip(!isMobile);
+  await page.setViewportSize({ width: 320, height: 568 });
+  await pretend(context, PAY);
+  await open(page);
+  await view(page, 'pay');
+  const top = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
+  await expect(id(page, 'paid-already')).toBeInViewport({ ratio: 1 });
+  expect(await top('paid-already')).toBeLessThan(await top('pay-app'));
+});
 
 test('the pay button stands on the first screen of a small phone', async ({ page, context, isMobile }) => {
   test.skip(!isMobile);
@@ -101,7 +127,7 @@ for (const [width, height, text] of [[320, 568, '200%'], [640, 320, '200%'], [36
       await context.addInitScript((t) => document.addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = t)), text);
       await open(page);
       await giveUp(page, what);
-      await expect(page.locator(at === 'h1' ? 'h1' : '#co-problem')).toBeFocused();
+      await expect(page.locator(at === 'h1' ? '#paylink h1' : '#co-problem')).toBeFocused();
       const [top, bottom] = await page.locator(`#paylink ${at}`).evaluate((e) => [e.getBoundingClientRect().top, Math.min(e.getBoundingClientRect().top + 60, innerHeight)]);
       expect(top).toBeGreaterThanOrEqual(0);
       expect(top).toBeLessThan(bottom - 20);

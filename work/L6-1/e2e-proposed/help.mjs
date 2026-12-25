@@ -37,8 +37,11 @@ export function held(reply) {
  * a reply, 'offline', 'silent' (never an answer), or `held(...)`. Nothing else leaves this computer.
  */
 export async function pretend(context, ...replies) {
-  const server = { replies, sent: [], problems: [], outside: [], heard: [] };
-  context.on('request', (r) => server.heard.push(`${r.url()} ${r.headers().referer ?? ''}`));
+  const server = { replies, sent: [], problems: [], outside: [], heard: [], bodies: [] };
+  context.on('request', (r) => {
+    server.heard.push(`${r.url()} ${r.headers().referer ?? ''}`);
+    if (r.postData()) server.bodies.push(r.postData());
+  });
   await context.route(/^https?:\/\/(?!localhost)/, (route) => (server.outside.push(route.request().url()), route.abort()));
   await context.route(`${FAKE}/exec`, async (route) => {
     const m = JSON.parse(route.request().postData());

@@ -1,0 +1,11 @@
+--- a/src/lib/api.ts
++++ b/src/lib/api.ts
+@@ -104,7 +104,7 @@
+ 
+ /** The amount only, with one automatic retry (L6-1). Payee and UPI ID come from `SITE.upi` (R-05). */
+ export const payInfo = (payload: Payload<'order.payInfo'>, opts?: SendOptions) =>
+-  call('order.payInfo', PAY_INFO, [10_000, [1000]], () => payload, opts);
++  call('order.payInfo', PAY_INFO, [10_000, ONCE], () => payload, opts);
+ 
+ export const createRequest = (payload: Payload<'request.create'>, key: Key, opts?: SendOptions) =>
+   call('request.create', REQUEST, [15_000, WRITE], () => ({ ...payload, contact: { ...payload.contact, phone: tidyPhone(payload.contact.phone) } }), opts, key);

@@ -54,10 +54,10 @@ export function viewOf(result: ApiResult<'order.payInfo'>, canPay: boolean): Vie
 
 /** So long an answer counts as asked just now. */
 export const FRESH = 60_000;
-/** So long the amount and the QR code may stand on a page that nobody touches. */
-export const REST = 600_000;
 /** `asked`: when the question left, because the answer is as old as that. A clock that was set back proves nothing. */
 export const isFresh = (asked: number, now: number): boolean => now >= asked && now - asked < FRESH;
+/** After ten minutes the amount and the QR code may not stand on a page that nobody touches. */
+export const isOld = (asked: number, now: number): boolean => !(now >= asked && now - asked < 600_000);
 
 const DONT = 'If you have already paid, do not pay again. Message us.';
 /** Heading, and the sentences under it. */
@@ -70,7 +70,7 @@ export const WORDS: Record<View, [title: string, text: string]> = {
   paid: ['Please do not pay again', 'We have this order as paid, or we are checking the payment. If you have not paid yet, or money left your account twice, message us.'],
   closed: ['This payment link has closed', 'Please do not pay. If you have already paid, send us a screenshot of the payment. If you still want the order, ask us for a new link.'],
   invalid: ['This payment link is not valid', 'Open the link again from our WhatsApp message, or ask us for a new one. Do not pay from a link you are unsure of.'],
-  none: ['Please open your payment link again', `This page forgets your order when you leave it or load it again. Tap the link in our WhatsApp message once more. ${DONT}`],
+  none: ['Please open your payment link again', `${DONT} This page forgets your order when you leave it or load it again. Tap the link in our WhatsApp message once more.`],
   limit: ['Too many tries just now', 'We could not open this link. Wait 10 minutes and open it again from our WhatsApp message, or ask us for a new one.'],
   offline: ['We could not open the link just now', `Check your connection, then try again. Do not pay until the amount shows. ${DONT}`],
   fault: ['We could not open the link just now', `Something went wrong on our side. Try again, or message us. Do not pay until the amount shows. ${DONT}`],

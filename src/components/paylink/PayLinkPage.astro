@@ -8,7 +8,7 @@ import { whatsappLink } from '../../lib/whatsapp';
 import { canPay, payeeText } from '../checkout/pay';
 import Opening from './Opening';
 import type { PayShop } from './PayLinkApp';
-import { WORDS } from './view';
+import { WORDS, question } from './view';
 
 if (import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL)
   throw new Error('PAYLINK_OPEN in src/components/paylink/open.ts is true, but this build has no address of the order script (PUBLIC_API_URL), so no payment link could show an amount. Set that address, or set PAYLINK_OPEN to false.');
@@ -31,6 +31,13 @@ const shop: PayShop = {
     </div>
   </noscript>
   <div class="wrap co-page" id="paylink" data-shop={JSON.stringify(shop)}><Opening /></div>
+  <div class="wrap co-page" id="paylink-failed" hidden>
+    <div class="pl-page co-narrow" role="alert">
+      <h1>This page did not load</h1>
+      <p>Check your connection, then tap the link in our WhatsApp message again. If you have already paid, do not pay again. Message us.</p>
+      <a class="co-btn" href={whatsappLink(question('none'))} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+    </div>
+  </div>
 </TransactionalLayout>
 
 <style>
