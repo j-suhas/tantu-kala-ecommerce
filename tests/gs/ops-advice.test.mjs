@@ -43,7 +43,8 @@ describe('a number noted on the wrong order, from every status of that order', (
       const was = row(s, ME);
       const text = start(s, 'markPaid', NEXT, UTR);
       follow(s, text, ME, PAID.includes(status) ? RIGHT : null);
-      expect(row(s, ME)).toMatchObject({ status, paymentRef: PAID.includes(status) ? RIGHT : '', shippedAt: was.shippedAt, consignment: was.consignment });
+      expect(row(s, ME)).toMatchObject({ status, paymentRef: PAID.includes(status) ? RIGHT : '', consignment: was.consignment });
+      expect(JSON.stringify(row(s, ME).shippedAt)).toBe(JSON.stringify(was.shippedAt)); // toMatchObject takes any two dates as equal
       expect(start(s, 'markPaid', NEXT, UTR)).toBe(`${NEXT} is Paid.`);
       // A parcel that is on its way is not sent a second time.
       if (was.shippedAt) expect(start(s, 'markShipped', ME, '', 'EM999999999IN')).toMatch(/already Shipped|works only from/);
