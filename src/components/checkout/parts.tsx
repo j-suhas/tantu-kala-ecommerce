@@ -36,6 +36,11 @@ export function Notice(props: { title: string; problem?: boolean; children?: Com
   );
 }
 
+/** Who gets the money, with the owner's open question beside it as long as there is one. */
+export const Payee = ({ payee, payeeMarker }: { payee: string; payeeMarker: string }) => (
+  <p><strong>{payee}</strong> {payeeMarker && <span class="co-owner">{payeeMarker}</span>}</p>
+);
+
 export function WhatsApp(props: { href: string; second?: boolean; testid: string; onOpen?: () => void; children: ComponentChildren }) {
   return (
     <a
