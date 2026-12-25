@@ -22,7 +22,7 @@ The details of the new Sheet are in `docs/v2/guides/GO-LIVE-SHEET.md`.
 | 8 | Drop the 10% sale or the 20% offer: today no piece can get the 20% | The offer bar says what a bag really gets |
 | 9 | Look who may edit the Sheet, its script, the Drive folders, GitHub and Cloudflare. Whoever can edit the Sheet can read all its secrets | Only people who may know them |
 | 10 | Protect `main` and `v2` on GitHub (Settings → Branches), with a review by the code owner. On the shop's phone: screen lock, and the two-step PIN of WhatsApp | GitHub refuses a direct change on both |
-| 11 | New live Sheet and new script at a **new** address, with `V1_ENABLED` = `false` if `Code.gs` still has that line. The old ones stay as they are | Tantu Kala → Check finds nothing, time zone is India |
+| 11 | New live Sheet and new script at a **new** address. The old ones stay as they are | Tantu Kala → Check finds nothing, time zone is India |
 | 12 | Properties of the live copy: `OWNER_EMAIL`, `ENV` = production, the site address, the deploy hook, your own new secrets. Then old orders into the new Sheet, trial first, **before** the daily jobs are set up | Counts and sums are the same |
 | 13 | Set up the daily jobs; Back up now | A morning email, a backup file |
 | 14 | The address of the new live script goes into `.env.production` as `PUBLIC_API_URL`, as a small change on GitHub that you approve. It is **not** a Cloudflare variable, and without it the live build stops. In Cloudflare add only `BUILD_TOKEN` (same as in the live copy) | The build of that change is green |

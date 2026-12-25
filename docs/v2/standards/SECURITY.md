@@ -13,7 +13,7 @@ compared with the code of `release/launch` on 25 Dec 2026. The single attacks, w
 - `.env.production` is committed. It may hold only values that every browser gets anyway.
 - The UPI ID and the payee name stand in `src/config/site.mjs`, and customers see both.
 - The address of the order script is public, so anybody can send it anything.
-- The live site still uses the old cart and the old order path. What waits for the new one is in section 5.
+- The live shop of today still has its old cart and its own old script. The rules below hold for this release; what waits is in section 5.
 
 ## 2. What we protect
 
@@ -182,16 +182,16 @@ compared with the code of `release/launch` on 25 Dec 2026. The single attacks, w
 
 | Rule | Waits for |
 | --- | --- |
-| T2, T3, T4: the rules for the pay screen, the totals and what the phone keeps hold for the new checkout only. The old cart form has no `method="post"` | L3-3 part B |
-| T1: the old order path in `Code.gs` still answers (`V1_ENABLED`). It must be `false` in the live copy | L3-3 part B, then its removal |
-| T4: the page behind a pay link, and the token leaving the address bar | L6-1 part B |
+| T1, T5: the script of the old shop still takes orders at its own address, and writes what a customer types without the guard against formulas | The owner retires it some days after go-live (`GO-LIVE-SHEET.md` step 13) |
+| T4: the payment link page, the order status page and the request forms are built and closed by a switch | The owner, once orders go to the new script |
+| A live build stops without two order addresses, or when one is not a web app address of Google. Only a preview without its own test script is built with the WhatsApp cart. Proven by tests, not yet seen on a real Cloudflare preview | The first look at the preview |
 | T13: nobody has brought a row back from a real backup | The owner, on the test copy |
 | Reviews, receipts, reward codes and "how many are left" are not built. Their rows R-20, R-21, R-30, R-35 and R-51 open again with them | Their tasks |
 
 ## 6. If something goes wrong
 
 1. **Junk orders or a fault in the script:** in the Sheet, **Tantu Kala → Stop orders on the site**. It works at once and the
-   page leads to WhatsApp. It does not stop the old checkout while `V1_ENABLED` is `true`. Requests stop with `REQUESTS_OPEN` = `false`
+   page leads to WhatsApp. Requests stop with `REQUESTS_OPEN` = `false`
    in the Script Properties.
 2. **Longer trouble:** `ordering: 'whatsapp'` in `src/config/site.mjs`. The bag still works, and orders go to WhatsApp. It needs a build.
 3. **The script is still flooded:** give it a new address, change it for the site, and build again.
