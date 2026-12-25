@@ -96,6 +96,7 @@ function readQuote_(id) {
     );
   }
   const order = alive[0] || mine[mine.length - 1] || null;
+  if (order) checkSamePerson_(request, order);
   if (alive[0]) checkQuotable_(order, id);
   const customer = quoteCustomer_(request, order);
   const notes = [];
@@ -111,6 +112,9 @@ function readQuote_(id) {
     order: order,
     isOpen: alive.length === 1,
     highest: highest,
+    keys: mine.map(function (row) {
+      return row.key;
+    }),
     customer: customer,
     others: orders.filter(function (row) {
       return mine.indexOf(row) === -1 && wholePhone_(row.phone) === customer.phone && row.status !== 'Cancelled' && row.status !== 'Expired';
@@ -132,12 +136,14 @@ function ordersOf_(orders, id) {
 }
 
 function quoteNumber_(row, id) {
-  return Number(String(row.key).slice(quoteKey_(id).length)) || 0;
+  return highestNumber_([row.key], id);
 }
+
+var LAST_NUMBER_ = 999999; // more digits are a slip of the hand, and no number
 
 /** The highest number of a quote for this request in these cells: in a key, or in the reason of an own price. */
 function highestNumber_(values, id) {
-  const pattern = new RegExp('quote:' + id + ':([0-9]{1,9})(?![0-9])|(?<![0-9])quote ([0-9]{1,9}) for ' + id, 'g');
+  const pattern = new RegExp('quote:' + id + ':([0-9]{1,6})(?![0-9])|(?<![0-9])quote ([0-9]{1,6}) for ' + id, 'g');
   let highest = 0;
   values.forEach(function (value) {
     if (typeof value !== 'string' || value.indexOf(id) === -1) return;
@@ -150,17 +156,22 @@ function highestNumber_(values, id) {
 
 /**
  * The number after the highest one that was used and can still be seen: in Orders, or in a tab of the owner where she
- * moved rows, such as an archive. A row that comes back from there must not meet another one with its key.
+ * moved rows, such as an archive. A row that comes back from there must not meet another one with its key. A tab that Google
+ * does not let us read, such as a chart on a sheet of its own, is left out.
  */
 function nextNumber_(seen) {
   let highest = seen.highest;
   SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sheet) {
-    if (own_(TABS_, sheet.getName())) return;
-    allCells_(sheet).forEach(function (row) {
-      highest = Math.max(highest, highestNumber_(row, seen.request.id));
+    soft_(function () {
+      if (own_(TABS_, sheet.getName())) return;
+      allCells_(sheet).forEach(function (row) {
+        highest = Math.max(highest, highestNumber_(row, seen.request.id));
+      });
     });
   });
-  return highest + 1;
+  let number = highest < LAST_NUMBER_ ? highest + 1 : 1;
+  while (seen.keys.indexOf(quoteKey_(seen.request.id) + number) !== -1) number++;
+  return number;
 }
 
 /** A row of Orders that was copied, and still has the key or the reference of the first one. */
@@ -183,14 +194,31 @@ function checkCopies_(request, orders, mine) {
     }
     const twin = mine[i + 1];
     if (!twin || twin.key !== row.key) return;
-    const first = [row, twin].filter(function (one) {
-      return one.ref === request.orderRef;
-    })[0];
-    say_(
-      'Nothing was changed: ' + row.ref + ' and ' + twin.ref + ' have the same "key" in Orders, ' + rowsOf_([row, twin]) + '. One is a copied row. Empty "key" in the copy' +
-        (first ? '. ' + first.ref + ' stands in orderRef of ' + request.id + ', so the copy is the other one' : '') + '. Then choose Quote a request again.',
-    );
+    say_('Nothing was changed: ' + twinWords_(row, twin, request) + ' Then choose Quote a request again.');
   });
+}
+
+function twinWords_(row, twin, request) {
+  const first = [row, twin].filter(function (one) {
+    return request && one.ref === request.orderRef;
+  })[0];
+  return (
+    safeRef_(row) + ' and ' + safeRef_(twin) + ' have the same "key" in Orders, ' + rowsOf_([row, twin]) + '. One is a copied row. Empty "key" in the copy' +
+    (first ? '. ' + first.ref + ' stands in orderRef of ' + request.id + ', so the copy is the other one.' : '.')
+  );
+}
+
+/**
+ * An order that is found only by the number of the request can be that of another one with the same number. After a run
+ * that stopped half way the phones are the same.
+ */
+function checkSamePerson_(request, order) {
+  if (request.orderRef !== '' || wholePhone_(request.phone) === wholePhone_(order.phone)) return;
+  say_(
+    'Nothing was changed: ' + order.ref + ' was made from the number ' + request.id + ', but "orderRef" of this request is empty, and the phones are not the same. ' +
+      'Compare name and phone in both rows. The same customer? Type ' + order.ref + ' in "orderRef" of this request. Another customer? Then this request needs a number of its own: ' +
+      'give "id" another last letter, from A to H. Then choose Quote a request again.',
+  );
 }
 
 function rowsOf_(rows) {
@@ -223,7 +251,12 @@ function findRequest_(tab, id) {
     return findRow_(tab, 'id', id, '');
   } catch (err) {
     if (err && err.name === 'NO_REQUEST') say_('Nothing was changed: there is no request with this number in Requests. Click its row there, then choose Quote a request again.');
-    if (err && err.name === 'REF_TWICE') say_('Nothing was changed: this number is in two rows of Requests. Delete the copy, then choose Quote a request again.');
+    if (err && err.name === 'REF_TWICE') {
+      say_(
+        'Nothing was changed: this number is in two rows of Requests. Is one of them a copy? Delete the copy. Are they two requests? Then one needs a new number in "id": ' +
+          'give it another last letter, from A to H. If one of them has something in "orderRef", that one keeps its number. Then choose Quote a request again.',
+      );
+    }
     throw err;
   }
 }
@@ -530,16 +563,38 @@ function savedQuoteWords_(seen, saved, isRenewed) {
 function siblingWords_(order) {
   const id = quotedIn_(order);
   if (id === '') return { before: '', after: '' };
-  const open = ordersOf_(readRows_(openTab_('Orders'), ['ref', 'key', 'status']), id).filter(function (row) {
+  const mine = ordersOf_(readRows_(openTab_('Orders'), ['ref', 'key', 'phone', 'status']), id);
+  const requests = readRows_(openTab_('Requests'), ['id', 'phone', 'status', 'orderRef']).filter(function (row) {
+    return row.id === id;
+  });
+  const request = requests.length === 1 ? requests[0] : null; // two with one number: which one is meant?
+  // With a copied row it cannot be known whose order each one is, so nothing is said about cancelling (R-08).
+  for (let i = 0; i < mine.length; i++) {
+    const twin = mine.slice(i + 1).filter(function (row) {
+      return row.key === mine[i].key;
+    })[0];
+    if (!twin) continue;
+    const words = '\n\n' + twinWords_(mine[i], twin, request);
+    return { before: words, after: words + ' Then choose Mark paid once more for ' + order.ref + ': it says whether there is more to do.' };
+  }
+  const open = mine.filter(function (row) {
     return row.ref !== order.ref && (row.status === 'Placed' || row.status === 'Payment claimed');
   });
-  const request = readRows_(openTab_('Requests'), ['id', 'status', 'orderRef']).filter(function (row) {
-    return row.id === id;
-  })[0];
   const steps = [];
   if (open.length > 0) steps.push('set ' + refsOf_(open) + ' to Cancelled');
-  if (request && request.status !== 'Accepted' && request.orderRef !== order.ref) steps.push('set ' + id + ' in Requests to Accepted');
+  const isBehind = request !== null && request.status !== 'Accepted' && request.orderRef !== order.ref;
+  if (isBehind) steps.push('set ' + id + ' in Requests to Accepted');
   if (steps.length === 0) return { before: '', after: '' };
+  // The first row of the copy can be gone. Then only the phones show that this may be somebody else.
+  const isApart = open.concat(isBehind ? [request] : []).some(function (row) {
+    return wholePhone_(row.phone) !== wholePhone_(order.phone);
+  });
+  if (isApart) {
+    const apart =
+      '\n\nThe "key" of ' + order.ref + ' says that it was made from ' + id + (open.length > 0 ? ', like ' + refsOf_(open) : '') + ', but the phones are not the same. Compare name and phone in these rows. ' +
+      'Another customer? Then ' + order.ref + ' is a copied row: empty its "key", and leave the others as they are. The same customer? Then ' + steps.join(', and ') + '.';
+    return { before: apart, after: apart };
+  }
   const isClaimed = open.some(function (row) {
     return row.status === 'Payment claimed';
   });
