@@ -13,14 +13,24 @@
 
 ## Not done / known gaps
 
-- The checkout's own script is @MOUNT@ bytes; L3-1 ended at 17,711. The lead allows 18,044 (ruling 33)
+- The checkout's own script is 18,040 bytes; L3-1 ended at 17,711. The lead allows 18,044 (ruling 33)
 - "I've paid" by mistake: once the server took it, the page has no way back. WhatsApp only
 - Nothing was tried on a real phone with a real UPI app, nor in the browsers inside WhatsApp and Instagram
 - The QR code was read by our own reader, not by a payment app
 
 ## Verified by
 
-@VERIFY@
+All at commit 11170d0. After it only pictures and this file changed.
+
+- `npm run build`: exit 0. Against the build of f084ab5 (`compare-old.sh`): only `build.json` differs
+- `npx vitest run`: 102 files, 3,960 passed, 1 todo
+- `check:` scope, deps, pii, seo, urls, csp, content, ui: exit 0
+- `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
+- Browser, L3-3: 120 of 120 on android-small, desktop and iphone
+- Browser, testers' files: breaker 40 of 40 on each device, the two device findings 2 of 2 on android-small only
+- Browser, L3-1: 112 passed on android-small; 111 and 1 skipped on desktop (a touch test); 111 and **1 failed** on iphone
+- The failed one is `l3-1-press` C4: "One more" by the Enter key did nothing within 5 seconds. Repeated on the same commit it passed 15 of 15 alone and 120 of 120 with three runs side by side. The cause is not known; its saved page was gone before I read it
+- Size, gzip: `mount` 18,040; only with an order: `Placed` 6,026 and the QR maker 9,523
 
 - Pictures: `work/L3-3/screens/` (360 px, 1280 px, 320 px with text at 200%). Opened and looked at
 
