@@ -260,7 +260,10 @@ function takeOut(items: CartLine[]): void {
 export function orderSaved(data: Order['data'], serverTime: string, now: number): LastOrder {
   // Not from storage: a later page of this tab may have changed that.
   const sent = flight;
-  const order = { ...data, serverTime, firstSent: sent?.firstSent ?? now };
+  // This answer can be late: what this phone knows of the same order since then stays ("I've paid", a later status).
+  const kept = last.get();
+  const since = kept?.ref === data.ref && { claimed: kept.claimed, status: data.status === 'Placed' ? kept.status : data.status };
+  const order = { ...data, serverTime, firstSent: sent?.firstSent ?? now, ...since };
   last.set(order, true); // never leave the amount of an older order behind
   flight = null;
   endCheckout(sent?.key);

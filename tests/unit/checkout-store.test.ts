@@ -133,6 +133,22 @@ describe('an order that is saved', () => {
     s.startSending(sent, NOW);
     return s.orderSaved({ ...reply.data, status }, reply.serverTime, NOW);
   };
+  it('a late answer takes nothing back: neither "I\'ve paid" nor a later status, and nothing of another order', () => {
+    const kept = () => JSON.parse(local.get('tk_last_order_v2')!);
+    const again = (more: object, status = 'Placed') => {
+      local.set('tk_last_order_v2', JSON.stringify({ ...reply.data, serverTime: reply.serverTime, firstSent: NOW, ...more }));
+      s.startSending(sent, NOW);
+      const order = s.orderSaved({ ...reply.data, status }, reply.serverTime, NOW);
+      expect(kept()).toEqual(JSON.parse(JSON.stringify(order)));
+      return order;
+    };
+    expect(again({ claimed: 0 })).toMatchObject({ status: 'Placed', claimed: 0 });
+    expect(again({ claimed: 5, status: 'Payment claimed' })).toMatchObject({ status: 'Payment claimed', claimed: 5 });
+    expect(again({ status: 'Payment claimed' }, 'Paid').status).toBe('Paid'); // the server knows better
+    const other = again({ ref: 'TK-000000-FAKB', status: 'Payment claimed', claimed: 5 });
+    expect(other.status).toBe('Placed');
+    expect(kept()).not.toHaveProperty('claimed');
+  });
   it('leaves nothing personal in any storage (R-26)', () => {
     save();
     // Without the random keys: one in a hundred holds "AB" by chance.
