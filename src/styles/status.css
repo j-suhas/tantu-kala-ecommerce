@@ -3,7 +3,7 @@
 :global(.os-page) { max-width: 30rem; margin: 0 auto; }
 :global(.os-page h2:focus) { outline: none; }
 :global(.os-page h2:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
-:global(.os-steps) { margin: 0; padding: 0; list-style: none; }
+:global(.os-steps) { padding: 0; list-style: none; }
 :global(.os-steps li) { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s3); padding: var(--s2) 0; color: var(--muted); }
 :global(.os-dot) { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; font: 700 var(--text-small)/1 var(--font-body); border: 2px solid var(--muted); border-radius: 50%; }
 :global(.os-what) { display: block; font-size: var(--text-small); font-weight: 400; }
