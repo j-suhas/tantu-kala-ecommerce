@@ -76,7 +76,7 @@ describe('delivery amounts', () => {
   });
   it('states a charge with a free limit', () => {
     expect(deliveryLines({ flat: 89, freeAbove: 1499 })).toEqual([
-      'Delivery and packing is ₹89 for each order. It is free when your pieces come to ₹1,499 or more.',
+      'Delivery and packing is ₹89 for each order. It is free when your pieces come to ₹1,499 or more after any offer.',
     ]);
   });
   it('mentions gift wrap only when it has a price', () => {

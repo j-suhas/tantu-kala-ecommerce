@@ -27,3 +27,7 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | SEASON-1 A | #103 | 43efb1f | none | Build, 3451 unit and 88 order tests, every `check:*`; pages unchanged; CI all green |
 | VIDEO-1 | #104 | 446da6c | none | Build, 3470 unit and 88 order tests, every `check:*`; CI all green |
 | L1-4 A | #105 | 2c93a49 | none | Build, 3498 unit and 88 order tests, every `check:*`; pages unchanged; CI all green |
+| L3-1 B | #106 | 02ed11c | none | Build, 3550 unit and 88 order tests, every `check:*`, 335 browser tests with the page switched on; old pages unchanged; CI all green |
+| OPS-MENU A | #107 | 17a582d | `envelope.test.mjs` with PB-2, solved there | With L3-1 B: build, 3786 unit and 88 order tests, every `check:*`; CI all green |
+| L4-1 B | #108 | 6f8f982 | page half taken out, comes with part A | Build, 3874 unit and 88 order tests, every `check:*`; CI all green |
+| PB-2 | #109 | 48e55b7 | none | Build, 4302 unit and 88 order tests, every `check:*`; CI all green (first browser run stopped at 20 minutes, download of browsers) |

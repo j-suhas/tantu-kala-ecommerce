@@ -1,4 +1,5 @@
 ---
+import { customOrderHref } from '../request/open';
 // CAT-6: a small change to this piece (an order note at checkout) versus a new custom piece
 // (a request, not an order, no price yet). Two separate blocks, never nested.
 ---
@@ -7,7 +8,7 @@
   <div class="custom">
     <h2>Want something made new?</h2>
     <p>Tell us your idea. This sends a request, not an order, and there is no price on it yet.</p>
-    <a class="btn btn--secondary" href="/contact/#custom">Start a custom order</a>
+    <a class="btn btn--secondary" href={customOrderHref}>Start a custom order</a>
   </div>
 </div>
 

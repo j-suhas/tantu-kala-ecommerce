@@ -9,73 +9,41 @@ function createOrder_(message, run) {
   const items = openTab_('OrderItems');
   // now: the one time of this order, for the price, the reference and its row.
   const work = { key: key, hash: hash, order: order, tab: tab, items: items, now: new Date(run.startedAt) };
-
-  // First of all the key: a repeat gets its order, whatever has changed since.
-  const saved = findSaved_(work);
-  if (saved) return saved;
-
-  try {
-    if (PropertiesService.getScriptProperties().getProperty('ORDERS_OPEN') !== 'true') {
-      stop_(serverError_(false), 'CLOSED');
-    }
-    if (soft_(isOrderDayFull_, false)) stop_(error_('RATE_LIMITED'), 'ORDER_DAY');
+  Object.assign(work, { action: 'order.create', id: 'ref', prefix: 'TK', limit: 'order', fullWord: 'ORDER_DAY', columns: ['channel'] });
+  work.prepare = function () {
+    checkOpen_('ORDERS_OPEN');
+    checkDay_(work);
     work.priced = priceOrder_(work, run);
-  } catch (err) {
-    // The site takes a refusal as proof that this key saved nothing. Another copy of this message can
-    // have been saved while this one waited for the price list, so look again. flush() makes sure that
-    // the Sheet is read, not what this run remembers of it.
-    if (!err || !err.reply) throw err;
-    SpreadsheetApp.flush();
-    const meanwhile = findSaved_(work);
-    if (meanwhile) return meanwhile;
-    throw err;
-  }
-
-  const reply = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-    return saveOrder_(work, run);
-  });
-  if (!reply) stop_(serverError_(true), 'LOCK');
-  return reply;
-}
-
-function isOrderDayFull_() {
-  return isDayFull_('order.day');
-}
-
-/* ------------------------------ Known key ------------------------------ */
-
-/** The reply for a key that is saved, null for a new key. Another message with the key: INVALID_FIELD. */
-function findSaved_(work) {
-  const hint = soft_(function () {
-    return JSON.parse(cache_().get(cacheName_('order.key', work.key)));
-  }, null);
-  // The cache only says where to look: the owner can have sorted the tab since.
-  const row = hint && readRowAt_(work.tab, hint.row)[0];
-  if (row && row.key === work.key && row.ref === hint.ref) return savedReply_(row, work);
-  return savedAmong_(readRows_(work.tab, ['key']), work);
-}
-
-/** The same, from rows of the tab that have at least `row` and `key`. */
-function savedAmong_(rows, work) {
-  const places = rows.filter(function (row) {
-    return row.key === work.key;
-  });
-  if (places.length === 0) return null;
-  const found = places.map(function (place) {
-    const row = readRowAt_(work.tab, place.row)[0];
-    if (!row || row.key !== work.key) stop_(serverError_(true), 'ROW_MOVED'); // sorted between the two reads
-    return row;
-  });
-  if (found.length === 1) return savedReply_(found[0], work);
-  // The owner copied a row to write down another order, and the key went with it.
-  const mine = found.filter(function (row) {
-    return row.payloadHash === work.hash && hasSameDetails_(row, work.order);
-  });
-  const isOneOrder = mine.every(function (row) {
-    return row.ref === mine[0].ref;
-  });
-  if (mine.length === 0 || !isOneOrder) stop_(badKey_(), 'KEY_TWICE');
-  return savedReply_(mine[0], work);
+  };
+  work.isSame = function (row) {
+    return hasSameDetails_(row, order);
+  };
+  work.reply = orderReply_;
+  work.counts = function (row) {
+    return row.channel === 'website';
+  };
+  // Items of an order that broke off have a reference without an Orders row: not free either.
+  work.alsoTaken = function () {
+    checkColumns_(items);
+    return readRows_(items, ['ref']).map(function (row) {
+      return row.ref;
+    });
+  };
+  work.row = function (ref) {
+    return orderRow_(work, ref, work.now);
+  };
+  let itemsOf;
+  work.addFirst = function (row) {
+    itemsOf = itemRows_(work.priced, row.ref);
+    addRows_(items, itemsOf);
+  };
+  work.mail = function (row, link) {
+    return orderEmail_(row, itemsOf, link);
+  };
+  work.afterSave = function (row) {
+    addCustomer_(row, work.now);
+  };
+  return createOnce_(work, run);
 }
 
 function hasSameDetails_(row, order) {
@@ -87,16 +55,11 @@ function hasSameDetails_(row, order) {
   });
 }
 
-function savedReply_(row, work) {
-  if (row.payloadHash !== work.hash) stop_(badKey_(), 'KEY_REUSED');
+function orderReply_(row) {
   // A status or total that somebody typed wrong is our fault, and never a pay screen.
   if (STATUSES_.Orders.indexOf(row.status) === -1 || !isWhole_(row.total, 1) || !matches_('orderRef', row.ref)) {
     stop_(serverError_(false), 'BAD_ROW');
   }
-  return orderReply_(row);
-}
-
-function orderReply_(row) {
   return ok_({ ref: row.ref, total: row.total, status: row.status, claimToken: token_('claim', row.ref, '') });
 }
 
@@ -228,75 +191,6 @@ function choiceProblem_(product, given) {
 
 /* ------------------------------ Saving ------------------------------ */
 
-/** Inside the lock: short, and no fetch, mail or Drive. `work` holds what createOrder_ prepared. */
-function saveOrder_(work, run) {
-  checkColumns_(work.tab);
-  checkColumns_(work.items);
-  const rows = readRows_(work.tab, ['ref', 'key', 'createdAt', 'channel']);
-  const known = savedAmong_(rows, work);
-  if (known) return known;
-
-  const now = work.now;
-  const today = indiaDay_(now);
-  const savedToday = rows.filter(function (row) {
-    return row.channel === 'website' && isDate_(row.createdAt) && indiaDay_(row.createdAt) === today;
-  }).length;
-  const rememberFull = function () {
-    markDayFull_('order.day', now);
-  };
-  if (savedToday >= LIMITS_['order.day'].count) {
-    soft_(rememberFull);
-    stop_(error_('RATE_LIMITED'), 'ORDER_DAY');
-  }
-
-  // Items of an order that broke off have a reference without an Orders row: not free either.
-  const taken = rows.concat(readRows_(work.items, ['ref'])).map(function (row) {
-    return row.ref;
-  });
-  const row = orderRow_(work, newRef_('TK', taken, now), now);
-  const reply = orderReply_(row); // before the write: it reads the secret, and that can fail too
-  const items = itemRows_(work.priced, row.ref);
-  addRows_(work.items, items);
-  run.after.push(function () {
-    // A fault right after the write can hide that the order is there. The next try then finds it and sends
-    // nothing, so this run looks once more. Not there: findOrder_ stops, and there is no email.
-    if (run.kind !== 'saved') {
-      SpreadsheetApp.flush();
-      findOrder_(work.tab, row.ref, 'order.create');
-    }
-    emailOwner_(row, items, run);
-  });
-  // The key is on this row, so a key that is found means that the order is complete.
-  addRows_(work.tab, [row]);
-  SpreadsheetApp.flush();
-  run.kind = 'saved';
-
-  // The order is safe now. Nothing below may change the reply.
-  const steps = [
-    function () {
-      addCustomer_(row, now);
-    },
-    function () {
-      take_('order.phone', row.phone, 1);
-      take_('order.all', '', 1);
-    },
-    function () {
-      const until = Date.now() + NUMBERS_.keyCacheHours * 60 * 60 * 1000;
-      const hint = { row: work.tab.sheet.getLastRow(), ref: row.ref }; // only a hint, see findSaved_
-      remember_(cacheName_('order.key', work.key), JSON.stringify(hint), until);
-      if (savedToday + 1 >= LIMITS_['order.day'].count) rememberFull();
-    },
-  ];
-  steps.forEach(function (step) {
-    try {
-      step();
-    } catch (err) {
-      run.error = 'AFTER_SAVE';
-    }
-  });
-  return reply;
-}
-
 function orderRow_(work, ref, now) {
   const order = work.order;
   const customer = order.customer;
@@ -331,16 +225,8 @@ function orderRow_(work, ref, now) {
     total: amounts.total,
     status: 'Placed',
     statusAt: now,
-    check: orderMark_(phone),
+    check: mark_('order', phone),
   };
-}
-
-/** Why the owner should look twice: too many orders of one phone, or of everybody (R-14, R-15). */
-function orderMark_(phone) {
-  return soft_(function () {
-    if (isPast_('order.phone', phone)) return 'phone';
-    return isPast_('order.all', '') ? 'many' : '';
-  }, '');
 }
 
 function itemRows_(priced, ref) {
@@ -378,14 +264,16 @@ function tagValues_(product, start) {
     .join(', ');
 }
 
+/** The ten digits of a phone, whether the cell says +91…, 0… or is a number. */
+function phoneDigits_(value) {
+  return String(value).replace(/\D/g, '').slice(-10);
+}
+
 /** A phone that is there is never changed: anyone can order with any name (R-29). */
 function addCustomer_(order, now) {
-  const digits = function (value) {
-    return String(value).replace(/\D/g, '').slice(-10);
-  };
   const tab = openTab_('Customers');
   const isThere = readRows_(tab, ['phone']).some(function (row) {
-    return digits(row.phone) === digits(order.phone);
+    return phoneDigits_(row.phone) === phoneDigits_(order.phone);
   });
   if (isThere) return;
   const row = { phone: order.phone, name: order.name, firstOrderAt: now, paidOrders: 0, netRevenue: 0 };

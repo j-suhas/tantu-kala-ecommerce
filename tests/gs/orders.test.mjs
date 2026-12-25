@@ -68,7 +68,7 @@ describe('what is saved', () => {
       name: 'Sample Customer', phone: `+91${PHONE}`, address: '1 Sample Street, Sample Area', pincode: '110001', city: 'Sample City', state: 'Sample State',
       note: 'Sample note.', giftMessage: 'Sample gift message.\nSecond line.', giftWrap: true,
       itemsSubtotal: 500, offerLabel: '20% off full-price pieces, on orders of \u20b9500 or more', discount: 100, delivery: 89, wrapFee: 30, total: 519,
-      status: 'Placed', statusAt: expect.anything(), claimedAt: '', paidAt: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
+      status: 'Placed', statusAt: expect.anything(), claimedAt: '', paidAt: '', paymentRef: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
       courier: '', consignment: '', receiptUrl: '', labelUrl: '', ownerNotes: '', check: '',
     });
     expect(row.createdAt.getTime()).toBe(NOON);
