@@ -268,7 +268,7 @@ describe('stops and faults', () => {
     expect(newRows(clean)).toHaveLength(7);
     expect(calls.n).toBeGreaterThan(80);
     const seen = new Set();
-    for (let n = 1; n <= calls.n; n += 4) { // each of them passed on 25 Dec; that takes two minutes
+    for (let n = 1; n <= calls.n; n += 9) { // n += 1 passed on 25 Dec, but holds the worker for minutes; vitest gives up after one
       for (const when of ['before', 'after']) {
         for (const kind of ['fault', 'end']) {
           const s = small();
