@@ -15,14 +15,22 @@ Until then the branch alone does not build a shop that takes orders: the switch 
 
 `.gitattributes` in this folder keeps the line ends of the patches. Without it `b-lib` and `b-docs` do not apply after a checkout.
 
+## Merging with `release/launch` (looked at 8cd7752)
+
+The four patches apply there too. Two of my files changed on both sides:
+
+- `src/pages/privacy.astro`: keep both. The word `old` is gone here: in the sentence about the bulk form, `!old &&` can go, because that sentence is always true now. Everything else that the release added stays as it is.
+- `src/scripts/site.ts`: keep the blocks for the status page and the bulk form. Leave out the imports of `SITE` and `addItem`, and the note about the visitor's source, which is now in `entry.ts`.
+- `src/components/request/bulk-form.tsx` is new there and says "bag" to customers in five or more places. The site says "cart" now (N8).
+
 ## Done
 
-- **Tests that failed by chance:** the answer of the fake waits until the test lets it go, in the four named tests, the two-tab tests and "Try again".
+- **Tests that failed by chance:** the answer of the fake waits until the test lets it go, in the four named tests, the two-tab tests and "Try again". `00-slots` and the phone test follow the scripts of the cart that load later.
 - **Switch:** `'site'` is the default. One word in `site.mjs` goes back to `'whatsapp'`; both positions are built and tested.
 - **Old tests:** `old-tests.md` has a line for each file. `core-order` and `l3-3-shop-journey` are new and prove what nothing else did.
 - **Old cart:** the page, its script and three library files are gone. A cart from before joins the new one, and an unpaid order from before stays visible for 3 days.
 - **Texts:** the offer bar comes from the settings, stock 0 is "Sold out", `/contact/` and `/privacy/` are true in both positions, "cart" everywhere, no unconfirmed days.
-- **`/pricing.json`:** the same file byte for byte before and after.
+- **`/pricing.json`:** the same before and after, except `buildId`, which is the commit number and changes with every build. With the same number the files were equal byte for byte.
 - **Found by a moved test and fixed:** only the old cart brought along the script that notes where a visitor came from. An order from somebody who opened `/cart/` first lost its source.
 
 ## What Suhas must set
