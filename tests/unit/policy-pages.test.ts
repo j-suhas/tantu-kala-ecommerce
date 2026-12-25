@@ -2,6 +2,7 @@
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
+import { STATUS_OPEN } from '../../src/components/status/open';
 import { AMOUNTS } from '../../src/components/policy/amounts';
 import { deliveryLines, policyDate } from '../../src/components/policy/policy';
 import { LEGAL } from '../../src/config/legal.mjs';
@@ -67,7 +68,7 @@ describe.skipIf(!built)('built policy pages', () => {
       const hrefs = [...read(p).matchAll(/<a [^>]*href="(\/[^"#?]*)/g)].map((m) => m[1]);
       expect(hrefs.length, p).toBeGreaterThan(0);
       for (const h of hrefs) expect(existsSync(join(DIST, h, h.endsWith('/') ? 'index.html' : '')), `${p} -> ${h}`).toBe(true);
-      expect(text(p), p).not.toMatch(/status page|order status/i);
+      if (!STATUS_OPEN) expect(text(p), p).not.toMatch(/status page|order status/i);
     }
   });
 
