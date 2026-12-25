@@ -63,7 +63,7 @@ export default function Offers({ shop, totals, more, typed, error, onType, onApp
       )}
       {totals.bulkPitch && !totals.quoteOnly && (
         <div class="co-part" data-testid="bulk">
-          <Notice title="Ordering for a group?">Ask us for bulk rates. Your bag goes with the message.</Notice>
+          <Notice title="Ordering for a group?">Ask us for bulk rates. Your cart goes with the message.</Notice>
           <WhatsApp href={bulkHref} second testid="bulk-link">Ask for bulk rates on WhatsApp</WhatsApp>
         </div>
       )}

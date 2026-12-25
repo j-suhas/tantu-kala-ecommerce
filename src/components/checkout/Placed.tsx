@@ -264,8 +264,8 @@ export default function Placed(props: Props) {
         )}
         {(view === 'claimed' || view === 'done') && <Claimed total={order.total} waiting={view === 'claimed'}>{whatsapp('Ask about this order on WhatsApp')}</Claimed>}
         {closed && whatsapp('Message us on WhatsApp', false)}
-        {inBag > 0 && <p data-testid="still-in-bag">Your bag still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
-        {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your bag' : 'Start a new order'}</button>}
+        {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
+        {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your cart' : 'Start a new order'}</button>}
       </div>
     </div>
   );
@@ -282,7 +282,7 @@ export function Unreadable({ onLeave }: { onLeave: () => void }) {
       <h1 id={HEADING} tabIndex={-1}>We can't read your last order</h1>
       <p>This phone kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
       <WhatsApp href={whatsappLink('Hello, I placed an order on your site, but the page can no longer show it. Can you check it for me?')} testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
-      <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your bag</button>
+      <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your cart</button>
     </div>
   );
 }

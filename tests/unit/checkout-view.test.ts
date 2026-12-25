@@ -33,7 +33,7 @@ const totals = (lines: { slug: string; qty: number }[], code?: string) =>
   computeTotals({ lines, products, settings, code, now: '2026-12-24T10:00:00Z' });
 
 it('the switch holds a word the pages know', () => {
-  expect(['old', 'site', 'whatsapp']).toContain(SITE.ordering);
+  expect(['site', 'whatsapp']).toContain(SITE.ordering);
 });
 
 describe('lineIssues', () => {
@@ -72,7 +72,7 @@ describe('codeMessage', () => {
   it('free delivery, sale pieces only, and a code that would save nothing', () => {
     expect(say([{ slug: 'sale', qty: 1 }], 'SAMPLESHIP')).toEqual({ ok: true, text: 'Code applied. Delivery is free.' });
     expect(say([{ slug: 'sale', qty: 1 }], 'SAMPLE30')).toEqual({ ok: false, text: 'Codes work on full-price pieces only. Your sale prices stay.' });
-    expect(say([{ slug: 'sale', qty: 4 }], 'SAMPLESHIP')).toEqual({ ok: true, text: 'This code saves nothing on this bag.' });
+    expect(say([{ slug: 'sale', qty: 4 }], 'SAMPLESHIP')).toEqual({ ok: true, text: 'This code saves nothing on this cart.' });
     expect(codeMessage(totals(one), settings)).toBeNull();
   });
 });

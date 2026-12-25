@@ -34,6 +34,11 @@ describe('buildCatalog', () => {
     expect(bySlug('plain-decor').status).toBe('available');
   });
 
+  it('a piece that is counted and has none left is sold out, as on its page and in the cart; null is not counted', () => {
+    const piece = (stock: unknown) => buildCatalog([{ slug: 'a', name: 'A', price: 100, status: 'available', tags: [], stock }], taxonomy)[0].status;
+    expect([0, 1, null, undefined].map(piece)).toEqual(['sold-out', 'available', 'available', 'available']);
+  });
+
   it('computes payable through pricing.ts (ceil of the discount)', () => {
     expect(bySlug('navratri-rakhi').price).toBe(150);
     expect(bySlug('navratri-rakhi').payable).toBe(135);
