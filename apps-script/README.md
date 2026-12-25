@@ -29,6 +29,8 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
+| `SettingsCheck.gs` | the check of Settings and approved reviews |
+| `Publish.gs`, `Live.gs`, `Restore.gs` | **Check** and **Publish**, **Is it live?**, **Restore settings** |
 | `Menu.gs` | the "Tantu Kala" menu in the Sheet |
 
 ### Setup list
@@ -47,6 +49,8 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `BUILD_TOKEN` | random text of 22 to 64 letters, digits, `_` or `-`; the same one in the Cloudflare build | the build gets no settings or reviews |
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
 | `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
+| `DEPLOY_HOOK_TEST`, `DEPLOY_HOOK_PRODUCTION` | one of the two, see [Setup, by Suhas only](#setup-by-suhas-only) below | **Publish** refuses |
+| `LAST_PUBLISHED` | nothing: the script makes it at the first **Publish**. Never change or delete it. It proves which settings were published | no new build of the site works, and the site stays as it is. Look at **Settings**, then choose **Publish**: that makes it again |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
 it prints:
@@ -63,10 +67,10 @@ a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that
 1. Set `ENV` to `test` and fill in `TEST_SHEET_ID`.
 2. Reload the Sheet. The menu **Tantu Kala** appears after a few seconds.
 3. Choose **Test Sheet: make missing tabs**. Google asks for permission the first time.
-4. There are now nine tabs; `PriceList` is hidden. An old **Orders** tab is now called
+4. There are now ten tabs; `PriceList` is hidden. An old **Orders** tab is now called
    "Orders archive" with the date and time, and new v1 orders go to **Orders v1**.
 
-Running it again changes nothing. **Test Sheet: empty all tabs** empties these nine tabs and keeps the old
+Running it again changes nothing. **Test Sheet: empty all tabs** empties these ten tabs and keeps the old
 rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
 
 ### Check it
@@ -111,7 +115,8 @@ The last column of **Log** says why an order was refused:
 | `PHOTO_MOVED` | **Requests** or **Uploads** was sorted, or a row deleted, while a photo was noted. See "Custom and bulk requests" below |
 | `NOT_BUILT` | this part of the shop is not built yet |
 | `ENGINE` | the price list has settings the total cannot be worked out with |
-| `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: a value in **Settings** is wrong or missing; an approved review holds a phone or an email address and was left out |
+| `SETTINGS`, `REVIEW_LEFT_OUT` | for the build: the last row of **Publish log** holds a setting that is not allowed, so choose **Publish** again; an approved review holds a phone or an email address and was left out |
+| `NOT_PUBLISHED`, `PUBLISH_LOG` | for the build: nothing was published yet, so the site gets the default prices and no reviews; the row of the last publish was changed, copied or deleted, so no build works until you choose **Publish** |
 | `CAMPAIGN_ALL`, `EVENT_DAY` | too many questions about campaign places, or too many visit events |
 | `TOO_LONG`, `NOT_JSON`, `NOT_A_MESSAGE`, `TOO_DEEP`, `OLD_FORMAT`, `NO_ACTION` | not a message of the shop; `OLD_FORMAT` can be a page that has been open since before the change |
 | `UNEXPECTED` | a fault at Google or in the script |
@@ -405,3 +410,102 @@ row in the **Orders** tab, or in **Orders v1** once the new tabs are made, and a
 - The site does not read the script's reply. If the script rejects an order or is down, the
   customer still sees the payment screen. A payment with no matching row means the order was not
   recorded: ask the customer for the details.
+
+## Publish: from the Sheet to the site (PB-2)
+
+A change in **Settings**, or an approved row in **Reviews**, is not on the site at once: **Publish** puts it there. The items
+are in the menu **Tantu Kala**. Use a computer: we expect that the Google Sheets app on a phone does not show this menu, but nobody
+has tried it yet. The code is in `SettingsCheck.gs`, `Publish.gs`, `Live.gs` and `Restore.gs`.
+
+| Menu item | What it does |
+| --- | --- |
+| **Check** | reads both tabs and names each mistake with its row and what to write. It changes nothing |
+| **Publish** | checks, shows what changes, and after Yes keeps the settings in the tab **Publish log** and starts a build of the site |
+| **Is it live?** | looks at the site and compares it with the last publish. Choose it ten minutes after Publish |
+| **Restore settings** | puts the settings of an earlier publish back in **Settings**. It does not publish: choose **Publish** after it |
+
+On the test Sheet all of this is about the TEST site; the window says so.
+
+### The Settings tab
+
+One row for each name, the name in `key` and the value in `value`. `notes` is yours.
+
+| `key` | `value` |
+| --- | --- |
+| `shipping.standard` | delivery charge, 0 to 500 |
+| `shipping.freeAbove` | free delivery from this amount: more than the delivery charge, up to 10000, or 0 for never |
+| `giftWrap.fee` | 0 to 500 |
+| `giftMessage.maxLength` | 1 to 500 |
+| `cart.bulkPitchQty` | pieces from which the cart suggests bulk rates, 1 to 1000 |
+| `cart.quoteAboveQty` | above this many pieces an order needs a quote; higher than the row above, up to 1000 |
+| `offers.auto` | offers that apply by themselves, as a list, or `[]` for none |
+| `offers.codes` | codes, as a list, or `[]` for none |
+
+Amounts are plain numbers, without ₹ or %. The two lists are text of this form, with straight quotes:
+
+```
+[{"minGoods":500,"percentOff":10,"label":"10% off from ₹500"},{"minGoods":1000,"percentOff":20,"label":"20% off from ₹1,000"}]
+[{"code":"EXAMPLE10","percentOff":10,"validFrom":"2027-01-01","validUntil":"2027-01-31"},{"code":"EXAMPLESHIP","freeDelivery":true,"minGoods":300}]
+```
+
+Offers: lowest `minGoods` first, at most 50 percent, and a bigger order never gets less off. A code gives a percentage or
+free delivery, not both; `minGoods`, `validFrom` and `validUntil` can be left out. Anyone can read your codes in a public
+file of the site. The row `couriers` is for **Mark shipped** and is never published. The UPI ID is never set here.
+
+### Setup, by Suhas only
+
+The deploy address is a secret: whoever has it can start builds. It goes only into **Project Settings → Script Properties** of
+its own script. Never into the Sheet, a chat, an email or this repository.
+
+| Property | In which script | What |
+| --- | --- | --- |
+| `DEPLOY_HOOK_TEST` | the test script only | a deploy hook for the branch of the test site |
+| `DEPLOY_HOOK_PRODUCTION` | the live script only | a deploy hook for the branch `main` |
+
+Make one at Cloudflare: **Workers & Pages →** the shop **→ Settings → Builds → Deploy Hooks**: a name, the branch, **Create**,
+copy. A script that holds the property of the other one refuses to publish: delete it there. If an address got out, delete
+that hook at Cloudflare, make a new one and put it in the property.
+
+`ENV` and `SITE_URL` must be right too (setup list above). `SITE_URL` is the site that this hook builds, or
+**Is it live?** looks at another site. Cloudflare needs the build token of this script, or the site is built without the Sheet.
+
+### What a window can say
+
+| It says | Do this |
+| --- | --- |
+| Please correct: … | correct the rows it names, then **Check** again |
+| A publish started at … already | wait until the time it names |
+| Publishing has started | wait ten minutes, then **Is it live?**. You can go on working in **Settings** |
+| It is not known whether publishing started | **Is it live?** in ten minutes; if it says No, **Publish** again |
+| Cloudflare did not take the call | **Publish** again in a few minutes; if it comes back, Suhas makes a new hook |
+| … builds another site | Suhas: the hook in this script is for the wrong branch |
+| Yes | nothing |
+| Nothing was published from this Sheet yet | **Publish** |
+| Not yet | **Is it live?** again after the time it names, ten minutes after the publish |
+| No … did not arrive, or nothing of it arrived | **Check**, then **Publish**. If it comes back, Suhas looks at the builds at Cloudflare |
+| … other values than its row in the tab Publish log | look at **Settings**, then **Publish** |
+| It cannot be said … Publish log was changed, copied or deleted | look at **Settings**, then **Publish**. Until then no new build of the site works, and the site stays as it is |
+| … the row … should say "Not sent" | type `Not sent` in `result` of that row. Google asks whether you are sure: OK is right. Until then the next build may take those settings, or stop |
+| … the first row of the tab Publish log was changed | undo it, or rename the tab and **Publish**. Until then no new build of the site works |
+| … built without this Sheet | **Publish** again: the site has the default prices and no reviews |
+| … not connected to this Sheet | Suhas: `BUILD_TOKEN` at Cloudflare is missing. **Publish** after that |
+| … made-up prices and reviews | Suhas, at once: `SITE_DATA_FIXTURE` is set where the site is built |
+
+### What to know
+
+- **The site gets the settings of the last publish**, never what stands in **Settings** at that moment. A new build because
+  Suhas changed a product takes them too. Before the first publish the site has the default prices and no reviews.
+- **Reviews have no copy in the log.** Every new build takes the reviews that are approved at that moment, also one that you did not start.
+- Orders are checked against the prices that the site shows. Until the new build is online, and when a publish fails,
+  customers order at the old prices.
+- **Is it live?** compares version and prices. It cannot see reviews: open a product page for those.
+- Leave the rows of the **Publish log** as they are. When the last one is changed, copied or deleted, no build works until the next
+  **Publish**: the site never gets settings that nobody published. Sorting the tab is fine. `result` says `Sent`,
+  `Live`, `Not sent`, `Not known`, or `Started` when nobody knows how the call ended.
+- **When a build of the live site stops**, the live site stays as it is, with its prices and reviews, and customers can order.
+  You notice it because ten minutes after a publish **Is it live?** says "did not arrive"; at Cloudflare the build is red and says `BUILD STOPPED` with the reason.
+  Most often Google did not answer: wait a few minutes and choose **Publish** again. If it stops again, choose **Check**, correct
+  what it names, and **Publish**. If that does not help, Suhas reads the reason at Cloudflare.
+- **Restore settings** brings back settings only, no reviews, products or texts.
+- Each of these items leaves a row in **Log**: `publish`, `publish.check`, `publish.live` or `publish.restore`, with a word for what
+  happened. No address and no text of a customer is in it.
