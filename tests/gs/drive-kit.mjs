@@ -137,3 +137,27 @@ export function choose(s, item, ...answers) {
   try { s.ctx.isItLive(); } finally { s.ctx.publishTask_ = old; }
   return s.g.dialogs.at(-1)?.text ?? '';
 }
+
+/** probe() of harness.mjs, for calls on the sheets of getSheets() too: that one does not look into a list. */
+export function probeAll(s) {
+  const p = { calls: [], hook: null };
+  const isService = (r) => r && typeof r === 'object' && !Array.isArray(r) && Object.values(r).some((x) => typeof x === 'function');
+  const wrap = (target, label) =>
+    new Proxy(target, {
+      get(t, k) {
+        const v = t[k];
+        if (typeof v !== 'function') return isService(v) ? wrap(v, `${label}.${String(k)}`) : v;
+        return (...a) => {
+          const name = `${label}.${String(k)}`;
+          const n = p.calls.push(name);
+          p.hook?.({ n, name, when: 'before' });
+          const r = v.apply(t, a);
+          p.hook?.({ n, name, when: 'after' });
+          const next = (x) => (isService(x) ? wrap(x, x.getSheet ? x.getSheet().getName() : x.getLastRow ? x.getName() : k) : x);
+          return Array.isArray(r) && r.some(isService) ? r.map(next) : next(r);
+        };
+      },
+    });
+  for (const n of ['SpreadsheetApp', 'CacheService', 'LockService', 'PropertiesService', 'Drive', 'Utilities']) s.ctx[n] = wrap(s.ctx[n], n);
+  return p;
+}

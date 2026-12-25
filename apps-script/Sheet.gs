@@ -218,6 +218,15 @@ function setColumn_(tab, row, column, values) {
   tab.sheet.getRange(row, columnIndex_(tab.name, column) + 1, cells.length, 1).setValues(cells);
 }
 
+/**
+ * Writes cells side by side in one row of any tab, also an archive, in one write. For "Erase a customer", which finds
+ * the columns by the first row. Only inside the lock, right after the row was read.
+ */
+function setCellsAt_(sheet, row, column, values) {
+  const cells = values.map(cell_);
+  sheet.getRange(row, column, 1, cells.length).setValues([cells]);
+}
+
 /** Deletes rows of the Log from before this time (R-19). No other tab loses rows. Only inside the lock. */
 function deleteOldLogRows_(before) {
   const tab = openTab_('Log');

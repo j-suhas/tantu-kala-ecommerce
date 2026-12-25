@@ -28,6 +28,7 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Edit.gs` | the times, when you change a status by hand |
 | `Jobs.gs`, `Scan.gs` | the job of each morning with its email, and the check of each night |
 | `Backup.gs` | the weekly backup, and **Back up now** |
+| `Erase.gs` | **Erase a customer** |
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
@@ -270,7 +271,7 @@ folder for the next requests, and the old photos stay where they are.
 | `DRIVE` for every photo | 1. Look at [one.google.com/storage](https://one.google.com/storage): is it full? 2. In the editor, is **Drive** in the list under **Services**? If not: **+**, **Google Drive API**, version **v3**, **Add**. 3. Give the permission again: see "Give the Drive permission" |
 | `PHOTO_MOVED` in **Log** | the customer was asked to try again, and that puts the photo right. But another row may have got its link. Open **File → Version history** at that time: in **Requests** put back the old `photosFolderUrl` of a row whose link opens a folder with another number, in **Uploads** the old `fileId`, also when it was empty |
 
-**Delete a request with its photos** (when a customer asks for it):
+**Delete the photos by hand** (the customer asks for it: use **Erase a customer** below, it does all of this):
 
 1. Open `photosFolderUrl` in its row. The name of the folder is the number of the request.
 2. In "Tantu Kala photos" delete only the folder whose name is the number of this request, never "Tantu Kala photos" itself. Then delete that one folder in Drive's **Bin** too, or it stays there for 30 days.
@@ -378,6 +379,37 @@ must be the same.
 
 **No backup was made:** is your Google storage full ([one.google.com/storage](https://one.google.com/storage))? Otherwise the same steps as for `DRIVE` for every photo,
 under "Custom and bulk requests". With very many orders the run can take longer than the six minutes that Google allows: tell Suhas.
+
+### Erase a customer
+
+For a customer who asks you to delete their details. **Tantu Kala → Erase a customer**, on a computer.
+
+1. Type the phone. The window says how many orders, requests, photos, reviews and rows in **Customers** belong to it, with their references.
+   It finds the phone with `+91`, with 0 and with spaces, in the archive tabs and in **Orders v1** too.
+2. Type the phone once more. Now it erases. There is no way back.
+3. Is an order paid and not delivered, or does somebody say they paid? Then it asks once more. **No** keeps this order with its request and the row in
+   **Customers**, and erases the rest. Choose the item again after the delivery.
+4. The last window has your part: copy the search into Gmail and delete the emails, there and in the Bin. The script cannot see your
+   emails. Do this in each mailbox that gets the emails of the shop. Look into WhatsApp and Instagram too.
+
+| Goes | Stays |
+| --- | --- |
+| name, phone, address, pincode, city, state, email, company | reference, pieces, amounts, dates |
+| note, gift message, choices for a piece, description, budget, occasion, tracking number, `ownerNotes` | payment number, status, courier, how they found the shop |
+| the photos, for good | the totals in **Customers**, without name and phone |
+| the text and name of a review; it is no longer approved | its stars |
+
+An unpaid order becomes `Cancelled` and an open request `Declined`, so no list asks you to write to this customer.
+
+- **It says "It is not finished":** choose the item again with the same phone. It goes on where it stopped. If it then finds nothing, all of it is erased.
+- **It names places where the phone also stands:** a note in the row of somebody else, or a tab of your own. The script leaves those alone.
+- **A reference in rows of two phones** (a copied row): pieces, review and photos of that reference are left alone. Look yourself.
+- **Was their review on the site?** Choose **Publish**.
+- **Columns you added yourself** are not emptied. Look there.
+- The weekly backups lose the details within 8 weeks. After you bring back an older backup, erase the customer again. The old text is also in
+  **File → Version history**: Google has no button to delete that. Tell the customer so if they ask.
+- A refund for an erased order: Mark paid and `Cancelled` work, but the totals in **Customers** stay as they are.
+- **Log** keeps a row `erase` with the time and the references, for 90 days. `STARTED` without `OK` after it means that the run broke off.
 
 ### Tests
 
