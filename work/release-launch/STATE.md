@@ -1,4 +1,4 @@
-# Launch sprint state (updated 25 Dec 2026, 16:33)
+# Launch sprint state (updated 25 Dec 2026, 22:50)
 Release branch: release/launch   Wave: 5 to 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -32,7 +32,7 @@ Release branch: release/launch   Wave: 5 to 7
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (25 Dec, 16:33).** At most 3 agents from 08:00 to 22:00, 4 at night. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`), L6-1 part B (a5a47f79ae9532bf3, `task/L6-1-b-page`), repairs of final review areas 3 and 4 (a62f446010d2d954f, `task/FIX-review-content`). Area 1 is repaired and merged (#117, af54820). After L3-3 part B: old order path out of `Code.gs`, points 3.5 and 3.6 of `FINAL-REVIEW.md`, ROB-1 part B, review area 2, then SEC-REL, NFR-PASS, DES-REL
+- **Restart here (25 Dec, 22:50).** 4 agents until 08:00, then 3. The usage limit stopped all of them from 16:50 to 22:45; resumed by SendMessage. Running: L3-3 part B (a48e8be42700d7c2c, `task/L3-3-b-switch`, four red browser tests), L6-1 part B fix round 1 (a5a47f79ae9532bf3, `task/L6-1-b-page`; the review said approve while closed, 1 Major: words after coming back from paying; device test after this round), repairs of review areas 3 and 4 (a62f446010d2d954f, `task/FIX-review-content`), SEC-REL first pass (`task/SEC-REL-review`). After L3-3 part B: old order path out of `Code.gs`, points 3.5 and 3.6 of `FINAL-REVIEW.md`, ROB-1 part B, review area 2, then NFR-PASS, DES-REL, LAUNCH-CHK, REL
   2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
   3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
   4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
