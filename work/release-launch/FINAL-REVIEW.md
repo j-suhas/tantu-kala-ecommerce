@@ -6,8 +6,7 @@ Without Sourcery (its limit is used up). One Opus reviewer for each area, the le
 | --- | --- |
 | 1. The whole order script | reviewed 25 Dec: 0 High, 4 Medium, 4 Low |
 | 2. Checkout, payment and status pages, `src/lib` | after L3-3 part B and L6-1 part B |
-| 3. Request forms and photos | open |
-| 4. Shop pages, content, search, build and checks | open |
+| 3 and 4. Request forms and photos; shop pages, content, search, build and checks | reviewed 25 Dec by reading: 0 High, 4 Medium, 3 Low |
 | 5. CodeQL alerts | open |
 
 | # | Level | Finding | Decision | Reason |
@@ -20,3 +19,10 @@ Without Sourcery (its limit is used up). One Opus reviewer for each area, the le
 | 1.6 | Low | The old order path could come back on the live copy | fix | A refusal in "Take orders" now; the path itself goes after L3-3 part B |
 | 1.7 | Low | Nobody hears that the daily jobs are dead | fix | A silent fault is the worst kind here |
 | 1.8 | Low | 300 orders in a day close the shop, and the morning email does not say so | fix | One word in a list |
+| 3.1 | Medium | The build never writes the redirects file, and two checks read the settings instead of the built site: an old product link would give "page not found" | fix | The list is empty today, but the guide promises it works |
+| 3.2 | Medium | The list of published addresses does not grow, so a removed product is not noticed | fix | Same promise in the guide |
+| 3.3 | Medium | A discount under a wrong name (`discount`, `salePrice`) only warns, and the shop sells at full price | fix | A slip must not change a price in silence |
+| 3.4 | Medium | An empty or repeated `shortDescription` is called harmless and then blocks the change with a message for programmers | fix | The shop team will meet it first |
+| 3.5 | Low | With the emergency switch to WhatsApp, three texts still promise ordering on the site | fix, after L3-3 part B | It changes the same files |
+| 3.6 | Low | If Cloudflare analytics is switched on, the security header may block it | fix, after L3-3 part B | One word in a header; to try on a preview |
+| 3.7 | Low | The status page could be opened together with the old checkout | fix | One test |
