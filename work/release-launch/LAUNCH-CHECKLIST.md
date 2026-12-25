@@ -27,6 +27,8 @@ Still open in this draft: the steps of the new Sheet come from MIG-1 (`GO-LIVE-S
 | 13 | Set up the daily jobs; Back up now | A morning email, a backup file |
 | 14 | In Cloudflare, for production: `PUBLIC_API_URL` (new script), `BUILD_TOKEN`, deploy hooks. Then choose Publish once | Is it live? says yes after the first build |
 
+The order status page opens only after orders go to the new script: before that it would call today's orders old.
+
 ## 3. The switch
 
 | # | Step | It worked when |

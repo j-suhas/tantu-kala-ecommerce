@@ -69,36 +69,48 @@ const time: Check = (v) => {
   return !Number.isNaN(+at) && at.toISOString().slice(0, 10) === v.slice(0, 10) ? v : undefined;
 };
 
-/** What `data` holds, and the codes the action may answer with next to RATE_LIMITED and SERVER. */
-const REPLIES: Record<Exclude<ApiAction, 'site.export' | 'event.log'>, [Check, ErrorCode[]]> = {
-  'order.create': [
-    fields({
-      ref: text(/^TK-(?:\d{6}-[A-HJ-NP-Z2-9]{4}|\d{4}-[\dA-F]{4})$/),
-      total: amount,
-      status,
-      claimToken: token,
-    }),
-    ['INVALID_FIELD', 'PRICE_CHANGED', 'UNAVAILABLE', 'QUOTE_REQUIRED'],
-  ],
-  'order.claimPaid': [fields({ status }), ['NOT_FOUND']],
-  'order.status': [
-    fields({
-      status,
-      updatedAt: time,
-      'courier?': line(60),
-      'trackingNumber?': text(/^[A-Za-z\d][A-Za-z\d-]{3,39}$/),
-      'trackingUrl?': text(/^https:\/\/[A-Za-z\d.-]+(?:\/[^\s"'<>]*)?$/, 300),
-    }),
-    ['NOT_FOUND'],
-  ],
-  'order.payInfo': [fields({ amount }), ['NOT_FOUND', 'ALREADY_PAID', 'CLOSED']],
-  'request.create': [fields({ requestId: id('RQ'), uploadTokens: list(token, 0, 5) }), ['INVALID_FIELD']],
-  'request.uploadPhoto': [fields({ ok: isTrue }), ['INVALID_FIELD', 'NOT_FOUND']],
-  'review.create': [fields({ reviewId: id('RV'), uploadTokens: list(token, 0, 3) }), ['NOT_FOUND']],
-  'campaign.remaining': [
-    fields({ unitsRemaining: (v) => (v === 'plenty' ? v : whole(0, 10)(v)) }),
-    ['NOT_FOUND'],
-  ],
+/**
+ * What `data` holds, and the codes the action may answer with next to RATE_LIMITED and SERVER. One constant for each
+ * action, so that a page carries only the rules of the actions it sends.
+ */
+export type Rule = [Check, ErrorCode[]];
+export const CREATE: Rule = [
+  fields({
+    ref: text(/^TK-(?:\d{6}-[A-HJ-NP-Z2-9]{4}|\d{4}-[\dA-F]{4})$/),
+    total: amount,
+    status,
+    claimToken: token,
+  }),
+  ['INVALID_FIELD', 'PRICE_CHANGED', 'UNAVAILABLE', 'QUOTE_REQUIRED'],
+];
+export const CLAIM: Rule = [fields({ status }), ['NOT_FOUND']];
+export const STATUS: Rule = [
+  fields({
+    status,
+    updatedAt: time,
+    'courier?': line(60),
+    'trackingNumber?': text(/^[A-Za-z\d][A-Za-z\d-]{3,39}$/),
+    'trackingUrl?': text(/^https:\/\/[A-Za-z\d.-]+(?:\/[^\s"'<>]*)?$/, 300),
+  }),
+  ['NOT_FOUND'],
+];
+export const PAY_INFO: Rule = [fields({ amount }), ['NOT_FOUND', 'ALREADY_PAID', 'CLOSED']];
+export const REQUEST: Rule = [fields({ requestId: id('RQ'), uploadTokens: list(token, 0, 5) }), ['INVALID_FIELD']];
+export const PHOTO: Rule = [fields({ ok: isTrue }), ['INVALID_FIELD', 'NOT_FOUND']];
+export const REVIEW: Rule = [fields({ reviewId: id('RV'), uploadTokens: list(token, 0, 3) }), ['NOT_FOUND']];
+export const REMAINING: Rule = [
+  fields({ unitsRemaining: (v) => (v === 'plenty' ? v : whole(0, 10)(v)) }),
+  ['NOT_FOUND'],
+];
+const REPLIES: Record<Exclude<ApiAction, 'site.export' | 'event.log'>, Rule> = {
+  'order.create': CREATE,
+  'order.claimPaid': CLAIM,
+  'order.status': STATUS,
+  'order.payInfo': PAY_INFO,
+  'request.create': REQUEST,
+  'request.uploadPhoto': PHOTO,
+  'review.create': REVIEW,
+  'campaign.remaining': REMAINING,
 };
 
 const EXTRAS: { [C in ErrorCode]?: Record<string, Check> } = {
@@ -125,7 +137,10 @@ export const noReply = (code: ClientErrorCode) => ({
 
 export type BrowserAction = keyof typeof REPLIES;
 
-export function checkReply<A extends BrowserAction>(action: A, body: string): ApiResult<A> {
+/** For tests and tools: finds the rule by the name of the action. Pages use `checkWith`. */
+export const checkReply = <A extends BrowserAction>(action: A, body: string): ApiResult<A> => checkWith<A>(REPLIES[action], body);
+
+export function checkWith<A extends BrowserAction>([data, codes]: Rule, body: string): ApiResult<A> {
   const bad = noReply('BAD_REPLY');
   let reply: any;
   try {
@@ -133,7 +148,6 @@ export function checkReply<A extends BrowserAction>(action: A, body: string): Ap
   } catch {
     return bad; // a Google error page
   }
-  const [data, codes] = REPLIES[action];
   if (reply?.ok === true) {
     const { serverTime } = reply;
     if (!time(serverTime) || !fields({})(reply.data)) return bad;
