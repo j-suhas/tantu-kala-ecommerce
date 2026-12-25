@@ -46,11 +46,17 @@ var OLD_FAULTS_ = {
   phone: 'Phone is not one whole Indian phone. Leave one in the cell, and move a second one to Note',
   amounts: 'Subtotal, Coupon and To Pay do not fit together, or are no whole numbers',
   status: 'Status is a word that is not in the table of the guide',
+  formula: 'A cell holds a formula, and what it shows can change. Type the text itself, with an apostrophe in front',
   error: 'A cell shows an error like #NAME? in place of its text. Type the text again, with an apostrophe in front',
-  twice: 'The same Order Ref is in rows that are not the same. One order: delete the wrong row. Two orders: give one another Order Ref',
-  other: 'Orders already has another order with this reference. Look at both',
+  twice: 'The same Order Ref is in rows that are not the same. One order: delete the wrong row. Two orders: give one another Order Ref. Change only rows named here',
+  other:
+    'Orders already has this reference, with another time, total or customer. The same order, corrected in the new Sheet: leave it. ' +
+    'Another order: change the Order Ref of only the row named here',
   items: 'OrderItems has rows of this reference with other contents. Delete them there',
 };
+
+/** How far an order is. A closed one counts as further than an open one, and Cancelled as the end. */
+var OLD_STEPS_ = ['Placed', 'Payment claimed', 'Expired', 'Paid', 'In making', 'Shipped', 'Delivered', 'Cancelled'];
 
 /* ------------------------------ First set-up ------------------------------ */
 
@@ -60,6 +66,7 @@ function makeLiveTabs() {
 
 /** Makes the tabs of the live Sheet. It never moves, empties or renames a tab that holds something. */
 function makeLiveTabs_() {
+  checkNotOldSheet_();
   const problems = setupProblems_();
   if (problems.length > 0) {
     say_('Nothing was changed. First put this right, in the editor under Project Settings, Script Properties:\n\n- ' + problems.join('\n\n- '));
@@ -85,6 +92,20 @@ function makeLiveTabs_() {
   return 'The tabs are there. The next step in the guide is copying the old orders.' + notProtected_(done.open);
 }
 
+/**
+ * Pasted into the old live Sheet by mistake, this script must change nothing there and advise nothing: the old script is
+ * still running, and makes a new tab when its own has another name.
+ */
+function checkNotOldSheet_() {
+  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Orders');
+  if (!sheet || sheet.getLastRow() < 1) return;
+  const head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (title) {
+    return String(title).trim();
+  });
+  if (head.indexOf('Timestamp') === -1 || head.indexOf('Order Ref') === -1) return;
+  say_('Nothing was changed. This looks like the old Sheet. Stop here and close it.');
+}
+
 /** { book, missing }, or stops. Inside the lock. */
 function tabsToMake_(book) {
   const missing = [];
@@ -98,8 +119,8 @@ function tabsToMake_(book) {
   });
   if (strange.length > 0) {
     say_(
-      'Nothing was changed. These tabs hold something else: ' + strange.join(', ') + '. Is one of them the copy of the old orders? ' +
-        'Then rename it to "' + OLD_TAB_ + '". Otherwise look what it is, and rename it yourself.',
+      'Nothing was changed. These tabs hold something else: ' + strange.join(', ') +
+        '. The set-up is only for the new, empty Sheet. Look whether this is the right one.',
     );
   }
   if (missing.length > 0 && filled.length > 0) {
@@ -163,6 +184,7 @@ function setupProblems_() {
 /** Counts only. It changes no cell, not even in Log. */
 function tryOldOrders() {
   ownerTask_('Old orders: a trial', function () {
+    checkNotOldSheet_();
     checkIndiaTime_();
     return 'This is a trial. Nothing was changed.\n\n' + oldOrdersInWords_(sortOldOrders_(readOldTab_()));
   });
@@ -173,6 +195,7 @@ function bringInOldOrders() {
 }
 
 function bringInOldOrders_(ui) {
+  checkNotOldSheet_();
   checkIndiaTime_();
   const old = readOldTab_();
   const before = sortOldOrders_(old);
@@ -221,9 +244,11 @@ function bringIn_(old, startedAt) {
   SpreadsheetApp.flush();
   const after = sortOldOrders_(old);
   const isDone = hasCustomers && after.bring.length === 0;
+  const compared = compareOldOrders_(after);
+  const start = compared.isSame ? 'Finished. ' : 'Not everything fits. ';
   return (
-    (isDone ? 'Finished. ' : 'Not finished yet: the time was up, or the Sheet was busy. Choose "Old orders: bring in" once more, it goes on from here. ') +
-    comparedInWords_(after) +
+    (isDone ? start : 'Not finished yet: the time was up, or the Sheet was busy. Choose "Old orders: bring in" once more, it goes on from here. ') +
+    compared.text +
     '\n\n' + oldOrdersInWords_(after) +
     notes
       .map(function (note) {
@@ -310,49 +335,64 @@ function countSome_(seen, notes) {
 
 /**
  * What to do with each row of the old tab, by what is in the Sheet now. Nothing is remembered from an earlier run.
- * { rows, empty, bring, there, repeats, out, claimed, orders }: bring and there hold each order once, repeats is the
- * number of rows that say the same again, claimed the rows whose customer pressed "I've paid" after they were brought in.
+ * { rows, empty, bring, there, repeats, out, further, orders }: bring and there hold each order once, repeats is the number of
+ * rows that say the same again, further the rows whose status in the old tab is further on than in Orders.
  */
 function sortOldOrders_(old) {
-  const orders = readRows_(openTab_('Orders'), ['ref', 'createdAt', 'total', 'status']);
+  const orders = readRows_(openTab_('Orders'), ['ref', 'createdAt', 'phone', 'total', 'status']);
   const byRef = groupBy_(orders);
   const itemsByRef = groupBy_(readRows_(openTab_('OrderItems'), ['ref', 'name', 'qty', 'lineTotal']));
   const oldByRef = groupBy_(old.found);
-  const counted = {};
-  const sorted = { rows: old.found.length, empty: old.empty, bring: [], there: [], repeats: 0, out: [], claimed: [], orders: byRef };
+  const sorted = { rows: old.found.length, empty: old.empty, bring: [], there: [], repeats: 0, out: [], further: [], orders: byRef };
 
   old.found.forEach(function (found) {
     const whys = found.whys.slice();
     const same = found.ref === '' ? [found] : own_(oldByRef, found.ref);
-    const isEqual = same.every(function (other) {
+    const isEqualTo = function (other) {
       return other.print === found.print;
-    });
-    const isRepeat = isEqual && same[0] !== found;
+    };
+    const isRepeat = same.find(isEqualTo) !== found;
     const saved = own_(byRef, found.ref) || [];
-    const mine = saved.filter(function (row) {
-      return isDate_(found.createdAt) && holds_(row, { createdAt: found.createdAt, total: found.total });
-    });
-    if (mine.length > 0) {
-      if (own_(counted, found.ref)) {
+    const mine = savedOldOrder_(same, saved);
+    if (mine && isEqualTo(mine.found)) {
+      if (isRepeat) {
         sorted.repeats++;
         return;
       }
-      counted[found.ref] = true;
       sorted.there.push(found);
-      // Only a press of the customer: she works with the new Sheet, so there another status is right.
-      if (own_(OLD_STATUSES_, found.status) === 'Payment claimed' && mine[0].status === 'Placed') sorted.claimed.push(found.row);
+      const step = own_(OLD_STATUSES_, found.status);
+      if (!step || OLD_STEPS_.indexOf(step) > OLD_STEPS_.indexOf(mine.row.status)) sorted.further.push({ row: found.row, step: step || '' });
       return;
     }
+    // Not both: she may change only this row. With another Order Ref the one that is there would come in again.
     if (saved.length > 0) whys.push('other');
-    if (!isEqual) whys.push('twice');
+    else if (!same.every(isEqualTo)) whys.push('twice');
     const items = own_(itemsByRef, found.ref) || [];
     const hasItems = items.length > 0;
     if (whys.length === 0 && hasItems && itemsPrint_(items) !== itemsPrint_(found.items)) whys.push('items');
-    if (whys.length > 0) sorted.out.push({ row: found.row, whys: whys });
+    if (whys.length > 0) sorted.out.push({ row: found.row, whys: whys, total: found.total, isRepeat: isRepeat });
     else if (isRepeat) sorted.repeats++;
-    else sorted.bring.push({ row: found.row, ref: found.ref, order: found.order, total: found.total, items: found.items, hasItems: hasItems });
+    else sorted.bring.push(Object.assign({ hasItems: hasItems }, found));
   });
   return sorted;
+}
+
+/**
+ * Which of the old rows with one reference is the order that is in Orders already: { found, row }, or null. By time and
+ * total, because the rest can be changed or erased there. When two customers have these in common, the phone tells.
+ */
+function savedOldOrder_(same, saved) {
+  const pairs = [];
+  same.forEach(function (found) {
+    saved.forEach(function (row) {
+      const isMine = isDate_(found.createdAt) && holds_(row, { createdAt: found.createdAt, total: found.total });
+      if (isMine) pairs.push({ found: found, row: row });
+    });
+  });
+  const withPhone = pairs.filter(function (pair) {
+    return pair.found.phone !== '' && pair.found.phone === wholePhone_(pair.row.phone);
+  });
+  return withPhone[0] || pairs[0] || null;
 }
 
 function groupBy_(rows) {
@@ -377,7 +417,7 @@ function itemsPrint_(items) {
 
 /* ------------------------------ Reading the old tab ------------------------------ */
 
-/** Every row of the old tab, from one read. { found, empty, print } */
+/** Every row of the old tab. { found, empty, print } */
 function readOldTab_() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(OLD_TAB_);
   if (!sheet) {
@@ -386,7 +426,9 @@ function readOldTab_() {
         'Existing spreadsheet, and choose this Sheet. Then rename the copy here to: ' + OLD_TAB_,
     );
   }
-  const cells = sheet.getLastRow() > 0 ? sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()).getValues() : [[]];
+  const range = sheet.getLastRow() > 0 ? sheet.getRange(1, 1, sheet.getLastRow(), sheet.getLastColumn()) : null;
+  const cells = range ? range.getValues() : [[]];
+  const formulas = range ? range.getFormulas() : [[]];
   const head = cells[0].map(function (title) {
     return String(title).trim();
   });
@@ -398,19 +440,23 @@ function readOldTab_() {
   }
   const now = Date.now();
   const rows = cells.slice(1).map(function (values, i) {
-    return readOldRow_(head, values, i + 2, now);
+    return readOldRow_(head, values, formulas[i + 1], i + 2, now);
   });
   const found = rows.filter(Boolean);
-  return { found: found, empty: rows.length - found.length, print: hash_(JSON.stringify(cells)) };
+  return { found: found, empty: rows.length - found.length, print: hash_(JSON.stringify([cells, formulas])) };
 }
 
 /** One row of the old tab, or null when it is empty. whys: what is wrong with it. */
-function readOldRow_(head, values, row, now) {
+function readOldRow_(head, values, formulas, row, now) {
   const texts = values.map(oldText_);
+  // In a column of her own a formula counts as what it shows.
+  const hasFormula = formulas.some(function (text, i) {
+    return text !== '' && OLD_COLUMNS_.indexOf(head[i]) !== -1;
+  });
   const isEmpty = texts.every(function (text) {
     return text === '' || text === 'false'; // tick boxes filled down the tab
   });
-  if (isEmpty) return null;
+  if (isEmpty && !hasFormula) return null;
   const cell = function (name) {
     return values[head.indexOf(name)];
   };
@@ -430,19 +476,24 @@ function readOldRow_(head, values, row, now) {
   if (!phone) whys.push('phone');
   if (!amounts) whys.push('amounts');
   if (!status) whys.push('status');
-  if (texts.some(isErrorShown_)) whys.push('error');
+  if (hasFormula) whys.push('formula');
+  else if (texts.some(isErrorShown_)) whys.push('error');
 
   const found = {
     row: row,
     ref: matches_('orderRef', ref) ? ref : '',
     createdAt: createdAt,
+    phone: phone,
     total: oldAmount_(cell('To Pay (client)')),
     status: word,
     print: JSON.stringify(texts),
     whys: whys,
+    isMismatch: isMismatch_(head, texts),
+    isOneText: false,
   };
   if (whys.length > 0) return found;
   found.items = oldItems_(ref, text('Items'), oldAmount_(cell('Item Count')), amounts.itemsSubtotal);
+  found.isOneText = found.items[0].unitPrice === undefined;
   found.order = Object.assign(
     {
       ref: ref,
@@ -554,10 +605,15 @@ function oldItems_(ref, text, count, subtotal) {
   return [{ ref: ref, name: text, qty: count === null ? '' : count, lineTotal: subtotal }];
 }
 
+/** The old script doubted this total. */
+function isMismatch_(head, texts) {
+  return texts[head.indexOf('Match?')].toUpperCase() === 'MISMATCH';
+}
+
 /** What has no column of its own: a total that the old script doubted, and columns that were added by hand. */
 function oldNotes_(head, texts, total) {
   const notes = [];
-  if (texts[head.indexOf('Match?')].toUpperCase() === 'MISMATCH') {
+  if (isMismatch_(head, texts)) {
     const other = texts[head.indexOf('Verified Total')];
     notes.push('Old shop: MISMATCH, the customer was asked for ' + total + (other === '' ? '' : ', the price list said ' + other));
   }
@@ -598,9 +654,7 @@ function oldOrdersInWords_(sorted) {
       .filter(function (found) {
         return found.whys.indexOf(why) !== -1;
       })
-      .map(function (found) {
-        return found.row;
-      });
+      .map(rowOf_);
     if (rows.length > 0) lines.push('- ' + OLD_FAULTS_[why] + ': ' + rowNumbers_(rows));
   });
   const statuses = STATUSES_.Orders.map(function (status) {
@@ -610,20 +664,69 @@ function oldOrdersInWords_(sorted) {
     return count > 0 ? status + ' ' + count : '';
   }).filter(Boolean);
   if (statuses.length > 0) lines.push('Status of those to bring in: ' + statuses.join(', '));
-  if (sorted.claimed.length > 0) {
-    lines.push('Already in Orders as Placed, but the customer has pressed "I\'ve paid" in the old shop: ' + rowNumbers_(sorted.claimed) + '. Look in your UPI app');
-  }
+  const kept = sorted.there.concat(sorted.bring);
+  [
+    ['Items kept as one text', 'isOneText'],
+    ['MISMATCH in the old shop, see ownerNotes', 'isMismatch'],
+  ].forEach(function (mark) {
+    const rows = kept
+      .filter(function (found) {
+        return found[mark[1]];
+      })
+      .map(rowOf_)
+      .sort(byNumber_);
+    if (rows.length > 0) lines.push(mark[0] + ': ' + rows.length + ', ' + rowNumbers_(rows));
+  });
+  if (sorted.further.length > 0) lines.push('In the old tab these are further on than in Orders. Look, and put Orders right yourself (paid: Mark paid):');
+  OLD_STEPS_.concat('').forEach(function (step) {
+    const rows = sorted.further
+      .filter(function (found) {
+        return found.step === step;
+      })
+      .map(rowOf_);
+    if (rows.length > 0) lines.push('- ' + (step || 'a word there that is not in the table') + (step ? ' there' : '') + ': ' + rowNumbers_(rows));
+  });
   return lines.join('\n');
 }
 
-/** Old against new, in one sentence. The new side is counted from Orders, so a row too many shows. */
-function comparedInWords_(sorted) {
-  const was = sorted.bring.concat(sorted.there);
-  const is = was.reduce(function (all, found) {
-    return all.concat(own_(sorted.orders, found.ref) || []);
+function rowOf_(found) {
+  return found.row;
+}
+
+function byNumber_(a, b) {
+  return a - b;
+}
+
+/**
+ * Old against new: { isSame, text }. The old side is every order of the old tab, also those that stay out. The new side is
+ * counted from the rows in Orders, so a changed total and a row too many show.
+ */
+function compareOldOrders_(sorted) {
+  const out = sorted.bring.concat(sorted.out);
+  const outOnce = out.filter(function (found) {
+    return !found.isRepeat;
+  });
+  const was = sorted.there.concat(outOnce);
+  const noTotal = was.filter(function (found) {
+    return found.total === null;
+  }).length;
+  const is = sorted.there.reduce(function (all, found) {
+    return all.concat(own_(sorted.orders, found.ref));
   }, []);
-  const isSame = was.length === is.length && totalOf_(was) === totalOf_(is);
-  return (
-    'The old tab has ' + countAndSum_(was) + ', and Orders has ' + countAndSum_(is) + ' of them: that is ' + (isSame ? 'the same.' : 'NOT the same.')
-  );
+  const double = sorted.there.filter(function (found) {
+    return own_(sorted.orders, found.ref).length > 1;
+  });
+  const count = sorted.there.length;
+  const words = [
+    was.length + (was.length === 1 ? ' order' : ' orders') + ' in the old tab, together \u20b9' + totalOf_(was) +
+      (noTotal > 0 ? ' and ' + noTotal + ' without a total that can be read' : '') + '.',
+    count + (count === 1 ? ' is' : ' are') + ' in Orders, together \u20b9' + totalOf_(is) + '.',
+  ];
+  if (out.length > 0) {
+    words.push(outOnce.length + (outOnce.length === 1 ? ' is' : ' are') + ' NOT in Orders: ' + rowNumbers_(out.map(rowOf_).sort(byNumber_)) + '.');
+  }
+  if (double.length > 0) words.push('More than once in Orders: the reference of ' + rowNumbers_(double.map(rowOf_)) + '.');
+  const isSame = out.length === 0 && double.length === 0 && totalOf_(was) === totalOf_(is);
+  if (isSame) words.push('That is the same.');
+  return { isSame: isSame, text: words.join(' ') };
 }

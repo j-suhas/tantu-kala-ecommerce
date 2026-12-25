@@ -10,10 +10,8 @@ Branch `task/MIG-1-kit`, not pushed. Rulings and the column table: `rulings.md`.
 
 ## For the lead
 
-1. `git apply work/MIG-1/shared.patch`: menu items and harness names. **Without it nobody can start them.**
-2. `git apply work/MIG-1/lld.patch`: LLD-06 sections 4 and 9.
-3. Move `work/MIG-1/GO-LIVE-SHEET.md` to `docs/v2/guides/`. The README links there, and the test looks in both places.
-4. With `task/ROB-1-a-script`: the lists in `harness.mjs` (`byOwner`) and `envelope.test.mjs` stand on the same lines: keep the names of both. The harness part of `shared.patch` does not apply after ROB-1; type the three names in. The changes in `Jobs.gs`, `Sheet.gs`, `README.md` and `Menu.gs` do apply (tried as a dry run on that branch's files).
+`git apply work/MIG-1/guide.patch`, then delete the patch: the test reads the guide, and the patch as long as it is there. The other two patches are applied.
+With `task/ROB-1-a-script`: keep the names of both in `harness.mjs` (`byOwner`) and `envelope.test.mjs`.
 
 ## Threats
 
@@ -34,12 +32,14 @@ After the patch, and after the lead has brought the script to the test copy. No 
 | row 2: `01 Dec 2026, 09:30 AM`, `TK-0112-A001`, `2x Test diya @100`, 2, 200, empty, 200, 200, `YES`, a test name, your phone, `1 Test Street, Pune`, 411001, `=1+1` with `'` in front, `NEW` | |
 | row 3: the same with `TK-0112-A002`, status `VERIFIED` | |
 | row 4: the same with `TK-0112-A003`, two phones in the cell | |
+| type `=1+1` without `'` as the note of row 3, **Old orders: try first**, then empty that cell again | row 3 is left out: "A cell holds a formula" |
 | **Old orders: try first** | 3 rows, 2 to bring in, ₹400, left out: row 4 (phone). No tab changes, no row in Log |
 | **Old orders: bring in**, No | nothing changes |
-| **Old orders: bring in**, Yes | "Finished", 2 orders, ₹400, the same. **Orders**: 2 rows, `legacy`, `Placed` and `Paid`, note `=1+1` as text, times right. **OrderItems**: 2 rows. **Customers**: your phone, 1 paid order, 200. **Log**: `migrate` `OK` |
+| **Old orders: bring in**, Yes | "Not everything fits": 3 orders in the old tab, 2 in Orders, ₹400, 1 NOT: row 4. **Orders**: 2 rows, `legacy`, `Placed` and `Paid`, note `=1+1` as text, times right. **OrderItems**: 2 rows. **Customers**: your phone, 1 paid order, 200. **Log**: `migrate` `OK` |
 | look at a new row in **Orders** | `status` has its list, the times look like the others |
 | the same again, Yes | 0 to bring in, 2 already there, no new row |
-| correct the phone in row 4, bring in | one more row |
+| type `SHIPPED` as the status of row 2 in `Old orders`, try first | "Shipped there: row 2"; Orders does not change |
+| correct the phone in row 4, bring in | one more row, and "Finished" |
 | look up `TK-0112-A002` with your phone on the status page | `Paid` |
 | wait for the next morning and night | no email names these orders, none is closed |
 | **leave the question open for seven minutes, then Yes** | not known: write down what Google does. Nothing may come twice |

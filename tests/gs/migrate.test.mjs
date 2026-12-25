@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { PHONE } from '../contracts/load.mjs';
 import { MINUTE, probe, during } from './harness.mjs';
-import { bringIn, contents, HEAD, LATER, NAME, newRows, OLD, old, oldTab, phoneOf, refOf, run, shopWith, STREET } from './old-kit.mjs';
+import { bringIn, contents, formula, HEAD, LATER, NAME, newRows, OLD, old, oldTab, phoneOf, refOf, run, shopWith, STREET } from './old-kit.mjs';
 import { all } from './owner-kit.mjs';
 
 const tryOut = (s) => run(s, 'tryOldOrders');
@@ -13,7 +13,7 @@ describe('one old order', () => {
   test('becomes one row, its lines and nothing else', () => {
     const s = shopWith([old(1, { Note: 'Sample note.' })]);
     const text = bringIn(s);
-    expect(text).toMatch(/^Finished\. The old tab has 1 order, together ₹400, and Orders has 1 order, together ₹400 of them: that is the same\./);
+    expect(text).toMatch(/^Finished\. 1 order in the old tab, together ₹400\. 1 is in Orders, together ₹400\. That is the same\./);
     const time = s.date('2026-01-01T04:00:00.000Z');
     expect(s.rows('Orders')).toEqual([{
       ...Object.fromEntries(s.ctx.TABS_.Orders.map((c) => [c, ''])),
@@ -132,7 +132,7 @@ describe('what does not fit stays out and is named by its row', () => {
     const text = tryOut(s);
     expect(text).toMatch(words);
     expect(text).toMatch(/Left out: 1\n- .*: row 3\n/);
-    expect(bringIn(s)).toMatch(/^Finished\. The old tab has 2 orders, together ₹800, and Orders has 2 orders, together ₹800/);
+    expect(bringIn(s)).toMatch(/^Not everything fits\. 3 orders in the old tab.* 2 are in Orders, together ₹800\. 1 is NOT in Orders: row 3\./);
     expect(newRows(s).map((r) => r.ref)).toEqual([refOf(5), refOf(6)]);
     // Put right in the old Sheet and copied again: only this one comes.
     oldTab(s, [old(5), old(1), old(6)]);
@@ -147,12 +147,12 @@ describe('what does not fit stays out and is named by its row', () => {
     expect(text).toMatch(/counted once: 1\nLeft out: 2\n- The same Order Ref.*: row 4, 5\n/);
     bringIn(s);
     expect(newRows(s).map((r) => r.ref)).toEqual([refOf(1), refOf(3)]);
-    expect(bringIn(s)).toMatch(/^Finished\. The old tab has 2 orders, together ₹800, and Orders has 2 orders, together ₹800/);
+    expect(bringIn(s)).toMatch(/^Not everything fits\. 4 orders in the old tab, together ₹1600\. 2 are in Orders, together ₹800\. 2 are NOT in Orders: row 4, 5\./);
   });
   test('an order of somebody else that has the ref already', () => {
     const s = shopWith([old(1)]);
     s.ctx.addRows_('Orders', [{ ref: refOf(1), createdAt: new Date(LATER), total: 400 }]);
-    expect(tryOut(s)).toMatch(/already has another order with this reference.*: row 2/);
+    expect(tryOut(s)).toMatch(/Orders already has this reference.*leave it.*only the row named here.*: row 2/);
     bringIn(s);
     expect(s.rows('Orders')).toHaveLength(1);
   });
@@ -221,7 +221,7 @@ describe('a second run some days later', () => {
     const text = bringIn(s);
     expect(JSON.stringify(s.rows('Orders').slice(0, 3))).toBe(before);
     expect(s.rows('Orders').map((r) => r.ref)).toEqual([1, 2, 3, 4].map(refOf));
-    expect(text).toMatch(/pressed "I've paid" in the old shop: row 2\. Look/);
+    expect(text).toMatch(/- Payment claimed there: row 2$/);
     // Shipped by her counts as paid, as everywhere.
     expect(s.rows('Customers').map((c) => [c.phone, c.paidOrders, c.netRevenue]).sort()).toEqual([[`+${phoneOf(2)}`, 1, 400], [`+${phoneOf(3)}`, 2, 800]]);
   });
@@ -284,7 +284,7 @@ describe('stops and faults', () => {
           if (/^Finished/.test(text)) expect(contents(s), at).toEqual(wanted);
           p.hook = null;
           s.g.locked = false;
-          expect(bringIn(s), at).toMatch(/^Finished\..*that is the same\./);
+          expect(bringIn(s), at).toMatch(/^Finished\..*That is the same\./);
           expect(contents(s), at).toEqual(wanted);
         }
       }
@@ -320,7 +320,7 @@ describe('stops and faults', () => {
     const s = shopWith([old(1)]);
     bringIn(s);
     s.sheet('Orders').rows.push([...s.sheet('Orders').rows[1]]);
-    expect(bringIn(s)).toMatch(/Orders has 2 orders, together ₹800 of them: that is NOT the same/);
+    expect(bringIn(s)).toMatch(/^Not everything fits\. 1 order in the old tab, together ₹400\. 1 is in Orders, together ₹800\. More than once in Orders: the reference of row 2\./);
   });
 });
 
@@ -337,7 +337,7 @@ test('1,500 rows: parts of a few minutes, then right counts and sums', () => {
     runs++;
   } while (/^Not finished/.test(text) && runs < 10);
   expect(runs).toBeGreaterThan(1);
-  expect(text).toMatch(/^Finished\. The old tab has 1500 orders, together ₹600000, and Orders has 1500 orders, together ₹600000 of them: that is the same\./);
+  expect(text).toMatch(/^Finished\. 1500 orders in the old tab, together ₹600000\. 1500 are in Orders, together ₹600000\. That is the same\./);
   expect(new Set(newRows(s).map((r) => r.ref)).size).toBe(1500);
   expect(s.rows('OrderItems')).toHaveLength(3000);
   const customers = s.rows('Customers');
@@ -380,4 +380,102 @@ test('somebody sorts Orders between two parts: nothing twice, nothing lost', () 
   expect(bringIn(s)).toMatch(/^Finished/);
   expect(done.yet).toBe(true);
   expect(newRows(s).map((r) => r.ref).sort()).toEqual([1, 2, 3, 4, 5, 6].map(refOf));
+});
+
+describe('the comparison can say no', () => {
+  const three = () => { const s = shopWith([old(1), old(2), old(3)]); expect(bringIn(s)).toMatch(/^Finished\./); return s; };
+  test('a total changed in Orders', () => {
+    const s = three();
+    s.setCell('Orders', 1, 'total', 450);
+    const text = bringIn(s);
+    expect(text).toMatch(/^Not everything fits\. 3 orders in the old tab, together ₹1200\. 2 are in Orders, together ₹800\. 1 is NOT in Orders: row 3\./);
+    expect(text).toMatch(/The same order, corrected in the new Sheet: leave it/);
+    expect(s.rows('Orders')).toHaveLength(3);
+  });
+  test('a row left out without a total', () => {
+    const s = shopWith([old(1), old(2, { 'To Pay (client)': '' })]);
+    expect(bringIn(s)).toMatch(/^Not everything fits\. 2 orders in the old tab, together ₹400 and 1 without a total that can be read\. 1 is in Orders, together ₹400\. 1 is NOT in Orders: row 3\./);
+  });
+  test('only rows that stay out: it says so too', () => {
+    expect(bringIn(shopWith([old(1, { Phone: '' })]))).toMatch(/^Nothing was changed: there is no order to bring in\.[\s\S]*Left out: 1/);
+  });
+  test('a row twice in the old tab is one order, also when both stay out', () => {
+    expect(bringIn(shopWith([old(1), old(1)]))).toMatch(/^Finished\. 1 order in the old tab, together ₹400\. 1 is in Orders/);
+    expect(bringIn(shopWith([old(1), old(2, { Phone: '' }), old(2, { Phone: '' })]))).toMatch(/2 orders in the old tab, together ₹800\. 1 is in Orders, together ₹400\. 1 is NOT in Orders: row 3, 4\./);
+  });
+  test('a row gone from Orders comes back', () => {
+    const s = three();
+    s.sheet('Orders').rows.splice(2, 1);
+    expect(bringIn(s)).toMatch(/^Finished\. 3 orders/);
+  });
+});
+
+describe('further on in the old tab', () => {
+  const WORDS = { Placed: 'NEW', 'Payment claimed': 'CLAIMED PAID', Expired: 'EXPIRED', Paid: 'PAID', 'In making': 'MAKING', Shipped: 'SHIPPED', Delivered: 'DELIVERED', Cancelled: 'CANCELLED' };
+  const steps = Object.keys(WORDS);
+  test.each(steps)('each status against %s in Orders: named, never written', (is) => {
+    for (const was of steps) {
+      const s = shopWith([old(1)]);
+      bringIn(s);
+      s.setCell('Orders', 0, 'status', is);
+      bringIn(s); // Customers is right now
+      oldTab(s, [old(1, { Status: WORDS[was] })]);
+      const before = contents(s);
+      const line = `- ${was} there: row 2`;
+      const isFurther = steps.indexOf(was) > steps.indexOf(is);
+      for (const text of [tryOut(s), bringIn(s)]) expect(text.includes(line), `${was} against ${is}`).toBe(isFurther);
+      expect(contents(s)).toEqual(before);
+    }
+  });
+  test('a word that is not in the table', () => {
+    const s = shopWith([old(1)]);
+    bringIn(s);
+    oldTab(s, [old(1, { Status: 'packed' })]);
+    expect(tryOut(s)).toMatch(/- a word there that is not in the table: row 2/);
+  });
+});
+
+describe('two customers with the same ref, minute and total', () => {
+  const [a, b] = [old(1), old(1, { Name: 'Other Name', Phone: phoneOf(2) })];
+  test('both new: both stay out', () => {
+    const s = shopWith([a, b]);
+    expect(tryOut(s)).toMatch(/Left out: 2/);
+  });
+  test('one is in Orders already: the other is named, in either order, and only that row', () => {
+    for (const rows of [[a, b], [b, a]]) {
+      const s = shopWith([a]);
+      bringIn(s);
+      oldTab(s, rows);
+      const text = bringIn(s);
+      expect(text).toMatch(new RegExp(`1 is NOT in Orders: row ${rows.indexOf(b) + 2}\\.`));
+      expect(text).not.toMatch(/The same Order Ref/);
+      expect(s.rows('Orders')).toHaveLength(1);
+    }
+  });
+});
+
+describe('a live formula', () => {
+  test.each(HEAD)('in %s: the row stays out with a reason', (name) => {
+    const row = old(1);
+    const s = shopWith([{ ...row, [name]: formula('=IMPORTXML("http://x.example")', row[name]) }, old(2)]);
+    expect(tryOut(s)).toMatch(/Left out: 1\n- A cell holds a formula.*: row 2\n/);
+    bringIn(s);
+    expect(newRows(s).map((r) => r.ref)).toEqual([refOf(2)]);
+  });
+  test('one that shows nothing in a row without anything else is named too', () => {
+    expect(tryOut(shopWith([{ Note: formula('=IF(1,"")', '') }, old(1)]))).toMatch(/A cell holds a formula.*: row 2/);
+  });
+  test('in a column of her own it is what it shows', () => {
+    const s = shopWith([old(1, { Mine: formula('=1+1', 2) })], {}, [...HEAD, 'Mine']);
+    bringIn(s);
+    expect(s.rows('Orders')[0].ownerNotes).toBe('Mine: 2');
+  });
+});
+
+test('the window counts items kept as one text, and MISMATCH rows, before and after', () => {
+  const s = shopWith([old(1), old(2, { Items: 'two rakhis' }), old(3, { 'Match?': 'MISMATCH' }), old(4, { Items: 'x', 'Match?': 'MISMATCH' })]);
+  for (const text of [tryOut(s), bringIn(s)]) {
+    expect(text).toMatch(/Items kept as one text: 2, row 3, 5\n/);
+    expect(text).toMatch(/MISMATCH in the old shop, see ownerNotes: 2, row 4, 5/);
+  }
 });

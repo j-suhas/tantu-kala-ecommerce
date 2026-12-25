@@ -85,7 +85,7 @@ Suhas does this, step by step as in `docs/v2/guides/GO-LIVE-SHEET.md`. The menu 
 | --- | --- |
 | **First set-up: make the tabs** | only with `ENV` `production`. Names each Script Property that is missing, wrong or an example, then makes the ten tabs. It never moves, empties or renames a tab that holds something |
 | **Old orders: try first** | reads the tab `Old orders`, a copy of the old tab "Orders", and shows counts, sums and row numbers. It changes nothing |
-| **Old orders: bring in** | the same, then asks, brings them in, works out **Customers**, and compares old with new. Once more is harmless: it brings only what is not there |
+| **Old orders: bring in** | the same, then asks, brings them in, works out **Customers**, and compares every order of the old tab with **Orders**. "Finished" means that none is missing. It names orders whose status is further on in the old tab, and never changes them. Once more is harmless: it brings only what is not there |
 
 Old orders have `legacy` in `channel`. The daily job never closes them, and no list or reminder names them, because their status
 may be behind. Otherwise they are orders like all others: Mark paid, Mark shipped, the nightly check and the customer's lookup work.

@@ -1,7 +1,7 @@
 // "First set-up": the tabs of the live Sheet (MIG-1, R-45, R-59).
 import { describe, expect, test } from 'vitest';
 import { probe, SETUP, createScript } from './harness.mjs';
-import { LIVE, liveScript, run } from './old-kit.mjs';
+import { HEAD, LIVE, liveScript, run } from './old-kit.mjs';
 import { all } from './owner-kit.mjs';
 
 const TABS = ['Orders', 'OrderItems', 'Customers', 'Requests', 'Reviews', 'Uploads', 'Settings', 'Publish log', 'Log', 'PriceList'];
@@ -73,13 +73,32 @@ describe('the Script Properties come first', () => {
 });
 
 describe('it never moves, empties or renames a tab that holds something', () => {
-  test.each([['a row', ['x']], ['the first row of the old shop', ['Timestamp', 'Order Ref']]])('a tab "Orders" with %s', (_, cells) => {
+  test.each([['a row', ['x']]])('a tab "Orders" with %s', (_, cells) => {
     const s = liveScript();
     s.addSheet('Orders').rows.push(cells);
     const before = all(s);
     expect(setUp(s)).toMatch(/^Nothing was changed\. These tabs hold something else: Orders\./);
     expect(all(s)).toBe(before);
     expect(changes(s)).toEqual([]);
+  });
+  test('pasted into the old Sheet by mistake: it says stop, before anything else, and never to rename', () => {
+    for (const props of [{}, { ENV: '', SITE_URL: '' }]) {
+      const s = liveScript(props);
+      s.addSheet('Orders').rows.push([...HEAD], ['x']);
+      s.g.timeZone = 'Asia/Kolkata';
+      const before = all(s);
+      for (const item of ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders']) {
+        const text = run(s, item, 'YES');
+        expect(text).toBe('Nothing was changed. This looks like the old Sheet. Stop here and close it.');
+      }
+      expect(all(s)).toBe(before);
+      expect(changes(s)).toEqual([]);
+    }
+  });
+  test('no text of the set-up tells her to rename a tab', () => {
+    const s = liveScript();
+    s.addSheet('Customers').rows.push(['x']);
+    expect(setUp(s)).not.toMatch(/rename/i);
   });
   test('a tab that went missing from a Sheet in use is not replaced by an empty one', () => {
     const s = liveScript();

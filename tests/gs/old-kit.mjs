@@ -17,16 +17,39 @@ export const old = (i, over = {}) => ({
   Timestamp: '01 Jan 2026, 09:30 AM', 'Order Ref': refOf(i), Items: '2x Sample Rakhi Red @180\n1x Sample Keychain @140', 'Item Count': 3, 'Subtotal (INR)': 500,
   Coupon: '20% (-100)', 'To Pay (client)': 400, 'Verified Total': 400, 'Match?': 'YES', Name: NAME, Phone: phoneOf(i), Address: STREET, Pincode: 411038, Note: '', Status: 'NEW', ...over,
 });
+/** A cell with a live formula, and what it shows. */
+export const formula = (text, value) => ({ formula: text, value });
+/** The harness has no getFormulas. Only the old tab is read with it, so it is added here. */
+function withFormulas(s) {
+  const { SpreadsheetApp } = s.ctx;
+  const { getActiveSpreadsheet } = SpreadsheetApp;
+  const read = (sheet) => ({
+    ...sheet,
+    getRange: (r, c, nr = 1, nc = 1) => Object.assign(sheet.getRange(r, c, nr, nc), {
+      getFormulas: () => Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_x, j) => s.formulas[`${r + i},${c + j}`] ?? '')),
+    }),
+  });
+  s.ctx.SpreadsheetApp = { ...SpreadsheetApp, getActiveSpreadsheet: () => {
+    const book = getActiveSpreadsheet();
+    return { ...book, getSheetByName: (name) => { const t = book.getSheetByName(name); return t && name === OLD ? read(t) : t; } };
+  } };
+  return s;
+}
 /** Puts the old tab in, in place of an earlier one. Cells are taken as they are. */
 export function oldTab(s, rows, head = HEAD) {
   const t = s.sheet(OLD) ?? s.addSheet(OLD);
-  t.rows = [[...head], ...rows.map((r) => head.map((h) => r[h] ?? ''))];
+  s.formulas = {};
+  t.rows = [[...head], ...rows.map((r, i) => head.map((h, j) => {
+    if (!r[h]?.formula) return r[h] ?? '';
+    s.formulas[`${i + 2},${j + 1}`] = r[h].formula;
+    return r[h].value;
+  }))];
   t.maxRows = Math.max(1000, t.rows.length);
   t.maxCols = Math.max(26, head.length);
   return s;
 }
 export const shopWith = (rows, props = {}, head) => {
-  const s = oldTab(readyScript({ now: LATER, props: { ...SETUP, OWNER_EMAIL: 'owner (fake)', ...props } }), rows, head);
+  const s = oldTab(withFormulas(readyScript({ now: LATER, props: { ...SETUP, OWNER_EMAIL: 'owner (fake)', ...props } })), rows, head);
   s.g.ops.length = 0;
   return s;
 };

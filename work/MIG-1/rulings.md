@@ -38,3 +38,12 @@ Written by `appendOrderRow_` in `Code.gs`. The same 15 names stand in every vers
 15. Ruling: in `fillNewTab_` the first row is written last. Why: a fault in between left a tab that counted as made, without date format and status list. The test Sheet gets the same.
 16. Ruling: the old tab is not a second file but a copied tab: no new permission.
 17. Ruling: `LLD-06` section 9 also names the off-site log (IN-12). It is not brought along: the brief does not have it and no column layout is known.
+
+## Fix round 1
+
+18. Ruling 7 is changed: when two different old rows share reference, time and total, the phone tells which one is in Orders. The other one is named and never written.
+19. Ruling: "Finished" stands only when every order of the old tab is in Orders once, with the same sum. An order whose total was corrected in the new Sheet is therefore named on each run ("leave it"). Why: the script cannot tell a correction from another order. Cost: one known line in the window.
+20. Ruling: order of "further on": Placed, Payment claimed, Expired, Paid, In making, Shipped, Delivered, Cancelled. An order that is Cancelled in Orders is never named: a refund in the new Sheet leaves `PAID` in the old one for ever. Cost: one list.
+21. Ruling: a status word that is not in the table is named for an order that is in Orders already, too.
+22. Ruling: all three menu items stop in a Sheet whose tab `Orders` has the first row of the old shop. A copy that was not renamed and is called `Orders` gets the same text; the guide says what to do then.
+23. Ruling: a formula in one of the 15 columns keeps the row out; in a column of her own it counts as what it shows.
