@@ -170,14 +170,15 @@ test('storage edited to nonsense: the page works or says so, and never sends an 
         localStorage.setItem('tk_cart_v2', ab);
         (k === 'session' ? sessionStorage : localStorage).setItem(k === 'session' ? 'tk_checkout_v2' : k, v);
       }, [key, value, JSON.stringify(AB)]);
-      await page.reload();
+      await page.reload({ waitUntil: 'networkidle' }); // else "Try again" is sometimes not there yet, and the case checks nothing
       const what = `${key} ${value.slice(0, 90)}`;
       await expect(page.locator('#co-title'), what).toBeVisible();
       expect(errors, what).toEqual([]);
       const text = await page.locator('#checkout').innerText();
       expect(text, what).not.toMatch(/NaN|undefined|\[object|Infinity/);
       if (await id(page, 'retry').isVisible()) {
-        const said = rupees((await id(page, 'sent-order').locator('dd').last().innerText()) || '0');
+        const shown = await id(page, 'sent-order').locator('dd').last().innerText();
+        const said = rupees(shown) * (/[-\u2212]/.test(shown) ? -1 : 1); // one case has a total below zero, and the page says so
         const n = sent.length;
         await id(page, 'retry').click();
         await expect.poll(() => sent.length, what).toBe(n + 1);
