@@ -1,4 +1,4 @@
-// F-5 data tester: the live cart (priceInfo + autoCoupon) and the order script (Code.gs) must reach the
+// F-5 data tester: the cart of version 1 and its order script (Code.gs) must reach the
 // same rupee for every product on sale today. Code.gs runs here as it is, in a sandbox.
 // Until F-6 gives Code.gs the whole-number rounding, a red test here means: a product now has a price and
 // percent that the site and the Sheet round differently, so good orders would be flagged MISMATCH.
@@ -7,7 +7,6 @@ import { readFileSync } from 'node:fs';
 import vm from 'node:vm';
 import { describe, expect, it, vi } from 'vitest';
 import { SITE } from '../../src/config/site.mjs';
-import { autoCoupon } from '../../src/lib/coupon';
 import { payablePrice } from '../../src/lib/pricing';
 import { products } from '../../src/data/products';
 import { GET } from '../../src/pages/pricing.json';
@@ -22,7 +21,14 @@ vm.runInContext(readFileSync('apps-script/Code.gs', 'utf8'), gs);
 const readFeed = async () => ((GET as any)({}) as Response).json();
 const sellable = products.filter((p) => p.status !== 'sold_out');
 
-/** The bag as the cart page builds it (src/scripts/checkout.ts: computeTotals and shippingFor). */
+/** The offer as the cart of version 1 worked it out (its lib/coupon.ts, removed in L3-3). Pages left open still do. */
+function autoCoupon(subtotal: number) {
+  const [tier] = SITE.coupons.autoOrderValue.filter((t) => subtotal >= t.minSubtotal).sort((a, b) => b.minSubtotal - a.minSubtotal);
+  if (!tier) return null;
+  return { percentOff: tier.percentOff, label: tier.label, discount: subtotal - Math.ceil(subtotal * (1 - tier.percentOff / 100)) };
+}
+
+/** The bag as that cart page built it. */
 function siteOrder(picks: [any, number][]) {
   const items = picks.map(([p, qty]) => ({ slug: p.slug, name: p.name, price: payablePrice(p), qty }));
   const sub = items.reduce((n, i) => n + i.price * i.qty, 0);

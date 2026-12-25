@@ -11,7 +11,7 @@ export default function Claimed({ total, waiting, children }: { total: number; w
       <ol class="co-steps" data-testid="next-steps">
         <li>We match your payment of {inr(total)} to this order.</li>
         <li>We start making your pieces. They are made to order.</li>
-        <li>We send them by Speed Post and share the tracking number.</li>
+        <li>We send them by Speed Post, or another courier if it cannot reach you, and tell you on WhatsApp.</li>
       </ol>
       {children}
     </>

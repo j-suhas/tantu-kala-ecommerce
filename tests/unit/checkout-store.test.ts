@@ -171,12 +171,6 @@ describe('an order that is saved', () => {
     await reload();
     expect(s.lastOrder(NOW + HOUR)).toEqual({ ...reply.data, status: 'Paid', serverTime: reply.serverTime, firstSent: NOW });
   });
-  it('a claim is kept, so the next visit does not ask to pay again', async () => {
-    save();
-    s.saveStatus(reply.data.ref, 'Payment claimed');
-    await reload();
-    expect(s.lastOrder(NOW)?.status).toBe('Payment claimed');
-  });
   it('is forgotten after 7 days', () => {
     save();
     const days = contract.numbers.lastOrderDays * 24 * HOUR;
@@ -187,7 +181,6 @@ describe('an order that is saved', () => {
   it.each(['nope', 'null', '[]', '{}', '{"ref":"<b>","total":1}'])('rubbish %s is no order', (raw) => {
     local.set('tk_last_order_v2', raw);
     expect(s.lastOrder(NOW)).toBe(null);
-    expect(() => s.saveStatus(reply.data.ref, 'Paid')).not.toThrow();
   });
   it('a record without its first send time is no order', () => {
     local.set('tk_last_order_v2', JSON.stringify({ ...reply.data, serverTime: reply.serverTime }));

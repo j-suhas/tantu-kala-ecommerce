@@ -41,7 +41,7 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
       </ul>
 
       <p class="note">We deliver from Delhi and Pune. There is no shop to visit.</p>
-      <p class="note">Ordering? Add pieces to your cart and check out. You do not need to message us first.</p>
+      <p class="note">{SITE.ordering === 'site' ? 'Ordering? Add pieces to your cart and check out. You do not need to message us first.' : 'Ordering? Add pieces to your cart, then send the cart to us on WhatsApp.'}</p>
 
       <div class="custom" id="custom">
         <h2>Want something made new?</h2>

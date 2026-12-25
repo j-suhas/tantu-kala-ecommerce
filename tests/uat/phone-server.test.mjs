@@ -160,9 +160,21 @@ test('R-60: uat:phone serves the built site and refuses an image path outside it
     }
 
     // The cart code the phone gets sends orders to the fake on this slot, and to no other.
-    const cart = (await get(sitePort, '/cart/')).body;
-    const code = await Promise.all([...cart.matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => get(sitePort, src)));
-    const sheets = [...new Set(code.map((r) => r.body).join('').match(/http:\/\/[\w.]+:\d+\/exec/g))];
+    // Most of it loads later, so the files that a script names are read too.
+    const todo = [(await get(sitePort, '/cart/')).body];
+    const read = new Set();
+    const found = new Set();
+    while (todo.length) {
+      const code = todo.pop();
+      for (const [address] of code.matchAll(/http:\/\/[\w.]+:\d+\/exec/g)) found.add(address);
+      for (const [name] of code.matchAll(/[\w.-]+\.js(?=["'`])/g)) {
+        if (read.has(name)) continue;
+        read.add(name);
+        const file = await get(sitePort, `/_astro/${name}`);
+        if (file.status === 200) todo.push(file.body);
+      }
+    }
+    const sheets = [...found];
     assert.deepEqual(sheets, [`http://127.0.0.1:${fakePort}/exec`]);
 
     // The same local fake as before, on the same port.

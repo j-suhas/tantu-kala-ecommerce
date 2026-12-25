@@ -571,6 +571,16 @@ describe('add X more for free delivery', () => {
     expect(o.addForFreeDelivery(input([full('a', 500)]))).toBe(248);
     expect(o.addForFreeDelivery(input([full('a', 450)]))).toBe(298);
   });
+  it('nothing in the shop is at full price: the pieces simply have to reach the line, as the product pages say', () => {
+    const sale = (slug: string, price: number, discountPercent: number) => ({ p: { slug, price, discountPercent }, l: { slug, qty: 1 } });
+    for (const [price, unit] of [[100, 90], [170, 153], [250, 225], [300, 270]]) {
+      expect(o.addForFreeDelivery(input([sale('a', price, 10)])), String(unit)).toBe(599 - unit);
+    }
+    const other = (p: Json) => ({ ...input([sale('a', 100, 10)]), products: [{ slug: 'a', price: 100, discountPercent: 10 }, { slug: 'b', price: 300, ...p }] });
+    expect(o.addForFreeDelivery(other({ status: 'sold_out' }))).toBe(509);
+    expect(o.addForFreeDelivery(other({ shippingClass: 'large' }))).toBe(509); // needs a quote: never paid here
+    expect(o.addForFreeDelivery(other({}))).toBeGreaterThan(509); // a full-price piece can bring the offer in
+  });
   it('is null when delivery is free, never free, for a quote, an empty bag or a bag with a problem', () => {
     const none = (i: Json) => expect(o.addForFreeDelivery(i)).toBe(null);
     none(input([full('a', 900)]));
@@ -624,6 +634,7 @@ describe('add X more for free delivery', () => {
         return x;
       });
       const i = input(parts, s, pick(2) ? 'code' : undefined);
+      i.products.push(full('other', 100).p); // the shop has a full-price piece, so the next one can be one
       const x = o.addForFreeDelivery(i);
       const base = computeTotals(i) as Totals;
       if (x === null) {

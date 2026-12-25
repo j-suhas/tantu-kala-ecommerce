@@ -71,7 +71,8 @@ test('blocked storage does not break the page', async ({ page }) => {
       },
     });
   });
-  await page.goto(`/shop/?${UTM}`);
+  // Until its scripts are there: leaving the page earlier cuts them off, and WebKit calls that an error.
+  await page.goto(`/shop/?${UTM}`, { waitUntil: 'networkidle' });
   // Opened by address, not by a click: Astro prefetches a hovered link with fetch() in WebKit, and leaving the
   // page cuts that off with "Load failed", which has nothing to do with storage.
   const href = await page.locator('a[href^="/products/"]').first().getAttribute('href');

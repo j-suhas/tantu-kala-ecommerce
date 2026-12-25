@@ -2,9 +2,8 @@
  * Shop settings: delivery, gift wrap, bulk limits and offers.
  * Every amount is in whole rupees, without quotes.
  *
- * No page reads this file yet. Until task L3-1 switches the cart over, delivery and offers still
- * come from src/config/site.mjs. After that, changing a number here changes the order total. A value
- * that is not allowed makes the order total refuse every order, so nobody pays a wrong amount.
+ * Changing a number here changes the order total, the offer bar and the shipping page. A value that is
+ * not allowed makes the order total refuse every order, so nobody pays a wrong amount.
  *
  * The UPI ID is not here on purpose: where the money goes changes only through a reviewed
  * code change (LLD-07 section 4, threat T3).

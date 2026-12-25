@@ -1,5 +1,5 @@
 ---
-// /cart/ when `SITE.ordering` is not 'old'. What is here shows before the script runs: a button that cannot be
+// /cart/. What is here shows before the script runs: a button that cannot be
 // tapped and a way to WhatsApp, so no name or phone can ever end up in the address (R-25).
 import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
 import { LEGAL } from '../../config/legal.mjs';
@@ -12,12 +12,14 @@ import { payeeText } from './pay';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
 
-if (SITE.ordering === 'site' && import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL)
+/** Set by scripts/build-site.mjs for a preview without its own order script: only its cart leads to WhatsApp. */
+const noScript = import.meta.env.PUBLIC_PREVIEW_WITHOUT_ORDERS === '1';
+if (SITE.ordering === 'site' && import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL && !noScript)
   throw new Error("The switch `ordering` in src/config/site.mjs says 'site', but this build has no address of the order script (PUBLIC_API_URL), so nobody could order. Set that address, or set the switch to 'whatsapp'.");
 
 const shop: Shop = {
   // A word nobody knows must not take orders on the site.
-  mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
+  mode: SITE.ordering === 'site' && !noScript ? 'site' : 'whatsapp',
   products: checkoutProducts(),
   settings,
   payee: payeeText(LEGAL.confirmPayee),
@@ -28,23 +30,34 @@ const shop: Shop = {
 };
 const ask = whatsappLink('Hello, I would like to order from your shop.');
 ---
-<TransactionalLayout title="Your bag" description="Look at the pieces in your bag and see the final total before you order.">
+<TransactionalLayout title="Your cart" description="Look at the pieces in your cart and see the final total before you order.">
+  <div class="wrap" id="old-order" data-testid="old-order" hidden>
+    <div class="co-narrow">
+      <div class="co-notice" role="note"><span class="co-ic" aria-hidden="true">i</span><div><strong></strong>You placed this order before our cart page changed. If you have not paid yet, message us and we will tell you how. If you have paid, please don't pay again.</div></div>
+      <a class="co-link" href={ask}>Message us about this order on WhatsApp</a>
+    </div>
+  </div>
   <div class="wrap co-page" id="checkout" data-shop={JSON.stringify(shop)}>
     <noscript>
       <style>.co-wait { display: none; }</style>
       <div class="co-narrow">
-        <h1>Your bag needs JavaScript</h1>
-        <p>We can't show your bag or take the order on this page without it. Message us on WhatsApp and we will take your order there.</p>
+        <h1>Your cart needs JavaScript</h1>
+        <p>We can't show your cart or take the order on this page without it. Message us on WhatsApp and we will take your order there.</p>
         <a class="co-btn" href={ask}>Order on WhatsApp</a>
       </div>
     </noscript>
     <form class="co-narrow co-wait" method="post" data-testid="loading">
-      <h1>Your bag</h1>
-      <div class="co-notice" role="note"><span class="co-ic" aria-hidden="true">i</span><div><strong>Getting your bag ready</strong>This takes a moment.</div></div>
+      <h1>Your cart</h1>
+      <div class="co-notice" role="note"><span class="co-ic" aria-hidden="true">i</span><div><strong>Getting your cart ready</strong>This takes a moment.</div></div>
       <button class="co-btn" type="submit" disabled>Place order</button>
       <a class="co-link" href={ask}>Not loading? Order on WhatsApp</a>
     </form>
   </div>
+  <script>
+    import '../../scripts/entry'; // this page has the short layout, without site.ts
+    import './old-order';
+    import('./mount');
+  </script>
 </TransactionalLayout>
 
 <style>

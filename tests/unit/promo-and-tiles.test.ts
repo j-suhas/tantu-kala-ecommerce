@@ -2,14 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { promoBarText } from '../../src/components/campaign/promo';
 import { collectionTiles, type TileEntry } from '../../src/components/home/tiles';
 import { SETTINGS } from '../../src/config/settings.mjs';
-import { SITE } from '../../src/config/site.mjs';
 import { taxonomy } from '../../src/config/taxonomy.mjs';
 import catalogue from '../../src/data/products.json';
 
 const NOW = Date.parse('2026-12-24T12:00+05:30');
-const tiers = SITE.coupons.autoOrderValue;
 const fullPrice = { slug: 'fixture-full-price', name: 'Fixture', price: 500, image: 'x.jpg', status: 'made_to_order' };
-const bar = (products: any[], coupons = tiers, settings: any = SETTINGS) => promoBarText(products, settings, coupons, NOW, '₹');
+const bar = (products: any[], settings: any = SETTINGS) => promoBarText(products, settings, NOW);
+const offer = (...auto: object[]) => ({ ...SETTINGS, offers: { ...SETTINGS.offers, auto } });
 
 describe('the promo bar', () => {
   // Any products: a new full-price piece must never turn this red.
@@ -19,19 +18,19 @@ describe('the promo bar', () => {
     expect(bar(discounted)).toBeNull();
   });
 
-  it('shows with one full-price piece, saying "or more" and no emoji', () => {
+  it('shows with one full-price piece, in the words of the settings', () => {
     const text = bar([...discounted, fullPrice])!;
-    expect(text).toBe('Extra 20% OFF on ₹500 or more — auto-applied, no code needed');
+    expect(text).toBe(`${SETTINGS.offers.auto[0].label}. No code needed.`);
     expect(text).not.toMatch(/\p{Extended_Pictographic}/u);
   });
 
-  it.each([
-    ['the cart gives another percentage', [{ minSubtotal: 500, percentOff: 15 }]],
-    ['the cart has another minimum', [{ minSubtotal: 600, percentOff: 20 }]],
-    ['the cart has a second step the settings lack', [...tiers, { minSubtotal: 1000, percentOff: 30 }]],
-    ['the cart has no automatic offer', []],
-  ])('is hidden when %s', (_name, coupons) => {
-    expect(bar([fullPrice], coupons as typeof tiers)).toBeNull();
+  it('follows another offer in the settings, and names the one with the lowest minimum', () => {
+    const settings = offer({ minGoods: 400, percentOff: 15, label: '15% off from ₹400.' }, { minGoods: 1000, percentOff: 30, label: '30% off from ₹1,000' });
+    expect(bar([fullPrice], settings)).toBe('15% off from ₹400. No code needed.');
+  });
+
+  it('is hidden when there is no automatic offer', () => {
+    expect(bar([fullPrice], offer())).toBeNull();
   });
 
   it('is hidden when the only full-price piece has no stock', () => {

@@ -64,7 +64,7 @@ export function codeMessage(totals: Totals | TotalsFailure, settings: PricingSet
     case 'applied':
       return { ok: true, text: totals.discount ? `Code applied. You save ${inr(totals.discount)}.` : 'Code applied. Delivery is free.' };
     case 'not-better':
-      return { ok: true, text: totals.offer ? 'Your current offer is better, so we kept it.' : 'This code saves nothing on this bag.' };
+      return { ok: true, text: totals.offer ? 'Your current offer is better, so we kept it.' : 'This code saves nothing on this cart.' };
     case 'expired':
       return no('This code has ended.');
     case 'not-started':
@@ -72,7 +72,7 @@ export function codeMessage(totals: Totals | TotalsFailure, settings: PricingSet
     case 'below-minimum': {
       const min = settings.offers.codes.find((c) => c.code === code)?.minGoods ?? 0;
       const more = min - totals.itemsSubtotal;
-      return no(more > 0 ? `This code needs ${inr(min)} of pieces. Add ${inr(more)} more.` : 'This code needs a larger bag.');
+      return no(more > 0 ? `This code needs ${inr(min)} of pieces. Add ${inr(more)} more.` : 'This code needs a larger cart.');
     }
     case 'no-full-price':
       return no('Codes work on full-price pieces only. Your sale prices stay.');

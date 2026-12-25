@@ -3,6 +3,7 @@ import { useEffect, useRef, useState } from 'preact/hooks';
 import type { Draft } from '../../lib/checkout-store';
 import { LIMITS, checkField, type FormField } from '../../lib/form-checks';
 import { inr } from '../../lib/format';
+import { whatsappLink } from '../../lib/whatsapp';
 import { Err } from './parts';
 import { placeFrom, type Shop } from './view';
 
@@ -49,8 +50,9 @@ function usePlace(form: Draft, onChange: Props['onChange']): string {
   const now = useRef(form);
   now.current = form;
   useEffect(() => {
-    if (!pin) done.current = '';
     if (pin === done.current) return;
+    done.current = ''; // another one was typed, so the first one is looked up again too
+    if (!pin) return;
     const stop = new AbortController();
     let late: ReturnType<typeof setTimeout> | undefined;
     const wait = setTimeout(async () => {
@@ -114,6 +116,12 @@ export default function Details({ shop, form, errors, onChange, onLeave }: Props
           </span>
         )}
         {error && <Err id={`${id}-err`}>{error}</Err>}
+        {error && name === 'phone' && (
+          <p class="co-small" data-testid="no-indian-number">
+            No Indian number?{' '}
+            <a class="co-link" href={whatsappLink('Hello, I would like to order, but I have no Indian mobile number.')} target="_blank" rel="noopener noreferrer">Message us on WhatsApp.</a>
+          </p>
+        )}
       </div>
     );
   }
@@ -130,6 +138,7 @@ export default function Details({ shop, form, errors, onChange, onLeave }: Props
       </div>
       <div class="co-part">
         <h2>Delivery details</h2>
+        <p class="co-small">Sending a gift? Give the name and address of the person who gets it, and a mobile number in India.</p>
         {field('name', { attrs: { autocomplete: 'name' } })}
         {field('phone', { hint: '10-digit mobile. We use it for updates about this order.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national' } })}
         {field('address', { rows: 3, attrs: { autocomplete: 'street-address' } })}
