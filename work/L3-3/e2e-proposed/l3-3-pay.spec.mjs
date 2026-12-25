@@ -413,6 +413,7 @@ for (const [name, clipboard] of [['no clipboard', 'none'], ['a blocked clipboard
       await expect(page.getByText('We marked the text for you, so you can copy it by hand.')).toHaveCount(1);
       expect((await page.evaluate(() => getSelection().toString())).trim()).toBe(await id(page, `pay-${what}`).innerText());
       await expect(id(page, `copy-${what}`)).not.toContainText('Copied');
+      await settled(page); // the line pushed the other rows down
     }
     expect((await events(page)).filter((e) => e.code === 'SCRIPT')).toHaveLength(3);
   });
@@ -466,7 +467,7 @@ test('a copy twice within 3 seconds is read out twice, each time with what was c
     new MutationObserver(() => window.heard.push(line.textContent)).observe(line, { childList: true, characterData: true, subtree: true });
   });
   for (const what of ['upi', 'upi', 'amount']) { await id(page, `copy-${what}`).click(); await page.waitForTimeout(150); }
-  expect((await page.evaluate(() => window.heard)).map((t) => t.trim())).toEqual(['UPI ID copied', 'UPI ID copied', 'Amount copied']);
+  expect((await page.evaluate(() => window.heard)).map((t) => t.trim()).filter(Boolean)).toEqual(['UPI ID copied', 'UPI ID copied', 'Amount copied']);
 });
 for (const text of ['100%', '200%'])
   test(`copying moves nothing, text ${text}`, async ({ page }) => {

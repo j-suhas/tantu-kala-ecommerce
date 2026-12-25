@@ -1,15 +1,15 @@
 # Rulings: L3-3, part A
 
-**C** = the lead should confirm it. LLD = LLD-04.
+LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix round 1. **C** = please confirm.
 
 | # | Ruling | Reason | Cost if wrong |
 | --- | --- | --- | --- |
-| 1 C | A failed "I've paid" never brings the pay buttons back by itself. She sees "We could not save this just now", and the link "I have not paid yet. Show me how to pay" | She may have paid. Paying twice is the worst case | One condition in `pay.ts` |
-| 2 C | New mark `tk_claim_v2` = `{ref}` in localStorage from the tap until the answer | Without it a load during the claim shows the pay button again. It holds only the order number. LLD §6 and the privacy page need a row (part B) | One key |
-| 3 C | A second copy of the claim goes with `navigator.sendBeacon` when the page is hidden or closed before the answer | `keepalive` would need a change in `src/lib`. The script takes a repeat | Swap for `keepalive` in `api-send.ts` |
-| 4 C | A repeat of "Place order" that comes back as `Paid`, `In making`, `Shipped` or `Delivered`, or a claim with that answer: "Thank you. Your order is with us", nothing to pay, without the three steps | The steps "we match your payment" would no longer be true | Text |
-| 5 C | The payee sentence is "Your UPI app shows the name {`SITE.upi.payeeName`}, not Tantu Kala", with the owner marker next to it until `LEGAL.confirmPayee` is true. The embox sentence of the mockup is not shown | Point 4: one place for the name. The mockup shows embox only once it is confirmed | Text |
-| 6 C | Once the switch is `'site'`, a production build without `PUBLIC_API_URL` stops. That includes a preview build without its address | Point d. A shop that cannot take orders must not go online | One condition in `CheckoutPage.astro` |
+| 1 | A failed "I've paid" never brings the pay buttons back by itself. She sees "We could not save this just now", and the link "I have not paid yet. Show me how to pay" | She may have paid. Paying twice is the worst case | One condition in `pay.ts` |
+| 2 | Replaced by 24. There is no `tk_claim_v2` any more | Fix round 1, point 1 | – |
+| 3 | Confirmed, changed by 29: the second copy is a `fetch` with `keepalive`; `sendBeacon` only where the browser has none | Fix round 1, point 9 | – |
+| 4 | A repeat of "Place order" that comes back as `Paid`, `In making`, `Shipped` or `Delivered`, or a claim with that answer: "Thank you. Your order is with us", nothing to pay, without the three steps | The steps "we match your payment" would no longer be true | Text |
+| 5 | The payee sentence is "Your UPI app shows the name {`SITE.upi.payeeName`}, not Tantu Kala", with the owner marker next to it until `LEGAL.confirmPayee` is true. The embox sentence of the mockup is not shown | Point 4: one place for the name. The mockup shows embox only once it is confirmed | Text |
+| 6 | Once the switch is `'site'`, a production build without `PUBLIC_API_URL` stops. That includes a preview build without its address | Point d. A shop that cannot take orders must not go online | One condition in `CheckoutPage.astro` |
 | 7 | "Your order is placed" also shows in a tab whose own message was the one another tab got the answer for, then without the list of pieces | It is the same order, by its key. The list belongs to the other tab | One condition |
 | 8 | When another tab saves a newer order, this page keeps its own and shows a notice with both numbers | Point b | One notice |
 | 9 | Clock set back: own heading "We can't tell how old this order is" | "More than 3 days old" would not be true | Text |
@@ -27,3 +27,14 @@
 | 21 | Two older tests of L3-1 now expect notice titles without a full stop, and one no longer expects "no way to pay" after an order | Points h (N6) and 2. Listed in the handoff | – |
 | 22 | On a screen lower than about 700 px the payment note stands just below the first view after "Did no UPI app open?"; QR code, UPI ID and amount are in view. The QR code gets smaller on short screens, never under 160 px | All of it does not fit there. The app link carries the note too | One size in the CSS |
 | 23 | The test pins the UPI ID as the first 16 characters of its sha256 | `check:pii` refuses the whole one, as it looks like a token. The check keeps its own list in the same short form | – |
+| 24 C | `claimed` in `tk_last_order_v2`: the time of the tap while its message is on its way, 0 after that, absent if she never said it. `src/components/checkout/record.ts` reads and writes it, not `lastOrder` in `src/lib` | `src/lib` is not mine to change, and the checkout's script stays under its limit because only the order screens load that file. `saveStatus` keeps the field as it is; `firstStep` needs nothing, as the order screen decides | Move ten lines into `checkout-store.ts` |
+| 25 C | What she said comes before the age: after 3 days a failed claim still shows "About your payment". "I have not paid yet" then leads to the closed screen | The late screen would forget that she paid | One line in `pay.ts` |
+| 26 | "I have not paid yet" is missing for up to 30 seconds while a message of another tab waits. A tab that closes says that nobody waits any more | An answer takes at most 22 seconds. Without a limit a crashed tab would block it for good | A number |
+| 27 | An opened order is called "Your last order" (as in the mockup), and the link in the bag is "See your order {number}" | No sentence may say "not paid"; the short heading keeps the pay button on the first screen | Text |
+| 28 | "Already paid? Don't pay again. Tap I've paid" jumps to the button and does not press it | A wrong claim cannot be taken back on the page | One function |
+| 29 | A click without a known start of the press is stopped only in the 0.7 seconds after a change, and not for ever | The page listens from its first script on, so it does know the starts. Some screen readers send clicks without one: they must be able to pay | One line in `taps.ts` |
+| 30 | On the pay screen the way to pay comes before the pieces and sums; the name of the payee stands under the button, on a computer under the copy rows. Differs from the mockup | Point 6: the pay button is on the first screen at 360 x 640. The checkout already names the payee before "Place order" | Order of blocks |
+| 31 | The payee sentence is written once (`payeeText`), so the checkout form now names the payee too, with the owner marker | Point 13 | – |
+| 32 | The UPI link of the old cart changes with `upi.ts` (`%20` instead of `+`), on purpose | Same function; both mean a space, and `%20` is right for every app | – |
+| 33 | Size: the checkout's script may be up to 18,044 bytes, 333 more than at the end of L3-1. It holds the switch to the order screens, the rule for early taps and the payee sentence | Lead, fix round 1. The next cut would be to load the failure screens late | – |
+| 34 | `UpiPay` takes the number as `orderRef`, not `ref` | Preact keeps `ref` for itself and does not pass it on | – |

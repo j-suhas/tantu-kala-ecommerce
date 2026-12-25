@@ -165,9 +165,9 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
             <p class="co-small co-mid">Scan with any UPI app on your phone.</p>
           </div>
           <div>
-            {payee}
             {helpNote}
             {rows}
+            {payee}
             {done}
             {more('Pay on this device with a UPI app', 'show-app', app)}
           </div>

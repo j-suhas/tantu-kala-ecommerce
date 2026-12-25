@@ -24,18 +24,19 @@ with text at 200%).
 
 | State | Built | Picture | Difference, and why |
 | --- | --- | --- | --- |
-| 1 Placed, phone | The same order and the same main button | 01, 02 | Ruling 5 (payee sentence), 11 (words), 12 (no engraving, no price per piece, offer without its name). "App did not open?" shows after the tap (16). "Start a new order" added |
+| 1 Placed, phone | The same content and main button | 01, 02 | The way to pay stands above the pieces and sums (30), with "Already paid?" (28). Ruling 5 (payee sentence), 11 (words), 12 (no engraving, no price per piece, offer without its name). "App did not open?" shows after the tap (16). "Start a new order" added |
 | 2 Placing the order | Built by L3-1: the bag stays, the button says "Placing your order" | 20 | "Up to half a minute", because a try and its repeat can take that long |
 | 3 Desktop | QR first, rows beside it | 01 at 1280 | "Pay on this device with a UPI app" added (15) |
-| 4 Copied, copy blocked | "✓ Copied" on the button; blocked: the text is marked and a line says so | 04, 05 | No second "UPI ID copied" line on the screen; screen readers hear "Copied" once |
+| 4 Copied, copy blocked | "✓ Copied" on the button; blocked: the text is marked and a line says so | 04, 05 | No second "UPI ID copied" line on the screen; screen readers hear "UPI ID copied" |
 | 5 After "I've paid" | Thank you, three steps, WhatsApp | 10 | No status link and no sharing (19) |
 | 6 Could not reach us | "Your order is not confirmed" | 21 | Text of LLD §4a. Built by L3-1 |
 | 7 Something went wrong | The same | 22 | "Try again" only if the script says that it can help |
 | 8 Too many orders | WhatsApp first, then "Try again" | 23 | Mockup has "Try again" first; M2 of the design check changes it |
-| 9 Opened again later | "An order from this phone is not paid yet", number, total, all ways to pay | 03 | Heading from point a. Copy rows too, for browsers without a UPI app |
+| 9 Opened again later | "Your last order", number, amount, pay button on the first screen at 360 x 640, all ways to pay | 03 | "We have no payment noted for it yet", because the page cannot know if she paid. Copy rows too, for browsers without a UPI app |
 | – | Not in the mockup: telling us, not saved, refused, further on, expired, cancelled, too old, clock set back, unreadable, did not load, another order, no UPI ID | 07–09, 11–19 | LLD §4a and the reviews ask for them |
 
 ## Critique (1 to 5)
 
-Purpose 5, hierarchy 4, specificity 3, restraint 5, mobile 4, truth 5. Weakest: specificity, as in L3-1. The pay screen is
-long on a phone: the pay button is below the first screen at 360 px, because the mockup puts the order and its total first.
+Purpose 5, hierarchy 4, specificity 3, restraint 5, mobile 4, truth 5. Weakest: specificity, as in L3-1.
+
+QR code: stays dark on light when Chrome darkens the site (tested with its own switch, not on a real phone).
