@@ -145,6 +145,14 @@ describe('which refusal comes first', () => {
   });
 });
 
+test('R-01: a quantity that only looks like a number, a part, none or too many: refused, nothing saved', () => {
+  for (const qty of ['0x10', '1e2', ' 3 ', '2', true, [2], {}, null, '', 0, -1, 1.5, 1001, 1e21]) {
+    const s = readyScript();
+    expect(post(s, order((p) => { p.items[0].qty = qty; })).error, JSON.stringify(qty)).toMatchObject({ code: 'INVALID_FIELD', field: 'items[0].qty' });
+    expect([s.rows('Orders'), s.rows('OrderItems'), s.g.mail]).toEqual([[], [], []]);
+  }
+});
+
 describe('R-10: keys', () => {
   test('the same key and message three times: one order and the same answer', () => {
     const s = readyScript();
