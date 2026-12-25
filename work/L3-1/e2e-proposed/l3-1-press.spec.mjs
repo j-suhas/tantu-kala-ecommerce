@@ -69,6 +69,7 @@ const tapTooEarly = (page, total, firstTap = false) =>
         watch.disconnect();
         done();
       }).observe(b, { childList: true, characterData: true, subtree: true });
+      window.watching = true;
     });
     if (firstTap) tap();
     await changed;
@@ -103,6 +104,7 @@ test('S3: a total that another tab changed under her finger', async ({ page, con
   await other.goto('/robots.txt');
   await page.waitForTimeout(800); // so that only the change below can stop a tap
   const early = tapTooEarly(page, '₹800');
+  await page.waitForFunction(() => window.watching);
   await other.evaluate(() => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: 'full-1000', qty: 1 }])));
   const { taps, ordered } = await early;
   expect(taps).toBeGreaterThan(0);
