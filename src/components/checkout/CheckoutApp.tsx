@@ -26,6 +26,7 @@ import { inr } from '../../lib/format';
 import type { Totals, TotalsFailure } from '../../lib/pricing';
 import type { CartLine, OrderTotals } from '../../lib/types';
 import { orderMessage, whatsappLink, type OrderMessage } from '../../lib/whatsapp';
+import { bulkOrderHref } from '../request/open';
 import Bag, { lineId } from './Bag';
 import Details, { LABELS, pathOf, pinOf } from './Details';
 import Failure, { SentOrder } from './Failure';
@@ -121,7 +122,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   /** An order that this tab did not send. */
   const anotherOrder = (order: Order | null): Now['problem'] => ({
     title: 'Another tab placed an order',
-    text: `${order ? ` Its number is ${order.ref}.` : ''} Nothing was ordered in this tab. Look at that order first.${getBag().length > 0 ? ' If you want one more, check your bag and details here and place it.' : ''}`,
+    text: `${order ? ` Its number is ${order.ref}.` : ''} Nothing was ordered in this tab. Look at that order first.${getBag().length > 0 ? ' If you want one more, check your cart and details here and place it.' : ''}`,
   });
 
   const whatWasSent = (payload: OrderPayload | undefined) => ({
@@ -372,7 +373,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const pieces = lines.filter((l) => step.slugs.includes(l.slug)).map(lineKey);
       return showProblem(
         pieces.length
-          ? { title: 'A piece sold out', text: 'Nothing has been ordered yet. Remove it from your bag, then place the order.', pieces }
+          ? { title: 'A piece sold out', text: 'Nothing has been ordered yet. Remove it from your cart, then place the order.', pieces }
           : totalProblem(amountOf(after)),
         { ...patch, refused },
       );
@@ -390,7 +391,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   const totalProblem = (to: number | null): Now['problem'] =>
     to === null
-      ? { title: 'Your bag changed', text: 'Look at it again. Nothing has been ordered yet.' }
+      ? { title: 'Your cart changed', text: 'Look at it again. Nothing has been ordered yet.' }
       : { title: `Your total is now ${inr(to)}`, text: ' Check it, then place your order. Nothing has been ordered yet.', total: to };
 
   function pricesProblem(before: Totals | null, after: Totals | TotalsFailure): Now['problem'] {
@@ -552,7 +553,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       {s.problem.text}
       {left?.map((path) => {
         const at = lines.findIndex((l) => lineKey(l) === path);
-        const [label, id] = LABELS[path] ?? (at < 0 ? ['Your bag', HEADING] : [bagLabel(lines[at].slug, products), lineId(at)]);
+        const [label, id] = LABELS[path] ?? (at < 0 ? ['Your cart', HEADING] : [bagLabel(lines[at].slug, products), lineId(at)]);
         return (
           <a
             class="co-link co-row"
@@ -575,7 +576,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   if (screen === 'empty') {
     return (
       <div class="co-narrow" data-testid="bag-empty">
-        <h1 id={HEADING} tabIndex={-1}>Your bag is empty</h1>
+        <h1 id={HEADING} tabIndex={-1}>Your cart is empty</h1>
         {problem}
         <p>Each piece is made to order. Pick one, or tell us what you have in mind.</p>
         <a class="co-btn" href="/shop/">See all pieces</a>
@@ -587,9 +588,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   const bag = <Bag shop={shop} lines={lines} issues={issues} prices={prices} errors={s.errors} onRemove={remove} />;
   const sentIt = s.opened && (
-    <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={finish}>I have sent it. Empty my bag</button>
+    <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={finish}>I have sent it. Empty my cart</button>
   );
-  const fix = <p class="co-small" data-testid="fix-bag">Fix the marked pieces in your bag to continue.</p>;
+  const fix = <p class="co-small" data-testid="fix-bag">Fix the marked pieces in your cart to continue.</p>;
 
   if (quote) {
     return (
@@ -599,7 +600,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
         <p>Large orders and large pieces are priced by hand. You pay nothing now.</p>
         {bag}
         <p>We reply with your price, including delivery. The quote holds for 10 days.</p>
-        {blocked ? fix : <WhatsApp href={bagMessage(QUOTE_THESE)} testid="quote-link" onOpen={() => set({ opened: true })}>Ask for a quote on WhatsApp</WhatsApp>}
+        {!blocked && bulkOrderHref && <a class="co-btn" href={bulkOrderHref} data-testid="quote-form-link">Ask for a quote</a>}
+        {blocked ? fix : <WhatsApp href={bagMessage(QUOTE_THESE)} second={!!bulkOrderHref} testid="quote-link" onOpen={() => set({ opened: true })}>Ask for a quote on WhatsApp</WhatsApp>}
         {sentIt}
         {oldOrder}
       </div>
@@ -608,12 +610,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   return (
     <form method="post" noValidate onSubmit={place} onKeyDown={onKeyDown} data-testid="checkout">
-      <h1 id={HEADING} tabIndex={-1}>Your bag</h1>
+      <h1 id={HEADING} tabIndex={-1}>Your cart</h1>
       {oldOrder}
-      {!onSite && <Notice title="Ordering on the site is paused">Your bag is saved on this phone. Send it to us on WhatsApp to order.</Notice>}
+      {!onSite && <Notice title="Ordering on the site is paused">Your cart is saved on this phone. Send it to us on WhatsApp to order.</Notice>}
       <div class="co-grid">
         <fieldset disabled={placing}>
-          <legend class="co-unseen">Your bag and details</legend>
+          <legend class="co-unseen">Your cart and details</legend>
           {bag}
           {totals.ok && (
             <Offers
@@ -629,6 +631,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
               }}
               onApply={applyCode}
               bulkHref={bagMessage(QUOTE_THESE)}
+              placing={placing}
             />
           )}
           {onSite && <Details shop={shop} form={form} errors={s.errors} onChange={change} onLeave={leave} />}
@@ -641,7 +644,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
           {problem}
           <div class="co-sum">
             <h2>Your total</h2>
-            {totals.ok ? <Summary totals={totals} /> : <p>{blocked ? 'There is nothing to order in your bag now.' : "We can't work out the total just now. Please order on WhatsApp."}</p>}
+            {totals.ok ? <Summary totals={totals} /> : <p>{blocked ? 'There is nothing to order in your cart now.' : "We can't work out the total just now. Please order on WhatsApp."}</p>}
             {onSite && (
               <>
                 <Payee {...shop} />

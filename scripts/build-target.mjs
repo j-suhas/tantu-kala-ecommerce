@@ -64,6 +64,9 @@ function checkShapes(env) {
   }
 }
 
+/** What the live site needs, letter for letter: the web app at Google. Its policy blocks any other host, and /dev works only for the owner. */
+const WEB_APP = /^https:\/\/script\.google\.com\/(?:a\/macros\/[\w.-]+|macros)\/s\/[\w-]{20,}\/exec$/;
+
 /** Do two addresses lead to the same script? /exec or /dev, a query, a port or how it is coded do not matter. */
 export const sameScript = (a, b) => scriptOf(a) !== '' && scriptOf(a) === scriptOf(b);
 
@@ -84,12 +87,18 @@ export function orderAddresses(env, files) {
       if (!text(files[name])) {
         throw new BuildStop(`${name} is missing in the committed production settings, so the live site could not take orders. Add it there.`);
       }
+      if (!WEB_APP.test(text(files[name]))) {
+        throw new BuildStop(`${name} in the committed production settings is not the address of an order script, so the live site could not take orders. It must be the whole web app address: https://script.google.com, a long ID after /s/, and /exec at the end. Copy it again from Deploy > Manage deployments.`);
+      }
       if (text(env[name]) && !sameScript(env[name], files[name])) {
         throw new BuildStop(`The Cloudflare build variable ${name} is another address than the committed one. Remove that variable at Cloudflare.`);
       }
       if (sameScript(files[name], env.PREVIEW_API_URL)) {
         throw new BuildStop(`${name} in the committed production settings is the test script (PREVIEW_API_URL). The live site must use the live script.`);
       }
+    }
+    if (sameScript(files.PUBLIC_API_URL, files.PUBLIC_ORDER_WEBHOOK_URL)) {
+      throw new BuildStop('PUBLIC_API_URL and PUBLIC_ORDER_WEBHOOK_URL in the committed production settings are the same script. PUBLIC_API_URL must be the address of the new one.');
     }
     return { place: 'main', api: text(files.PUBLIC_API_URL), webhook: text(files.PUBLIC_ORDER_WEBHOOK_URL), token: env.BUILD_TOKEN ?? '' };
   }

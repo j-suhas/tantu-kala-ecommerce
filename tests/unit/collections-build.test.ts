@@ -11,7 +11,7 @@ vi.setConfig({ testTimeout: 60000 });
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-const PRODUCT = { slug: 'fixture-thing', name: 'Fixture thing', price: 100, image: 'fixture.jpg', status: 'available', tags: ['type:rakhis', 'fixture-tag'] };
+const PRODUCT = { shortDescription: 'Line one.', slug: 'fixture-thing', name: 'Fixture thing', price: 100, image: 'fixture.jpg', status: 'available', tags: ['type:rakhis', 'fixture-tag'] };
 
 function checkContent(collections: string) {
   const root = mkdtempSync(join(tmpdir(), 'collection-check-'));
@@ -27,7 +27,7 @@ function checkContent(collections: string) {
   write('src/config/seasons.mjs', "export const activeSeason = 'diwali';\nexport const SEASON_HOMES = {};");
   write('src/config/campaigns.mjs', 'export const CAMPAIGNS = [];');
   write('package.json', '{"type":"module"}');
-  write('src/data/products.json', JSON.stringify([PRODUCT, { ...PRODUCT, slug: 'fixture-other', name: 'Fixture other', tags: ['type:rakhis', 'other-tag'] }]));
+  write('src/data/products.json', JSON.stringify([PRODUCT, { ...PRODUCT, slug: 'fixture-other', name: 'Fixture other', shortDescription: 'Line two.', tags: ['type:rakhis', 'other-tag'] }]));
   write('public/images/products/fixture.jpg', '');
   write('public/images/products/fixture.webp', '');
   return spawnSync(process.execPath, [join(root, 'scripts/validate-content.mjs'), '--strict'], { encoding: 'utf8', timeout: 60000 });

@@ -1,4 +1,4 @@
-/** The number on the cart link, from the new bag. Loaded only when `SITE.ordering` is not 'old'. */
+/** The number on the cart link. */
 import { BAG_EVENT, countPieces } from '../lib/bag';
 
 const badge = document.getElementById('cart-count');

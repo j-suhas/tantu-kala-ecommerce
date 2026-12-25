@@ -172,7 +172,7 @@ async function make() {
   const pieces = catalogue(dir);
   await photos(dir, pieces);
   settings(dir);
-  execSync('node scripts/gen-redirects.mjs && git init -q && git add -A', { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
+  execSync('git init -q && git add -A', { cwd: dir, stdio: ['ignore', 'ignore', 'pipe'] });
   console.log(`made ${dir}: ${pieces.length} made-up pieces`);
   return dir;
 }

@@ -2,7 +2,6 @@
  * A bulk request (REQ-3): the pieces from the bag, what may be typed, the message that is sent and the WhatsApp texts.
  * The bag itself is only read, and no price is in here: the owner prices the whole order by hand (CHK-10).
  */
-import { SITE } from '../../config/site.mjs';
 import { getBag } from '../../lib/bag';
 import { checkField, type Checked } from '../../lib/form-checks';
 import type { CartLine } from '../../lib/types';
@@ -34,8 +33,7 @@ const MAX_QTY = 1000;
 const COMPANY = 100;
 const TEXT = LIMITS.description[1];
 
-/** With the old cart on, `getBag` would move that cart into the new bag and empty it. So nobody asks. */
-export const bagNow = (): CartLine[] => (SITE.ordering === 'old' ? [] : getBag());
+export const bagNow = (): CartLine[] => getBag();
 
 /** Only what the message can hold (contract.json). The page shows the same. */
 function choicesOf(all: Record<string, string> = {}): Pick<Line, 'choices'> {
@@ -62,7 +60,7 @@ export function fill(cart: CartLine[], pieces: Pieces): AnyForm {
 export function leftOut(more: Line[], pieces: Pieces): string {
   const one = more.length === 1;
   const names = more.map(({ slug, choices }) => nameOf(slug, pieces) + (choices ? ` (${chosen(pieces, slug, choices).join(', ')})` : '')).join('; ');
-  const what = more.length <= 3 && names.length <= 160 ? `Not in it: ${names}.` : `${more.length} more from your bag ${one ? 'is' : 'are'} not in it.`;
+  const what = more.length <= 3 && names.length <= 160 ? `Not in it: ${names}.` : `${more.length} more from your cart ${one ? 'is' : 'are'} not in it.`;
   return `${what} Tell us about ${one ? 'it' : 'them'}`;
 }
 

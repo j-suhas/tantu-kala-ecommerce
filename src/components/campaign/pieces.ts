@@ -1,6 +1,6 @@
 /**
  * A festival shows only while a piece on sale has its occasion tag (D-141: frameworks hide when
- * empty). On sale means listed and not sold out.
+ * empty). On sale means listed and not sold out; a stock of 0 is sold out.
  *
  * No imports: the content check can load this file with plain Node, to tell the owner.
  */
@@ -8,13 +8,14 @@ interface Piece {
   status?: string;
   /** `null` until the owner has a price: the shop shows such a piece as sold out. */
   price?: number | null;
+  stock?: number | null;
   tags?: unknown;
 }
 
 function hasPiece(products: readonly Piece[], tag: string): boolean {
   return products.some((p) => {
     const status = String(p?.status ?? '').trim().toLowerCase().replace(/-/g, '_');
-    return status !== 'hidden' && status !== 'sold_out' && p.price !== null && Array.isArray(p?.tags) && p.tags.includes(tag);
+    return status !== 'hidden' && status !== 'sold_out' && p.price !== null && p.stock !== 0 && Array.isArray(p?.tags) && p.tags.includes(tag);
   });
 }
 

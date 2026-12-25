@@ -19,7 +19,7 @@ const good = () => structuredClone(load('site.export').cases[0].reply);
 const goodSettings = () => good().data.settings;
 const PAD = '0'.repeat(20); // a real ID is long
 const LIVE = `https://script.google.com/macros/s/LIVE_example${PAD}/exec`;
-const files = { PUBLIC_API_URL: LIVE, PUBLIC_ORDER_WEBHOOK_URL: LIVE };
+const files = { PUBLIC_API_URL: LIVE, PUBLIC_ORDER_WEBHOOK_URL: LIVE.replace('LIVE', 'OLD') };
 
 let dir: string;
 beforeEach(() => void (dir = mkdtempSync(join(tmpdir(), 'pb1b-'))));

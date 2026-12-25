@@ -12,6 +12,7 @@ const minimal = (over: Record<string, unknown> = {}): any => ({
   image: 'a-thing.jpg',
   status: 'available',
   tags: ['type:rakhis'],
+  shortDescription: `About ${over.name ?? 'A thing'} ${over.slug ?? 'a-thing'}.`,
   ...over,
 });
 const run = (products: any[], imageExists: (f: string) => boolean = always) =>
@@ -31,7 +32,7 @@ describe('taxonomy config', () => {
 describe('validateProducts: build fails on', () => {
   test('a minimal valid product passes', () => {
     expect(run([minimal()])).toEqual([]);
-    const bare = { slug: 'x', name: 'X', price: null, image: 'x.jpg', status: 'sold_out', tags: ['type:rakhis'] };
+    const bare = { slug: 'x', name: 'X', shortDescription: 'About X.', price: null, image: 'x.jpg', status: 'sold_out', tags: ['type:rakhis'] };
     expect(run([bare])).toEqual([]);
   });
 

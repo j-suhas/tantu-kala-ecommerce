@@ -146,16 +146,24 @@ describe('the v1 bag', () => {
     expect(saved()).toEqual(want);
     expect(store.has(V1)).toBe(false);
   });
-  it('is left alone when there is a v2 bag, also an empty one', () => {
-    store.set(V2, '[]');
+  it('a page of version 1 that stayed open fills it later: the pieces join the v2 bag, once', () => {
+    store.set(V2, JSON.stringify([{ slug: 'a', qty: 1 }, { slug: 'c', qty: 1 }]));
     store.set(V1, old);
-    expect(bag.getBag()).toEqual([]);
-    expect(store.get(V1)).toBe(old);
+    const want = [
+      { slug: 'a', qty: 3 },
+      { slug: 'c', qty: 1 },
+      { slug: 'b', qty: 1 },
+    ];
+    expect(bag.getBag()).toEqual(want);
+    expect(bag.getBag()).toEqual(want);
+    expect(saved()).toEqual(want);
+    expect(store.has(V1)).toBe(false);
   });
   it('stays where it is when the new one cannot be written', async () => {
     store.set(V1, old);
     await load(storage({ setItem: boom }));
-    expect(bag.getBag()).toHaveLength(2);
+    expect(bag.countPieces()).toBe(3);
+    expect(bag.countPieces()).toBe(3); // not added again
     expect(store.get(V1)).toBe(old);
   });
   it('does not come back after an order when storage is full', async () => {

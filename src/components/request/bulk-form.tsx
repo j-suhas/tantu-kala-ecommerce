@@ -52,11 +52,11 @@ function FromBag({ app }: { app: App }) {
   };
   return (
     <>
-      {lines.length > 0 && <h2 id={TITLE} tabIndex={-1}>From your bag</h2>}
+      {lines.length > 0 && <h2 id={TITLE} tabIndex={-1}>From your cart</h2>}
       <p class="rq-state" role="status" data-testid="bag-changed">
-        {again && (changed ? 'Your bag has changed since this list was made.' : `Your bag still has ${countPieces(bag)} ${countPieces(bag) === 1 ? 'piece' : 'pieces'}.`)}
+        {again && (changed ? 'Your cart has changed since this list was made.' : `Your cart still has ${countPieces(bag)} ${countPieces(bag) === 1 ? 'piece' : 'pieces'}.`)}
       </p>
-      {again && <button class="rq-btn rq-btn-second" type="button" data-testid="fill-again" onClick={() => app.put(fresh(), TITLE)}>Fill in my bag again</button>}
+      {again && <button class="rq-btn rq-btn-second" type="button" data-testid="fill-again" onClick={() => app.put(fresh(), TITLE)}>Fill in my cart again</button>}
       {lines.length > 0 && (
         <>
           <ul class="rq-photos" data-testid="bulk-lines">
@@ -81,7 +81,7 @@ function FromBag({ app }: { app: App }) {
             })}
           </ul>
           {form.more.length > 0 && <Bad>One request holds 50 kinds of pieces. {leftOut(form.more, pieces)} under "What should we know?".</Bad>}
-          <p class="rq-small">Changes here do not change your bag. We price the whole order, so prices are not shown.</p>
+          <p class="rq-small">Changes here do not change your cart. We price the whole order, so prices are not shown.</p>
         </>
       )}
     </>
@@ -108,7 +108,7 @@ const show = start({
   failed: (message) => failedMessage(message, pieces),
   send: 'Ask for a quote',
   sent: 'Quote request sent',
-  note: () => (bagNow().length ? 'Your bag is still saved on this phone.' : ''),
+  note: () => (bagNow().length ? 'Your cart is still saved on this phone.' : ''),
   Fields: (field, app) => {
     const { form } = app.s;
     const full = asked(form, pieces).length > 0;
@@ -119,7 +119,7 @@ const show = start({
         {!full && field('pieces', { hint: 'Names from the shop, or describe them.', needed: true, rows: 2, max: 1000 })}
         {field('quantity', {
           needed: true,
-          hint: !full ? undefined : form.quantity?.trim() ? `You typed this. The pieces above make ${all}.` : 'Filled from your bag. Change it if you like.',
+          hint: !full ? undefined : form.quantity?.trim() ? `You typed this. The pieces above make ${all}.` : 'Filled from your cart. Change it if you like.',
           attrs: {
             inputmode: 'numeric',
             value: form.quantity ?? (full ? all : ''),

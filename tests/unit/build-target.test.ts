@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest';
 import { BuildStop, buildIdOf, orderAddresses, sameScript } from '../../scripts/build-target.mjs';
 
-const at = (id: string) => `https://script.example/macros/s/${id}-${'0'.repeat(20)}/exec`; // as long as a real ID must be
+const at = (id: string) => `https://script.google.com/macros/s/${id}-${'0'.repeat(20)}/exec`; // as long as a real ID must be
 const LIVE = at('LIVE-api');
 const LIVE_OLD = at('LIVE-webhook');
 const TEST = at('TEST-script');

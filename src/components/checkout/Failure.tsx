@@ -46,7 +46,7 @@ export default function Failure({ message, sent, href, retry, busy, known, onRet
       <WhatsApp href={href} second={retry && !busy} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>
       {busy && again}
       {opened && (
-        <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={onDone}>I have sent it. Empty my bag</button>
+        <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={onDone}>I have sent it. Empty my cart</button>
       )}
       {known ? (
         <>
@@ -54,7 +54,7 @@ export default function Failure({ message, sent, href, retry, busy, known, onRet
           <button class="co-link" type="button" data-testid="another-order" onClick={onAnother}>Yes, this is another order</button>
         </>
       ) : (
-        <button class="co-link" type="button" data-testid="back-to-details" onClick={onBack}>Back to your bag and details</button>
+        <button class="co-link" type="button" data-testid="back-to-details" onClick={onBack}>Back to your cart and details</button>
       )}
     </div>
   );

@@ -1,18 +1,17 @@
 ---
 // The two lines above the header: the festival's banner (only while one is listed and ordering in
-// time is possible) and the offer bar (only when the live cart can give the offer it names).
+// time is possible) and the offer bar (only when the cart can give the offer it names).
 // This is also the one place that asks for the festival script and style, so a site with no
 // festival loads neither.
 import products from '../data/products.json';
 import { settings } from '../data/site-data';
-import { SITE } from '../config/site.mjs';
 import { promoBarText } from './campaign/promo';
 import { festivals, hasLive, headerLines } from './campaign/view';
 
 const now = Date.now();
 const live = hasLive(festivals, now);
 const lines = headerLines(festivals, now);
-const promo = promoBarText(products as Parameters<typeof promoBarText>[0], settings, SITE.coupons?.autoOrderValue ?? [], now, SITE.currencySymbol);
+const promo = promoBarText(products as Parameters<typeof promoBarText>[0], settings, now);
 ---
 
 {live && (

@@ -44,7 +44,7 @@ All products are in `src/data/products.json`. The file is one list: `[` at the s
 | `image` | needed | File name of the main photo. | `"example-blue-flower-rakhi.jpg"` |
 | `status` | needed | `"available"`, `"made-to-order"`, `"sold-out"` or `"hidden"`. | `"available"` |
 | `tags` | needed | At least one `type:` tag. See the lists below. | `["type:rakhis"]` |
-| `shortDescription` | expected | One line, shown under the name. Text in quotes. | `"Example line."` |
+| `shortDescription` | needed, unless hidden | One line, shown under the name and by search sites. Text in quotes. Every product has its own line. | `"Example line."` |
 | `description` | expected | One or two sentences for "About this piece". The check warns if empty. | `"Example text."` |
 | `images` | optional | More photos for the gallery. | `["example-blue-flower-rakhi-side.jpg"]` |
 | `size` | optional | Size in words. | `"4 cm wide"` |
@@ -58,7 +58,7 @@ Type tags: `type:rakhis`, `type:jewellery`, `type:home-decor`, `type:car-decor`,
 
 Occasion tags (optional): `occasion:raksha-bandhan`, `occasion:ganesh-chaturthi`, `occasion:navratri`, `occasion:diwali`, or `occasion:any` for a piece that suits all of them. You can also add your own plain tags, such as `evil-eye`. The full lists are in `src/config/taxonomy.mjs`.
 
-`stock: 0` does not stop an order in today's cart. Use `"status": "sold-out"` for that.
+`stock: 0` shows an `available` piece as "Sold out" on the whole site, and nobody can order it. Put a higher number back when you have more.
 
 ```json example product
 {
@@ -67,7 +67,7 @@ Occasion tags (optional): `occasion:raksha-bandhan`, `occasion:ganesh-chaturthi`
   "price": 149,
   "image": "example-blue-flower-rakhi.jpg",
   "images": ["example-blue-flower-rakhi-side.jpg"],
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the blue rakhi.",
   "description": "Example text. Replace it with one or two sentences about your piece.",
   "status": "available",
   "tags": ["type:rakhis", "occasion:raksha-bandhan"]
@@ -122,7 +122,7 @@ First add the second piece the set uses:
   "name": "Example Red Flower Rakhi",
   "price": 149,
   "image": "example-red-flower-rakhi.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the red rakhi.",
   "description": "Example text. Replace it with one or two sentences about your piece.",
   "status": "available",
   "tags": ["type:rakhis", "occasion:raksha-bandhan"]
@@ -137,7 +137,7 @@ Then the set:
   "name": "Example Rakhi Pair Set",
   "price": 279,
   "image": "example-rakhi-pair-set.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the pair set.",
   "description": "Example text. Say what is in your set.",
   "status": "available",
   "tags": ["type:gifts-combos", "occasion:raksha-bandhan"],
@@ -168,7 +168,7 @@ Add `personalisation`: a list of questions for the customer. At most 5.
   "name": "Example Initials Keyring",
   "price": 199,
   "image": "example-initials-keyring.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the keyring.",
   "description": "Example text. Say what the customer can choose.",
   "status": "made-to-order",
   "tags": ["type:gifts-combos"],
@@ -283,12 +283,8 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 
 | What | File and line | What it changes |
 |---|---|---|
-| Delivery charge today | `src/config/site.mjs`, `shipping` → `flat` | Rupees added to an order. |
-| Free delivery amount today | `src/config/site.mjs`, `shipping` → `freeAbove` | Order value from which delivery is free. `0` means never. |
-| Crossed-out delivery price | `src/config/site.mjs`, `strikethroughFrom` | The "was" delivery price in the cart. `0` hides it. |
-| Automatic offer today | `src/config/site.mjs`, `autoOrderValue` | `minSubtotal`, `percentOff`, and `label` (the words the customer reads). Change the words with the number. The offer bar at the top of every page shows only when `src/config/settings.mjs` (`offers` → `auto`) has the same numbers and a piece without its own discount can get the offer. So change both files. |
-| Rakhi date | `src/config/site.mjs`, `rakhiDateISO` | The delivery estimate in today's cart. The banner at the top comes from "A festival". |
-| Delivery days in the cart | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMin`, `transitDaysMax` | The estimate in the cart. |
+| Order on the site or on WhatsApp only | `src/config/site.mjs`, `ordering` | `'site'`: customers order and pay on the site. `'whatsapp'`: the cart shows the total and the customer sends the order on WhatsApp. |
+| Days a parcel takes | `src/config/site.mjs`, `delivery` → `dispatchDays`, `transitDaysMax` | Nobody reads these numbers. While a festival runs, the cart warns when a parcel may come too late. |
 | Delivery wording | `src/config/legal.mjs`, `deliveryTimes` | The sentence on the shipping page. |
 | Seller and care details | `src/config/legal.mjs`, `sellerName`, `sellerAddress`, `careEmail`, `carePhone`, `grievanceContact`, `grievanceTimes` | Contact and policy pages. |
 | Other policy facts | `src/config/legal.mjs`, `updatedOn` (year-month-day, `'2027-01-15'`), `notShippedTo`, `cancelBeforeMaking`, `analytics` | Policy pages. |
@@ -297,11 +293,11 @@ Change only the value after the colon. Keep the quotes and commas. The content c
 
 While a line in `legal.mjs` is empty (`''`), the page shows an `[OWNER: ...]` note there. Fill it only with a fact you are sure of. The payee line (`confirmPayee`) and the UPI ID decide where money is named and sent: ask a developer.
 
-`src/config/settings.mjs` holds the settings for the new cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). Today only the offer bar and the price list for the new order script read it. Today's cart does not: it charges what `site.mjs` says. The new cart reads it. New cart settings: Arrives with L3-1
+`src/config/settings.mjs` holds the settings of the cart: `standard` (delivery charge), `freeAbove`, `fee` under `giftWrap`, and `offers` (`auto` and `codes`). The cart, the offer bar, the product pages, the shipping page and the order script all use it. Change the `label` of an offer with its numbers: customers read the label. The offer bar shows only while a piece without its own discount can get the offer. Leave `shipping` and `coupons` in `site.mjs` as they are: only the old order script reads them.
 
 ### The Settings tab of the Google Sheet
 
-Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. This counts for the new cart. Until the new cart is switched on, customers pay what `site.mjs` says, so do not announce a new delivery charge or offer from the Sheet before that. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
+Once the Sheet is connected to the site, its Settings tab wins over `settings.mjs`. It holds the delivery charge, the free delivery amount, the gift wrap fee, the bulk limits, the offers and the codes. A change there reaches the site only after the site is built again. If a value is not allowed, the build stops and the live site stays as it was. The message names the value or lists the limits; then compare each row of the tab with that list. If the Sheet cannot be reached, the site is built with `settings.mjs`, so keep the two the same.
 
 Anyone can read your codes: they are in a public file of the site, also before their first day. Give a code a last day and a minimum order, and do not use one for a discount meant for one person.
 
@@ -385,6 +381,9 @@ If it is hard to see, undo your change, copy the example from this guide again a
 | The message says | What to do |
 |---|---|
 | `is not a field name; did you mean "shortDescription"?` | Fix the spelling of the field. |
+| `is not a field name, so the shop would ignore it` (a name such as `discount`, `offer`, `salePrice` or `mrp`) | Write the full price in `price`. For a discount add `discountPercent`, such as `10`. Delete the other name. |
+| `shortDescription: empty` | Write one short line about this product. |
+| `shortDescription: they all have the same line` | Give each product named in the message a line of its own. |
 | `price: "149" must be a whole number of rupees above 0` | Remove the quotes. Use `null` if there is no price yet. |
 | `is not a known status; write "available", "made-to-order", "sold-out" or "hidden"` | Use one of the four. |
 | `unknown type "type:rakhi"; did you mean "type:rakhis"?` | Copy the tag from the list above. |
@@ -408,7 +407,7 @@ These are worth a look. Other warnings in the report are hints for developers.
 
 | The message says | What to do |
 |---|---|
-| `empty, so the page shows no text there` | Write one or two sentences. |
+| `description: empty, so the page shows no text there` | Write one or two sentences. |
 | `has a space at the start or end` | Delete the space. |
 | `but customers still see ... on sale` | Mark the set `sold-out`. |
 | `the set includes at least 2 pieces but says 1` | Correct `pieces`. |
@@ -417,4 +416,4 @@ These are worth a look. Other warnings in the report are hints for developers.
 
 | The message says | What to do |
 |---|---|
-| `published URL(s) are neither built nor redirected` | A published product was deleted, hidden or renamed. Put it back and use `sold-out`, or ask a developer to add a redirect. |
+| `published URL(s) are neither built nor redirected` | The lines under it name the product or page. A published product was deleted, hidden or renamed, or no shown product has that type tag any more. Put it back and use `sold-out`, or ask a developer to add a redirect. |
