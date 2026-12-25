@@ -459,7 +459,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   Object.defineProperty(ctx, 'KNOWN_PROPS_', { configurable: true, enumerable: true, get: () => known ?? {}, set: () => {} });
 
   // Each of these is started by Google as a run of its own.
-  const byOwner = ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'backUpNow', 'eraseCustomer'];
+  const byOwner = ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'logOffsiteOrder', 'quoteRequest', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'backUpNow', 'eraseCustomer'];
   for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
     if (!ctx[f]) continue;
     const work = ownRun(ctx[f]);
