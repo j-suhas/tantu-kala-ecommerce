@@ -66,7 +66,7 @@ export const CI_SPECS = {
   // wildcard rounds.
   iphone: [
     'core-order', '*-device*', '*-data*', '*-journey*', '*-wild*', 'l1-2-product', 'l7-1-seo', 'r1-parity',
-    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs',
+    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs', 'rob-1-network',
   ],
   // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the pay
   // screen (the QR code comes first), the device specs, the wildcard rounds and the shop filter panel.
