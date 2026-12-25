@@ -1,4 +1,4 @@
-/** Starts the checkout on /cart/. Loaded only when `SITE.ordering` is not 'old'. */
+/** Starts the checkout on /cart/. */
 import { render } from 'preact';
 import CheckoutApp from './CheckoutApp';
 import type { Shop } from './view';

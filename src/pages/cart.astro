@@ -1,9 +1,5 @@
 ---
-// The switch `SITE.ordering` decides which cart this is. While it says 'old', the build leaves out every file of
-// the new one.
-import OldCartPage from '../components/checkout/OldCartPage.astro';
-import { SITE } from '../config/site.mjs';
-
-const NewPage = SITE.ordering === 'old' ? null : (await import('../components/checkout/CheckoutPage.astro')).default;
+// The bag and the checkout. `SITE.ordering` decides whether the order is placed here or sent on WhatsApp.
+import CheckoutPage from '../components/checkout/CheckoutPage.astro';
 ---
-{NewPage ? <NewPage /> : <OldCartPage />}
+<CheckoutPage />

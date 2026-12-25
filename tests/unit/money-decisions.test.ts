@@ -9,18 +9,19 @@ describe('money decisions', () => {
     expect(
       SETTINGS.shipping.standard,
       `You changed the delivery charge in src/config/settings.mjs from ₹89 to ₹${SETTINGS.shipping.standard}. ` +
-        'Customers pay this amount once the new cart is on, so this check stops the change until a developer has confirmed it. ' +
+        'Customers pay this amount, so this check stops the change until a developer has confirmed it. ' +
         'If it is what you meant, ask a developer to update tests/unit/money-decisions.test.ts.',
     ).toBe(89);
   });
 
-  // What the live cart charges until the new one is on; these numbers go with the old cart (L3-3).
-  it("today's cart: free delivery, and 20% off from ₹500", () => {
+  // No cart uses these any more. /pricing.json sends them to the order script of version 1, which checks orders from
+  // pages that were left open (R-59).
+  it("the price list for version 1: free delivery, and 20% off from ₹500", () => {
     const offers = SITE.coupons.autoOrderValue.map(({ minSubtotal, percentOff }) => ({ minSubtotal, percentOff }));
     expect(
       { delivery: SITE.shipping.flat, offers },
-      'You changed the delivery charge or the offer in src/config/site.mjs. Customers pay by these numbers today, so this ' +
-        'check stops the change until a developer has confirmed it and updated tests/unit/money-decisions.test.ts.',
+      'You changed the delivery charge or the offer in src/config/site.mjs. They no longer change what customers pay: ' +
+        'change src/config/settings.mjs, and put the old numbers back here.',
     ).toEqual({ delivery: 0, offers: [{ minSubtotal: 500, percentOff: 20 }] });
   });
 });

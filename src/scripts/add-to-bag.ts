@@ -1,4 +1,4 @@
-/** "Add to cart" for the new bag, with the choices of the piece. Loaded only when `SITE.ordering` is not 'old'. */
+/** "Add to cart", with the choices of the piece. */
 import { addLine } from '../lib/bag';
 import { checkPersonalisation } from '../lib/form-checks';
 import type { PersonalisationField } from '../lib/types';
