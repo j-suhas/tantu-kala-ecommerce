@@ -22,7 +22,7 @@
 
 All at commit 11170d0. After it only pictures and this file changed.
 
-- `npm run build`: exit 0. Against the build of f084ab5 (`compare-old.sh`): only `build.json` differs
+- `npm run build`: exit 0. Against the build of f084ab5 (`compare-old.sh`): only `build.json` differs. Build both from the same folder path: Astro puts the path into the `uid` of its islands, so builds from two folders differ in eight pages
 - `npx vitest run`: 102 files, 3,960 passed, 1 todo
 - `check:` scope, deps, pii, seo, urls, csp, content, ui: exit 0
 - `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
