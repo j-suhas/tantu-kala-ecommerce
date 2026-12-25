@@ -7,7 +7,7 @@
 // Endpoints (default port 8787):
 //   POST /exec          the web app (same body the site sends)     GET /exec   doGet()
 //   GET  /              dashboard: Orders sheet + outbox (auto-refresh)
-//   GET  /api/state     JSON { headers, orders[], outbox[], logs[], requests[] } for tests
+//   GET  /api/state     JSON { headers, orders[], v2, outbox[], logs[], requests[] } for tests; v2: the rows of each tab
 //   GET  /orders.csv    the Orders sheet as CSV
 //   POST /__reset       clear everything               GET /__delay?ms=5000   slow every /exec reply
 // A reset starts a new generation and sets the delay back to 0: an /exec request that arrived
@@ -40,7 +40,7 @@ const dropped = (when) => {
 // Parallel slots must not share a state.json, or one fake overwrites another's test orders.
 const dataFolder = (root, slot) => join(root, 'uat', slot ? `local-${slot}` : 'local');
 
-export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4321', dataDir, slot = 0, offline = false, notifyEmail = 'owner (local fake outbox)' } = {}) {
+export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4321', dataDir, slot = 0, notifyEmail = 'owner (local fake outbox)' } = {}) {
   const dir = dataDir ?? dataFolder(root, slot);
   const file = join(dir, 'state.json');
   const blank = () => ({ sheets: {}, outbox: [], logs: [], requests: [] });
@@ -60,7 +60,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
     save();
   };
 
-  // ---- Google service stand-ins (only what Code.gs uses) ----
+  // ---- Google service stand-ins (only what the script uses) ----
   const fetchCache = new Map();
   // How Sheets treats a value written to a cell: a leading apostrophe marks plain text and is not
   // shown; a leading "=" is run as a formula (marked here so tests can see it).
@@ -114,7 +114,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   const services = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k) => ({ ...SETUP, NOTIFY_EMAIL: notifyEmail, OWNER_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
+        getProperty: (k) => ({ ...SETUP, OWNER_EMAIL: notifyEmail, SITE_URL: siteUrl })[k] ?? null,
       }),
     },
     SpreadsheetApp: {
@@ -195,13 +195,11 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   for (const f of readdirSync(gsDir).filter((n) => n.endsWith('.gs')))
     vm.runInContext(readFileSync(join(gsDir, f), 'utf8'), ctx, { filename: `apps-script/${f}` });
 
-  // UrlFetchApp is synchronous in Apps Script; prefetch the URLs Code.gs will ask for.
-  async function prefetch(order) {
+  // UrlFetchApp is synchronous in Apps Script; prefetch the price list it will ask for.
+  async function prefetch() {
     fetchCache.clear();
     const urls = [];
     if (siteUrl) urls.push(siteUrl.replace(/\/$/, '') + '/pricing.json');
-    const pin = String(order?.customer?.pincode ?? '');
-    if (!offline && /^[1-9]\d{5}$/.test(pin)) urls.push(`https://api.postalpincode.in/pincode/${pin}`);
     await Promise.all(
       urls.map(async (u) => {
         try {
@@ -218,10 +216,10 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   async function exec(body, born) {
     if (born !== generation) return dropped('queued'); // first, so it never asks for the price list
     let parsed = null;
-    try { parsed = JSON.parse(body); } catch { /* Code.gs reports the parse error itself */ }
-    if (parsed?.action !== 'claim-paid') await prefetch(parsed);
+    try { parsed = JSON.parse(body); } catch { /* the script answers that itself */ }
+    await prefetch();
     if (born !== generation) return dropped('fetching prices');
-    // The first v2 message of a sheet makes the v2 tabs. Until then "Orders" is the v1 tab, as before.
+    // The first message of the new shop makes the tabs. An "Orders" of an earlier version becomes an archive.
     if (parsed && Object.hasOwn(Object(parsed), 'v') && !isV2(state.sheets.Orders)) ctx.migrateTestSheet();
     const out = ctx.doPost({ postData: { contents: body } });
     save();
@@ -229,12 +227,12 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
   }
   const run = (body, born) => (queue = queue.then(() => exec(body, born), () => exec(body, born)));
 
-  // orders: v1 rows. v2: the rows of each v2 tab, by tab name. L3-3 removes v1.
-  const v1Rows = () => (isV2(state.sheets.Orders) ? state.sheets['Orders v1'] : state.sheets.Orders) ?? [];
+  // orders: the rows of the tab Orders. v2: the rows of each tab, by tab name; null until there are tabs.
+  const orderRows = () => (isV2(state.sheets.Orders) ? state.sheets.Orders : []);
   const asObjects = ([headers = [], ...data] = []) =>
     data.map((r) => Object.fromEntries(headers.map((h, i) => [h, r[i] ?? ''])));
   function snapshot() {
-    const rows = v1Rows();
+    const rows = orderRows();
     const [headers = []] = rows;
     const orders = asObjects(rows);
     const v2 = isV2(state.sheets.Orders)
@@ -264,7 +262,7 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       }
       if (url.pathname === '/exec') return send(200, 'application/json', ctx.doGet().text);
       if (url.pathname === '/api/state') return send(200, 'application/json', JSON.stringify(snapshot(), null, 2));
-      if (url.pathname === '/orders.csv') return send(200, 'text/csv; charset=utf-8', toCsv(v1Rows()));
+      if (url.pathname === '/orders.csv') return send(200, 'text/csv; charset=utf-8', toCsv(orderRows()));
       if (url.pathname === '/__reset' && req.method === 'POST') {
         reset();
         if (String(req.headers.accept ?? '').includes('text/html')) {
@@ -329,7 +327,7 @@ function dashboard({ headers, orders, outbox }) {
   const rows = orders
     .slice()
     .reverse()
-    .map((o) => `<tr class="${esc(o['Match?'])}">${headers.map((h) => `<td>${esc(o[h])}</td>`).join('')}</tr>`)
+    .map((o) => `<tr>${headers.map((h) => `<td>${esc(o[h])}</td>`).join('')}</tr>`)
     .join('');
   const mails = outbox
     .slice()
@@ -340,7 +338,7 @@ function dashboard({ headers, orders, outbox }) {
 <meta http-equiv="refresh" content="4"><title>Tantu Kala — local test sheet</title>
 <style>body{font:14px system-ui;margin:16px;color:#222}table{border-collapse:collapse;font-size:12px}
 td,th{border:1px solid #ccc;padding:4px 6px;vertical-align:top;white-space:pre-wrap}th{background:#f4efe6}
-tr.MISMATCH td{background:#fde2e2}.note{color:#666}button{font:inherit;padding:6px 12px}</style>
+.note{color:#666}button{font:inherit;padding:6px 12px}</style>
 <h1>Local test sheet (fake Apps Script)</h1>
 <p class="note">Runs the real <code>apps-script/*.gs</code>. Nothing here reaches Google or a customer. Refreshes every 4 s.
 <form method="post" action="/__reset" style="display:inline"><button>Clear all test orders</button></form> · <a href="/orders.csv">CSV</a> · <a href="/api/state">JSON</a></p>

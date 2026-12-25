@@ -76,23 +76,14 @@ describe('F5-B2: a mistyped shop setting', () => {
 });
 
 describe('F5-B3: the order script rounds as the site does', () => {
-  // F-6: Code.gs still has the old rounding. This turns red once Code.gs is fixed; then use plain `it`.
-  it.fails('FINDING F5-B3 (expected to fail until F-6): unitPrice_ in Code.gs equals payablePrice for every price 1 to 5000 and percent 1 to 99', () => {
-    const ctx: any = vm.createContext({
-      console,
-      PropertiesService: {
-        getScriptProperties: () => ({ getProperty: () => '', getProperties: () => ({}) }),
-      },
-    });
-    vm.runInContext(
-      readFileSync(new URL('../../apps-script/Code.gs', import.meta.url), 'utf8'),
-      ctx,
-    );
+  it('F5-B3: piecePrice_ in Pricing.gs equals payablePrice for every price 1 to 5000 and percent 1 to 99', () => {
+    const ctx: any = vm.createContext({});
+    vm.runInContext(readFileSync(new URL('../../apps-script/Pricing.gs', import.meta.url), 'utf8'), ctx);
     const differ: string[] = [];
     for (let price = 1; price <= 5000; price++) {
       for (let discountPercent = 1; discountPercent <= 99; discountPercent++) {
         const p = { price, discountPercent };
-        const [site, script] = [payablePrice(p as any), ctx.unitPrice_(p)];
+        const [site, script] = [payablePrice(p as any), ctx.piecePrice_(p)];
         if (site !== script)
           differ.push(`${discountPercent}% off ${price}: site ${site}, script ${script}`);
       }

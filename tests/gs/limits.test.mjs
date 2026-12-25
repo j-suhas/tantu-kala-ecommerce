@@ -79,7 +79,6 @@ describe('the Log tab', () => {
     s.post({ ...ask('campaign.remaining', { campaignId: 'x' }), hp: PHONE, buildId: 'b!' });
     s.post(`{"v":1,"action":"${PHONE}","payload":{}}`);
     s.post(ask('order.status', { ref: 'TK-000000-FAKA', phone: PHONE }));
-    s.ctx.V1_ENABLED = false;
     s.post({ ref: 'TK-0000-FA4E', items: [] });
     const rows = s.rows('Log');
     expect(rows.map((r) => [r.action, r.code, r.buildId])).toEqual([
@@ -101,7 +100,6 @@ describe('the Log tab', () => {
     for (let i = 0; i < 150; i++) s.post('junk');
     for (let i = 0; i < 60; i++) s.post({ ...ask('event.log', { events: [] }), hp: 'x' });
     expect(s.rows('Log')).toHaveLength(contract.limits['log.refused'].count);
-    s.ctx.V1_ENABLED = false;
     for (let i = 0; i < 3; i++) s.post({ ref: 'x' }); // the first of the day always has a row
     expect(s.rows('Log')).toHaveLength(201);
     expect(s.ctx.skippedToday_('spam')).toBe(10);

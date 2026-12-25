@@ -17,6 +17,28 @@ export const old = (i, over = {}) => ({
   Timestamp: '01 Jan 2026, 09:30 AM', 'Order Ref': refOf(i), Items: '2x Sample Rakhi Red @180\n1x Sample Keychain @140', 'Item Count': 3, 'Subtotal (INR)': 500,
   Coupon: '20% (-100)', 'To Pay (client)': 400, 'Verified Total': 400, 'Match?': 'YES', Name: NAME, Phone: phoneOf(i), Address: STREET, Pincode: 411038, Note: '', Status: 'NEW', ...over,
 });
+/** "01 Jan 2026, 12:05 AM", as the script of the old shop writes a time. */
+export function oldTimeText(at) {
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB', { timeZone: 'Asia/Kolkata', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h12' })
+    .formatToParts(at).map((x) => [x.type, x.value]));
+  const month = 'Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' ')[Number(p.month) - 1];
+  return `${p.day} ${month} ${p.year}, ${p.hour === '00' ? '12' : p.hour}:${p.minute} ${p.dayPeriod.toUpperCase()}`;
+}
+/**
+ * The row of the old tab for a message of the old site, as its cells hold it when the script could not read a price list.
+ * Compared with the script itself before that left this repository, see work/FIX/old-path-tests.md.
+ */
+export function oldRowOf(o) {
+  const c = o.customer;
+  // Text that begins like a formula was kept as text; other text of digits only becomes a number in Sheets.
+  const cell = (v) => (typeof v === 'string' && !/^[=+@-]/.test(v) && v.trim() !== '' && !Number.isNaN(Number(v)) ? Number(v) : (v ?? ''));
+  const values = [
+    oldTimeText(new Date(o.createdAt)), o.ref, o.items.map((i) => `${i.qty}x ${i.name} @${i.price}`).join('\n'), o.itemCount, o.subtotal,
+    o.coupon ? `${o.coupon.percentOff}% (-${o.coupon.discount})` : '', o.payable, '', 'n/a', c.name, c.phone,
+    [c.address, c.city, c.state].filter(Boolean).join(', '), c.pincode, c.note, 'NEW',
+  ];
+  return Object.fromEntries(HEAD.map((h, i) => [h, cell(values[i])]));
+}
 /** A cell with a live formula, and what it shows. */
 export const formula = (text, value) => ({ formula: text, value });
 /** The harness has no getFormulas. Only the old tab is read with it, so it is added here. */
@@ -75,7 +97,6 @@ export const LIVE = {
 };
 export function liveScript(props = {}) {
   const s = createScript({ now: LATER, props: { ...LIVE, ...props } });
-  s.ctx.V1_ENABLED = false;
   s.addSheet('Sheet1');
   return s;
 }

@@ -43,11 +43,10 @@ function openOrders() {
   if (isExample.test(prop_('BUILD_TOKEN'))) {
     throw new Error('Refused: put a random token of your own in BUILD_TOKEN first. See the README.');
   }
-  // An old page that reaches the live copy must get no ok (R-59): nobody would look for its order in "Orders v1".
-  if (takesOldOrders_() && !isTestCopy_()) {
+  if (hasOldCode_()) {
     throw new Error(
-      'Refused: this copy still takes orders of the old shop too. In Code.gs change V1_ENABLED = true to V1_ENABLED = false and save. ' +
-        'Then bring that to the site: Deploy, Manage deployments, New version. Is this the test copy? Then ENV has to be test.',
+      'Refused: this copy has an old Code.gs, which takes orders of the old shop too. ' + NEW_CODE_ +
+        ' Then bring that to the site: Deploy, Manage deployments, New version.',
     );
   }
   const hasJobs = hasTrigger_('dailyJob') && hasTrigger_('nightlyJob');
@@ -63,9 +62,14 @@ function openOrders() {
   tell_('The order script takes orders now.' + warnings.join(''), warnings.length > 0 ? 30 : undefined);
 }
 
-/** Does this copy still take messages of the old shop? L3-3 takes the old path and its switch out. */
-function takesOldOrders_() {
-  return typeof V1_ENABLED !== 'undefined' && V1_ENABLED === true;
+var NEW_CODE_ = 'Put the text of the new Code.gs in its place, delete any second copy of the old one, and save.';
+
+/**
+ * Was an older Code.gs left in this copy? An order it takes gets an ok, and nobody would look for it (R-59). Every
+ * older one has this function, and no file of today may have one of that name.
+ */
+function hasOldCode_() {
+  return typeof markClaimed_ === 'function';
 }
 
 /** Does this job run by itself? Google shows a script only the triggers of the account that runs it. */
@@ -77,8 +81,8 @@ function hasTrigger_(name) {
 
 function closeOrders() {
   setProps_({ ORDERS_OPEN: 'false' });
-  const old = takesOldOrders_() ? ' The old checkout still takes orders: V1_ENABLED is true in Code.gs.' : '';
-  tell_('The new checkout takes no orders now. Orders that are saved keep working.' + old);
+  const old = hasOldCode_() ? ' But this copy has an old Code.gs, which can still take orders of the old shop. ' + NEW_CODE_ : '';
+  tell_('The site takes no orders now. Orders that are saved keep working.' + old, old ? 30 : undefined);
 }
 
 /**

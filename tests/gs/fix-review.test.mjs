@@ -77,8 +77,8 @@ describe('1.2 Script Properties', () => {
       Object.defineProperty(ctx, name, { get: () => { throw new Error(`${name} while the files load`); } });
     for (const f of gsFiles()) expect(() => vm.runInContext(gsSource(f), ctx), f).not.toThrow();
   });
-  test('only one file reads them, besides the old order path', () => {
-    expect(gsFiles().filter((f) => gsSource(f).includes('PropertiesService'))).toEqual(['Code.gs', 'Props.gs']);
+  test('only one file reads them', () => {
+    expect(gsFiles().filter((f) => gsSource(f).includes('PropertiesService'))).toEqual(['Props.gs']);
   });
   test('junk, a plain visit, a status by hand and Mark paid read none', () => {
     const s = put(shop(), ME);
@@ -129,13 +129,6 @@ describe('1.2 Script Properties', () => {
     expect(row(s, ME)).toMatchObject({ status: 'Paid', paymentRef: UTR });
     s.g.fail = {};
     expect(s.post(order()).ok).toBe(true);
-  });
-  test('an old order is saved without them too', () => {
-    const s = createScript({ props: { ...SETUP, NOTIFY_EMAIL: 'owner (fake)' } });
-    s.g.fail.readProperty = away;
-    const old = load('legacy').cases.find((c) => c.request.items).request;
-    s.post(old);
-    expect(s.sheet('Orders').rows).toHaveLength(2);
   });
 });
 
@@ -260,29 +253,29 @@ describe('1.5 a long Log', () => {
 describe('1.6 and 1.7 "Take orders on the site"', () => {
   const good = { PAY_TOKEN_SECRET: 'k'.repeat(43), BUILD_TOKEN: 'b'.repeat(43), ORDERS_OPEN: 'false' };
 
-  test('refuses while the old order path is on, on every copy that is not the test copy', () => {
-    for (const ENV of ['production', ' Production', '', 'live']) {
-      const s = shop(good);
+  test('refuses on every copy with an old Code.gs, in place of the new one or beside it; "Stop orders" works and says so', () => {
+    const oldPart = 'var V1_ENABLED = false;\nfunction markClaimed_(ref) {}\n'; // each older version has this function
+    const old = `function doPost(e) {}\nfunction doGet() {}\n${oldPart}`;
+    for (const code of [old, gsSource('Code.gs') + oldPart]) for (const ENV of ['production', ' Production', '', 'test']) {
+      const s = shop(good, { sources: { 'Code.gs': code } });
       s.g.props.ENV = ENV;
-      expect(() => s.ctx.openOrders(), ENV).toThrow(/^Refused[\s\S]*V1_ENABLED[\s\S]*false/);
+      expect(() => s.ctx.openOrders(), ENV).toThrow(/^Refused[\s\S]*old Code\.gs[\s\S]*New version/);
       expect(s.g.props.ORDERS_OPEN).toBe('false');
-      s.ctx.V1_ENABLED = false;
-      s.ctx.openOrders();
-      expect(s.g.props.ORDERS_OPEN).toBe('true');
+      s.g.props.ORDERS_OPEN = 'true';
+      s.ctx.closeOrders();
+      expect(s.g.props.ORDERS_OPEN).toBe('false');
+      expect(s.g.toasts.at(-1)).toMatch(/no orders now[\s\S]*old Code\.gs/);
     }
   });
-  test('the test copy opens with the old path on; both items work when that path is taken out', () => {
-    const s = shop(good);
-    s.ctx.openOrders();
-    expect(s.g.props.ORDERS_OPEN).toBe('true');
-    const without = gsSource('Code.gs').replace(/^var V1_ENABLED = .*$/m, '');
-    const t = shop(good, { sources: { 'Code.gs': without } });
-    expect(() => vm.runInContext('V1_ENABLED', t.ctx)).toThrow(/not defined/);
-    t.g.props.ENV = 'production';
-    t.ctx.openOrders();
-    expect(t.g.props.ORDERS_OPEN).toBe('true');
-    t.ctx.closeOrders();
-    expect(t.g.toasts.at(-1)).not.toMatch(/old checkout/);
+  test('opens and stops with the files of this folder, on every copy, without a word about the old shop', () => {
+    for (const ENV of ['production', '', 'test']) {
+      const s = shop(good);
+      s.g.props.ENV = ENV;
+      s.ctx.openOrders();
+      expect(s.g.props.ORDERS_OPEN).toBe('true');
+      s.ctx.closeOrders();
+      expect(s.g.toasts.at(-1)).toBe('The site takes no orders now. Orders that are saved keep working.');
+    }
   });
   test('says when a daily job is missing in this account, and nothing when both are there', () => {
     const s = shop(good);

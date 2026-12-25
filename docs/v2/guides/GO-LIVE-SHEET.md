@@ -31,9 +31,7 @@ It worked when: the Sheet has one empty tab.
 2. Delete the sample code. Add each `.gs` file of the folder `apps-script` as a script file of the same name, and paste its text.
 3. **Project Settings → Show "appsscript.json" manifest file in editor**. Then replace the text of that file with the one in
    the folder.
-4. In `Code.gs` look for `V1_ENABLED`. When it is there, it must say `false` in this copy: write `false` in place of `true`. The
-   old shop has its own script.
-5. Save.
+4. Save.
 
 It worked when: the list on the left has every file, and there is no red mark.
 
@@ -196,7 +194,7 @@ Sheet has them too: choose **Erase a customer** in the new Sheet, then delete th
 | It says | Do this |
 | --- | --- |
 | First put this right … Script Properties | correct what it names, then choose the item again. It never shows the values |
-| `V1_ENABLED` must be false | step 3, point 4 |
+| this copy has an old Code.gs | an older `Code.gs` got into the new script. Do step 3, point 2 again for that file, delete any second copy of the old one, and save. Did you do step 10 already? Then also **Deploy → Manage deployments**, the pencil, **New version** |
 | This looks like the old Sheet. Stop here and close it | you are in the old Sheet, or its script got the new files. Rename nothing and close it. Were the files pasted into the old script? Do not deploy there. Put its old text back from the editor's **Project history**. Is it surely the new Sheet? Then the copy of step 6 is called `Orders`: delete that copy and do step 6 again |
 | These tabs hold something else | the set-up is only for the new, empty Sheet. Look whether you have the right one open |
 | The Sheet is in use already, but these tabs are missing | somebody renamed or deleted a tab. Look in **File → Version history**. Do not make an empty one in its place |
