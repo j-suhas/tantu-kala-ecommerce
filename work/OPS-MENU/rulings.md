@@ -93,3 +93,5 @@ Confirmed by the lead: 45 to 56.
 62. Ruling: Erase names what belongs together in both directions (request, orders, older orders of the same request), also the row in Customers that the wrong phone got, before she types the phone a second time and in the last window. It shows no phone. Why: after Erase the keys that join them are gone. Cost: a copied row that kept its key is named too, and she says no.
 63. Ruling: Make payment link sends her to Quote a request only if that request is still in Requests. Otherwise a new last day, as for her own price. Cost: one read.
 64. Ruling: many spaces become one in all windows with the name of a customer, not only in those of the quote. Cost: one function.
+
+**Lead, 26 Dec:** 57 to 64 confirmed, and the second patch for LLD-06 is applied. Known and later: Undo Mark paid on a replaced order leaves its request as it is.
