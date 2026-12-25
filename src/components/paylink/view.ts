@@ -59,12 +59,12 @@ export const isFresh = (asked: number, now: number): boolean => now >= asked && 
 /** After ten minutes the amount and the QR code may not stand on a page that nobody touches. */
 export const isOld = (asked: number, now: number): boolean => !(now >= asked && now - asked < 600_000);
 
-const DONT = 'If you have already paid, do not pay again. Message us.';
+export const DONT = 'If you have already paid, or your app says pending, do not pay again. Message us.';
 /** Heading, and the sentences under it. */
 export const WORDS: Record<View, [title: string, text: string]> = {
   opening: ['Opening your payment link', 'This can take up to half a minute.'],
   pay: ['Pay for your order', 'This is the full total for your order. Check that the reference matches the one we sent you.'],
-  noUpi: ['Pay for your order', `We can't show how to pay on this page just now. Message us and we will tell you. If you have already paid, do not pay again.`],
+  noUpi: ['Pay for your order', `We can't show how to pay on this page just now. Message us and we will tell you. ${DONT}`],
   rest: ['This page was open for a while', `We took the amount off the page, because it may have changed since. ${DONT}`],
   // The script says the same for an order that is only being checked, so "is paid" would be too much.
   paid: ['Please do not pay again', 'We have this order as paid, or we are checking the payment. If you have not paid yet, or money left your account twice, message us.'],
@@ -77,7 +77,7 @@ export const WORDS: Record<View, [title: string, text: string]> = {
   stuck: ['We cannot show the amount here', `Please do not pay from this page. Message us and we will help you. ${DONT}`],
 };
 
-/** The WhatsApp message. The number of the order only once our own script has said that it belongs to this link. */
+/** The WhatsApp message. `ref`: only once our own script has said that this order belongs to this link. */
 export function question(view: View, ref = ''): string {
   switch (view) {
     case 'pay':
@@ -90,6 +90,6 @@ export function question(view: View, ref = ''): string {
     case 'closed':
       return `Hello, the payment link for order ${ref} has closed. Can you help me?`;
     default:
-      return 'Hello, my payment link does not open. Can you help me?';
+      return `Hello, my payment link${ref && ` for order ${ref}`} does not open. Can you help me?`;
   }
 }

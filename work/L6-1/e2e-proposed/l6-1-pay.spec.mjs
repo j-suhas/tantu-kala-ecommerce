@@ -24,7 +24,7 @@ test('the amount, the button, the QR code and the rows are of this order and thi
   expect(server.sent.map((m) => m.payload)).toEqual([{ ref: REF, payToken: TOKEN }]);
   expect(server.problems).toEqual([]);
   expect(await textOf(id(page, 'whatsapp'))).toContain(REF);
-  await expect(id(page, 'paid-already')).toContainText('Paid already? Do not pay again.');
+  await expect(id(page, 'paid-already')).toContainText('Do not pay again.');
   await expect(id(page, 'ive-paid')).toHaveCount(0);
 });
 
@@ -109,7 +109,8 @@ for (const [name, reply] of Object.entries(NOT_TO_PAY)) {
 /** The line she must not miss: in sight, read out, and not the pay button. */
 async function toldNotToPayTwice(page) {
   const line = id(page, 'again');
-  await expect(line).toContainText('Have you just paid? Do not pay again.');
+  await expect(line).toContainText('Paid, or does your app say pending? Do not pay again.');
+  expect(await line.evaluate((e) => !e.closest('[role="status"], [role="alert"], [aria-live]')), 'read out once: by the focus alone').toBe(true);
   await expect(line).toBeInViewport({ ratio: 1 });
   await expect(line).toBeFocused();
   await expect(page.locator('#paylink')).not.toContainText('You can pay now');
@@ -147,6 +148,65 @@ test('R-09: she comes back from the UPI app within a minute: the same line, and 
   expect(server.sent).toHaveLength(1);
 });
 
+for (const before of [null, 'copy-upi', 'copy-amount', 'show-qr'])
+  test(`R-09: ${before ?? 'no tap at all'}, away for 30 seconds and back: the same line, each time`, async ({ page, context, isMobile }) => {
+    test.skip(!isMobile && before === 'show-qr');
+    const server = await pretend(context, PAY);
+    await open(page);
+    await view(page, 'pay');
+    if (before) await tap(page, before);
+    for (const _ of [1, 2]) {
+      await show(page, 'hidden');
+      await pass(page, 25_000);
+      await show(page, 'visible');
+      await toldNotToPayTwice(page);
+      await expect(id(page, 'again')).not.toContainText('nothing was copied');
+      await page.evaluate(() => scrollTo({ top: 9999, behavior: 'instant' }));
+    }
+    expect(server.sent).toHaveLength(1);
+  });
+
+test('a mere focus of the window moves nothing and asks nothing while the answer is fresh', async ({ page, context }) => {
+  const server = await pretend(context, PAY);
+  await open(page);
+  await view(page, 'pay');
+  for (const ms of [5000, 20_000]) {
+    await pass(page, ms);
+    await page.evaluate(() => scrollTo({ top: 120, behavior: 'instant' }));
+    const at = await page.evaluate(() => scrollY);
+    await page.evaluate(() => (window.dispatchEvent(new Event('blur')), window.dispatchEvent(new Event('focus'))));
+    await pass(page, 1000);
+    await expect(id(page, 'again')).toHaveCount(0);
+    expect(await page.evaluate(() => scrollY)).toBe(at);
+  }
+  expect(server.sent).toHaveLength(1);
+});
+
+test('an answer that came while the page was hidden from the start is asked for again when it is seen', async ({ page, context }) => {
+  const first = held(PAY);
+  const server = await pretend(context, first, PAID);
+  await open(page);
+  await show(page, 'hidden');
+  first.release();
+  await view(page, 'pay');
+  await pass(page, 2 * MINUTE);
+  await show(page, 'visible');
+  await view(page, 'paid');
+  expect(server.sent).toHaveLength(2);
+});
+
+test('a link that is refused after it was good once: the order keeps its name, and "do not pay again" stands there', async ({ page, context }) => {
+  await pretend(context, PAY, NOT_TO_PAY.invalid);
+  await open(page);
+  await view(page, 'pay');
+  await show(page, 'hidden');
+  await pass(page, MINUTE + 1000);
+  await show(page, 'visible');
+  await view(page, 'invalid');
+  await expect(id(page, 'order-ref')).toHaveText(REF);
+  await expect(page.locator('#paylink')).toContainText('do not pay again');
+});
+
 test('R-09: back without a connection, then "Try again": the line is there too', async ({ page, context }) => {
   const server = await pretend(context, PAY, 'offline');
   await open(page);
@@ -155,6 +215,9 @@ test('R-09: back without a connection, then "Try again": the line is there too',
   await pass(page, MINUTE + 1000);
   await show(page, 'visible');
   await giveUp(page);
+  // The first answer had confirmed the link, so the order keeps its name here and in the message.
+  await expect(id(page, 'order-ref')).toHaveText(REF);
+  expect(await textOf(id(page, 'whatsapp'))).toContain(REF);
   server.replies = [PAY];
   await tap(page, 'retry');
   await toldNotToPayTwice(page);
@@ -175,6 +238,7 @@ test('a tap with an old answer: the QR code stays open, and the next tap opens t
   answer.release();
   await toldNotToPayTwice(page);
   await expect(id(page, 'qr')).toBeVisible();
+  await expect(id(page, 'again')).toContainText('nothing was copied or opened. Not paid yet? The amount is still right, so tap the button again.');
   expect(await opened(page)).toEqual([]);
   await tap(page, 'pay-app');
   expect(await opened(page)).toHaveLength(1);
@@ -222,12 +286,14 @@ test('another amount than before is a new screen that says so', async ({ page, c
   await pass(page, MINUTE + 1000);
   await tap(page, 'copy-amount');
   await expect(page.locator('#paylink')).toContainText('The amount of this order has changed');
+  await expect(id(page, 'changed')).toBeFocused();
+  await expect(id(page, 'changed')).toContainText('nothing was copied or opened');
   expect((await amountsOf(page)).all).toEqual([700, 700, 700, 700, 700]);
   expect(await page.locator('#paylink').innerHTML()).not.toContain('519');
   // It stays, whatever comes after.
   await pass(page, MINUTE + 1000);
   await tap(page, 'copy-amount');
-  await expect(id(page, 'again')).toContainText('Have you just paid?');
+  await expect(id(page, 'again')).toContainText('Do not pay again');
   await expect(page.locator('#paylink')).toContainText('The amount of this order has changed');
 });
 
@@ -320,7 +386,7 @@ test('a page that does not load says so, with a clean address and WhatsApp', asy
   await page.route('**/_astro/mount*.js', (route) => route.abort());
   await open(page);
   await expect(page.locator('main [role="alert"]')).toContainText('did not load');
-  await expect(page.locator('main')).toContainText('If you have already paid, do not pay again.');
+  await expect(page.locator('main')).toContainText('If you have already paid, or your app says pending, do not pay again.');
   await expect(page.locator('h1:visible')).toHaveCount(1);
   await expect(page.locator('main a:visible')).toHaveAttribute('href', /^https:\/\/wa\.me\//);
   await expect(page).toHaveURL(/\/pay\/$/);

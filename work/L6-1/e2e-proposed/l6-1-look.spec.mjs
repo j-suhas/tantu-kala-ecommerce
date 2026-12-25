@@ -3,7 +3,7 @@
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
 import { readQr } from '../../L3-3/e2e-proposed/qr-read.mjs';
-import { NOT_TO_PAY, PAY, amount, giveUp, id, open, pass, pretend, tap, view } from './help.mjs';
+import { NOT_TO_PAY, PAY, amount, giveUp, id, open, pass, pretend, show, tap, view } from './help.mjs';
 
 const { PNG } = createRequire(import.meta.url)('pngjs');
 const MINUTE = 60_000;
@@ -13,7 +13,7 @@ const STATES = {
   '02-pay-qr-open': seen('pay', [PAY], async (p) => { if (await id(p, 'show-qr').count()) await tap(p, 'show-qr'); await expect(id(p, 'qr')).toBeVisible(); }),
   '03-pay-longest': seen('pay', [amount(9999999)]),
   '04-checked-again': seen('pay', [PAY, 'silent'], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(id(p, 'again')).toContainText('Checking'); }),
-  '04b-still-right': seen('pay', [PAY], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(id(p, 'again')).toContainText('Have you just paid?'); }),
+  '04b-still-right': seen('pay', [PAY], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(id(p, 'again')).toContainText('Do not pay again'); }),
   '05-changed': seen('pay', [PAY, amount(700)], async (p) => { await pass(p, MINUTE + 1000); await tap(p, 'copy-amount'); await expect(p.locator('#paylink .co-notice')).toBeVisible(); }),
   '06-copy-refused': seen('pay', [PAY], async (p) => { await p.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: () => Promise.reject() } })); await tap(p, 'copy-upi'); await expect(p.locator('.co-err')).toBeVisible(); }),
   '07-opening': { replies: ['silent'], do: async (p) => { await open(p); await view(p, 'opening'); } },
@@ -107,6 +107,30 @@ test('"Paid already?" stands before the pay button, also at 320 px', async ({ pa
   const top = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
   await expect(id(page, 'paid-already')).toBeInViewport({ ratio: 1 });
   expect(await top('paid-already')).toBeLessThan(await top('pay-app'));
+});
+
+test('on a laptop of 1366 x 768 the whole QR code and "do not pay again" are in sight together', async ({ page, context, isMobile }) => {
+  test.skip(isMobile);
+  for (const height of [657, 625]) {
+    await page.setViewportSize({ width: 1366, height });
+    await pretend(context, PAY);
+    await open(page);
+    await view(page, 'pay');
+    await expect(id(page, 'qr')).toBeInViewport({ ratio: 1 });
+    await expect(id(page, 'paid-already')).toBeInViewport({ ratio: 1 });
+  }
+});
+
+test('"Checking" is in sight on a low screen, also from the top of the page', async ({ page, context }) => {
+  await page.setViewportSize({ width: 740, height: 360 });
+  await pretend(context, PAY, 'silent');
+  await open(page);
+  await view(page, 'pay');
+  await pass(page, MINUTE + 1000);
+  await show(page, 'hidden');
+  await show(page, 'visible');
+  await expect(id(page, 'again')).toContainText('Checking');
+  await expect(id(page, 'again')).toBeInViewport({ ratio: 1 });
 });
 
 test('the pay button stands on the first screen of a small phone', async ({ page, context, isMobile }) => {

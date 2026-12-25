@@ -11,9 +11,10 @@ import { Notice, PROBLEM, Payee, WhatsApp } from '../checkout/parts';
 import { useCopying, useTapGuard } from '../checkout/screen';
 import { moved } from '../checkout/taps';
 import Opening, { HEADING } from './Opening';
-import { WORDS, isFresh, isOld, question, viewOf, type Read, type View } from './view';
+import { DONT, WORDS, isFresh, isOld, question, viewOf, type Read, type View } from './view';
 
 const STILL = 'pl-still';
+const CHANGED = 'pl-changed';
 
 /** What the page needs from the shop's settings, worked out when the site is built. */
 export interface PayShop {
@@ -32,6 +33,8 @@ interface Now {
   changed: boolean;
   /** She may have paid since the amount came first, and it is still the same. */
   still: boolean;
+  /** She pressed a way to pay, and the page asked first: nothing was copied or opened. */
+  tapped: boolean;
   /** Counts how often she has to be told so. */
   told: number;
 }
@@ -40,7 +43,7 @@ interface Now {
 export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }) {
   const mine = typeof link === 'object' ? link : null;
   /** In a ref, so that a second tap sees what the first one did before the page is drawn again. */
-  const state = useRef<Now>({ view: mine ? 'opening' : link === 'none' ? 'none' : 'invalid', amount: 0, asked: 0, busy: false, changed: false, still: false, told: 0 });
+  const state = useRef<Now>({ view: mine ? 'opening' : link === 'none' ? 'none' : 'invalid', amount: 0, asked: 0, busy: false, changed: false, still: false, tapped: false, told: 0 });
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
   const gone = useRef(false);
@@ -49,12 +52,13 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
     draw(0);
   };
 
-  async function ask() {
+  /** `tapped`: she pressed a way to pay, and got this question instead. */
+  async function ask(tapped = false) {
     const { view, amount, changed, told } = state.current;
     if (!mine || state.current.busy) return;
     const asked = Date.now();
     // On the pay screen the way to pay is out of sight until the answer is there; everywhere else there is none.
-    set({ busy: true, view: view === 'pay' ? view : 'opening' });
+    set({ busy: true, tapped, view: view === 'pay' ? view : 'opening' });
     const answer = await payInfo(mine);
     if (gone.current) return;
     const now = viewOf(answer, shop.canPay);
@@ -68,19 +72,20 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
   function check(): boolean {
     const { view, asked, busy } = state.current;
     if (view === 'pay' && !busy && isFresh(asked, Date.now())) return true;
-    void ask();
+    void ask(true);
     return false;
   }
-  /** She tapped the button to a UPI app, and was away since. */
-  const paying = useRef(false);
+  /** The page was out of sight while the way to pay stood here, so she may have paid: with the app, a copied UPI ID or a saved QR code. */
+  const away = useRef(false);
   /** When she comes back to the page. */
   function look() {
     const { view, asked, busy, told } = state.current;
-    if (document.visibilityState !== 'visible' || (view !== 'pay' && view !== 'rest')) return;
+    if (document.visibilityState !== 'visible') return void (away.current ||= view === 'pay');
+    if (view !== 'pay' && view !== 'rest') return;
     if (!isFresh(asked, Date.now())) void ask();
-    else if (paying.current && !busy) set({ still: true, told: told + 1 });
+    else if (away.current && !busy) set({ still: true, tapped: false, told: told + 1 });
     else return;
-    paying.current = false;
+    away.current = false;
   }
   /** A QR code is a way to pay without a tap, so it may not stand here for hours. The clock counts: timers sleep with the computer. */
   function tick() {
@@ -107,7 +112,7 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
     };
   }, []);
 
-  const { view, amount, busy, changed, still, told } = state.current;
+  const { view, amount, busy, changed, still, tapped, told } = state.current;
   const again = busy && view === 'pay';
 
   /** A new element for each screen and amount, so that no button turns into another one under her finger. */
@@ -120,7 +125,7 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
     moved();
     if (was !== screen) setCopied(null);
     if (!was && view === 'opening') return; // the built page says the same already
-    const line = view === 'pay' && still ? document.getElementById(STILL) : null;
+    const line = view === 'pay' ? document.getElementById(still ? STILL : CHANGED) : null;
     const at = line ?? document.getElementById(PROBLEM) ?? document.getElementById(HEADING)!;
     at.focus({ preventScroll: true });
     // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
@@ -132,14 +137,17 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
   useLayoutEffect(moved, [copied?.ok === false && copied.what]);
 
   const [title, text] = WORDS[view];
-  const ref = mine?.ref;
+  const known = !!amount || view === 'noUpi' || view === 'paid' || view === 'closed';
+  /** The order, once our script has said that it belongs to this link. */
+  const ref = known ? mine?.ref : undefined;
   const whatsapp = (label: string, second: boolean) => (
     <WhatsApp href={whatsappLink(question(view, ref))} second={second} testid="whatsapp">{label}</WhatsApp>
   );
   const retry = (label: string) => <button class="co-btn" type="button" data-testid="retry" onClick={() => void ask()}>{label}</button>;
   const problem = view === 'offline' || view === 'fault' || view === 'stuck';
-  const known = view === 'pay' || view === 'noUpi' || view === 'paid' || view === 'closed' || view === 'rest';
 
+  const nothing = tapped && 'We checked your order first, so nothing was copied or opened. ';
+  const dont = <strong>Paid, or does your app say pending? Do not pay again.</strong>;
   const until = (
     <>
       This page shows the amount until we have checked your payment.{' '}
@@ -159,19 +167,25 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
             <span class="co-num" data-testid="order-ref">{ref}</span>
           </div>
         )}
-        {changed && view === 'pay' && <Notice title="The amount of this order has changed">Pay only the amount you see here now. If you have already paid, do not pay again. Message us.</Notice>}
+        {changed && view === 'pay' && (
+          <div id={CHANGED} tabIndex={-1} data-testid="changed">
+            <Notice title="The amount of this order has changed">{!still && nothing}Pay only the amount you see here now. {DONT}</Notice>
+          </div>
+        )}
         {problem ? <Notice title={title} problem>{text}</Notice> : <p>{text}</p>}
+        {!!amount && (view === 'invalid' || view === 'limit') && <p>{DONT}</p>}
         {view === 'pay' && (
           <>
-            {!still && <p data-testid="paid-already">Paid already? Do not pay again. {until}</p>}
+            {!still && <p data-testid="paid-already">{dont} {until}</p>}
             <div class={again ? 'pl-again' : undefined} role="status">
-              {(again || still) && (
-                <p class="co-notice pl-line" id={STILL} tabIndex={-1} data-testid="again">
-                  {again ? 'Checking your order again. This can take up to half a minute.' : <><strong>Have you just paid? Do not pay again.</strong>{until}<br />Not paid yet? The amount is still right.</>}
-                </p>
-              )}
+              {again && <p class="co-notice pl-line" data-testid="again">Checking your order again. This can take up to half a minute.</p>}
             </div>
-            <div class={again ? 'pl-hidden' : undefined} data-testid="ways" onClick={(e) => void (paying.current ||= !e.defaultPrevented && !!(e.target as Element).closest('a[href^="upi:"]'))}>
+            {!again && still && (
+              <p class="co-notice pl-line" id={STILL} tabIndex={-1} data-testid="again">
+                {dont}{until}<br />{nothing}Not paid yet? The amount is still right{tapped && ', so tap the button again'}.
+              </p>
+            )}
+            <div class={again ? 'pl-hidden' : undefined} data-testid="ways">
               <UpiPay orderRef={ref!} total={amount} payee={<Payee {...shop} />} check={check} copyButton={copyButton} copyError={copyError}>
                 {whatsapp('Confirm my payment on WhatsApp', true)}
                 <p class="co-small">No refund once we start making your order. <a class="co-link" href="/terms/" target="_blank">Read the terms</a></p>

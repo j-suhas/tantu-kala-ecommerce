@@ -1,6 +1,6 @@
 # Handoff: L6-1 part B, the page `/pay/`
 
-- Branch: `task/L6-1-b-page`, not pushed. Rulings B1 to B15 in `rulings-b.md`, design in `gates-b.md`, pictures in `screens/`
+- Branch: `task/L6-1-b-page`, not pushed. Rulings B1 to B20 in `rulings-b.md`, design in `gates-b.md`, pictures in `screens/`
 - Status: done, closed by `PAYLINK_OPEN` in `src/components/paylink/open.ts` (`false`)
 
 ## Done
@@ -48,7 +48,7 @@ Do not send links before step 3: until then `/pay/` is a page that does not exis
 
 ## Known, not solved
 
-- Paid by another way and not marked yet: the script still says "to pay", and the page shows the amount. Only the sentence "Paid already? Do not pay again" stands against it
+- Paid by another way and not marked yet: the script still says "to pay", and the page shows the amount. Only the sentence "Paid, or does your app say pending? Do not pay again" stands against it
 - The browser's own history can keep the address of the first call, with the token. The page can only clear its own entry
 
 ## Not checked
@@ -64,7 +64,24 @@ A real phone, a UPI app, the browser inside WhatsApp, TalkBack and VoiceOver, th
 | 3 | "The amount of this order has changed" stays | the same test, one more check |
 | 4, R-24 | `site.ts` cleans the address itself. If the next file does not come: "This page did not load", WhatsApp, and the same link tapped again loads the page anew | file held back, and refused |
 | 5 | Every body is noted; only `order.payInfo` may hold reference or token. The test makes an event first | was green: no event held one |
-| 6 | `once.patch`; this file | – |
+| 6 | One retry, applied by the lead; this file | – |
+
+## Fix round 2 (device test)
+
+| Point | Repair | Test, red before unless said |
+| --- | --- | --- |
+| Major 1, R-09 | The warning shows after every return to the page, whatever was tapped (rulings B18, B19) | the tester's two; `l6-1-pay`: no tap, UPI ID, amount, QR code, twice each. A mere focus moves nothing |
+| Minor 1 | Was right already in facc1cb. The rule no longer depends on the order of the style files | the tester's, green before |
+| Minor 2 | "We checked your order first, so nothing was copied or opened", and "tap the button again" | tap with an old answer; changed amount |
+| Minor 3 | "Paid, or does your app say pending? Do not pay again.", also on the fault screens | the same tests, one unit |
+| Minor 4 | The notice of a changed amount gets the focus | changed amount |
+| Minor 5 | The warning is read by its focus only; "Checking" stays a status | line outside any live region |
+| Minor 6 | From 1024 px: reference on one line, column 44rem, less space above "Pay by UPI" | 1366 wide, page 657 and 625 px high |
+| Minor 7 | Reference on every screen and in the message once the script has confirmed the link | offline after a good answer; refused after a good answer; one unit |
+| Nit 1 | "Checking" sticks to the lower edge too | 740 x 360 |
+| Nit 4 | Ruling B20 | refused after a good answer |
+
+Left as they are: Minor 8 (accepted), Nit 2 (hiding the sentence would move the page) and Nit 3.
 
 ## Checked after fix round 1
 

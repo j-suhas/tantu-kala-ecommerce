@@ -74,8 +74,9 @@ describe('the words', () => {
     for (const v of views.filter((v) => !['opening', 'pay', 'invalid', 'limit'].includes(v))) expect(WORDS[v].join(' '), v).toMatch(/do not pay/i);
   });
   it('a phone that dropped the page while she paid lands on "open it again": not paying twice comes first', () =>
-    expect(WORDS.none[1]).toMatch(/^If you have already paid, do not pay again\./));
-  it('the reference goes into the message only after our script knew it, and never the token', () => {
-    for (const v of views) expect(question(v, REF).includes(REF), v).toBe(['pay', 'noUpi', 'paid', 'rest', 'closed'].includes(v));
+    expect(WORDS.none[1]).toMatch(/^If you have already paid, or your app says pending, do not pay again\./));
+  it('the reference goes into every message once our script knew it, and none names an order without it', () => {
+    for (const v of views) expect(question(v, REF), v).toContain(REF);
+    for (const v of ['opening', 'none', 'invalid', 'limit', 'offline', 'fault', 'stuck'] as View[]) expect(question(v), v).toBe('Hello, my payment link does not open. Can you help me?');
   });
 });

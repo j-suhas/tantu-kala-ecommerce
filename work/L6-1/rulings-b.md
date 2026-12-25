@@ -19,5 +19,8 @@ The lead confirmed B1 to B5; B3 and B10 as repaired in fix round 1. **C** = plea
 | B13 | The payee sentence, its owner marker and the order of the pay part are those of the checkout | One place for the name (`payeeText`), one `UpiPay` | – |
 | B14 | No ring around the heading or the notice when the page itself puts the focus there | They cannot be pressed; on load it looked like a frame around the title. Links and buttons keep theirs | One CSS rule |
 | B15 | One automatic retry, as the brief says, needs `address.patch`: `src/lib/api.ts` has two now | `src/lib` is not mine to change | – |
-| B16 C | Back from the UPI app within a minute she sees the line about paying twice too, without a new question | Most payments take less than a minute, and the page had said nothing then | Three lines |
+| B16 C, replaced by B18 | Back from the UPI app within a minute she sees the line about paying twice too, without a new question | Most payments take less than a minute, and the page had said nothing then | Three lines |
 | B17 | The line about paying twice takes the place of "Paid already?" once it shows | The same words twice, one above the other, are read by nobody | One condition |
+| B18 | The line about paying twice shows whenever the page was out of sight while the way to pay stood there, whatever she tapped. Back from WhatsApp or the terms shows it too | The browser cannot say which app she was in. Once too often does no harm | One flag |
+| B19 | The window getting the focus back, without having been out of sight, does nothing while the answer is under a minute old. After that the page asks again, and with the same amount the line shows | A computer whose code was scanned with a phone never hides the page. Once a minute at most, and it is news she needs | One condition |
+| B20 | "Not valid" and "Too many tries" speak of a payment only if this page had shown an amount before | Only then could she have paid from here | One condition |
