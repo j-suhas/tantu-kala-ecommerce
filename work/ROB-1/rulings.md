@@ -22,3 +22,13 @@ Photos: folder named after the request inside "Tantu Kala photos", file `<id>-ph
 5. **None stays longer than 56 days**, even when there are fewer than 8: the privacy page promises that. The new good one always stays.
 6. **"(not checked)" in the name until it is checked**; removed after a day. Old ones are removed for good, not into the bin. A failed night tries again the next night.
 7. **The harness of the tests needs three lines** (`harness.patch`): without it the older tests of the nightly job fail, because the harness knows no zip. The stand-ins are in `tests/gs/drive-kit.mjs`.
+8. **The rows with the phone are emptied last**, photos and pieces first. So the phone still leads to the rest after a run that broke off.
+9. **More goes than the brief lists:** tracking number, company, email, budget and occasion (free text), and the choices inside `cart`. The review of an erased order loses text and name and is no longer approved (R-57). In Uploads `id` goes too, or the nightly email would ask her for the photo.
+10. **An unpaid order becomes `Cancelled`, a request that is New or Quoted `Declined`.** Else the morning email asks her to remind or answer somebody she cannot reach. To confirm. Cost if wrong: a customer who pays after that lands in the list "Says they paid, but the order was closed".
+11. **"Not finished" is wider than paid and not delivered:** also `Payment claimed`, a late "I've paid" nobody looked at, an unpaid order with a payment number, and an unknown status. With No, the request and the Customers row of that order stay too.
+12. **One reference in rows of two phones:** its pieces, review and photos stay, and she is told. Erasing data of somebody else is worse than a rest she has to look at.
+13. **The phone in other rows or tabs of her own is named, not erased.** Only `error` in Log is emptied by itself.
+14. **A repeat of the old order message after erasing makes one new order.** Its key is gone, as the brief asks, so the script cannot know it. To confirm. Cost if wrong: the details are back in the Sheet, in an order that closes after 72 hours if nobody pays.
+15. **The Log gets a row `erase` with time and references** (R-57), at the start too: they are the way to the emails when the last window is lost.
+16. **Photos are found by the name of folder and file**, never by the link in the row, which can be a wrong one after a sort. They are deleted for good, not into the bin.
+17. **Receipts and labels** (no task builds them yet): the link stays and she is told. The task that builds them must delete the files here.

@@ -231,6 +231,13 @@ describe('the nightly job makes one a week', () => {
     expect(s.g.mail).toHaveLength(1);
     expect(s.rows('Log').map((r) => r.action)).not.toContain('old');
   });
+  test('an order that comes in after the check of the night is in the copy too', () => {
+    const s = ready();
+    let locks = 0;
+    s.g.fail.lock = () => { if (++locks === 2) put(s, 'TK-260101-CCCC'); }; // the check had the first one
+    expect(night(s)).toBe('OK');
+    expect(opened(files(s)[0]).Orders.map((r) => r[0])).toContain('TK-260101-CCCC');
+  });
   test('a time in LAST_BACKUP that cannot be right counts as none', () => {
     for (const LAST_BACKUP of ['zebra', new Date(NOON + 90 * DAY).toISOString()]) {
       const s = ready({ LAST_BACKUP });
