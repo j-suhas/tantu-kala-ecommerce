@@ -50,6 +50,29 @@ describe('unknown field names', () => {
   });
 });
 
+// Final review 3.3: a discount under a wrong name must not leave the shop selling at full price.
+describe('a price or discount under a name the shop does not read', () => {
+  const said = (name: string) =>
+    `a-thing: ${name}: is not a field name, so the shop would ignore it. The shop reads "price" (the full price in rupees, such as 149) and "discountPercent" (10 means 10% off). Write one of these and remove "${name}"`;
+  test.each(['discount', 'offer', 'salePrice', 'mrp', 'sale_price', 'Discount', 'offerPrice', 'discountPct', 'off', 'percentOff', 'MRP', 'finalPrice', 'cost', 'rupees', 'sellingprice', 'amount', 'deal'])(
+    '"%s" stops the check and names the two fields',
+    (name) => {
+      expect(one({ [name]: 10 })).toEqual([said(name)]);
+      expect(warnings([minimal({ [name]: 10 })], 'unknown-field')).toEqual([]);
+    },
+  );
+  test.each(['colour', 'material', 'wholesale', 'occasionNote', 'offWhiteShade', 'rating', 'saleable', 'costume', 'notes'])(
+    '"%s" stays a warning',
+    (name) => {
+      expect(one({ [name]: 'x' })).toEqual([]);
+      expect(warnings([minimal({ [name]: 'x' })], 'unknown-field')).toHaveLength(1);
+    },
+  );
+  test('a slip in "price" still names "price" alone', () => {
+    expect(one({ prise: 100 })).toEqual(['a-thing: prise: is not a field name, and "price" is already there; check which field you meant before changing it']);
+  });
+});
+
 describe('names, slugs and pictures', () => {
   test('a name with a space at the start or end is a warning', () => {
     expect(one({ name: 'A thing ' })).toEqual([]);

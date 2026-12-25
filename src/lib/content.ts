@@ -104,6 +104,17 @@ function nearest(word: string, known: string[]): string | undefined {
   return best;
 }
 
+// A name about money that the shop does not know. It must stop: a warning would leave the piece at full price.
+const MONEY_PART = /price|discount|mrp/i;
+const MONEY_WORDS = ['offer', 'sale', 'percent', 'deal', 'cost', 'amount', 'rupees', 'rs'];
+/** `salePrice`, `sale_price` and `MRP` are read as their words. "off" counts only at the end, as in `percentOff`. */
+function aboutMoney(name: string): boolean {
+  const words = name.replace(/([a-z])([A-Z])/g, '$1 $2').toLowerCase().split(/[^a-z]+/).filter(Boolean);
+  return MONEY_PART.test(name) || words.at(-1) === 'off' || words.some((w) => MONEY_WORDS.includes(w));
+}
+/** Not a field, too far from one to be a typing slip, and about money. */
+const unreadMoney = (name: string) => !FIELDS.includes(name) && !nearest(name, FIELDS) && aboutMoney(name);
+
 const slugFrom = (text: string) =>
   text.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, SLUG_MAX).replace(/^-+|-+$/g, '');
 
@@ -196,6 +207,13 @@ export function validateProducts(
     }
 
     for (const key of Object.keys(p)) {
+      if (unreadMoney(key)) {
+        fail(
+          key,
+          `is not a field name, so the shop would ignore it. The shop reads "price" (the full price in rupees, such as 149) and "discountPercent" (10 means 10% off). Write one of these and remove "${key}"`,
+        );
+        continue;
+      }
       const meant = FIELDS.includes(key) ? undefined : nearest(key, FIELDS);
       if (!meant) continue;
       // Renaming onto a field that exists would leave it written twice, and one of the two would go.
@@ -350,7 +368,7 @@ export function auditProducts(products: RawProduct[], taxonomy: TaxonomyConfig):
       warn('name-space', 'name', `${show(p.name)} has a space at the start or end; write ${show(p.name.trim())}`);
     }
     for (const key of Object.keys(p)) {
-      if (!FIELDS.includes(key) && !nearest(key, FIELDS)) {
+      if (!FIELDS.includes(key) && !nearest(key, FIELDS) && !aboutMoney(key)) {
         warn('unknown-field', key, 'the shop does not read this field, so it changes nothing; remove it');
       }
     }
