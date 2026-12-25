@@ -29,7 +29,8 @@ test('copying the UPI ID moves no other button under the finger', async ({ page 
   expect(await under()).toBe('copy-note');
 });
 
-test('the QR code can still be read when the browser darkens the page', async ({ page }) => {
+test('the QR code can still be read when the browser darkens the page', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'only Chrome darkens a page by itself');
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setAutoDarkModeOverride', { enabled: true }); // Chrome's "darken websites"
   await open(page);
