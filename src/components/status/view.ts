@@ -5,7 +5,7 @@ import type { OrderStatus } from '../../lib/types';
 
 /** Any dash or space may stand between the parts, or none. A letter or digit is never changed or guessed. */
 export function readRef(typed: string): Checked {
-  const v = unhide(typed).trim().toUpperCase();
+  const v = unhide(typed).replace(/[*_~]/g, '').trim().toUpperCase(); // WhatsApp writes bold as *TK-…*
   if (!v) return { ok: false, message: 'Please enter your order reference.' };
   const [, day, end] = /^#?TK[\s\p{Pd}]*(\d{6}|\d{4})[\s\p{Pd}]*([\dA-Z]{4})\.?$/u.exec(v) ?? [];
   return day ? { ok: true, value: `TK-${day}-${end}` } : { ok: false, message: 'Please check the reference. It looks like TK-000000-XXXX.' };

@@ -21,6 +21,7 @@ describe('the reference', () => {
     ['TK\u2011000000\u2011FAKA', NEW],
     ['\u200eTK-000000-FAKA\u200f', NEW],
     ['TK-000000-FAKA.', NEW],
+    ['*TK-000000-FAKA*', NEW],
     ['tk-0000-fa4e', OLD],
     ['TK0000FA4E', OLD],
     ['TK-0000-0000', 'TK-0000-0000'],

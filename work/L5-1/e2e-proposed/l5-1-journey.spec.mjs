@@ -117,7 +117,7 @@ test('offline: the client tries by itself, then Retry works', async ({ page, con
   const server = await pretend(context, (m, n) => (n <= 2 ? 'offline' : is('In making')));
   await open(page);
   await look(page);
-  await expect(id(page, 'waiting')).toHaveText('Checking. This can take up to 20 seconds.');
+  await expect(id(page, 'waiting')).toHaveText('Checking. This can take about 20 seconds.');
   await expect(page.getByRole('alert')).toContainText('Check your connection', { timeout: 10_000 });
   await id(page, 'retry').dblclick();
   await expect(id(page, 'status-title')).toHaveText('Being made');

@@ -28,6 +28,8 @@ interface Now {
   problem?: Problem;
   order?: Order;
   copied: 0 | 1 | 2;
+  /** For the ear only: an error under a field that has the focus already, so that no move of the focus reads it out. */
+  said?: string;
 }
 
 const questionAbout = (ref?: string) => (ref ? `Hello, I have a question about order ${ref}.` : 'Hello, I would like to know the status of my order.');
@@ -67,7 +69,12 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
     if (!at) return;
     at.focus({ preventScroll: true });
     // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
-    if (at.tagName === 'INPUT') return at.parentElement!.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+    if (at.tagName === 'INPUT') {
+      // With large text over a phone keyboard, label, hint and error are higher than what is left of the screen.
+      const box = at.parentElement!;
+      const fits = box.offsetHeight < 0.7 * (visualViewport?.height ?? innerHeight);
+      return (fits ? box : at).scrollIntoView({ block: fits ? 'nearest' : 'center', behavior: 'instant' });
+    }
     scrollTo({ top: 0, behavior: 'instant' });
     if (at.getBoundingClientRect().bottom > innerHeight) at.scrollIntoView({ block: 'start', behavior: 'instant' });
   }
@@ -81,6 +88,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
       // A line that is there is kept right while she types. A new one comes only with "Check status".
       errors: { ...errors, [field]: errors[field] && !checked.ok ? checked.message : undefined },
       busy: false,
+      said: undefined,
     });
   }
 
@@ -91,13 +99,15 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
     const [r, p] = [readRef(typed.ref), readPhone(typed.phone)];
     if (r.ok && p.ok) return void this.ask({ ref: r.value!, phone: p.value! });
     this.focus = r.ok ? 'os-phone' : 'os-ref';
-    this.set({ errors: { ref: r.ok ? undefined : r.message, phone: p.ok ? undefined : p.message } });
+    const errors = { ref: r.ok ? undefined : r.message, phone: p.ok ? undefined : p.message };
+    const isThere = document.activeElement?.id === this.focus;
+    this.set({ errors, answers: this.now.answers + 1, said: isThere ? errors.ref || errors.phone : undefined });
   };
 
   async ask(asked: Typed) {
     if (this.now.busy) return;
     const mine = ++this.turn;
-    this.set({ busy: true, errors: {} });
+    this.set({ busy: true, errors: {}, said: undefined });
     const answer = await orderStatus(asked); // two tries at most, 21 seconds
     if (mine !== this.turn) return;
     this.focus = answer.ok ? RESULT : PROBLEM;
@@ -108,7 +118,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
   form(typed: Typed) {
     this.turn++;
     this.focus = TITLE;
-    this.set({ typed, order: undefined, problem: undefined, errors: {}, busy: false });
+    this.set({ typed, order: undefined, problem: undefined, errors: {}, busy: false, said: undefined });
   }
 
   async copy(text: string) {
@@ -198,7 +208,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
     const [title, text] = problem ? PROBLEMS[problem] : [];
     const notice = problem && <Notice key={s.answers} title={title!} problem>{text}</Notice>;
     // Last on the page: nothing above it moves when it gets its words.
-    const waiting = <p role="status" data-testid="waiting">{busy ? 'Checking. This can take up to 20 seconds.' : ''}</p>;
+    const waiting = <p role="status" data-testid="waiting">{busy ? 'Checking. This can take about 20 seconds.' : ''}</p>;
     const button = (word: string) => (busy ? <><span class="co-spin" aria-hidden="true" />Checking</> : word);
     const state = { 'aria-busy': busy || undefined, 'aria-disabled': busy || undefined };
 
@@ -256,6 +266,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
           <button class="co-btn" type="submit" data-testid="check" disabled={!ready} {...state}>{button('Check status')}</button>
         </form>
         <Ask about={problem && asked.ref} />
+        <p class="co-unseen" role="status" data-testid="said">{s.said && <span key={s.answers}>{s.said}</span>}</p>
         {waiting}
       </>
     ));

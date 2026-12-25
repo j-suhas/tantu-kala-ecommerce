@@ -25,7 +25,8 @@ test('finding D1: an error that appears under the focused phone field is announc
   expect(await page.evaluate(() => window.heard.length)).toBeGreaterThan(0);
 });
 
-test('finding D2: what is typed while the script loads stays, also after a reload', async ({ context, page }) => {
+// Accepted by the lead: nothing tells her typing from what the browser filled in, which on a shared phone can be a stranger's.
+test.fixme('finding D2: what is typed while the script loads stays, also after a reload', async ({ context, page }) => {
   await pretend(context, () => is('Paid'));
   await open(page);
   await context.route(/\.js(\?|$)/, async (route) => {
