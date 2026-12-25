@@ -69,7 +69,7 @@ A real phone, a UPI app, the browser inside WhatsApp, TalkBack and VoiceOver, th
 ## Checked after fix round 1
 
 - Build and all eight `check:`: exit 0. Vitest 5,126 passed, 1 todo. `test:uat` 88 passed, 0 failed, 12 todo (known)
-- This page: `l6-1-pay` passes on three devices, and `l6-1-look` found one fault on all three: "Message us" stuck out by 3 pixels at 320 px with text at 200%. After one CSS line for it: `l6-1-look` again, all passed (android-small 28, iphone 27, desktop 26). `l6-1-pay` was not repeated after that line, nor vitest as a whole
+- This page: `l6-1-pay` passes on three devices, and `l6-1-look` found one fault on all three: "Message us" stuck out by 3 pixels at 320 px with text at 200%. After one CSS line for it: `l6-1-look` again, all passed (android-small 28, iphone 27, desktop 26). `l6-1-pay` was not repeated after that line; vitest was, on the final code, with the same result
 - The page's own script: 8,345 bytes, 224 more
 - L3-3 was not run again: no file of the checkout changed in this round
 
