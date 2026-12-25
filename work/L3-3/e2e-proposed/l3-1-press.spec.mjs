@@ -120,7 +120,8 @@ for (const [name, now] of [['another bag', [{ slug: 'full-1000', qty: 1 }]], ['a
   test(`C3: "Try again" shows the order that is sent, not ${name} of now`, async ({ page, context }) => {
     test.setTimeout(90_000);
     let up = false;
-    await answer(page, (b) => (up ? { ...saved()(b), wait: 1500 } : 'offline'));
+    const hold = holdAnswer();
+    await answer(page, (b) => (up ? { ...saved()(b), until: hold.until } : 'offline'));
     await ready(page);
     await button(page).click();
     await expect(id(page, 'retry')).toBeVisible({ timeout: 30_000 });
@@ -134,6 +135,7 @@ for (const [name, now] of [['another bag', [{ slug: 'full-1000', qty: 1 }]], ['a
     await expect(id(page, 'sent-order')).toContainText('1 × Sample piece A');
     await expect(id(page, 'quote-only')).toHaveCount(0);
     await expect(page.locator('#checkout')).not.toContainText('₹800');
+    hold.release();
     await expect(id(page, 'order-total')).toHaveText('₹649');
   });
 

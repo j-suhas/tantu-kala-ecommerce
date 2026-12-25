@@ -1,7 +1,7 @@
 // L3-1 part B, S1: two tabs share one key. An order of another tab is shown as her own only when this tab sent the
 // very same message. A tab that sent something else, or was refused, keeps her details and says what happened.
 import { test, expect } from '@playwright/test';
-import { NO, WHO, answer, closeNetwork, fill, openBag, saved, storage } from './bag-shop.mjs';
+import { NO, WHO, answer, closeNetwork, fill, holdAnswer, openBag, saved, storage } from './bag-shop.mjs';
 
 const A = [{ slug: 'full-500', qty: 1 }];
 const MORE = [...A, { slug: 'full-200', qty: 2 }];
@@ -20,11 +20,12 @@ const PRICES = NO({
 const GONE = NO({ code: 'UNAVAILABLE', message: 'x', retryable: false, detail: { slugs: ['full-200'] } });
 const second = ({ payload }) => ({ ok: true, data: { ref: 'TK-000000-FAKB', total: payload.clientTotals.total, status: 'Placed', claimToken: 'FAKE-claim-token-00002' } });
 
-/** Two tabs with one bag. The first one is on its way with A when this gives them back. */
-async function two(page, context, who, bag, waitForA, ...replies) {
+/** Two tabs with one bag. The first one is on its way with A when this gives them back, and gets its answer at letA(). */
+async function two(page, context, who, bag, ...replies) {
+  const hold = holdAnswer();
   const other = await context.newPage();
   await closeNetwork(other);
-  const sentA = await answer(page, (b) => ({ ...saved()(b), wait: waitForA }));
+  const sentA = await answer(page, (b) => ({ ...saved()(b), until: hold.until }));
   const sentB = await answer(other, ...replies);
   for (const [p, w] of [[page, WHO], [other, who]]) {
     await openBag(p, A);
@@ -38,7 +39,12 @@ async function two(page, context, who, bag, waitForA, ...replies) {
     await expect(id(other, 'bag-line')).toHaveCount(bag.length);
     await other.waitForTimeout(800); // a press right after a change does not count
   }
-  return { other, sentA, sentB };
+  return { other, sentA, sentB, letA: hold.release };
+}
+/** The message of the other tab is out, and what comes back at once is there. */
+async function sentBy(other, sentB) {
+  await expect.poll(() => sentB.length).toBeGreaterThan(0);
+  await other.waitForTimeout(300);
 }
 /** What the other tab must say, and must not. */
 async function notHers(other) {
@@ -51,13 +57,18 @@ async function notHers(other) {
 test.beforeEach(({ page }) => closeNetwork(page));
 
 for (const [name, reply] of [['refused as a known key', KEY], ['no answer', 'offline'], ['new prices', PRICES], ['a piece sold out', GONE]])
-  for (const [when, waitForA, waitForB] of [['before the other tab has its order', 3000, 0], ['after it', 2500, 4000]])
+  for (const when of ['before the other tab has its order', 'after it'])
     test(`another address and one more piece, ${name} ${when}: her details stay, and it is not "placed"`, async ({ page, context }) => {
       test.setTimeout(90_000);
-      const first = reply === 'offline' ? () => (waitForB ? { ok: false, error: { code: 'x' }, wait: waitForB } : 'offline') : { ...reply, wait: waitForB };
-      const { other, sentA, sentB } = await two(page, context, OTHER, MORE, waitForA, first);
+      const late = when === 'after it';
+      const holdB = holdAnswer();
+      const first = !late ? reply : { ...(reply === 'offline' ? { ok: false, error: { code: 'x' } } : reply), until: holdB.until };
+      const { other, sentA, sentB, letA } = await two(page, context, OTHER, MORE, first);
       await press(other);
+      await sentBy(other, sentB);
+      letA();
       await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
+      holdB.release();
       await notHers(other);
       expect(sentB[0].key).toBe(sentA[0].key); // the case is real: one key, two messages
       expect(sentB[0].payload).not.toEqual(sentA[0].payload);
@@ -79,8 +90,10 @@ for (const [name, reply] of [['refused as a known key', KEY], ['no answer', 'off
     });
 
 test('only the address differs: the bag is empty then, the text is still there, and so are her details', async ({ page, context }) => {
-  const { other } = await two(page, context, OTHER, null, 2500, KEY);
+  const { other, sentB, letA } = await two(page, context, OTHER, null, KEY);
   await press(other);
+  await sentBy(other, sentB);
+  letA();
   await expect(id(other, 'place-failed')).toBeVisible();
   await notHers(other);
   await expect(id(other, 'bag-empty')).toBeVisible();
@@ -89,10 +102,11 @@ test('only the address differs: the bag is empty then, the text is still there, 
 });
 
 test('no answer, then to the shop and back after the other tab has its order: not "placed", details there', async ({ page, context }) => {
-  const { other } = await two(page, context, OTHER, MORE, 6000, 'offline');
+  const { other, letA } = await two(page, context, OTHER, MORE, 'offline');
   await press(other);
   await expect(id(other, 'placing')).toBeVisible();
   await other.goto('/shop/');
+  letA();
   await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
   await other.goto('/cart/');
   await notHers(other);
@@ -100,8 +114,10 @@ test('no answer, then to the shop and back after the other tab has its order: no
 });
 
 test('the same message, no answer here: the order of the other tab is hers, with its pieces', async ({ page, context }) => {
-  const { other, sentA, sentB } = await two(page, context, WHO, null, 2500, 'offline');
+  const { other, sentA, sentB, letA } = await two(page, context, WHO, null, 'offline');
   await press(other);
+  await sentBy(other, sentB);
+  letA();
   await expect(id(other, 'order-ref')).toHaveText('TK-000000-FAKA', { timeout: 30_000 });
   expect(sentB[0]).toEqual(sentA[0]);
   await expect(id(other, 'order-total')).toHaveText('₹489'); // 500 less 20% is 400, and 89
@@ -109,7 +125,8 @@ test('the same message, no answer here: the order of the other tab is hers, with
 });
 
 test('typed but never sent: the other order is not shown as hers, and her text stays', async ({ page, context }) => {
-  const { other } = await two(page, context, OTHER, MORE, 1500);
+  const { other, letA } = await two(page, context, OTHER, MORE);
+  letA();
   await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
   await notHers(other);
   await expect(id(other, 'field-address')).toHaveValue(OTHER.address);
