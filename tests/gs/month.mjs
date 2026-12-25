@@ -365,6 +365,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     const lateOnes = all.filter((o) => ['Expired', 'Cancelled'].includes(o.status) && o.claimedAt !== '' && o.claimedAt >= o.statusAt && (o.claimedAt > t - 7 * DAY || o.claimedAt > from));
     const closed = all.filter((o) => o.status === 'Expired' && o.statusAt > from && (o.claimedAt === '' || o.claimedAt < o.statusAt));
     const claimed = all.filter((o) => o.status === 'Payment claimed');
+    // The newest claim first (FIX, 1.3); one that she set by hand has no time and stands on top.
+    for (const l of [lateOnes, claimed]) l.sort((a, b) => (b.claimedAt === '' ? Infinity : +b.claimedAt) - (a.claimedAt === '' ? Infinity : +a.claimedAt) || 0);
     const lists = [
       ['Says they paid, but the order was closed. Look in your UPI app: found, then Mark paid, also when you will send it back (see Refund in the README); not found, then a WhatsApp message', lateOnes.map((o) => since(o) + (o.paymentRef === '' ? '' : '. A payment is noted in its row already: if you sent it back, do not send it again'))],
       ['Payment claimed, not checked yet. Look in your UPI app, then Mark paid', claimed.map(since)],

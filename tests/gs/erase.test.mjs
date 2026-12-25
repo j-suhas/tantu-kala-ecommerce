@@ -289,7 +289,7 @@ describe('rows of others', () => {
     const s = book();
     s.g.drive.length = 0;
     const { eraseTab_ } = s.ctx;
-    s.ctx.eraseTab_ = (sheet, job) => { if (sheet.getName() === 'Orders') throw new Error('away'); return eraseTab_(sheet, job); };
+    s.ctx.eraseTab_ = (tab, job) => { if (tab.name === 'Orders') throw new Error('away'); return eraseTab_(tab, job); };
     const text = erase(s);
     expect(text).toMatch(/^It is not finished/);
     expect(text).toMatch(new RegExp(`Photos not found.*${s.request.id}`));
