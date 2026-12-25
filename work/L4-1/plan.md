@@ -13,3 +13,5 @@ Tests first where there is logic; a commit after each step.
 At the end, side by side: `npm run build`, `npx vitest run`, `npm run test:uat`, every `check:*`; then the browser tests with one worker.
 
 Approved: lead, 24 Dec 2026
+
+Part B: `plan-b.md`. Approved: lead, 24 Dec 2026
