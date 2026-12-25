@@ -84,6 +84,9 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   });
 }
 
-// The custom order form. Started from here and not by a script of its page: Astro puts such a script into the
-// build also while the form is closed (REQUESTS_OPEN).
-if (REQUESTS_OPEN && document.getElementById('request')) void import('../components/request/custom');
+// The custom and the bulk request form. Started from here and not by a script of their page: Astro puts such a script
+// into the build also while the forms are closed (REQUESTS_OPEN). Each page loads its own form only.
+if (REQUESTS_OPEN) {
+  const form = document.getElementById('request');
+  if (form) void (form.dataset.pieces ? import('../components/request/bulk-form') : import('../components/request/custom'));
+}

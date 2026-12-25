@@ -6,7 +6,8 @@ import type { ComponentChildren } from 'preact';
 import { unhide } from '../../lib/api-guards';
 import { checkField, type Checked } from '../../lib/form-checks';
 import type { ApiActions } from '../../lib/types';
-import type { App } from './useRequest';
+import { requestMessage, type RequestMessage } from '../../lib/whatsapp';
+import type { App } from './sending';
 
 export type Payload = ApiActions['request.create']['payload'];
 export type Errors = Record<string, string>;
@@ -29,7 +30,7 @@ export interface Kind {
   path: (field: string) => string;
   labels: Record<string, string>;
   /** In the list of mistakes, where it differs from the label. */
-  listed: Record<string, string>;
+  listed: (field: string, form: AnyForm) => string | undefined;
   check: (field: string, typed: string | undefined, form: AnyForm) => Checked;
   build: (form: AnyForm, photoCount: number) => Built;
   /** The form again, from a message. */
@@ -45,6 +46,10 @@ export interface Kind {
   sent: string;
 /** From the top of the form to the name. */
   Fields: (field: FieldOf, app: App) => ComponentChildren;
+  /** After the contact fields. */
+  Last?: (field: FieldOf, app: App) => ComponentChildren;
+  /** One more line for the end screen. */
+  note?: () => string;
 }
 
 /** Fewest and most, as in contract.json. Characters, and pieces for `quantity`. */
@@ -100,6 +105,9 @@ export function collect(fields: readonly string[], path: (field: string) => stri
   return { errors, v, bad: Object.keys(errors).length > 0 };
 }
 
+/** `requestMessage` begins with a try that got no answer. Here nothing was sent yet. */
+export const afterHello = (hello: string, m: RequestMessage): string => [hello, ...requestMessage(m).split('\n\n').slice(1)].join('\n\n').trim();
+
 export const count = (n: number): string => `${n} photo${n === 1 ? '' : 's'}`;
 export const photoMessage = (requestId: string, n: number, type = 'custom'): string =>
   `Hello, my ${type} request ${requestId} is saved on your site, but I have no confirmation for ${count(n)} of it. I'll send ${n === 1 ? 'it' : 'them'} here.`;
@@ -131,8 +139,10 @@ export interface Saved {
 }
 export type Kept = { message: Message } | { saved: Saved };
 
-/** Only this tab, and only until it is done. Photos are never in it. `slot` of lib/bag would bring the whole cart along. */
-/** False when this browser did not take it: then a reload forgets the request. */
+/**
+ * Only this tab, and only until it is done. Photos are never in it. `slot` of lib/bag would bring the whole cart along.
+ * False when this browser did not take it: then a reload forgets the request.
+ */
 export function keepIn(slot: string, what: Kept | null): boolean {
   try {
     sessionStorage.removeItem(slot); // never an older request, also when the storage is full

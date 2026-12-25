@@ -1,21 +1,37 @@
-/** Puts a form on its page. Each type starts itself with it: custom.tsx (from src/scripts/site.ts, only while REQUESTS_OPEN is true). */
+/** Puts a form on its page. Each type starts itself with it: custom.tsx and bulk-form.tsx (from src/scripts/site.ts, only while
+ * REQUESTS_OPEN is true). */
 import { render } from 'preact';
 import RequestApp from './RequestApp';
 import type { Kind } from './rules';
+import { newRequest } from './sending';
 
 const root = document.getElementById('request')!;
 
 export function start(kind: Kind) {
+  let soon = false;
+  const app = newRequest(kind, () => {
+    if (soon) return;
+    soon = true;
+    queueMicrotask(show); // never inside an event: taking away the field with the focus is an event too
+  });
+  function show() {
+    soon = false;
+    render(<RequestApp kind={kind} app={app} />, root);
+    app.drawn();
+  }
   root.replaceChildren(); // the "getting ready" part of the page
-  render(<RequestApp kind={kind} />, root);
+  show();
+  return show;
 }
 
 // A double tap is one tap. The second one would land on what the first one brought under the finger: the next "Remove",
 // or WhatsApp on the last screen. A click from the keyboard has no `detail` and always counts.
-let last = { timeStamp: -1e9, clientX: 0, clientY: 0 };
+// "One more" (.rq-step) counts every time, as long as it is the same button.
+let last: any = { timeStamp: -1e9, clientX: 0, clientY: 0 };
 root.addEventListener('click', (e) => {
-  if (!e.detail || !(e.target as Element).closest('a, button')) return;
-  if (e.timeStamp - last.timeStamp < 500 && Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) < 24) {
+  const on = (e.target as Element).closest('a, button');
+  if (!e.detail || !on) return;
+  if (!(on.matches('.rq-step') && on.contains(last.target)) && e.timeStamp - last.timeStamp < 500 && Math.hypot(e.clientX - last.clientX, e.clientY - last.clientY) < 24) {
     e.preventDefault();
     e.stopPropagation();
   } else last = e;

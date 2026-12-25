@@ -2,7 +2,7 @@
 import { MAX_PHOTOS } from './photos';
 import { Bad, Row } from './parts';
 import { count } from './rules';
-import { PICKER, type App } from './useRequest';
+import { PICKER, type App } from './sending';
 
 export default function PhotoField({ app, label }: { app: App; label: string }) {
   const { shots, busy, files } = app.s;

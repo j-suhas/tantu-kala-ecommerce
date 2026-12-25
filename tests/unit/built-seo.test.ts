@@ -178,16 +178,16 @@ describe.skipIf(!built)('home and landing pages', () => {
   });
 });
 
-describe.skipIf(!built)('the custom request form (L4-1)', () => {
+describe.skipIf(!built)('the custom and bulk request forms (L4-1, L4-2)', () => {
   // The words that only its page, links, script, style and privacy lines hold.
-  const marks = /custom-order|tk_request_v1|request-form|\.rq-|rq-page|For a custom request:/;
+  const marks = /custom-order|bulk-order|tk_request_v1|tk_bulk_v1|request-form|\.rq-|rq-page|For a (?:custom|bulk) request:/;
   const found = built
     ? readdirSync(DIST, { recursive: true, encoding: 'utf8' }).map((f) => f.replace(/\\/g, '/')).filter((f) => marks.test(f) || (/\.(?:html|js|css|xml|json|txt)$|_(?:headers|redirects)$/.test(f) && marks.test(read(f))))
     : [];
 
   it(REQUESTS_OPEN ? 'is open: its page, script and privacy lines are there' : 'is closed: nothing of it is in the build', () => {
     if (!REQUESTS_OPEN) return expect(found).toEqual([]);
-    expect(found).toEqual(expect.arrayContaining(['custom-order/index.html', 'privacy/index.html']));
+    expect(found).toEqual(expect.arrayContaining(['custom-order/index.html', 'bulk-order/index.html', 'privacy/index.html']));
     expect(found.some((f) => f.endsWith('.js'))).toBe(true);
   });
 });

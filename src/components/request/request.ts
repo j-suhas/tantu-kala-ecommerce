@@ -1,6 +1,6 @@
 /** A custom request: its fields, the message that is sent, and the WhatsApp texts. */
 import { requestMessage, whatsappLink } from '../../lib/whatsapp';
-import { check, clean, collect, keepIn, keptIn, text, type Built, type Kept, type Message, type Payload } from './rules';
+import { afterHello, check, clean, collect, keepIn, keptIn, text, type Built, type Kept, type Message, type Payload } from './rules';
 
 export { LIMITS, check, photoMessage, todayInIndia, whyNot } from './rules';
 
@@ -33,15 +33,14 @@ export function buildRequest(form: Form, photoCount: number, today?: string): Bu
 /** The form again, from a message. */
 export const formOf = ({ type, photoCount, quantity, contact, ...rest }: Payload): Form => ({ ...rest, ...contact, quantity: quantity?.toString() }) as Form;
 
-/** Nothing was sent yet, so not with the first line that `requestMessage` has. Phone and email stay out. */
+/** Nothing was sent yet. Phone and email stay out. */
 export function formMessage(form: Form, photoCount: number): string {
   const v = (field: Field) => clean(form[field] ?? '', field === 'description');
   // As typed, also "about 10": the type wants a number, but it is only written down.
   const quantity = v('quantity').slice(0, 60) as unknown as number;
-  const rest = requestMessage({
+  return afterHello('Hello, I would like to ask for a custom piece.', {
     type: 'custom', description: v('description'), quantity, occasion: v('occasion'), neededBy: v('neededBy'), budget: v('budget'), name: v('name'), photoCount, key: null,
   });
-  return ['Hello, I would like to ask for a custom piece.', ...rest.split('\n\n').slice(1)].join('\n\n').trim();
 }
 
 /** A message that got no answer, or a refusal. */

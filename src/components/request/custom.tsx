@@ -13,7 +13,7 @@ start({
     description: 'What would you like made?', quantity: 'How many', occasion: 'Occasion', neededBy: 'Needed by', budget: 'Budget',
     name: 'Name', phone: 'Phone (WhatsApp)', email: 'Email',
   },
-  listed: { description: 'What you would like made' },
+  listed: (field) => (field === 'description' ? 'What you would like made' : undefined),
   check: (field, typed) => check(field as Field, typed),
   build: buildRequest,
   formOf,

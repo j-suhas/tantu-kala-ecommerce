@@ -3,7 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { newKey } from '../../lib/api';
 import { Bad, Good, Problem, Row, WhatsApp } from './parts';
 import { count, photoMessage, type FieldOf, type Kind, type Why } from './rules';
-import { HEADING, SENDING, goTo, idOf, useRequest, type Shot } from './useRequest';
+import { HEADING, SENDING, goTo, idOf, type App, type Shot } from './sending';
 
 const FAILED: Record<Why, [title: string, text: string]> = {
   unknown: ['We do not know if your request arrived', 'Check your connection, then retry. Retrying does not send it twice.'],
@@ -12,9 +12,8 @@ const FAILED: Record<Why, [title: string, text: string]> = {
   known: ['We may already have your first request', 'You changed it after you sent it, so we did not save this one. Send it on WhatsApp, or send it here as a new request.'],
 };
 
-export default function RequestApp({ kind }: { kind: Kind }) {
-  const app = useRequest(kind);
-  const { s, pressing, hp, send, done } = app;
+export default function RequestApp({ kind, app }: { kind: Kind; app: App }) {
+  const { s, send, done } = app;
   const { screen, form, errors, shots, saved, message } = s;
   const lost = (p: Shot) => (p.unsure ? 'We do not know if this photo arrived.' : 'This photo did not go through.');
   if (screen === 'sending') {
@@ -107,11 +106,13 @@ export default function RequestApp({ kind }: { kind: Kind }) {
   }
 
   if (screen === 'sent') {
+    const note = kind.note?.();
     const missing = saved!.photos - saved!.received;
     return (
       <div class="rq-stack" data-testid="request-sent">
         <h1 id={HEADING} tabIndex={-1}>{kind.sent}</h1>
         <p>This is not an order yet. We reply on WhatsApp with whether we can make it, and the price.</p>
+        {note && <p>{note}</p>}
         {saved!.received > 0 && <Good>{count(saved!.received)} received.</Good>}
         {missing > 0 && <p data-testid="missing">We have no confirmation for {count(missing)}. You can send {missing === 1 ? 'it' : 'them'} on WhatsApp.</p>}
         <div class="rq-ref">
@@ -141,7 +142,7 @@ export default function RequestApp({ kind }: { kind: Kind }) {
       onInput: (e: { currentTarget: { value: string } }) => app.change(f, e.currentTarget.value),
       // An empty field is only wrong at "Send request". And no new line while a button is pressed: it would move away
       // from under the finger, and the tap would be lost.
-      onBlur: () => !pressing.current && app.valueOf(f)?.trim() && app.recheck(f),
+      onBlur: () => !app.pressing && app.valueOf(f)?.trim() && app.recheck(f),
       ...attrs,
     };
     return (
@@ -158,7 +159,7 @@ export default function RequestApp({ kind }: { kind: Kind }) {
   };
 
   return (
-    <form class="rq-stack" method="post" noValidate onSubmit={app.onSubmit} onKeyDown={app.onKeyDown} onPointerDownCapture={(e) => void (pressing.current = !!(e.target as Element).closest('a, button, .rq-file'))} data-testid="request-form">
+    <form class="rq-stack" method="post" noValidate onSubmit={app.onSubmit} onKeyDown={app.onKeyDown} onPointerDownCapture={(e) => void (app.pressing = !!(e.target as Element).closest('a, button, .rq-file'))} data-testid="request-form">
       <h2 class="rq-unseen">Your request</h2>
       {s.summary && wrong.length > 0 && (
         <Problem title={`Check ${wrong.length} detail${wrong.length === 1 ? '' : 's'}`} seen={s.summary === 'seen'}>
@@ -172,7 +173,7 @@ export default function RequestApp({ kind }: { kind: Kind }) {
                 goTo(idOf(f));
               }}
             >
-              {kind.listed[f] ?? kind.labels[f]}
+              {kind.listed(f, form) ?? kind.labels[f]}
             </a>
           ))}
         </Problem>
@@ -181,9 +182,10 @@ export default function RequestApp({ kind }: { kind: Kind }) {
       {field('name', { needed: true, attrs: { autocomplete: 'name', autocapitalize: 'words' } })}
       {field('phone', { needed: true, hint: '10-digit mobile. We use it for this request and the order that may follow.', attrs: { type: 'tel', inputmode: 'tel', autocomplete: 'tel-national' } })}
       {field('email', { attrs: { type: 'email', inputmode: 'email', autocomplete: 'email', enterkeyhint: 'done' } })}
+      {kind.Last?.(field, app)}
       <div class="rq-trap" aria-hidden="true">
         {/* No word that a browser fills in by itself: a filled field refuses the request. */}
-        <label>Website <input ref={hp} type="text" name="website" tabIndex={-1} autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label>
+        <label>Website <input ref={app.hp} type="text" name="website" tabIndex={-1} autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore /></label>
       </div>
       <p class="rq-small">By sending this you agree to the Terms and the Privacy notice. Ask us and we delete your details and photos.</p>
       <p class="rq-links">{[['terms', 'Terms'], ['privacy', 'Privacy notice']].map(([path, title]) => (

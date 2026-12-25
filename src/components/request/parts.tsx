@@ -1,7 +1,7 @@
 /** Small pieces that both request forms use. */
 import type { ComponentChildren } from 'preact';
 import { whatsappLink } from '../../lib/whatsapp';
-import { PROBLEM, type Shot } from './useRequest';
+import { PROBLEM, type Shot } from './sending';
 
 export const Bad = ({ id, children }: { id?: string; children: ComponentChildren }) => (
   <p class="rq-err" id={id}><span class="rq-ic" aria-hidden="true">!</span><span>{children}</span></p>

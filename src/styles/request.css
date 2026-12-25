@@ -1,4 +1,4 @@
-/* The custom order page (mockup custom-order.html). Tokens only. Sizes are in rem where text sits inside, so the page
+/* The custom order and the bulk page (mockups custom-order.html, bulk-order.html). Tokens only. Sizes are in rem where text sits inside, so the page
    still fits a 320 px screen when the browser text is twice as large.
    ":global" because RequestPage.astro takes this file into its own style: the elements come from Preact and do not
    carry Astro's mark. A rule without it does nothing. */
@@ -81,11 +81,26 @@
   :global(.rq-spin) { border-color: CanvasText; border-top-color: transparent; }
 }
 
+/* The pieces from the bag, on the bulk page. */
+:global(.rq-line) { grid-template-columns: 72px minmax(0, 1fr); padding: var(--s4) 0; }
+:global(.rq-line > div) { min-width: 0; }
+:global(.rq-line img), :global(.rq-none) { width: 72px; height: 72px; background: var(--sand); border-radius: var(--radius); }
+:global(.rq-line b) { font-weight: 600; color: var(--umber); }
+:global(.rq-controls) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); margin-top: var(--s2); }
+:global(.rq-stepper) { display: inline-flex; max-width: 100%; align-items: center; gap: var(--s2); }
+:global(.rq-stepper .rq-input) { width: 3.5rem; min-height: var(--tap); padding: 0; text-align: center; font-weight: 600; }
+:global(.rq-step) { flex: none; width: var(--tap); height: var(--tap); padding: 0; font: 600 1.375rem/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); cursor: pointer; }
+:global(.rq-step:active) { background: var(--sand); }
+:global(.rq-step[aria-disabled='true']) { color: var(--muted); background: var(--sand); border: 1.5px dashed var(--muted); cursor: not-allowed; }
+:global(.rq-controls > .rq-err) { flex-basis: 100%; order: 1; }
+
 :global(.rq-words) { display: -webkit-box; margin: var(--s4) 0 0; overflow: hidden; padding-left: var(--s3); border-left: 3px solid var(--mustard); -webkit-box-orient: vertical; -webkit-line-clamp: 3; line-clamp: 3; }
 :global(.rq-ref) { padding: var(--s4) 0; text-align: center; border-top: 3px solid var(--mustard); border-bottom: 3px solid var(--mustard); }
 :global(.rq-ref > .rq-small), :global(.rq-num) { display: block; }
 :global(.rq-num) { font: 700 1.875rem/1.2 var(--font-display); color: var(--umber); user-select: all; }
 /* Room for "(WhatsApp)" when the text is twice as large: the links of a notice start under its icon. */
 @media (max-width: 339px) {
+  :global(.rq-line) { grid-template-columns: 56px minmax(0, 1fr); }
+  :global(.rq-line img), :global(.rq-none) { width: 56px; height: 56px; }
   :global(.rq-notice .rq-row) { margin-left: calc(-1.25rem - var(--s3)); }
 }
