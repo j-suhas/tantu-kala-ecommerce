@@ -43,10 +43,15 @@ export async function open(page) {
   await page.goto(URL);
   await page.locator('[data-testid="check"]:not([disabled])').waitFor();
 }
+/** A tap of its own. The page takes two taps at one place within half a second as one, and a test is faster than that. */
+export async function tap(locator) {
+  await locator.page().waitForTimeout(550);
+  await locator.click();
+}
 export async function look(page, ref = REF, phone = PHONE) {
   await id(page, 'field-ref').fill(ref);
   await id(page, 'field-phone').fill(phone);
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
 }
 export const textOf = async (link) => new globalThis.URL(await link.getAttribute('href')).searchParams.get('text');
 /** Address, both storages, history and cookies. */

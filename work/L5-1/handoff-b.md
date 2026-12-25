@@ -46,4 +46,4 @@ Real phones, TalkBack and VoiceOver, the browsers inside WhatsApp and Instagram,
 
 - Concept: a closed page can still change the open ones. The first closed build had no word of the new page in it, and yet every page of the shop loaded two stylesheets in place of one.
 - What to check: compare the whole build folder with the one from before, not only the new page's words.
-- Mistakes: two of my browser tests failed on the iPhone engine because of the test itself. One measured places without the scrolling, one waited for a tab that WebKit does not report when the address is refused.
+- Mistakes: a test of the courier link failed on the iPhone engine, passed alone, and failed again. I had already written down a cause without proof (a refused address). Measured, it was the page's own guard against double taps: the test tapped the link 0.2 seconds after "Check status", at the same place. The tests now wait like a person.

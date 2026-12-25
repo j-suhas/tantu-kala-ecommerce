@@ -1,7 +1,7 @@
 // L5-1: the states of the mockup at the widths that matter, also with text twice as large. With TK_SHOTS=1 one picture
 // of each at 360 and 1280 px, and at 320 px with large text, goes to work/L5-1/screens/.
 import { test, expect } from '@playwright/test';
-import { NUMBER, OLD_REF, REF, URL, example, fault, id, is, look, open, pretend, shipped, uncovered } from './help.mjs';
+import { NUMBER, OLD_REF, REF, URL, example, fault, id, is, look, open, pretend, shipped, tap, uncovered } from './help.mjs';
 
 const answered = (reply) => ({ plan: () => reply, do: (p) => look(p), at: 'h2' });
 const refused = (reply, ref) => ({ plan: () => reply, do: (p) => look(p, ref), at: '[role="alert"]' });
@@ -20,7 +20,7 @@ const STATES = {
   '11-expired': answered(is('Expired')),
   '12-not-found': refused(example('wrong phone')),
   '12b-not-found-old': refused(example('wrong phone'), OLD_REF),
-  '13-field-errors': { do: async (p) => { await id(p, 'field-phone').fill('12345'); await id(p, 'check').click(); await expect(p.locator('.co-err')).toHaveCount(2); } },
+  '13-field-errors': { do: async (p) => { await id(p, 'field-phone').fill('12345'); await tap(id(p, 'check')); await expect(p.locator('.co-err')).toHaveCount(2); } },
   '14-too-many': refused(example('right details inside the block')),
   '15-no-answer': { ...refused('offline'), slow: true },
   '15b-fault': refused(fault(true)),
@@ -104,12 +104,11 @@ test('a wrong field is brought into view with its label', async ({ page, context
   await pretend(context, () => is('Placed'));
   await open(page);
   await page.evaluate(() => (document.documentElement.style.fontSize = '200%'));
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
   await expect(id(page, 'field-ref')).toBeFocused();
   await expect(id(page, 'field-ref')).toBeInViewport({ ratio: 1 });
-  await page.waitForTimeout(550); // two taps at one place within half a second are one
   await id(page, 'field-ref').fill(REF);
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
   await expect(id(page, 'field-phone')).toBeFocused();
   await expect(id(page, 'field-phone')).toBeInViewport({ ratio: 1 });
 });
@@ -141,6 +140,6 @@ test('text and lines can be read: measured contrast', async ({ page, context }) 
     await expect(page.locator('#status :is(h2, [role="alert"])')).toBeVisible();
     await page.waitForTimeout(200);
     expect(await page.evaluate(weak)).toEqual([]);
-    if (await id(page, 'another').count()) await id(page, 'another').click();
+    if (await id(page, 'another').count()) await tap(id(page, 'another'));
   }
 });

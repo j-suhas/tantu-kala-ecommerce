@@ -1,6 +1,6 @@
 // L5-1: the right answer for the right question, nothing personal left behind, and a way out of every fault.
 import { test, expect } from '@playwright/test';
-import { COURIER, FAKE, NUMBER, OLD_REF, OTHER_PHONE, PHONE, REF, URL, example, fault, id, is, look, open, pretend, shipped, textOf, traces, uncovered } from './help.mjs';
+import { COURIER, FAKE, NUMBER, OLD_REF, OTHER_PHONE, PHONE, REF, URL, example, fault, id, is, look, open, pretend, shipped, tap, textOf, traces, uncovered } from './help.mjs';
 
 const TITLES = {
   Placed: 'Waiting for payment', 'Payment claimed': 'We are checking your payment', Paid: 'Payment received', 'In making': 'Being made',
@@ -42,8 +42,8 @@ test('nothing of reference and phone in the address, the storage, the console, a
   await open(page);
   await look(page);
   await expect(page.getByRole('alert')).toBeVisible();
-  await id(page, 'check').click();
-  await id(page, 'retry').click();
+  await tap(id(page, 'check'));
+  await tap(id(page, 'retry'));
   await expect(id(page, 'status-title')).toBeVisible();
   for (const secret of [PHONE, REF]) {
     expect(await traces(page)).not.toContain(secret);
@@ -54,7 +54,7 @@ test('nothing of reference and phone in the address, the storage, the console, a
   expect(page.url()).toMatch(/\/order-status\/$/);
   expect(server.sent.map((m) => m.action)).toEqual(['order.status', 'order.status', 'order.status']);
   expect(server.outside).toEqual([]);
-  await id(page, 'another').click();
+  await tap(id(page, 'another'));
   await expect(id(page, 'field-ref')).toHaveValue('');
   await expect(id(page, 'field-phone')).toHaveValue('');
 });
@@ -65,7 +65,6 @@ test('wrong phone, wrong reference and an unknown order look the same', async ({
   await open(page);
   const seen = [];
   for (const _ of names) {
-    await page.waitForTimeout(550); // two taps at one place within half a second are one
     await look(page);
     await expect(id(page, 'waiting')).toBeEmpty();
     const notice = page.getByRole('alert');
@@ -95,7 +94,7 @@ test('too many tries blames nobody, and what was typed is still there', async ({
   await expect(notice).toBeFocused();
   await expect(notice).toContainText('your details may be right');
   expect(await textOf(id(page, 'whatsapp'))).toContain(REF);
-  await id(page, 'change').click();
+  await tap(id(page, 'change'));
   await expect(page.getByRole('heading', { name: 'Order status' })).toBeFocused();
   await expect(id(page, 'field-ref')).toHaveValue(REF);
   await expect(id(page, 'field-phone')).toHaveValue(PHONE);
@@ -110,7 +109,7 @@ test('a fault that stays is not "not found"', async ({ page, context }) => {
     await expect(page.locator('main')).not.toContainText(/not find|check the/i);
     await expect(id(page, 'retry')).toHaveCount(0);
     expect(await textOf(id(page, 'whatsapp'))).toContain(REF);
-    await id(page, 'another').click();
+    await tap(id(page, 'another'));
   }
 });
 
@@ -151,7 +150,7 @@ test('the answer to an old question is not shown for a new one', async ({ page, 
   await expect(id(page, 'waiting')).toBeEmpty();
   await page.waitForTimeout(1500);
   await expect(id(page, 'status-form')).toBeVisible();
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
   await expect(id(page, 'status-title')).toHaveText('Cancelled');
   expect(server.sent).toHaveLength(2);
 });
@@ -174,7 +173,7 @@ test('empty and wrong fields are named before anything is sent', async ({ page, 
   await open(page);
   const [ref, phone] = [page.getByLabel('Order reference'), page.getByLabel('Phone (WhatsApp)')];
   for (const f of [ref, phone]) await expect(f).toHaveAttribute('aria-required', 'true');
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
   await expect(ref).toBeFocused();
   await expect(ref).toHaveAccessibleDescription(/Please enter your order reference\./);
   await expect(phone).toHaveAccessibleDescription(/Please enter your 10-digit mobile number\./);
@@ -208,14 +207,13 @@ test.describe('the parcel', () => {
   test('a link with the number in it: opens in a new tab, without opener and referrer', async ({ page, context }) => {
     const url = `https://www.dtdc.com/track?no=${NUMBER}`;
     const server = await pretend(context, () => shipped({ trackingUrl: url }));
-    // A page and not a refusal: WebKit reports no new tab for an address that cannot be loaded.
     await context.route('https://www.dtdc.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<p>Sample courier</p>' }));
     await open(page);
     await look(page);
     const link = page.getByRole('link', { name: 'Track with the courier' });
     await expect(link).toHaveAttribute('href', url);
     await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
-    const [tab] = await Promise.all([context.waitForEvent('page'), link.click()]);
+    const [tab] = await Promise.all([context.waitForEvent('page'), tap(link)]);
     await expect(tab.getByText('Sample courier')).toBeVisible();
     expect(await tab.evaluate(() => [window.opener, document.referrer])).toEqual([null, '']);
     await expect.poll(() => server.heard.find((h) => h.startsWith('https://www.dtdc.com/'))).toBe(`${url} `);
@@ -250,7 +248,7 @@ test.describe('the parcel', () => {
       await expect(id(page, 'tracking-number')).toHaveCount(data.trackingNumber ? 1 : 0);
       const none = page.getByText('We have no tracking number to show here.');
       await expect(none).toHaveCount(data.status === 'Shipped' && !data.trackingNumber ? 1 : 0);
-      await id(page, 'another').click();
+      await tap(id(page, 'another'));
     }
   });
   test('the name of the courier is text, whatever it holds', async ({ page, context }) => {
@@ -274,7 +272,7 @@ test.describe('the parcel', () => {
       await expect(button).toHaveAccessibleName('Copy number');
       const boxes = () => page.evaluate(() => [...document.querySelectorAll('main *')].filter((e) => !e.closest('.co-unseen, noscript')).map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height].map(Math.round).join(); })); // the click may scroll
       const before = await boxes();
-      await button.click();
+      await tap(button);
       await expect(button).toHaveAccessibleName(works ? 'Copied' : 'Copy by hand');
       await expect(page.locator('main [role="status"]').first()).toHaveText(works ? 'Copied' : 'Could not copy. Select the number by hand.');
       expect(await boxes()).toEqual(before);
@@ -289,7 +287,7 @@ test('while it checks and when it stops, the button and all above it stay where 
   await expect(page.getByRole('alert')).toBeVisible();
   const boxes = () => page.evaluate(() => [...document.querySelectorAll('main h1, main input, main button, main a, main [role=alert]')].map((e) => { const b = e.getBoundingClientRect(); return [b.x, b.y + scrollY, b.width, b.height].map(Math.round).join(); }));
   const before = await boxes();
-  await id(page, 'check').click();
+  await tap(id(page, 'check'));
   await expect(id(page, 'check')).toHaveText('Checking');
   expect(await boxes()).toEqual(before);
   await expect(id(page, 'check')).toHaveText('Check status');
