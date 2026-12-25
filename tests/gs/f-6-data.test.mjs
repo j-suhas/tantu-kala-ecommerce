@@ -6,6 +6,7 @@ import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { EMAIL, load, OTHER_PHONE, PHONE } from '../contracts/load.mjs';
 import { createScript, gsFiles, gsSource, HOUR, MINUTE, NOON, readyScript, SETUP } from './harness.mjs';
+import { HEAD, oldRowOf } from './old-kit.mjs';
 import { putPublish } from './publish-kit.mjs';
 
 const DAY = 24 * HOUR;
@@ -209,10 +210,9 @@ const v1Order = (i, over = {}) => ({
 const indiaMonth = (cell) => new Date(cell.getTime() + 5.5 * HOUR).toISOString().slice(0, 7);
 
 describe('2. sums the owner makes', () => {
-  test('a month: item lines, the five amounts and the sales total, with cancelled, expired and v1 orders in the book', () => {
+  test('a month: item lines, the five amounts and the sales total, with cancelled and expired orders in the book and messages of version 1 between them', () => {
     const s = readyScript();
     let wanted = 0; // what she should find for January, without cancelled and expired
-    let old = 0;
     for (let i = 0; i < 120; i++) {
       s.g.now = NOON + i * 7 * HOUR; // 35 days: 1 January to 4 February
       const kind = KINDS[i % 4];
@@ -222,7 +222,7 @@ describe('2. sums the owner makes', () => {
       const status = ['Paid', 'Shipped', 'Cancelled', 'Delivered', 'Expired', 'In making', 'Paid'][i % 7];
       s.setCell('Orders', i, 'status', status);
       if (!['Cancelled', 'Expired'].includes(status) && day < '2026-02-01') wanted += kind.total;
-      if (i % 6 === 0) { s.post(v1Order(i)); old += 250; }
+      if (i % 6 === 0) expect(s.post(v1Order(i)).ok).toBe(false);
     }
     const orders = s.rows('Orders');
     const items = s.rows('OrderItems');
@@ -234,8 +234,6 @@ describe('2. sums the owner makes', () => {
     }
     const january = orders.filter((o) => indiaMonth(o.createdAt) === '2026-01' && !['Cancelled', 'Expired'].includes(o.status));
     expect(add(january, 'total')).toBe(wanted);
-    // v1 orders are in a tab of their own, so they are never in that sum, and their own sum is right.
-    expect(add(s.rows('Orders v1'), 'To Pay (client)')).toBe(old);
     expect(new Set(orders.map((o) => o.channel))).toEqual(new Set(['website']));
   });
 
@@ -464,36 +462,15 @@ describe('4. a month of the owner in the book', () => {
     expect(send(s, m).ref).toBe(ref);
     expect(s.rows('Orders')).toHaveLength(1);
   });
-
-  test('D2: she types a title above the first row: an order of today\u2019s shop does not go into the v2 tab', () => {
-    const s = readyScript();
-    send(s, small());
-    s.sheet('Orders').rows.unshift(['January 2026']);
-    s.post(v1Order(1));
-    s.sheet('Orders').rows.shift();
-    expect(s.rows('Orders').map((o) => o.channel)).toEqual(['website']); // now: a v1 row too, its name under "address", its phone under "pincode"
-  });
 });
 
 /* ------------------------------ 5. The change-over ------------------------------ */
 
-describe('5. from the book of today to the new tabs', () => {
-  const props = { ...SETUP, NOTIFY_EMAIL: 'owner (fake)' };
-  const HEAD = ['Timestamp', 'Order Ref', 'Items', 'Item Count', 'Subtotal (INR)', 'Coupon', 'To Pay (client)', 'Verified Total', 'Match?', 'Name', 'Phone', 'Address', 'Pincode', 'Note', 'Status'];
-
-  /** The stand-in in harness.mjs does not know MMM, hh and a, which only v1 uses. */
-  const v1FormatDate = (other) => (d, zone, pattern) => {
-    if (pattern !== 'dd MMM yyyy, hh:mm a') return other(d, zone, pattern);
-    const p = Object.fromEntries(new Intl.DateTimeFormat('en-US', { timeZone: zone, day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hour12: true }).formatToParts(d).map((x) => [x.type, x.value]));
-    return `${p.day} ${p.month} ${p.year}, ${p.hour}:${p.minute} ${p.dayPeriod}`;
-  };
-
-  test('no old row is lost or changed, and a mixed week goes to two tabs, "I have paid" included', () => {
-    const s = createScript({ props });
-    s.ctx.Utilities = { ...s.ctx.Utilities, formatDate: v1FormatDate(s.ctx.Utilities.formatDate) };
-    for (let i = 0; i < 40; i++) s.post(v1Order(i, i % 5 ? {} : { customer: { ...v1Order(i).customer, note: '=1+1', city: 'Sample City' } }));
-    const claim = (i) => s.post({ action: 'claim-paid', ref: v1Order(i).ref });
-    for (let i = 0; i < 40; i += 3) expect(claim(i)).toEqual({ ok: true });
+describe('5. from the old book to the new tabs, on the test Sheet', () => {
+  test('no old row is lost or changed, and in the week after it only orders of today go into the new tabs', () => {
+    const s = createScript();
+    for (let i = 0; i < 40; i++) s.seed('Orders', oldRowOf(v1Order(i, i % 5 ? {} : { customer: { ...v1Order(i).customer, note: '=1+1', city: 'Sample City' } })));
+    for (let i = 0; i < 40; i += 3) s.setCell('Orders', i, 'Status', 'CLAIMED PAID');
     s.setCell('Orders', 0, 'Status', 'SHIPPED');
     s.sheet('Orders').rows[0].push('my notes');
     s.sheet('Orders').rows[4][15] = 'gift for her aunt';
@@ -504,51 +481,18 @@ describe('5. from the book of today to the new tabs', () => {
     expect(archive.name).toBe('Orders archive 2026-01-01 1200');
     expect(archive.rows).toEqual(before);
 
-    const mails = s.g.mail.length;
-    const v2 = [];
+    const refs = [];
     for (let i = 0; i < 28; i++) {
       s.g.now = NOON + i * 6 * HOUR;
-      if (i % 2) v2.push(send(s, small({ phone: phoneOf(i) })).ref);
-      else expect(s.post(v1Order(100 + i))).toEqual({ ok: true });
-      if (i % 4 === 2) {
-        expect(claim(100 + i)).toEqual({ ok: true });
-        expect(s.post(v1Order(100 + i))).toEqual({ ok: true }); // a double tap adds nothing
-      }
+      if (i % 2) refs.push(send(s, small({ phone: phoneOf(i) })).ref);
+      else for (const m of [v1Order(i), { action: 'claim-paid', ref: v1Order(i).ref }]) expect(s.post(m).ok).toBe(false); // also for an order of the archive
       if (i === 14) s.ctx.migrateTestSheet(); // she runs it once more in the middle of the week
     }
     expect(archive.rows).toEqual(before);
-    expect(s.sheet('Orders v1').rows[0]).toEqual(HEAD);
-    const old = s.rows('Orders v1');
-    expect(old.map((r) => r['Order Ref'])).toEqual(Array.from({ length: 14 }, (_, k) => v1Order(100 + 2 * k).ref));
-    expect(old.map((r) => r.Status)).toEqual(old.map((_, k) => (k % 2 ? 'CLAIMED PAID' : 'NEW')));
-    expect(old[0]).toMatchObject({ Timestamp: '05 Jan 2026, 04:00 PM', 'To Pay (client)': 250, 'Match?': 'YES', Name: 'Old Dw', Pincode: 411038 });
-    expect(s.g.mail).toHaveLength(mails + 14);
-    expect(s.rows('Orders').map((o) => o.ref)).toEqual(v2);
-    expect(s.rows('Customers')).toHaveLength(14); // v1 orders are not in Customers
-    expect(s.g.sheets.map((t) => t.name).sort()).toEqual(['Customers', 'Log', 'OrderItems', 'Orders', 'Orders archive 2026-01-01 1200', 'Orders v1', 'PriceList', 'Publish log', 'Requests', 'Reviews', 'Settings', 'Uploads']);
-  });
-
-  test('"I have paid" never touches a status the owner set, before and after the change-over', () => {
-    const s = createScript({ props });
-    const tab = () => (s.sheet('Orders v1') ? 'Orders v1' : 'Orders');
-    for (const migrated of [false, true]) {
-      if (migrated) s.ctx.migrateTestSheet();
-      for (const [i, status] of ['VERIFIED', 'SHIPPED', 'CANCELLED'].entries()) {
-        const o = v1Order(i + (migrated ? 50 : 0));
-        s.post(o);
-        s.setCell(tab(), i, 'Status', status);
-        expect(s.post({ action: 'claim-paid', ref: o.ref })).toEqual({ ok: true });
-        expect(s.rows(tab())[i].Status).toBe(status);
-      }
-    }
-  });
-
-  // Not a fault of the live shop: its Sheet is not migrated by F-6. MIG-1 meets it when it moves the real book.
-  test.fails('D4: she makes the tabs between an old order and its "I have paid": the owner still sees the claim', () => {
-    const s = createScript({ props });
-    s.post(v1Order(1));
-    s.ctx.migrateTestSheet();
-    expect(s.post({ action: 'claim-paid', ref: v1Order(1).ref })).toEqual({ ok: true });
+    expect(s.g.mail).toEqual([]);
+    expect(s.rows('Orders').map((o) => o.ref)).toEqual(refs);
+    expect(s.rows('Customers')).toHaveLength(14);
+    expect(s.g.sheets.map((t) => t.name).sort()).toEqual(['Customers', 'Log', 'OrderItems', 'Orders', 'Orders archive 2026-01-01 1200', 'PriceList', 'Publish log', 'Requests', 'Reviews', 'Settings', 'Uploads']);
   });
 });
 
@@ -628,7 +572,7 @@ describe('7. the README, step by step', () => {
     const secret = createHash('sha256').update('made for this run').digest('base64url'); // the command gives 43 signs too
     const props = { ENV: ' Test', TEST_SHEET_ID: SETUP.TEST_SHEET_ID, SITE_URL: SETUP.SITE_URL, PAY_TOKEN_SECRET: `r${secret}`, BUILD_TOKEN: `r${secret}` };
     const s = createScript({ props });
-    s.post(v1Order(1));
+    s.seed('Orders', oldRowOf(v1Order(1)));
     s.ctx.onOpen();
     const menu = Object.fromEntries(s.g.menu);
     s.ctx[menu['Test Sheet: make missing tabs']]();
@@ -641,7 +585,7 @@ describe('7. the README, step by step', () => {
     expect(s.rows('OrderItems')).toHaveLength(1);
     expect(s.rows('Log').at(-1).code).toBe('OK');
     s.ctx[menu['Stop orders on the site']]();
-    expect(s.g.toasts.at(-1)).toContain('old checkout still takes orders');
+    expect(s.g.toasts.at(-1)).toContain('takes no orders now');
     s.post(small());
     expect(s.rows('Orders')).toHaveLength(1);
     expect(s.rows('Log').at(-1)).toMatchObject({ code: 'SERVER', error: 'CLOSED' });
@@ -656,14 +600,5 @@ describe('7. the README, step by step', () => {
     const source = gsFiles().map(gsSource).join('\n');
     for (const w of words) expect(source).toContain(`'${w}'`);
     expect(words.filter((w) => !table.includes(`\`${w}\``))).toEqual([]);
-  });
-
-  test('D8: "Test" sends her to the tab where the order of the old checkout really is', () => {
-    const s = createScript();
-    s.ctx.migrateTestSheet();
-    s.post(v1Order(1));
-    expect(s.rows('Orders')).toEqual([]);
-    expect(s.rows('Orders v1')).toHaveLength(1);
-    expect(readme.split('## Test\n')[1].split('\n## ')[0]).toContain('Orders v1');
   });
 });

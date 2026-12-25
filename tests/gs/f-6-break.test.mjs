@@ -375,12 +375,12 @@ test('one order needs the same number of calls with 100 and with 5,000 saved ord
   expect([count(/getValues$/), count(/setValues$|appendRow$/), count(/flush$/)]).toEqual([10, 5, 3]);
 });
 
-test('v1 messages of every shape never throw, with and without the v2 tabs', () => {
+test('messages of version 1 of every shape never throw and are never taken, with and without the tabs', () => {
   for (const isMigrated of [false, true]) {
     const s = createScript();
     if (isMigrated) s.ctx.migrateTestSheet();
     const base = load('legacy').cases[0].request;
-    for (const k of Object.keys(base)) for (const odd of ODD) expect(typeof JSON.parse(raw(s, JSON.stringify({ ...base, [k]: '@@' }).replace('"@@"', () => odd))).ok).toBe('boolean');
+    for (const k of Object.keys(base)) for (const odd of ODD) expect(JSON.parse(raw(s, JSON.stringify({ ...base, [k]: '@@' }).replace('"@@"', () => odd))).ok).toBe(false);
     if (isMigrated) expect(s.rows('Orders')).toEqual([]);
   }
 });

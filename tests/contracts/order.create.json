@@ -1069,7 +1069,7 @@
         "ok": false,
         "error": {
           "code": "UNAVAILABLE",
-          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "message": "A piece in your cart is not available now. Remove it to continue.",
           "retryable": false,
           "detail": { "slugs": ["sample-sold-out"] }
         }
@@ -1099,7 +1099,7 @@
         "ok": false,
         "error": {
           "code": "UNAVAILABLE",
-          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "message": "A piece in your cart is not available now. Remove it to continue.",
           "retryable": false,
           "detail": { "slugs": ["sample-gone"] }
         }
@@ -1135,7 +1135,7 @@
         "ok": false,
         "error": {
           "code": "UNAVAILABLE",
-          "message": "A piece in your bag is not available now. Remove it to continue.",
+          "message": "A piece in your cart is not available now. Remove it to continue.",
           "retryable": false,
           "detail": { "slugs": ["sample-combo-gap"] }
         }

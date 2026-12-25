@@ -2,6 +2,7 @@
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { createScript, gsFiles, gsSource, readyScript, SETUP, TEST_SHEET } from './harness.mjs';
+import { old } from './old-kit.mjs';
 
 const HOSTILE = ['=1+1', '+1', '-1', '@x', '\t=1', '\r=1', '\n=1', '=HYPERLINK("http://x.example","a")', "'quoted", "''", "'=1+1"];
 const TYPED = ['1/2', '0012', '1e5', 'TRUE', '2026-01-01', '000', '+1', '3-4'];
@@ -38,16 +39,12 @@ describe('R-31, R-32: every cell goes through one helper', () => {
       expect(s.rows('Uploads').at(-1).id).toBe('=1+1');
     }
   });
-  test('no file but Sheet.gs writes a cell (Code.gs has the v1 path until L3-3)', () => {
+  test('no file but Sheet.gs writes a cell', () => {
     const writes = /\.(appendRow|setValues?|setFormulas?|setFormulaR1C1|setFormulasR1C1|setRichTextValues?|copyTo|copyValuesToRange|setNote|insertCells|moveTo)\s*\(/g;
     const found = gsFiles().filter((f) => gsSource(f).match(writes));
-    expect(found).toEqual(['Code.gs', 'Sheet.gs']);
+    expect(found).toEqual(['Sheet.gs']);
     // Inside Sheet.gs, each of them gets its values from cell_.
     for (const line of gsSource('Sheet.gs').split('\n').filter((l) => l.match(writes))) expect(line).toMatch(/cell_|cells\b|toCells_/);
-  });
-  test('v1 writes nothing that does not pass safeCell_', () => {
-    const lines = gsSource('Code.gs').split('\n').filter((l) => /\.(appendRow|setValues?)\s*\(/.test(l));
-    expect(lines.map((l) => l.trim())).toEqual(['sheet.appendRow([', 'sheet.appendRow(row.map(safeCell_)); // every column: T5', 'if (cur === "NEW" || cur === "") cell.setValue("CLAIMED PAID");']);
   });
 });
 
@@ -115,21 +112,18 @@ describe('migrate and reset on the test Sheet', () => {
     expect(s.sheet('PriceList').hidden).toBe(true);
     expect(s.g.timeZone).toBe('Asia/Kolkata');
   });
-  test('the v1 Orders tab becomes an archive tab with its rows, formulas as text, and v1 orders go to their own tab', () => {
-    const s = createScript({ props: { ...SETUP, NOTIFY_EMAIL: 'owner (fake)' } });
-    const order = (ref) => ({ ref, items: [{ slug: 'a', name: 'A', price: 1, qty: 1 }], subtotal: 1, payable: 1, customer: { name: 'Sample Customer', phone: '9000000001', address: '1 Sample Street', pincode: '110001', note: '=1+1' } });
-    s.post(order('TK-0101-AAAA'));
+  test('a tab Orders of the old shop becomes an archive tab with its rows, text like a formula as text; "Orders v1" stays', () => {
+    const s = createScript();
+    s.seed('Orders', old(1, { Note: '=1+1' }));
+    s.seed('Orders v1', old(2));
+    const before = structuredClone(s.g.sheets.map((t) => t.rows));
     s.ctx.migrateTestSheet();
     const archive = s.g.sheets.find((t) => /^Orders archive /.test(t.name));
-    expect(s.rows(archive.name)[0]).toMatchObject({ 'Order Ref': 'TK-0101-AAAA', Note: '=1+1' });
+    expect([archive.rows, s.sheet('Orders v1').rows]).toEqual(before);
     expect(s.rows('Orders')).toEqual([]);
-    expect(s.post(order('TK-0101-BBBB'))).toEqual({ ok: true });
-    expect(s.rows('Orders')).toEqual([]);
-    expect(s.rows('Orders v1').map((r) => r['Order Ref'])).toEqual(['TK-0101-BBBB']);
-    expect(s.post({ action: 'claim-paid', ref: 'TK-0101-BBBB' })).toEqual({ ok: true });
-    expect(s.rows('Orders v1')[0].Status).toBe('CLAIMED PAID');
     s.ctx.migrateTestSheet();
-    expect(s.rows('Orders v1')).toHaveLength(1);
+    s.ctx.resetTestSheet();
+    expect(s.sheet('Orders v1').rows).toEqual(before[1]);
   });
   test('a second migrate changes nothing', () => {
     const s = readyScript();
@@ -193,8 +187,7 @@ test('"Take orders" refuses a short secret and every example secret of this repo
 });
 
 test('one place takes the lock, and flushes before anything is read', () => {
-  // Code.gs has the v1 path until L3-3, with a lock and a flush of its own.
-  expect(gsFiles().filter((f) => gsSource(f).includes('LockService'))).toEqual(['Code.gs', 'Sheet.gs']);
+  expect(gsFiles().filter((f) => gsSource(f).includes('LockService'))).toEqual(['Sheet.gs']);
   const s = readyScript();
   const reads = [];
   s.ctx.migrateTestSheet();
@@ -202,6 +195,10 @@ test('one place takes the lock, and flushes before anything is read', () => {
   s.g.fail.flush = () => { throw new Error('Google is away'); };
   expect(() => s.ctx.inLock_(1000, () => reads.push('work'))).toThrow();
   expect([reads, s.g.locked]).toEqual([[], false]);
+});
+
+test('R-44: no email address stands in the code', () => {
+  for (const f of gsFiles()) expect(gsSource(f), f).not.toMatch(/[\w.+-]+@[\w-]+\.[a-z]{2,}/i);
 });
 
 test('R-42: the script asks for these permissions and no other', () => {
@@ -220,10 +217,6 @@ test('R-16: the menu switches ORDERS_OPEN, exactly to true or false', () => {
   for (const f of names) expect(typeof s.ctx[f]).toBe('function');
   s.ctx.closeOrders();
   expect(s.g.props.ORDERS_OPEN).toBe('false');
-  expect(s.g.toasts.at(-1)).toMatch(/old checkout still takes orders.*V1_ENABLED/);
-  s.ctx.V1_ENABLED = false;
-  s.ctx.closeOrders();
-  expect(s.g.toasts.at(-1)).not.toMatch(/old checkout/);
   s.g.props.PAY_TOKEN_SECRET = 'k'.repeat(43);
   s.g.props.BUILD_TOKEN = 'k'.repeat(43);
   s.ctx.openOrders();
