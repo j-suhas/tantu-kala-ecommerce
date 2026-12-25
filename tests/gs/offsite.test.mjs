@@ -457,6 +457,17 @@ describe('one order, whatever happens', () => {
       expect(text).toMatch(/saved at the first try.*not in it/s);
       expect(texts(s).join()).not.toMatch(/Nothing was saved/);
     });
+    test('the first try wrote nothing, and the next one saw that: stopping says that nothing is saved', () => {
+      const s = shop();
+      log(s, ...five(), '');
+      const p = probe(s);
+      let isArmed = true;
+      p.hook = (c) => { if (isArmed && c.when === 'before' && c.name === 'Orders.appendRow') { isArmed = false; throw new Error('Google is away'); } };
+      const text = log(s, ...five(), '', 'YES', '', 'NO', ...STOP);
+      expect(isArmed).toBe(false);
+      expect(orders(s)).toHaveLength(1);
+      expect(text).toMatch(/Stop here\? Nothing is saved then/);
+    });
     test('stopped after that: it never says that nothing is saved', () => {
       const [s, press] = hidden();
       const text = log(s, ...five(), press, ...STOP);
