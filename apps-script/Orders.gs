@@ -4,21 +4,28 @@ function createOrder_(message, run) {
   const key = readKey_(message);
   const order = readFields_(message.payload, 'order.create');
   tokenSecret_(); // without it there is no claim token, so nothing may be saved
-  const hash = payloadHash_(message.payload);
-  const tab = openTab_('Orders');
-  const items = openTab_('OrderItems');
-  // now: the one time of this order, for the price, the reference and its row.
-  const work = { key: key, hash: hash, order: order, tab: tab, items: items, now: new Date(run.startedAt) };
-  Object.assign(work, { action: 'order.create', id: 'ref', prefix: 'TK', limit: 'order', fullWord: 'ORDER_DAY', columns: ['channel'] });
+  const work = orderWork_(key, payloadHash_(message.payload), order, new Date(run.startedAt));
   work.prepare = function () {
     checkOpen_('ORDERS_OPEN');
     checkDay_(work);
     work.priced = priceOrder_(work, run);
   };
+  work.reply = orderReply_;
+  return createOnce_(work, run);
+}
+
+/**
+ * What every order needs to be saved, from the site or from the owner's window (Offsite.gs). The caller adds prepare(),
+ * which gives work.priced, and reply(). now: the one time of this order, for the price, the reference and its row.
+ */
+function orderWork_(key, hash, order, now) {
+  const tab = openTab_('Orders');
+  const items = openTab_('OrderItems');
+  const work = { key: key, hash: hash, order: order, tab: tab, items: items, now: now };
+  Object.assign(work, { action: 'order.create', id: 'ref', prefix: 'TK', limit: 'order', fullWord: 'ORDER_DAY', columns: ['channel'] });
   work.isSame = function (row) {
     return hasSameDetails_(row, order);
   };
-  work.reply = orderReply_;
   work.counts = function (row) {
     return row.channel === 'website';
   };
@@ -43,7 +50,7 @@ function createOrder_(message, run) {
   work.afterSave = function (row) {
     addCustomer_(row, work.now);
   };
-  return createOnce_(work, run);
+  return work;
 }
 
 function hasSameDetails_(row, order) {
