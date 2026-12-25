@@ -1,5 +1,6 @@
 // Mark shipped and the couriers (OPS-MENU, OPS-8, R-07, R-48).
 import { describe, expect, test } from 'vitest';
+import { OTHER_PHONE, PHONE } from '../contracts/load.mjs';
 import { during, MINUTE, probe } from './harness.mjs';
 import { all, at, flip, ME, NEXT, put, row, shop, start, UTR } from './owner-kit.mjs';
 
@@ -22,6 +23,19 @@ test('from Paid and In making: only the shipping cells change, and there is a me
     expect(text).toContain('https://www.indiapost.gov.in/');
     expect(text.split('Copy')[1]).not.toMatch(/Sample|9000000001/);
   }
+});
+
+test('R-22: a phone or an order number typed as the tracking number is asked for again', () => {
+  const [a, b] = [OTHER_PHONE.slice(0, 5), OTHER_PHONE.slice(5)];
+  for (const typed of [`Ravi ${a} ${b}`, `${NUMBER} ${a} ${b}`, OTHER_PHONE, `+91 ${a}-${b}`, `X${PHONE}`, NEXT, 'rq-260101-aaaa']) {
+    const s = paid();
+    ship(s, '', typed, NUMBER);
+    expect(row(s, ME).consignment, typed).toBe(NUMBER);
+    expect(s.g.dialogs.some((d) => JSON.stringify(d).includes('without a phone number')), typed).toBe(true);
+  }
+  const s = paid({ phone: '' });
+  ship(s, '', NUMBER);
+  expect(row(s, ME).consignment).toBe(NUMBER);
 });
 
 test('R-07: refused from every other status, with one sentence that says why, and nothing changes', () => {

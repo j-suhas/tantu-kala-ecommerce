@@ -86,7 +86,7 @@ describe('the Log tab', () => {
       ['campaign.remaining', 'NOT_FOUND', 'b1'],
       ['campaign.remaining', 'SPAM', ''],
       ['unknown', 'SERVER', ''],
-      ['order.status', 'SERVER', 'b1'],
+      ['order.status', 'NOT_FOUND', 'b1'],
       ['legacy', 'SERVER', ''],
     ]);
     expect(rows[0].time.toISOString()).toBe(new Date(NOON).toISOString());
@@ -231,7 +231,7 @@ describe('campaign.remaining', () => {
 });
 
 test('actions of later tasks answer SERVER, not retryable, and count as other messages', () => {
-  for (const action of ['order.status', 'order.payInfo', 'review.create']) {
+  for (const action of ['order.payInfo', 'review.create']) {
     const s = readyScript();
     for (const c of load(action).cases.filter((x) => x.request.hp === '')) {
       const reply = s.post(c.request);

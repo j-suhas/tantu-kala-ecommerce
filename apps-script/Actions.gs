@@ -76,66 +76,11 @@ function exportSite_(message, run) {
     const isPast = take_('token.wrong', 'site.export', 1) === 0;
     stop_(error_(isPast ? 'RATE_LIMITED' : 'NOT_FOUND'), 'TOKEN');
   }
-  const settings = readSettings_();
-  if (!settings) stop_(serverError_(false), 'SETTINGS');
-  return ok_({ settingsVersion: settingsVersion_(), settings: settings, reviews: publicReviews_(run) });
-}
-
-/**
- * The Settings tab as an object with the listed fields only, or null when one is missing, doubled or not
- * allowed. The two lists of offers are JSON text in their cell until PB-2 decides how they are written.
- */
-function readSettings_() {
-  const rows = readRows_(openTab_('Settings'), ['key', 'value']);
-  const built = {};
-  const isGood = Object.keys(SETTINGS_FIELDS_).every(function (path) {
-    if (path.indexOf('[]') !== -1) return true;
-    const found = rows.filter(function (row) {
-      return row.key === path;
-    });
-    if (found.length !== 1) return false;
-    const names = path.split('.');
-    built[names[0]] = built[names[0]] || {};
-    built[names[0]][names[1]] =
-      SETTINGS_FIELDS_[path].rule === 'list'
-        ? soft_(function () {
-            return JSON.parse(found[0].value);
-          })
-        : found[0].value;
-    return true;
-  });
-  if (!isGood) return null;
-  let settings;
-  try {
-    settings = readGroup_(built, '', '', SETTINGS_FIELDS_);
-  } catch (err) {
-    if (err && err.reply) return null;
-    throw err;
-  }
-  return settingsAreGood_(settings) && offersFit_(settings) ? settings : null;
-}
-
-/** What one value alone cannot show: the bulk hint comes before the quote limit, and nothing is there twice. */
-function offersFit_(settings) {
-  const isUnique = function (list, name) {
-    return list.every(function (x, i) {
-      return !list.slice(0, i).some(function (y) {
-        return y[name] === x[name];
-      });
-    });
-  };
-  if (settings.cart.bulkPitchQty >= settings.cart.quoteAboveQty) return false;
-  return isUnique(settings.offers.auto, 'minGoods') && isUnique(settings.offers.codes, 'code');
-}
-
-/** The version in the last row of the Publish log, which PB-2 makes; "none" before that. */
-function settingsVersion_() {
-  const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Publish log');
-  if (!sheet || sheet.getLastRow() < 2) return 'none';
-  const head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0];
-  const column = head.indexOf('version') + 1;
-  const version = column ? String(sheet.getRange(sheet.getLastRow(), column).getValue()) : '';
-  return cleanValue_(version, ENVELOPE_.buildId) || 'none';
+  // The last publish, never the open tab: a build can start at any time, and she may be in the middle of a change.
+  const published = publishedSettings_();
+  // The build then takes the values of the repository and no reviews, as when the Sheet does not answer.
+  if (!published) stop_(serverError_(true), 'NOT_PUBLISHED');
+  return ok_({ settingsVersion: published.version, settings: published.settings, reviews: publicReviews_(run) });
 }
 
 /** Rows with a real TRUE in approved and consent, and a product. The newest ones when there are too many. */
@@ -155,7 +100,10 @@ function publicReviews_(run) {
     review.date = isDate_(row.createdAt) ? indiaDay_(row.createdAt) : null;
     const isGood = review.productSlug && review.rating && review.text && review.date && name !== null;
     // A phone or an email in a public review is never meant, and it would stop the whole build.
-    if (isGood && !looksPersonal_(review.text) && !looksPersonal_(name)) reviews.push(review);
+    const isPersonal = [review.text || '', name || ''].some(function (text) {
+      return looksPersonal_(text) || showsPerson_(text);
+    });
+    if (isGood && !isPersonal) reviews.push(review);
     else run.error = 'REVIEW_LEFT_OUT';
   });
   return reviews.slice(-500);

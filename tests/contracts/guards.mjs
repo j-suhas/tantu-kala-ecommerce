@@ -72,6 +72,20 @@ const PERSONAL =
 /** Exceptions: the name a customer chose to show in an approved review (PST-2), and a settings group. */
 const PUBLISHED = new Set(['site.export reviews[].displayName', 'site.export settings.giftMessage']);
 
+/** Ten digits that could be an Indian mobile number, or an @. */
+const PHONE_LIKE = /[6-9]\d{9}|@/;
+/**
+ * A tracking number can hold such digits and be a real one, so there only a cell that is a phone counts. Its
+ * link is looked at without the number.
+ */
+function looksPersonal(action, path, value, reply) {
+  if (action !== 'order.status') return PHONE_LIKE.test(value);
+  const number = String(reply.data?.trackingNumber ?? '');
+  if (path === 'data.trackingNumber') return [value.replace(/-/g, ''), ...value.split('-')].some((part) => /@|^(?:(?:0{0,2}91|0)?[6-9]\d{9})+$/.test(part));
+  if (path === 'data.trackingUrl' && number) return PHONE_LIKE.test(value.replaceAll(number, ''));
+  return PHONE_LIKE.test(value);
+}
+
 const lastName = (path) => path.split('.').at(-1);
 export const isPersonal = (action, path) => PERSONAL.test(lastName(path)) && !PUBLISHED.has(`${action} ${path}`);
 
@@ -169,7 +183,7 @@ export function replyProblems(action, reply, specs = contract) {
   sameList(action, Object.keys(spec.reply), REPLY_FIELDS[action]);
   for (const { path, at, value } of walk(reply)) {
     if (isPersonal(action, path.replace(/^data\./, ''))) problems.push(`${at}: personal field`);
-    if (typeof value === 'string' && /[6-9]\d{9}|@/.test(value)) problems.push(`${at}: looks like a phone, email or UPI ID`);
+    if (typeof value === 'string' && looksPersonal(action, path, value, reply)) problems.push(`${at}: looks like a phone, email or UPI ID`);
   }
   const keys = Object.keys(reply).join();
   if (reply.ok === true) {
