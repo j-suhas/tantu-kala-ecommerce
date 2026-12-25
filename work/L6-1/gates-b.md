@@ -1,6 +1,6 @@
 # Design gates: L6-1 part B, the payment link page
 
-Looked at: `/pay/` with the switch open, 16 screens, in `work/L6-1/screens/` (360 and 1280 px, and 320 px with text at 200%).
+Looked at: `/pay/` with the switch open, 17 screens, in `work/L6-1/screens/` (360 and 1280 px, and 320 px with text at 200%; the pay screen also at 320 px with normal text).
 
 ## Floor
 
@@ -12,7 +12,7 @@ Looked at: `/pay/` with the switch open, 16 screens, in `work/L6-1/screens/` (36
 | 4 | Reduced motion | Nothing runs while the page waits |
 | 5 | Invented facts | None. The payee comes from the settings, with its owner marker |
 | 6 | Photos | None on the page |
-| 7, 12 | Cards in cards, sticky bars | No bar. The line "Checking your order again" follows the scroll while the way to pay is out of sight, and takes no room |
+| 7, 12 | Cards in cards, sticky bars | No bar. The line "Checking your order again" follows the scroll only while the way to pay is out of sight |
 | 8 | Tokens | No new colour or font. Buttons, rows and notices come from `checkout.css` |
 | 9, 10 | Filler text, struck prices | None |
 | 11 | Same as the mockup | Below |
@@ -29,7 +29,7 @@ Looked at: `/pay/` with the switch open, 16 screens, in `work/L6-1/screens/` (36
 | 6 Not valid | 12 | The same |
 | 7 Could not reach us | 16 | "Try again", the word of the checkout. "If you have already paid, do not pay again" added |
 | 8 Script off | tested, no picture | The same |
-| – | 04 to 06, 08, 09, 13 to 15 | Checked again, another amount, copying refused, open for a while, no link, too many tries, a fault on our side, a fault that stays |
+| – | 04, 04b, 05, 06, 08, 09, 13 to 15 | Checked again, another amount, copying refused, open for a while, no link, too many tries, a fault on our side, a fault that stays |
 
 ## Critique (1 to 5)
 

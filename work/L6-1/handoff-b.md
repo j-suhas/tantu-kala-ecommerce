@@ -13,18 +13,15 @@
 - `src/components/checkout/Placed.tsx`: the copy buttons and the guard against early taps are now in the new `src/components/checkout/screen.tsx`, moved without a change. L3-3 part B may touch the same file
 - `src/scripts/site.ts`: L5-1 adds lines at the same places. Keep both
 
-## Patches for the lead (all pass `git apply --check` on this branch)
+## Patches
 
-| Patch | What | When |
-| --- | --- | --- |
-| `address.patch` | `urls.ts` builds no `/pay/?ref=` any more, `/pay/` out of the sitemap, one automatic retry for `order.payInfo`, LLD-01, LLD-05, two unit tests | Now. L5-1 changes some of the same lines (`NOINDEX`, the retry table) |
-| `headers.patch` | `no-referrer` as the only referrer policy of `/pay/`, and a test of every header of the site (R-53) | Now. Needs the look of tk-security |
-| `privacy.patch` | One line in the privacy notice, only while the page is open | Before it opens |
+- Applied by the lead in c96d87c: no `/pay/?ref=` in `urls.ts`, sitemap, one retry, the headers with their test, the privacy line, LLD-01 and LLD-05
+- Applied by the lead after round 1: one retry through `ONCE` in `src/lib/api.ts`
 
 ## Sizes, gzip
 
 - Page: 8,121 bytes of its own, 801 for the UPI link, Preact and hooks 5,710. The QR maker, 9,523, loads with the pay screen
-- **Checkout script: 18,051 with the switch on `'site'`; it was 18,037, and 18,044 was the limit.** The code is the same to the byte before packing (47,093), only in another order, because the build now meets `parts` and `taps` first by way of `site.ts`. L5-1 can move it as well. I found no way back without a detour for the payment page
+- **Checkout script (accepted by the lead): 18,051 with the switch on `'site'`; it was 18,037, and 18,044 was the limit.** The code is the same to the byte before packing (47,093), only in another order, because the build now meets `parts` and `taps` first by way of `site.ts`. L5-1 can move it as well. I found no way back without a detour for the payment page
 - With both pages open the build shares more files: the checkout's own is 15,576, and with the files it shares about 1.1 KB more than before
 
 ## Threats
@@ -39,11 +36,10 @@
 ## To open it
 
 1. The script with `order.payInfo` answers at the address of the build (`PUBLIC_API_URL`), with `SITE_URL` and `PAY_TOKEN_SECRET` set. Without the address the build stops
-2. The three patches are in
-3. The owner has confirmed payee and UPI ID (`LEGAL.confirmPayee`), and pays ₹1 to herself through a link
-4. `PAYLINK_OPEN = true`; the browser tests go to `e2e/` and into CI
+2. The owner has confirmed payee and UPI ID (`LEGAL.confirmPayee`), and pays ₹1 to herself through a link
+3. `PAYLINK_OPEN = true`; the browser tests go to `e2e/` and into CI
 
-Do not send links before step 4: until then `/pay/` is a page that does not exist.
+Do not send links before step 3: until then `/pay/` is a page that does not exist.
 
 ## Later
 
@@ -59,7 +55,18 @@ Do not send links before step 4: until then `/pay/` is a page that does not exis
 
 A real phone, a UPI app, the browser inside WhatsApp, TalkBack and VoiceOver, the script at Google, Cloudflare's reading of `! Referrer-Policy`.
 
-## Checked
+## Fix round 1
+
+| Point | Repair | Test, red before |
+| --- | --- | --- |
+| 1 Major, R-09 | "Have you just paid? Do not pay again" stands above the pay button, in sight and with the focus, after every new check with the same amount. Also after "Try again", and when she is back from the UPI app within a minute, without asking (ruling B16). `none` begins with it | four in `l6-1-pay`, one unit |
+| 2 | Every 30 seconds the page compares the clock; ten minutes, or a clock set back, take the way to pay off | the clock moved alone, two cases |
+| 3 | "The amount of this order has changed" stays | the same test, one more check |
+| 4, R-24 | `site.ts` cleans the address itself. If the next file does not come: "This page did not load", WhatsApp, and the same link tapped again loads the page anew | file held back, and refused |
+| 5 | Every body is noted; only `order.payInfo` may hold reference or token. The test makes an event first | was green: no event held one |
+| 6 | `once.patch`; this file | – |
+
+## Checked before fix round 1
 
 Page code at commit 64c4a1c; after it only notes and pictures.
 
