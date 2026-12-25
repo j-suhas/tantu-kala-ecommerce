@@ -52,6 +52,9 @@ test('one order end to end: total shown = UPI amount = sheet amount, then "I\'ve
   const [order] = state.v2.Orders;
   expect(order).toMatchObject({ total, itemsSubtotal: goods, discount: offer, delivery, status: 'Placed', name: WHO.name, phone: `+91${WHO.phone}` });
   await expect(id(page, 'order-ref')).toHaveText(order.ref);
+  // Every piece has its own row, with the price of today.
+  expect(state.v2.OrderItems.map((i) => [i.ref, i.slug, i.qty, i.unitPrice, i.lineTotal])).toEqual(
+    [[order.ref, a.slug, 2, unit(a.slug), unit(a.slug) * 2], [order.ref, b.slug, 1, unit(b.slug), unit(b.slug)]]);
   // The shop's own email names the order.
   expect(state.outbox.some((m) => `${m.subject} ${m.body}`.includes(order.ref))).toBe(true);
 
