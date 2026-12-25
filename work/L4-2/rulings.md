@@ -20,6 +20,13 @@ lead confirms the ones marked **confirm**.
 15. "Two taps at one place are one" now covers the whole page, not only the form, on both request pages. After "Send" the page gets short and the footer can stand under the finger: a second tap opened its WhatsApp link and left the page while the request was on its way. Found in the final run, and shown by a test on both pages before the repair. Cost: none seen.
 16. The bulk page has no way in from the custom page, the footer or the contact page. The brief names the two in the checkout. Cost: until the patch is in, only the address leads there.
 
+## Fix round 1 (25 Dec)
+
+18. Every change of the form checks all fields that show a mistake again. A mistake that only the server found stays until its own field changes, because the page cannot tell whether it is right now. Cost: none seen.
+19. This tab now also keeps the bag that a failed bulk request was filled from. After a reload the page then still says what did not fit and that the bag has changed. It goes when the request goes, and it is not sent. A piece that had left the shop is not shown again after a reload. Cost: none seen.
+20. Up to three kinds that did not fit are named with their choices, if the names stay within 160 characters. Else the page gives the number. Cost: none.
+21. While an order is being placed, the link in the bulk card stays in its place without an address (patch). Taking it away would move the page under the finger. Cost: none.
+
 ## Back on a shared phone (asked by the lead, 25 Dec)
 
 Tested on both pages, with a real Back and with dispatched `pagehide` and `pageshow`. No code change was needed.

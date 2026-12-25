@@ -1,5 +1,5 @@
 diff --git a/src/components/checkout/CheckoutApp.tsx b/src/components/checkout/CheckoutApp.tsx
-index d20efcf..dee748f 100644
+index d20efcf..11a35a5 100644
 --- a/src/components/checkout/CheckoutApp.tsx
 +++ b/src/components/checkout/CheckoutApp.tsx
 @@ -26,6 +26,7 @@ import { inr } from '../../lib/format';
@@ -20,8 +20,16 @@ index d20efcf..dee748f 100644
          {sentIt}
          {oldOrder}
        </div>
+@@ -563,6 +565,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
+               }}
+               onApply={applyCode}
+               bulkHref={bagMessage(QUOTE_THESE)}
++              placing={placing}
+             />
+           )}
+           {onSite && <Details shop={shop} form={form} errors={s.errors} onChange={change} onLeave={leave} />}
 diff --git a/src/components/checkout/Offers.tsx b/src/components/checkout/Offers.tsx
-index 123f1bf..dea8a5a 100644
+index 123f1bf..09d51d6 100644
 --- a/src/components/checkout/Offers.tsx
 +++ b/src/components/checkout/Offers.tsx
 @@ -1,6 +1,7 @@
@@ -32,14 +40,27 @@ index 123f1bf..dea8a5a 100644
  import { Err, Good, Notice, WhatsApp } from './parts';
  import { codeMessage, progress, type Shop } from './view';
  
-@@ -63,8 +64,9 @@ export default function Offers({ shop, totals, more, typed, error, onType, onApp
+@@ -13,9 +14,11 @@ interface Props {
+   onType: (v: string) => void;
+   onApply: () => void;
+   bulkHref: string;
++  /** An order is on its way: no link leads away from the page. */
++  placing: boolean;
+ }
+ 
+-export default function Offers({ shop, totals, more, typed, error, onType, onApply, bulkHref }: Props) {
++export default function Offers({ shop, totals, more, typed, error, onType, onApply, bulkHref, placing }: Props) {
+   const { offer, freeDelivery } = totals;
+   const { freeAbove } = shop.settings.shipping;
+   const said = error ? { ok: false, text: error } : codeMessage(totals, shop.settings);
+@@ -63,8 +66,9 @@ export default function Offers({ shop, totals, more, typed, error, onType, onApp
        )}
        {totals.bulkPitch && !totals.quoteOnly && (
          <div class="co-part" data-testid="bulk">
 -          <Notice title="Ordering for a group?">Ask us for bulk rates. Your bag goes with the message.</Notice>
 -          <WhatsApp href={bulkHref} second testid="bulk-link">Ask for bulk rates on WhatsApp</WhatsApp>
 +          <Notice title="Ordering for a group?">Ask us for bulk rates. Your bag goes with the {bulkOrderHref ? 'request' : 'message'}.</Notice>
-+          {bulkOrderHref ? <a class="co-btn co-btn-second" href={bulkOrderHref} data-testid="bulk-form-link">Ask for bulk rates</a>
++          {bulkOrderHref ? <a class="co-btn co-btn-second" href={placing ? undefined : bulkOrderHref} role="link" aria-disabled={placing} data-testid="bulk-form-link">Ask for bulk rates</a>
 +          : <WhatsApp href={bulkHref} second testid="bulk-link">Ask for bulk rates on WhatsApp</WhatsApp>}
          </div>
        )}

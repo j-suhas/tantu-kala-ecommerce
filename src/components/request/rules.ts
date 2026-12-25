@@ -34,7 +34,7 @@ export interface Kind {
   check: (field: string, typed: string | undefined, form: AnyForm) => Checked;
   build: (form: AnyForm, photoCount: number) => Built;
   /** The form again, from a message. */
-  formOf: (payload: Payload) => AnyForm;
+  formOf: (payload: Payload, bag?: string) => AnyForm;
   /** Is this a message of this type? Storage can hold anything. */
   holds: (payload: any) => boolean;
   /** What was sent, for the screen after a fault. */
@@ -63,6 +63,9 @@ export function clean(v: string, lines = false): string {
   return /[\p{L}\p{N}\p{P}\p{S}]/u.test(out) ? out : '';
 }
 
+/** Hindi digits as 0 to 9. */
+export const latin = (v: string): string => v.replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x966));
+
 export const todayInIndia = (now: number): string => new Date(now + 5.5 * 3_600_000).toISOString().slice(0, 10);
 
 /** `value` is undefined when a field that may be empty is empty. */
@@ -73,7 +76,7 @@ export function check(field: Checkable, typed = '', today = todayInIndia(Date.no
   const bad = (message: string): Checked => ({ ok: false, message });
   if (!v) return field === 'description' ? bad('Tell us what you would like made.') : good;
   if (field === 'quantity') {
-    v = v.replace(/[\u0966-\u096f]/g, (d) => String(d.charCodeAt(0) - 0x966)); // Hindi digits
+    v = latin(v);
     const n = /^\d{1,5}$/.test(v) ? Number(v) : 0;
     return n >= LIMITS.quantity[0] && n <= LIMITS.quantity[1]
       ? { ok: true, value: String(n) }
@@ -131,6 +134,8 @@ export interface Message {
   why: Why;
   /** When it was sent for the first time. */
   at: number;
+  /** The bag that a bulk form was filled from. It is not sent. */
+  bag?: string;
 }
 export interface Saved {
   requestId: string;
@@ -173,7 +178,7 @@ export function keptIn({ slot, holds }: Pick<Kind, 'slot' | 'holds'>): Kept | nu
   const p = message?.payload;
   const good =
     /^[\w-]{22}$/.test(message?.key) && WHY.includes(message.why) && whole(message.at, Date.now()) && Date.now() - message.at <= DAY &&
-    p && holds(p) && text(p.neededBy) && text(p.budget) &&
+    p && holds(p) && text(p.neededBy) && text(p.budget) && text(message.bag) &&
     (p.quantity === undefined || whole(p.quantity, LIMITS.quantity[1])) && whole(p.photoCount, 5) &&
     text(p.contact?.name, true) && text(p.contact.phone, true) && text(p.contact.email);
   if (good) return { message };

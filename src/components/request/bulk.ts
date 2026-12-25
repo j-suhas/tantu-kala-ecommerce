@@ -7,7 +7,7 @@ import { getBag } from '../../lib/bag';
 import { checkField, type Checked } from '../../lib/form-checks';
 import type { CartLine } from '../../lib/types';
 import { requestMessage, type RequestMessage } from '../../lib/whatsapp';
-import { LIMITS, afterHello, check as checkShared, clean, collect, text, whole, type AnyForm, type Built, type Message, type Payload } from './rules';
+import { LIMITS, afterHello, check as checkShared, clean, collect, latin, text, whole, type AnyForm, type Built, type Message, type Payload } from './rules';
 
 export interface Piece {
   name: string;
@@ -43,17 +43,27 @@ function choicesOf(all: Record<string, string> = {}): Pick<Line, 'choices'> {
   return fit.length ? { choices: Object.fromEntries(fit.slice(0, 5)) } : {};
 }
 
-/** The form with these pieces. `more`: kinds that did not fit. `bag`: what it was made from, to notice a change. */
+/** The form with these pieces. `more`: the kinds that did not fit. `bag`: what it was made from, to notice a change. */
 export function fill(cart: CartLine[], pieces: Pieces): AnyForm {
   const lines: Line[] = [];
-  const form: AnyForm = { lines, more: 0, bag: JSON.stringify(cart) };
+  const more: Line[] = [];
+  const form: AnyForm = { lines, more, bag: JSON.stringify(cart) };
   let room = MAX_LINES;
   cart.forEach(({ slug, qty, personalisation }, id) => {
-    if (pieces[slug] && --room < 0) return form.more++;
-    lines.push({ id, slug, ...choicesOf(personalisation) });
+    const line: Line = { id, slug, ...choicesOf(personalisation) };
+    if (pieces[slug] && --room < 0) return void more.push(line);
+    lines.push(line);
     form[`line-${id}`] = String(qty);
   });
   return form;
+}
+
+/** What the page says about `more`: the names of up to three, while that is short. */
+export function leftOut(more: Line[], pieces: Pieces): string {
+  const one = more.length === 1;
+  const names = more.map(({ slug, choices }) => nameOf(slug, pieces) + (choices ? ` (${chosen(pieces, slug, choices).join(', ')})` : '')).join('; ');
+  const what = more.length <= 3 && names.length <= 160 ? `Not in it: ${names}.` : `${more.length} more from your bag ${one ? 'is' : 'are'} not in it.`;
+  return `${what} Tell us about ${one ? 'it' : 'them'}`;
 }
 
 /** The lines that go into the request: a piece that left the shop cannot. */
@@ -63,6 +73,12 @@ export const fields = (pieces: Pieces, form: AnyForm): string[] => {
   const lines = asked(form, pieces);
   return [...(lines.length ? lines.map((l) => `line-${l.id}`) : ['pieces']), 'quantity', 'company', 'budget', 'neededBy', 'description', 'name', 'phone', 'email', 'address', 'pincode'];
 };
+
+/** Where "One less" and "One more" count from: the number that `check` reads. Too many goes back to 1,000. */
+export function countOf(typed: string): number {
+  const v = latin(clean(typed));
+  return /^\d+$/.test(v) ? Math.min(MAX_QTY + 1, Number(v)) : 0;
+}
 
 export const pathOf = (field: string): string =>
   ['name', 'phone', 'email', 'company'].includes(field) ? `contact.${field}` : ['address', 'pincode'].includes(field) ? `delivery.${field}` : field;
@@ -132,17 +148,32 @@ export const sum = (form: AnyForm, pieces: Pieces): number =>
     return n + (checked.ok ? Number(checked.value) : 0);
   }, 0);
 
-/** The form again, from a message. The two texts come back as one, because the message has only one. */
-export function formOf({ description, quantity, budget, neededBy, contact, delivery, cart }: Payload, pieces: Pieces): AnyForm {
+const isCart = (cart: any): cart is CartLine[] =>
+  Array.isArray(cart) && cart.every((l) => typeof l?.slug === 'string' && l.qty > 0 && whole(l.qty, MAX_QTY) && Object.values(l.personalisation ?? {}).every((v) => typeof v === 'string'));
+
+/** The bag as text again. What nobody can read counts as the bag of now. */
+function bagOf(kept?: string): CartLine[] {
+  try {
+    const cart = JSON.parse(kept!);
+    if (isCart(cart)) return cart;
+  } catch {}
+  return bagNow();
+}
+
+/**
+ * The form again, from a message. The two texts come back as one, because the message has only one. `kept` is the bag
+ * it was made from: with it the page still says what did not fit, and that the bag has changed.
+ */
+export function formOf({ description, quantity, budget, neededBy, contact, delivery, cart }: Payload, pieces: Pieces, kept?: string): AnyForm {
   const form = fill(cart ?? [], pieces);
   form[asked(form, pieces).length ? 'description' : 'pieces'] = description;
-  return { ...form, bag: JSON.stringify(bagNow()), budget, neededBy, ...contact, ...delivery, quantity: quantity?.toString() };
+  const { more, bag } = fill(bagOf(kept), pieces);
+  return { ...form, more, bag, budget, neededBy, ...contact, ...delivery, quantity: quantity?.toString() };
 }
 
 export const holds = (p: any): boolean =>
   p.type === 'bulk' && text(p.description) && text(p.contact?.company) &&
-  (p.cart === undefined ? !!p.description : Array.isArray(p.cart) && p.cart.length > 0 && p.cart.length <= MAX_LINES &&
-    p.cart.every((l: any) => typeof l?.slug === 'string' && l.qty > 0 && whole(l.qty, MAX_QTY) && Object.values(l.personalisation ?? {}).every((v) => typeof v === 'string'))) &&
+  (p.cart === undefined ? !!p.description : isCart(p.cart) && p.cart.length > 0 && p.cart.length <= MAX_LINES) &&
   (p.delivery === undefined || (text(p.delivery?.address, true) && text(p.delivery.pincode, true)));
 
 const nameOf = (slug: string, pieces: Pieces) => pieces[slug]?.name ?? slug;

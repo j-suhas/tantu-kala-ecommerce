@@ -18,6 +18,8 @@ export const PICKER = 'rq-photos';
 const HOUR = 3_600_000;
 /** A photo that failed after this many ms waited for an answer that did not come. */
 const SLOW = 20_000;
+/** The server refused a field that looks right here. */
+const REFUSED = 'Please check this and write it another way.';
 const wait = (ms: number) => new Promise((done) => setTimeout(done, ms));
 
 export interface Shot extends Photo {
@@ -65,7 +67,7 @@ function start(kind: Kind): Now {
   };
   if (!was) return now;
   if ('saved' in was) return { ...now, screen: 'photos', saved: was.saved };
-  return { ...now, screen: 'failed', message: was.message, form: kind.formOf(was.message.payload) };
+  return { ...now, screen: 'failed', message: was.message, form: kind.formOf(was.message.payload, was.message.bag) };
 }
 
 /** The focus, and the place on the screen. A field goes to the top with its label: there its message stays above the phone keyboard. */
@@ -118,24 +120,35 @@ export function newRequest(kind: Kind, draw: () => void) {
   /** A day that was typed halfway has an empty value: say so, and do not leave it out. */
   const valueOf = (field: string) => (field === 'neededBy' && day.current?.validity.badInput ? 'half' : s.form[field]);
 
-  function recheck(field: string, only = false) {
+  function recheck(field: string) {
     const { [path(field)]: before, ...errors } = s.errors;
-    if (only && !before) return;
     const checked = kind.check(field, valueOf(field), s.form);
     if (!checked.ok) errors[path(field)] = checked.message;
+    set({ errors, summary: s.summary && 'seen' });
+  }
+  /** A change can put other fields right too, so each one with a mistake is checked again. REFUSED stays until that field changes. */
+  function alter(patch: AnyForm) {
+    set({ form: { ...s.form, ...patch } });
+    const errors: Now['errors'] = {};
+    for (const field of kind.fields(s.form)) {
+      const before = s.errors[path(field)];
+      if (!before) continue;
+      const checked = kind.check(field, valueOf(field), s.form);
+      if (!checked.ok) errors[path(field)] = checked.message;
+      else if (before === REFUSED && !(field in patch)) errors[path(field)] = before;
+    }
     set({ errors, summary: s.summary && 'seen' });
   }
   function change(field: string, value?: string) {
     // Who empties a field after a try wants it gone. The page itself still knows the key.
     if (!value) keep(null);
-    set({ form: { ...s.form, [field]: value } });
-    recheck(field, true);
+    alter({ [field]: value });
   }
 
   /** Any other change of the form, and what gets the focus after it. */
   function put(patch: AnyForm, to: string) {
     focus = to;
-    set({ form: { ...s.form, ...patch } });
+    alter(patch);
   }
 
   function onFiles(input: HTMLInputElement) {
@@ -200,7 +213,7 @@ export function newRequest(kind: Kind, draw: () => void) {
     key ??= now.message?.key ?? newKey();
     // No answer to an earlier try with this key: that one may be saved, whatever the server says about this one.
     const open = now.message?.key === key && now.message.why === 'unknown';
-    const message: Message = { key: key!, payload, why: 'unknown', at: open ? now.message!.at : Date.now() };
+    const message: Message = { key: key!, payload, why: 'unknown', at: open ? now.message!.at : Date.now(), bag: now.form.bag };
     const trap = hp.current?.value ?? ''; // the field goes with the form
     const forgets = !!key && !keep({ message });
     focus = SENDING;
@@ -222,7 +235,7 @@ export function newRequest(kind: Kind, draw: () => void) {
       const checked = kind.check(field, s.form[field], s.form);
       if (!open) keep(null);
       focus = PROBLEM;
-      return set({ screen: 'form', message: open ? message : { ...message, why: 'refused' }, summary: 'new', errors: { [path(field)]: checked.ok ? 'Please check this and write it another way.' : checked.message } });
+      return set({ screen: 'form', message: open ? message : { ...message, why: 'refused' }, summary: 'new', errors: { [path(field)]: checked.ok ? REFUSED : checked.message } });
     }
     const why = whyNot(error, !!key && !!apiUrl());
     const failed = { ...message, why };

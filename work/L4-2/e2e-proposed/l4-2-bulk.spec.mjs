@@ -21,6 +21,9 @@ if (OLD) {
     expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ tk_cart_v1: JSON.stringify(cart) });
     await page.goto('/cart/');
     await expect(page.locator('main')).toContainText(A.name);
+    await page.goto('/privacy/');
+    await expect(page.locator('main')).toContainText('What you send in a custom or bulk request is kept');
+    await expect(page.locator('main')).not.toContainText('filled with the pieces in your cart');
     expect(server.problems).toEqual([]);
   });
 } else {
@@ -37,6 +40,7 @@ if (OLD) {
     await expect(id(page, 'field-quantity')).toHaveValue('22');
     await expect(id(page, 'field-pieces')).toHaveCount(0);
     await expect(page.locator('main')).not.toContainText(/₹|UPI|price is/);
+    expect(await page.locator('#request').getAttribute('data-pieces')).not.toMatch(/price|₹/i);
 
     await line(page, 0).getByRole('button', { name: 'One more' }).click();
     await expect(id(page, 'field-quantity')).toHaveValue('23');
@@ -259,6 +263,93 @@ if (OLD) {
     await expect(id(page, 'request-number')).toHaveText(server.requests[0].requestId);
     expect(server.requests).toHaveLength(1);
     expect(new Set(creates(server).map((m) => JSON.stringify([m.key, m.payload]))).size).toBe(1);
+  });
+
+  test('no answer, "Change what you wrote", through "Pieces in all" without typing, reload: still the same request', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    const server = await pretend(context, () => 'lost');
+    await open(page, TWO);
+    await who(page);
+    await send(page);
+    await expect(id(page, 'request-failed')).toContainText('We do not know if your request arrived', { timeout: 20_000 });
+    const { key } = (await kept(page)).message;
+    await pause(page);
+    await id(page, 'change').click();
+    await id(page, 'field-quantity').focus();
+    await id(page, 'field-company').focus();
+    expect((await kept(page))?.message.key).toBe(key);
+    await page.reload();
+    server.plan = () => undefined;
+    await id(page, 'retry').click();
+    await expect(id(page, 'request-sent')).toBeVisible();
+    expect(server.requests).toHaveLength(1);
+    expect(new Set(creates(server).map((m) => m.key)).size).toBe(1);
+  });
+
+  test('"Fill in my bag again" brings no old mistake along', async ({ page, context }) => {
+    await pretend(context);
+    await open(page, TWO);
+    await id(page, 'line-qty').nth(0).fill('0');
+    await send(page);
+    await expect(page.locator('#rq-problem')).toContainText('Check 3 details');
+    await setBag(await context.newPage(), [{ slug: C.slug, qty: 7 }]);
+    await id(page, 'fill-again').click();
+    await expect(id(page, 'line-qty')).toHaveValue('7');
+    await expect(id(page, 'line-qty')).toHaveAttribute('aria-invalid', 'false');
+    await expect(page.locator('#rq-problem').getByRole('link')).toHaveText(['Name', 'Phone (WhatsApp)']);
+  });
+
+  test('two texts that are too long together: a shorter "Which pieces?" puts the notes right', async ({ page, context }) => {
+    await pretend(context);
+    await open(page);
+    await who(page, { pieces: 'a'.repeat(600), quantity: '5', description: 'b'.repeat(600) });
+    await send(page);
+    await expect(page.locator('#rq-problem')).toContainText('What should we know?');
+    await id(page, 'field-pieces').fill('a'.repeat(500));
+    await expect(id(page, 'field-description')).toHaveAccessibleDescription(/They have 1102 now/);
+    await id(page, 'field-pieces').fill('a'.repeat(300));
+    await expect(page.locator('#rq-problem')).toHaveCount(0);
+    await expect(id(page, 'field-description')).not.toHaveAttribute('aria-invalid', 'true');
+  });
+
+  test('what only the server refuses stays marked until that field changes', async ({ page, context }) => {
+    await pretend(context, () => no('INVALID_FIELD', { field: 'contact.company' }));
+    await open(page, TWO);
+    await who(page, { company: 'Sample Company' });
+    await send(page);
+    await expect(page.locator('#rq-problem')).toContainText('Check 1 detail');
+    await id(page, 'field-budget').fill('Sample budget');
+    await line(page, 0).getByRole('button', { name: 'One more' }).click();
+    await line(page, 1).getByTestId('line-remove').click();
+    await expect(id(page, 'field-company')).toHaveAttribute('aria-invalid', 'true');
+    await id(page, 'field-company').fill('Sample Group');
+    await expect(page.locator('#rq-problem')).toHaveCount(0);
+  });
+
+  test('Hindi digits: "One more" goes on from the number that was typed', async ({ page, context }) => {
+    await pretend(context);
+    await open(page, TWO);
+    await id(page, 'line-qty').nth(0).fill('१२');
+    await line(page, 0).getByRole('button', { name: 'One more' }).click();
+    await expect(id(page, 'line-qty').nth(0)).toHaveValue('13');
+  });
+
+  test('after a reload the page still says what did not fit, and that the bag has changed', async ({ page, context }) => {
+    test.setTimeout(60_000);
+    await pretend(context, () => 'lost');
+    await open(page, many(53));
+    await who(page);
+    await send(page);
+    await expect(id(page, 'request-failed')).toBeVisible({ timeout: 20_000 });
+    await page.reload();
+    await id(page, 'change').click();
+    await expect(page.locator('#request')).toContainText('3 more from your bag are not in it.');
+    await expect(id(page, 'bag-changed')).toHaveText('');
+    await setBag(await context.newPage(), many(2));
+    await page.reload();
+    await id(page, 'change').click();
+    await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+    await expect(id(page, 'bulk-line')).toHaveCount(50);
   });
 
   test('a custom and a bulk request in one tab never touch each other', async ({ page, context }) => {

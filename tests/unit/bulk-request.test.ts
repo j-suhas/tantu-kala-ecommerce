@@ -2,7 +2,8 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { EMAIL, PHONE, contract, load } from '../contracts/load.mjs';
 import { requestProblems } from '../contracts/guards.mjs';
-import { askFor, build, failedMessage, fields, fill, formOf, holds, piecesOf, sum, words, type Pieces } from '../../src/components/request/bulk';
+import { askFor, build, countOf, failedMessage, fields, fill, formOf, holds, leftOut, piecesOf, sum, words, type Pieces } from '../../src/components/request/bulk';
+import { bulkPieces } from '../../src/components/request/pieces';
 import { keepIn, keptIn, type AnyForm } from '../../src/components/request/rules';
 
 type Json = any;
@@ -35,7 +36,21 @@ describe('from the bag', () => {
     const form: AnyForm = { ...fill([A, B], PIECES), ...who };
     expect(sum(form, PIECES)).toBe(22);
     expect(made(form)).toEqual({ type: 'bulk', contact: who, cart: [A, B], photoCount: 0 });
-    expect(JSON.stringify(form)).not.toMatch(/price|₹/i);
+  });
+  it('a price in the bag or in the shop data goes nowhere', () => {
+    const priced: Json = [{ slug: 'sample-p', name: 'Sample piece P', image: '/p.webp', status: 'sold_out', price: 4321, salePrice: 4321, personalisation: [{ id: 'colour', label: 'Thread colour', price: 4321 }] }];
+    const pieces = bulkPieces(priced);
+    expect(pieces).toEqual({ 'sample-p': { name: 'Sample piece P', image: '/p.webp', out: true, asks: { colour: 'Thread colour' } } });
+    const form: AnyForm = { ...fill([{ slug: 'sample-p', qty: 2, price: 4321 } as Json], pieces), ...who };
+    expect(JSON.stringify(form.lines)).not.toMatch(/price|4321/);
+    const built: Json = build(pieces, form, 0, TODAY);
+    expect(built.payload.cart).toEqual([{ slug: 'sample-p', qty: 2 }]);
+    expect(askFor(form, 0, pieces) + words(built.payload, pieces)).not.toMatch(/price|4321|₹/i);
+  });
+  it('the pieces of the real shop come without a price', () => {
+    const all = Object.values(bulkPieces());
+    expect(all.length).toBeGreaterThan(5);
+    for (const piece of all) for (const key of Object.keys(piece)) expect(['name', 'image', 'out', 'asks']).toContain(key);
   });
   it('a quantity that nobody typed is left out: the script writes the sum of the bag', () => {
     const form: AnyForm = { ...fill([A, B], PIECES), ...who };
@@ -67,10 +82,17 @@ describe('from the bag', () => {
   });
   it('50 kinds of pieces fit; more are counted, and gone ones take no place', () => {
     const many = (n: number) => Array.from({ length: n }, (_, i) => ({ slug: 'sample-a', qty: 1, personalisation: { colour: `c${i}` } }));
-    expect(fill(many(50), PIECES)).toMatchObject({ more: 0 });
+    expect(fill(many(50), PIECES)).toMatchObject({ more: [] });
     const form: AnyForm = { ...fill([{ slug: 'sample-gone', qty: 1 }, ...many(53)], PIECES), ...who };
-    expect(form.more).toBe(3);
+    expect(form.more).toHaveLength(3);
     expect(made(form).cart).toHaveLength(contract.actions['request.create'].fields.cart.max);
+  });
+  it('up to three kinds that did not fit are named, if that stays short', () => {
+    const more = (...list: Json[]) => leftOut(list.map((l, id) => ({ id, ...l })), PIECES);
+    expect(more({ slug: 'sample-b' })).toBe('Not in it: Sample piece B. Tell us about it');
+    expect(more({ slug: 'sample-a', choices: { colour: 'red' } }, { slug: 'sample-b' })).toBe('Not in it: Sample piece A (Thread colour: red); Sample piece B. Tell us about them');
+    expect(more(...Array(4).fill({ slug: 'sample-b' }))).toBe('4 more from your bag are not in it. Tell us about them');
+    expect(more({ slug: 'sample-a', choices: { a: 'x'.repeat(60), b: 'x'.repeat(60), c: 'x'.repeat(60) } })).toBe('1 more from your bag is not in it. Tell us about it');
   });
   it('choices that the contract does not take are not in it, and are not shown either', () => {
     const odd = { colour: ' Sample\u200b colour ', empty: ' ', long: 'x'.repeat(61), a: '1', b: '2', c: '3', d: '4', e: '5' };
@@ -99,6 +121,9 @@ describe('what may be typed', () => {
     expect(made({ ...form, [line(form, 0)]: '1000' }).cart[0].qty).toBe(1000);
     expect(made({ ...form, [line(form, 0)]: '१२' }).cart[0].qty).toBe(12);
     expect(sum({ ...form, [line(form, 0)]: 'ten' }, PIECES)).toBe(10);
+  });
+  it('"One more" and "One less" count from the number that the form reads', () => {
+    for (const [typed, n] of [['12', 12], [' १२ ', 12], ['0', 0], ['', 0], ['ten', 0], ['1e3', 0], ['1.5', 0], ['1000', 1000], ['1500', 1001], ['१५०००', 1001], ['123456', 1001]]) expect([typed, countOf(typed as string)]).toEqual([typed, n]);
   });
   it('pieces in all: 1 to 10,000', () => {
     for (const quantity of ['0', '10001', 'about 20']) expect([quantity, Object.keys(wrong({ ...form, quantity }))]).toEqual([quantity, ['quantity']]);
@@ -146,6 +171,16 @@ describe('after a try', () => {
       expect(JSON.stringify(made(formOf(payload, PIECES), 1))).toBe(JSON.stringify(payload));
     }
   });
+  it('after a reload it still knows the bag it was made from, and what did not fit', () => {
+    const cart = Array.from({ length: 52 }, (_, i) => ({ slug: 'sample-a', qty: 1, personalisation: { colour: `c${i}` } }));
+    const form: AnyForm = { ...fill(cart, PIECES), ...who };
+    const back = formOf(made(form), PIECES, form.bag);
+    expect(back.bag).toBe(form.bag);
+    expect(back.more).toEqual(form.more);
+    expect(back.lines).toHaveLength(50);
+    for (const odd of [undefined, 'x', '{}', 'null', '[null]', '[{"slug":7,"qty":1}]', '[{"slug":"sample-a","qty":1,"personalisation":{"colour":7}}]'])
+      expect([odd, formOf(made(form), PIECES, odd)]).toMatchObject([odd, { more: [], bag: '[]' }]);
+  });
   it('the sent words name the pieces', () => {
     expect(words(made(full), PIECES)).toBe('12 x Sample piece A, 2 x Sample piece C. Sample words.');
     expect(words(made({ ...fill([], PIECES), ...who, pieces: 'Which', quantity: '5' }), PIECES)).toBe('Which');
@@ -186,7 +221,7 @@ describe('what this tab keeps', () => {
     for (const p of [
       { ...payload, type: 'custom' }, { ...payload, cart: [] }, { ...payload, cart: undefined }, { ...payload, cart: 'x' }, { ...payload, cart: [null] },
       { ...payload, cart: [{ slug: 'sample-a', qty: 0 }] }, { ...payload, cart: [{ slug: 7, qty: 1 }] }, { ...payload, cart: [{ slug: 'sample-a', qty: 1, personalisation: { colour: 7 } }] },
-      { ...payload, cart: Array(51).fill(B) }, { ...payload, delivery: {} }, { ...payload, delivery: 'x' }, { ...payload, description: 7 }, { ...payload, contact: { ...who, company: 7 } },
+      { ...payload, cart: [{ slug: 'sample-a', qty: 1001 }] }, { ...payload, cart: Array(51).fill(B) }, { ...payload, delivery: {} }, { ...payload, delivery: 'x' }, { ...payload, description: 7 }, { ...payload, contact: { ...who, company: 7 } },
     ]) {
       keepIn(own.slot, message(p as Json));
       expect([p, keptIn(own), store.size]).toEqual([p, null, 0]);

@@ -5,7 +5,7 @@ import { createServer } from 'node:http';
 import { extname, join } from 'node:path';
 import { test, expect, chromium } from '@playwright/test';
 import { SITE_URL } from './playwright.config.mjs';
-import { A, B, BULK, EMAIL, PHONE, URL, WORDS, creates, id, no, open, pause, pretend, send, setBag, who } from './help.mjs';
+import { A, B, BULK, C, EMAIL, PHONE, URL, WORDS, creates, id, no, open, pause, pretend, send, setBag, who } from './help.mjs';
 
 // Under Playwright "Back" loads the page again. The last test lets Chromium keep it, as a phone does.
 const TWO = [{ slug: A.slug, qty: 12 }, { slug: B.slug, qty: 10 }];
@@ -114,13 +114,19 @@ tests('plain');
 test('bulk: a piece added on another page shows after a real Back', async ({ page, context }) => {
   await pretend(context);
   await open(page, TWO);
+  await mark(page);
   await page.goto('/about/');
-  await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[]'));
+  await page.evaluate((v) => localStorage.setItem('tk_cart_v2', v), JSON.stringify([...TWO, { slug: C.slug, qty: 3 }]));
   await page.goBack();
   await expect(id(page, 'request-form')).toBeVisible();
-  // Kept page: the list stays. Loaded again: the bag is empty now.
-  const same = await id(page, 'bulk-line').count();
-  expect([0, 2]).toContain(same);
+  if (await living(page)) {
+    // Kept page: the list stays, and a line says that the bag is another one now.
+    await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+    await id(page, 'fill-again').click();
+  }
+  await expect(id(page, 'bulk-line')).toHaveCount(3);
+  await expect(id(page, 'bulk-line').nth(2)).toContainText(C.name);
+  await expect(id(page, 'field-quantity')).toHaveValue('25');
 });
 
 /** The test build as the real site sends it. The test server says "no-store" and Playwright steps in between: both forbid a kept page. */
