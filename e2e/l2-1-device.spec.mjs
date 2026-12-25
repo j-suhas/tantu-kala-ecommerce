@@ -148,7 +148,7 @@ test('home: offer bar, tiles and cards follow the data', async ({ page }) => {
   await open(page, '/', DAYS_LEFT);
   const [tier] = [...SETTINGS.offers.auto].sort((a, b) => a.minGoods - b.minGoods);
   const bar = page.getByTestId('promo-bar');
-  await expect(bar).toContainText(`Extra ${tier.percentOff}% OFF on ₹${tier.minGoods} or more`);
+  await expect(bar).toHaveText(`${tier.label}. No code needed.`);
   expect(await bar.innerText()).not.toMatch(/\p{Extended_Pictographic}/u);
   for (const type of ['rakhis', 'gifts-combos', 'jewellery', 'home-decor']) await expect(page.getByTestId(`tile-${type}`)).toBeVisible();
   await expect(page.getByTestId('product-card').first()).toBeVisible();

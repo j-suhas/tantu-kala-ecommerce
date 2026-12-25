@@ -1,5 +1,5 @@
 /**
- * How the visitor arrived, for `source` of `order.create`: the entry that src/scripts/site.ts keeps in this tab, by
+ * How the visitor arrived, for `source` of `order.create`: the entry that src/scripts/entry.ts keeps in this tab, by
  * the rules of the contract. Best effort: what does not fit is left out, and nothing here stops an order.
  */
 import { slot } from '../../lib/bag';

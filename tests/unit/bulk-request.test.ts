@@ -91,8 +91,8 @@ describe('from the bag', () => {
     const more = (...list: Json[]) => leftOut(list.map((l, id) => ({ id, ...l })), PIECES);
     expect(more({ slug: 'sample-b' })).toBe('Not in it: Sample piece B. Tell us about it');
     expect(more({ slug: 'sample-a', choices: { colour: 'red' } }, { slug: 'sample-b' })).toBe('Not in it: Sample piece A (Thread colour: red); Sample piece B. Tell us about them');
-    expect(more(...Array(4).fill({ slug: 'sample-b' }))).toBe('4 more from your bag are not in it. Tell us about them');
-    expect(more({ slug: 'sample-a', choices: { a: 'x'.repeat(60), b: 'x'.repeat(60), c: 'x'.repeat(60) } })).toBe('1 more from your bag is not in it. Tell us about it');
+    expect(more(...Array(4).fill({ slug: 'sample-b' }))).toBe('4 more from your cart are not in it. Tell us about them');
+    expect(more({ slug: 'sample-a', choices: { a: 'x'.repeat(60), b: 'x'.repeat(60), c: 'x'.repeat(60) } })).toBe('1 more from your cart is not in it. Tell us about it');
   });
   it('choices that the contract does not take are not in it, and are not shown either', () => {
     const odd = { colour: ' Sample\u200b colour ', empty: ' ', long: 'x'.repeat(61), a: '1', b: '2', c: '3', d: '4', e: '5' };
@@ -230,7 +230,6 @@ describe('what this tab keeps', () => {
 });
 
 describe('the bag of the customer', () => {
-  const OLD = JSON.stringify([{ slug: 'sample-a', name: 'Sample piece A', price: 1, qty: 2 }]);
   const V2 = JSON.stringify([A]);
   const store = new Map<string, string>();
   async function bagWith(ordering: string) {
@@ -249,11 +248,6 @@ describe('the bag of the customer', () => {
     vi.resetModules();
   });
 
-  it('while the old cart is on, nothing is read and the old cart stays as it is', async () => {
-    store.set('tk_cart_v1', OLD);
-    expect(await bagWith('old')).toEqual([]);
-    expect([...store]).toEqual([['tk_cart_v1', OLD]]);
-  });
   it.each(['site', 'whatsapp'])('with the new bag (%s) its pieces come in, and it stays as it is', async (ordering) => {
     store.set('tk_cart_v2', V2);
     expect(await bagWith(ordering)).toEqual([A]);

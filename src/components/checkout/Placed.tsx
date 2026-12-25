@@ -28,6 +28,8 @@ interface Props {
   own: Own | null;
   /** Another order that took the place of this one in storage, by its number. */
   newer: string | null;
+  /** She sent another order after this one, and it was not saved. */
+  tried: boolean;
   inBag: number;
   shop: Pick<Shop, 'payee' | 'payeeMarker'>;
   /** A new status, or another screen. Never another order. */
@@ -39,7 +41,7 @@ interface Props {
 const whole = (text: string) => text.split(/(TK-[\dA-Z-]+[.,]?)/).map((t, i) => (i % 2 ? <span class="co-whole" key={i}>{t}</span> : t));
 
 export default function Placed(props: Props) {
-  const { own, newer, inBag, shop, onChange, onLeave } = props;
+  const { own, newer, tried, inBag, shop, onChange, onLeave } = props;
   /** The order as it is now, also for an answer that comes after other changes. All changes go through `put`. */
   const latest = useRef<Order>();
   const order = (latest.current ??= follow({ ...props.order, claimed: said[props.order.ref] }, keptOrder(), Date.now()).order);
@@ -177,7 +179,12 @@ export default function Placed(props: Props) {
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
         <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
-        {paying && <p>{own ? 'Your order is saved.' : 'This page does not know if you have paid. If you just tried to place another order, that one is not confirmed.'}</p>}
+        {paying && (own ? <p>Your order is saved.</p> : (
+          <p>
+            We can't tell from this page if you have paid. If you have, don't pay again: {view === 'pay' ? "tap I've paid" : 'message us'}.
+            {tried && ' If you just tried to place another order, that one is not confirmed.'}
+          </p>
+        ))}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
           <Notice title={failed.current?.unsure === false ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
@@ -213,8 +220,8 @@ export default function Placed(props: Props) {
         )}
         {(view === 'claimed' || view === 'done') && <Claimed total={order.total} waiting={view === 'claimed'}>{whatsapp('Ask about this order on WhatsApp')}</Claimed>}
         {closed && whatsapp('Message us on WhatsApp', false)}
-        {inBag > 0 && <p data-testid="still-in-bag">Your bag still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
-        {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your bag' : 'Start a new order'}</button>}
+        {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
+        {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your cart' : 'Start a new order'}</button>}
       </div>
     </div>
   );
@@ -231,7 +238,7 @@ export function Unreadable({ onLeave }: { onLeave: () => void }) {
       <h1 id={HEADING} tabIndex={-1}>We can't read your last order</h1>
       <p>This phone kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
       <WhatsApp href={whatsappLink('Hello, I placed an order on your site, but the page can no longer show it. Can you check it for me?')} testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
-      <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your bag</button>
+      <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your cart</button>
     </div>
   );
 }

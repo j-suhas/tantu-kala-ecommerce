@@ -11,7 +11,7 @@ import { CREATE, checkWith } from './api-guards.ts';
 import { getBag, keepInBag, lineKey, slot } from './bag.ts';
 import { next, savedEvent, type BagEvent, type CheckoutEvent, type CheckoutState } from './checkout-machine.ts';
 import { LIMITS, cleanChoices, type FormField } from './form-checks.ts';
-import type { ApiActions, CartLine, OrderStatus } from './types.ts';
+import type { ApiActions, CartLine } from './types.ts';
 
 type Order = ApiActions['order.create'];
 export type Draft = Partial<Record<FormField, string>> & { giftWrap?: boolean };
@@ -287,15 +287,6 @@ export function lastOrder(now: number): LastOrder | null {
     return null;
   }
   return { ...checked.data, serverTime, firstSent };
-}
-
-/**
- * After a claim, so that the next visit does not ask to pay again. Another tab may have ordered since: only the
- * record of this order changes. When it cannot be written it goes, because no pay screen is better than paying twice.
- */
-export function saveStatus(ref: string, status: OrderStatus): void {
-  const order = last.get();
-  if (order?.ref === ref) last.set({ ...order, status }, true);
 }
 
 /**

@@ -43,12 +43,21 @@ for (const [mine, other] of [['A', 'B'], ['B', 'A']]) {
     expect(orders.map((o) => o['Order Ref'])).toEqual([ref]);
     // The site this worker drives and the sheet it reads belong to the same slot.
     expect(Number(new URL(baseURL).port) - 4321).toBe(Number(new URL(FAKE).port) - 8787);
-    // In CI the site is built: its cart code must send orders to this slot's sheet and no other.
-    if (process.env.CI) {
-      const cart = await (await request.get('/cart/')).text();
-      const scripts = [...cart.matchAll(/<script[^>]*src="([^"]+)"/g)].map(([, src]) => src);
-      const code = await Promise.all(scripts.map(async (src) => (await request.get(src)).text()));
-      expect([...new Set(code.join('').match(/http:\/\/[\w.]+:\d+\/exec/g))]).toEqual([`${FAKE}/exec`]);
+    // The code of its cart must send orders to this slot's sheet and no other. Most of it loads later, so the files
+    // that a script names are read too.
+    const todo = [await (await request.get('/cart/')).text()];
+    const read = new Set();
+    const found = new Set();
+    while (todo.length) {
+      const code = todo.pop();
+      for (const [address] of code.matchAll(/http:\/\/[\w.]+:\d+\/exec/g)) found.add(address);
+      for (const [name] of code.matchAll(/[\w.-]+\.js(?=["'`])/g)) {
+        if (read.has(name)) continue;
+        read.add(name);
+        const file = await request.get(`/_astro/${name}`);
+        if (file.ok()) todo.push(await file.text());
+      }
     }
+    expect([...found]).toEqual([`${FAKE}/exec`]);
   });
 }

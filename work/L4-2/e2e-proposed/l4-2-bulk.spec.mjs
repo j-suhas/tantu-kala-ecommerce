@@ -17,7 +17,7 @@ if (OLD) {
     await expect(id(page, 'field-pieces')).toBeVisible();
     await who(page, { pieces: '20 sample pieces', quantity: '20' });
     await send(page);
-    await expect(id(page, 'request-sent')).not.toContainText('Your bag');
+    await expect(id(page, 'request-sent')).not.toContainText('Your cart');
     expect(await page.evaluate(() => ({ ...localStorage }))).toEqual({ tk_cart_v1: JSON.stringify(cart) });
     await page.goto('/cart/');
     await expect(page.locator('main')).toContainText(A.name);
@@ -52,7 +52,7 @@ if (OLD) {
     expect(await bagText(page)).toBe(before);
     await send(page);
     await expect(page.getByRole('heading', { name: 'Quote request sent' })).toBeFocused();
-    await expect(id(page, 'request-sent')).toContainText('Your bag is still saved on this phone.');
+    await expect(id(page, 'request-sent')).toContainText('Your cart is still saved on this phone.');
     await expect(id(page, 'request-sent')).toContainText('1 photo received.');
     expect(creates(server).map((m) => m.payload)).toEqual([{
       type: 'bulk', description: 'Sample words.', budget: 'Sample budget', neededBy: '2030-02-01',
@@ -108,8 +108,8 @@ if (OLD) {
   test('an empty bag: it asks which pieces and how many, and the two texts go as one', async ({ page, context }) => {
     const server = await pretend(context);
     await open(page);
-    await expect(page.locator('#request')).not.toContainText('From your bag');
-    await expect(page.locator('#request')).not.toContainText(/your bag/i);
+    await expect(page.locator('#request')).not.toContainText('From your cart');
+    await expect(page.locator('#request')).not.toContainText(/your cart/i);
     await send(page);
     const list = page.locator('#rq-problem');
     await expect(list).toBeFocused();
@@ -123,7 +123,7 @@ if (OLD) {
     await pause(page);
     await send(page);
     await expect(id(page, 'request-sent')).toBeVisible();
-    await expect(id(page, 'request-sent')).not.toContainText('Your bag');
+    await expect(id(page, 'request-sent')).not.toContainText('Your cart');
     expect(server.requests[0].payload).toMatchObject({ type: 'bulk', description: '20 sample pieces\n\nName tags.', quantity: 20 });
     expect(server.requests[0].payload.cart).toBeUndefined();
     expect(server.problems).toEqual([]);
@@ -156,7 +156,7 @@ if (OLD) {
     const server = await pretend(context);
     await open(page, many(53));
     await expect(id(page, 'bulk-line')).toHaveCount(50);
-    await expect(page.locator('#request')).toContainText('One request holds 50 kinds of pieces. 3 more from your bag are not in it.');
+    await expect(page.locator('#request')).toContainText('One request holds 50 kinds of pieces. 3 more from your cart are not in it.');
     await who(page);
     await send(page);
     await expect(id(page, 'request-sent')).toBeVisible();
@@ -172,7 +172,7 @@ if (OLD) {
     await expect(id(page, 'bag-changed')).toHaveText('');
     const other = await context.newPage();
     await setBag(other, [{ slug: C.slug, qty: 7 }]);
-    await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+    await expect(id(page, 'bag-changed')).toHaveText('Your cart has changed since this list was made.');
     await expect(id(page, 'line-qty').nth(0)).toHaveValue('40');
     await id(page, 'fill-again').click();
     await expect(page.locator('#rq-bag')).toBeFocused();
@@ -195,7 +195,7 @@ if (OLD) {
     await id(page, 'line-remove').click();
     await expect(id(page, 'field-pieces')).toBeFocused();
     await expect.poll(() => hidden(page)).toBe(0);
-    await expect(id(page, 'bag-changed')).toHaveText('Your bag still has 4 pieces.');
+    await expect(id(page, 'bag-changed')).toHaveText('Your cart still has 4 pieces.');
     await id(page, 'fill-again').click();
     await expect(id(page, 'bulk-line')).toHaveCount(1);
   });
@@ -286,7 +286,7 @@ if (OLD) {
     expect(new Set(creates(server).map((m) => m.key)).size).toBe(1);
   });
 
-  test('"Fill in my bag again" brings no old mistake along', async ({ page, context }) => {
+  test('"Fill in my cart again" brings no old mistake along', async ({ page, context }) => {
     await pretend(context);
     await open(page, TWO);
     await id(page, 'line-qty').nth(0).fill('0');
@@ -344,12 +344,12 @@ if (OLD) {
     await expect(id(page, 'request-failed')).toBeVisible({ timeout: 20_000 });
     await page.reload();
     await id(page, 'change').click();
-    await expect(page.locator('#request')).toContainText('3 more from your bag are not in it.');
+    await expect(page.locator('#request')).toContainText('3 more from your cart are not in it.');
     await expect(id(page, 'bag-changed')).toHaveText('');
     await setBag(await context.newPage(), many(2));
     await page.reload();
     await id(page, 'change').click();
-    await expect(id(page, 'bag-changed')).toHaveText('Your bag has changed since this list was made.');
+    await expect(id(page, 'bag-changed')).toHaveText('Your cart has changed since this list was made.');
     await expect(id(page, 'bulk-line')).toHaveCount(50);
   });
 

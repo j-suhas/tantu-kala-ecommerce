@@ -34,7 +34,7 @@ test.beforeAll(async () => {
   // A fresh production build, so the test never runs against a stale one.
   execFileSync(process.execPath, [join(ROOT, 'node_modules', 'astro', 'astro.js'), 'build', '--outDir', OUT], {
     stdio: 'ignore',
-    env: { ...process.env, PUBLIC_ORDER_WEBHOOK_URL: DEAD_ORDER_URL },
+    env: { ...process.env, PUBLIC_ORDER_WEBHOOK_URL: DEAD_ORDER_URL, PUBLIC_API_URL: DEAD_ORDER_URL },
   });
   execFileSync(process.execPath, [join(ROOT, 'scripts', 'csp-hashes.mjs'), OUT], { stdio: 'ignore' });
   expect(buildProblem(DIST, DEAD_ORDER_URL), 'the test build could send a real order').toBeNull();
@@ -114,6 +114,7 @@ test('control: the header cart badge, product page and cart run under the shippe
   await page.locator('#add-btn').click();
   await expect(page.locator('#cart-count')).toHaveText('1');
   await page.goto(`${base}/cart/`, { waitUntil: 'networkidle' });
-  await expect(page.locator('#cart-items li')).toHaveCount(1);
+  await expect(page.getByTestId('bag-line')).toHaveCount(1);
+  await expect(page.getByTestId('place-order')).toBeEnabled();
   expect(violations).toEqual([]);
 });

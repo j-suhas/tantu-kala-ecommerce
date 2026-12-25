@@ -7,6 +7,8 @@ import { slot } from '../../lib/bag';
 const keys = slot('localStorage', 'tk_checkout_key_v2');
 const tab = slot('sessionStorage', 'tk_checkout_v2');
 export const SAVED_KEY = 'tk_checkout_saved_v2';
+/** Has a message of any tab gone out that has no answer yet? */
+export const waits = (): boolean => keys.get()?.firstSent !== undefined;
 /** Written by the tab that got the answer: the key, and a check number of the message. Not her details. */
 const saved = slot('localStorage', SAVED_KEY);
 

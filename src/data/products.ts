@@ -118,7 +118,7 @@ export function productOgImage(p: Product): string {
 export function relatedProducts(current: Product, limit = 4): Product[] {
   const tags = new Set(current.tags ?? []);
   return products
-    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out')
+    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out' && p.stock !== 0)
     .map((p) => ({ p, score: (p.tags ?? []).filter((t) => tags.has(t)).length }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

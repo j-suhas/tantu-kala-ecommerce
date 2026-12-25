@@ -3,12 +3,14 @@
  * always come from the product data, never from storage. Every change is announced on `window` as
  * `cart:changed`. No storage problem ever throws.
  */
-import type { CartChangeCause } from './cart.ts';
 import type { CartLine } from './types.ts';
 
 /** The most of one line, as in tests/contracts/contract.json. */
 export const MAX_QTY = 1000;
 export const BAG_EVENT = 'cart:changed';
+/** Why the bag changed. "sync": in another tab. */
+export type CartChangeCause = 'add' | 'remove' | 'qty' | 'clear' | 'sync';
+
 export interface BagChange {
   items: CartLine[];
   cause: CartChangeCause;
@@ -60,6 +62,8 @@ export function slot(area: 'localStorage' | 'sessionStorage', key: string) {
 const KEY = 'tk_cart_v2';
 const stored = slot('localStorage', KEY);
 const v1 = slot('localStorage', 'tk_cart_v1');
+/** Storage takes nothing, so the old pieces stay there and this page holds them in memory: do not add them again. */
+let moved = false;
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(n) || 1));
@@ -87,12 +91,23 @@ function tidy(value: any): CartLine[] {
 }
 
 export function getBag(): CartLine[] {
-  const value = stored.get();
-  if (value !== null) return tidy(value);
-  // No new bag yet: bring the old one over, once.
-  const old = tidy(v1.get());
-  if (old.length && stored.set(old)) v1.clear();
-  return old;
+  const lines = tidy(stored.get());
+  const old = moved ? [] : tidy(v1.get());
+  if (!old.length) return lines;
+  // A bag of version 1, also one that a page left open filled later. It joins this bag once.
+  // The old one goes first: the write below wakes the other tabs, and they would add what is still there.
+  // Writing it back as it is only shows whether storage takes anything; if the new bag does not fit, it comes back.
+  const all = tidy([...lines, ...old]);
+  const kept = v1.get();
+  if (v1.set(kept)) v1.clear();
+  else moved = true;
+  if (!stored.set(all) && !moved) moved = v1.set(kept);
+  return all;
+}
+
+function forgetV1(): void {
+  v1.clear();
+  moved = false;
 }
 
 function announce(items: CartLine[], cause: CartChangeCause): void {
@@ -102,7 +117,8 @@ function announce(items: CartLine[], cause: CartChangeCause): void {
 
 function save(lines: CartLine[], cause: CartChangeCause): void {
   const items = tidy(lines);
-  stored.set(items);
+  // Storage takes the bag again, with the pieces of version 1 in it.
+  if (stored.set(items) && moved) forgetV1();
   announce(items, cause);
 }
 
@@ -133,13 +149,14 @@ export const removeLine = (key: string): void =>
 /** Removes instead of writing an empty list: that works in a full storage too (R-26). */
 export function clearBag(): void {
   stored.clear();
-  v1.clear();
+  forgetV1();
   announce([], 'clear');
 }
 
 /** What is left after an order. A bag that cannot be stored may not come back with the ordered pieces. */
 export function keepInBag(lines: CartLine[]): void {
   if (!lines.length) return clearBag();
+  forgetV1();
   stored.set(lines, true);
   announce(lines, 'remove');
 }
