@@ -1,0 +1,459 @@
+diff --git a/src/config/site.mjs b/src/config/site.mjs
+--- a/src/config/site.mjs
++++ b/src/config/site.mjs
+@@ -33,12 +33,17 @@
+   },
+ 
+   // ---- HOW ORDERS ARE TAKEN ----
+-  // 'old': the cart page and order script of version 1.
+-  // 'site': the new bag and checkout. Do not use it before task L3-3 is merged: until then a customer
+-  //   can place an order there but cannot pay for it.
+-  // 'whatsapp': the bag and the totals work, and the customer sends the order on WhatsApp.
+-  /** @type {'old' | 'site' | 'whatsapp'} */
+-  ordering: 'old',
++  // 'site': the customer places the order and pays on the site.
++  // 'whatsapp': the cart and the totals work, and the customer sends the order on WhatsApp.
++  // To take orders on WhatsApp only, for example while the order script is down, change this one word.
++  // Every page follows it, also contact and privacy.
++  /** @type {'site' | 'whatsapp'} */
++  ordering: 'site',
++
++  // ---- VERSION 1 ONLY ----
++  // `shipping` and `coupons` below change nothing on the site any more: delivery and offers come from settings.mjs.
++  // They are still sent in /pricing.json, because the order script of version 1 checks orders from pages that were
++  // left open. Do not change them (R-59).
+ 
+   // ---- SHIPPING ----
+   // flat: rupees added to every order (0 = free / you confirm separately).
+@@ -52,7 +57,7 @@
+   shipping: { flat: 0, freeAbove: 0, strikethroughFrom: 79 },
+ 
+   // ---- DELIVERY ESTIMATE (location-independent) ----
+-  // Shown as "Delivery in ~(dispatch+min)–(dispatch+max) days".
++  // Not shown. While a festival runs, the cart warns when a parcel of dispatch + max days may come too late.
+   delivery: { dispatchDays: 2, transitDaysMin: 3, transitDaysMax: 7 },
+ 
+   // ---- AUTO-APPLIED COUPONS ----
+diff --git a/src/config/settings.mjs b/src/config/settings.mjs
+--- a/src/config/settings.mjs
++++ b/src/config/settings.mjs
+@@ -2,9 +2,8 @@
+  * Shop settings: delivery, gift wrap, bulk limits and offers.
+  * Every amount is in whole rupees, without quotes.
+  *
+- * No page reads this file yet. Until task L3-1 switches the cart over, delivery and offers still
+- * come from src/config/site.mjs. After that, changing a number here changes the order total. A value
+- * that is not allowed makes the order total refuse every order, so nobody pays a wrong amount.
++ * Changing a number here changes the order total, the offer bar and the shipping page. A value that is
++ * not allowed makes the order total refuse every order, so nobody pays a wrong amount.
+  *
+  * The UPI ID is not here on purpose: where the money goes changes only through a reviewed
+  * code change (LLD-07 section 4, threat T3).
+diff --git a/src/lib/campaign.ts b/src/lib/campaign.ts
+--- a/src/lib/campaign.ts
++++ b/src/lib/campaign.ts
+@@ -77,7 +77,7 @@
+   return end === null || !(Number(now) + days * DAY_MS < end);
+ }
+ 
+-/** A product, with the stock the cart holds an `available` piece to (`src/scripts/checkout.ts`). */
++/** A product, with the stock the cart holds an `available` piece to (`lineIssues` in components/checkout/view.ts). */
+ export type OfferProduct = PricedProduct & { stock?: number | null };
+ 
+ /** The engine's limit for one line. */
+diff --git a/src/lib/checkout-order.ts b/src/lib/checkout-order.ts
+--- a/src/lib/checkout-order.ts
++++ b/src/lib/checkout-order.ts
+@@ -50,7 +50,7 @@
+     totals.lines.length === lines.length &&
+     totals.lines.every((l, i) => l.slug === lines[i].slug && l.qty === lines[i].qty);
+   if (!same || totals.total === null || lines.length > MAX_LINES)
+-    return { ok: false, errors: { items: 'Please look at your bag again before you place the order.' } };
++    return { ok: false, errors: { items: 'Please look at your cart again before you place the order.' } };
+ 
+   const errors: Record<string, string> = {};
+   const items = lines.map(({ slug, qty, personalisation }, i): CartLine => {
+@@ -224,9 +224,9 @@
+ });
+ 
+ const NOT_NOW =
+-  "We can't take this order on the site just now. Your bag and details are still here. Please send the order on WhatsApp.";
++  "We can't take this order on the site just now. Your cart and details are still here. Please send the order on WhatsApp.";
+ const BUSY =
+-  "We can't take this order on the site just now. Your bag and details are still here. Send the order on WhatsApp, or try again later.";
++  "We can't take this order on the site just now. Your cart and details are still here. Send the order on WhatsApp, or try again later.";
+ /** Also for the page that is loaded again while no answer came (the event `unfinished`). */
+ export const UNCONFIRMED =
+   "We did not get a confirmation, so please don't pay yet. Try again, and you still get only one order. Or send the order on WhatsApp.";
+diff --git a/src/lib/bag.ts b/src/lib/bag.ts
+--- a/src/lib/bag.ts
++++ b/src/lib/bag.ts
+@@ -3,12 +3,14 @@
+  * always come from the product data, never from storage. Every change is announced on `window` as
+  * `cart:changed`. No storage problem ever throws.
+  */
+-import type { CartChangeCause } from './cart.ts';
+ import type { CartLine } from './types.ts';
+ 
+ /** The most of one line, as in tests/contracts/contract.json. */
+ export const MAX_QTY = 1000;
+ export const BAG_EVENT = 'cart:changed';
++/** Why the bag changed. "sync": in another tab. */
++export type CartChangeCause = 'add' | 'remove' | 'qty' | 'clear' | 'sync';
++
+ export interface BagChange {
+   items: CartLine[];
+   cause: CartChangeCause;
+@@ -60,6 +62,8 @@
+ const KEY = 'tk_cart_v2';
+ const stored = slot('localStorage', KEY);
+ const v1 = slot('localStorage', 'tk_cart_v1');
++/** This page holds the pieces of version 1, but could not store them: do not add them again. */
++let moved = false;
+ 
+ const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
+ const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(n) || 1));
+@@ -87,12 +91,14 @@
+ }
+ 
+ export function getBag(): CartLine[] {
+-  const value = stored.get();
+-  if (value !== null) return tidy(value);
+-  // No new bag yet: bring the old one over, once.
+-  const old = tidy(v1.get());
+-  if (old.length && stored.set(old)) v1.clear();
+-  return old;
++  const lines = tidy(stored.get());
++  const old = moved ? [] : tidy(v1.get());
++  if (!old.length) return lines;
++  // A bag of version 1, also one that a page left open filled later. It joins this bag once.
++  const all = tidy([...lines, ...old]);
++  if (stored.set(all)) v1.clear();
++  else moved = true;
++  return all;
+ }
+ 
+ function announce(items: CartLine[], cause: CartChangeCause): void {
+diff --git a/src/lib/catalog.ts b/src/lib/catalog.ts
+--- a/src/lib/catalog.ts
++++ b/src/lib/catalog.ts
+@@ -77,7 +77,8 @@
+     if (status === 'hidden') return;
+     // 0 when pricing.ts refuses the price or the discount: never offered (same rule as products.ts)
+     const payable = payablePrice(raw as any);
+-    if (payable === 0) status = 'sold-out';
++    // A piece that is counted and has none left: the product page and the cart say the same.
++    if (payable === 0 || raw.stock === 0) status = 'sold-out';
+     const price = payable > 0 ? raw.price : 0;
+     const discountPercent = payable > 0 && raw.discountPercent ? raw.discountPercent : undefined;
+     const tags: string[] = Array.isArray(raw.tags) ? raw.tags.filter((t: unknown) => typeof t === 'string') : [];
+diff --git a/src/data/products.ts b/src/data/products.ts
+--- a/src/data/products.ts
++++ b/src/data/products.ts
+@@ -118,7 +118,7 @@
+ export function relatedProducts(current: Product, limit = 4): Product[] {
+   const tags = new Set(current.tags ?? []);
+   return products
+-    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out')
++    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out' && p.stock !== 0)
+     .map((p) => ({ p, score: (p.tags ?? []).filter((t) => tags.has(t)).length }))
+     .sort((a, b) => b.score - a.score)
+     .slice(0, limit)
+diff --git a/src/lib/cart.ts b/src/lib/cart.ts
+deleted file mode 100644
+--- a/src/lib/cart.ts
++++ /dev/null
+@@ -1,123 +0,0 @@
+-/**
+- * Client-side cart. Lives in localStorage; no backend, no accounts.
+- * Every mutation dispatches `cart:changed` on window so UI can re-render.
+- */
+-export interface CartItem {
+-  slug: string;
+-  name: string;
+-  price: number;
+-  qty: number;
+-}
+-
+-/**
+- * Why this mutation happened, carried on the event itself (not a side-channel
+- * flag in a listener) so any current or future listener can decide how much
+- * work it needs to do — e.g. a qty tweak only needs totals recomputed, not a
+- * full list rebuild that would blow away focus on the field being edited.
+- */
+-/** "sync": another tab changed the bag. "tidy": this page brought an old bag up to date. */
+-export type CartChangeCause = "add" | "remove" | "qty" | "clear" | "sync" | "tidy";
+-
+-/** The most of one item a bag may hold. The order script flags anything above it. */
+-export const MAX_QTY = 1000;
+-
+-export interface CartChangeDetail {
+-  items: CartItem[];
+-  cause: CartChangeCause;
+-}
+-
+-const KEY = "tk_cart_v1";
+-const EVENT = "cart:changed";
+-
+-function read(): CartItem[] {
+-  if (typeof localStorage === "undefined") return [];
+-  try {
+-    const raw = localStorage.getItem(KEY);
+-    const v = raw ? JSON.parse(raw) : [];
+-    // storage is the customer's own and can hold anything: keep only whole lines
+-    // (a line without a name or price would stop the cart page from drawing).
+-    return Array.isArray(v)
+-      ? (v.filter(
+-          (i) =>
+-            i && typeof i === "object" && typeof i.slug === "string" &&
+-            typeof i.name === "string" && typeof i.price === "number" && Number.isFinite(i.price) &&
+-            typeof i.qty === "number" && Number.isFinite(i.qty),
+-        ) as CartItem[])
+-      : [];
+-  } catch {
+-    return [];
+-  }
+-}
+-
+-function write(items: CartItem[], cause: CartChangeCause): void {
+-  try {
+-    localStorage.setItem(KEY, JSON.stringify(items));
+-  } catch {
+-    // Storage can throw in private mode / when full — don't let add-to-cart break.
+-    // The event below still fires so the current page reflects the change in-memory.
+-  }
+-  window.dispatchEvent(
+-    new CustomEvent<CartChangeDetail>(EVENT, { detail: { items, cause } }),
+-  );
+-}
+-
+-export function getCart(): CartItem[] {
+-  return read();
+-}
+-
+-/** Quantities are whole pieces, at least 1. */
+-const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(Number(n)) || 1));
+-
+-export function addItem(item: Omit<CartItem, "qty">, qty = 1): void {
+-  qty = wholePieces(qty);
+-  const items = read();
+-  const found = items.find((i) => i.slug === item.slug);
+-  if (found) found.qty += qty;
+-  else items.push({ ...item, qty });
+-  write(items, "add");
+-}
+-
+-export function setQty(slug: string, qty: number): void {
+-  let items = read();
+-  const whole = Math.floor(Number(qty));
+-  if (!(whole >= 1)) items = items.filter((i) => i.slug !== slug);
+-  else items = items.map((i) => (i.slug === slug ? { ...i, qty: Math.min(whole, MAX_QTY) } : i));
+-  write(items, "qty");
+-}
+-
+-export function removeItem(slug: string): void {
+-  write(
+-    read().filter((i) => i.slug !== slug),
+-    "remove",
+-  );
+-}
+-
+-export function clearCart(): void {
+-  write([], "clear");
+-}
+-
+-/** Replace the whole bag (used when an old bag is brought up to date). */
+-export function setCart(items: CartItem[]): void {
+-  write(items, "tidy");
+-}
+-
+-// The bag lives in localStorage, so another tab can change it. Tell this tab's listeners.
+-if (typeof window !== "undefined") {
+-  window.addEventListener("storage", (e) => {
+-    if (e.key === KEY || e.key === null)
+-      window.dispatchEvent(
+-        new CustomEvent<CartChangeDetail>(EVENT, { detail: { items: read(), cause: "sync" } }),
+-      );
+-  });
+-}
+-
+-/** The header badge: whole pieces per line, the same rule the cart page applies (a stored 0, -2 or 2.7 counts as 1, 1 or 2). */
+-export function itemCount(items: CartItem[] = read()): number {
+-  return items.reduce((n, i) => n + wholePieces(i.qty), 0);
+-}
+-
+-export function subtotal(items: CartItem[] = read()): number {
+-  return items.reduce((s, i) => s + i.price * i.qty, 0);
+-}
+-
+-export const CART_EVENT = EVENT;
+diff --git a/src/lib/coupon.ts b/src/lib/coupon.ts
+deleted file mode 100644
+--- a/src/lib/coupon.ts
++++ /dev/null
+@@ -1,27 +0,0 @@
+-import { SITE } from '../config/site.mjs';
+-
+-export interface CouponResult {
+-  percentOff: number;
+-  label: string;
+-  discount: number; // rupees off the order value
+-}
+-
+-/**
+- * Auto-applied order-value coupon. Runs on the subtotal AFTER per-product
+- * discounts (so both stack). The highest matching tier wins. Rounded so the
+- * customer pays the ceil (we never undercharge on rounding), mirroring pricing.ts.
+- *
+- * NOTE: this is the *display* calculation. It is re-derived independently on the
+- * server (Apps Script) from the authoritative price list so a tampered client
+- * can't quietly change what we expect to receive. See apps-script/Code.gs.
+- */
+-export function autoCoupon(subtotal: number): CouponResult | null {
+-  const tiers = (SITE.coupons?.autoOrderValue ?? [])
+-    .filter((t) => subtotal >= t.minSubtotal)
+-    .sort((a, b) => b.minSubtotal - a.minSubtotal);
+-  if (tiers.length === 0) return null;
+-
+-  const t = tiers[0];
+-  const finalGoods = Math.ceil(subtotal * (1 - t.percentOff / 100));
+-  return { percentOff: t.percentOff, label: t.label, discount: subtotal - finalGoods };
+-}
+diff --git a/src/lib/order.ts b/src/lib/order.ts
+deleted file mode 100644
+--- a/src/lib/order.ts
++++ /dev/null
+@@ -1,133 +0,0 @@
+-import type { CartItem } from './cart';
+-import { SITE } from '../config/site.mjs';
+-
+-export interface CustomerDetails {
+-  name: string;
+-  phone: string;
+-  address: string;
+-  pincode: string;
+-  city?: string;
+-  state?: string;
+-  note?: string;
+-}
+-
+-export interface OrderCoupon {
+-  percentOff: number;
+-  label: string;
+-  discount: number;
+-}
+-
+-/**
+- * Non-PII technical signals used ONLY to enrich the owner's order-notification
+- * email (risk flags + "how did they arrive"). Not shown to the customer, not
+- * written to the sheet. All browser-supplied, so treated as hints, not proof.
+- */
+-export interface OrderSignals {
+-  ua: string; // navigator.userAgent (parsed server-side)
+-  lang: string; // navigator.language, e.g. "mr-IN"
+-  tz: string; // IANA timezone, e.g. "Asia/Kolkata"
+-  screen: string; // "412x915"
+-  fillMs: number; // ms from first form interaction to submit (0 = unknown)
+-  entryRef: string; // first-touch external referrer host, "" if direct
+-  utm: string; // "source/medium/campaign", "" if none
+-  landing: string; // first-touch path
+-}
+-
+-export interface OrderPayload {
+-  ref: string;
+-  createdAt: string; // ISO
+-  items: CartItem[];
+-  itemCount: number;
+-  subtotal: number;          // after per-product discounts, before coupon/shipping
+-  coupon?: OrderCoupon | null;
+-  shipping: number;
+-  payable: number;           // what the customer is asked to pay via UPI
+-  customer: CustomerDetails;
+-  signals?: OrderSignals;
+-}
+-
+-/** Human-readable, unique-ish ref: #TK-<ddMM>-<4hex>. */
+-export function makeOrderRef(d = new Date()): string {
+-  const dd = String(d.getDate()).padStart(2, '0');
+-  const mm = String(d.getMonth() + 1).padStart(2, '0');
+-  const hex = Math.floor(Math.random() * 0xffff)
+-    .toString(16)
+-    .toUpperCase()
+-    .padStart(4, '0');
+-  return `TK-${dd}${mm}-${hex}`;
+-}
+-
+-/**
+- * Plain-text order block — used for the notification email, the sheet,
+- * and the optional WhatsApp fallback. Fixed labels = easy to scan/parse.
+- */
+-export function orderText(o: OrderPayload): string {
+-  const lines = o.items
+-    .map((i) => `${i.qty}x  ${i.name}  @ ${SITE.currencySymbol}${i.price}`)
+-    .join('\n');
+-  const sym = SITE.currencySymbol;
+-  return [
+-    `Tantu Kala order  #${o.ref}`,
+-    '--------------------------------',
+-    lines,
+-    '--------------------------------',
+-    `Items: ${o.itemCount}   Subtotal: ${sym}${o.subtotal}`,
+-    o.coupon ? `Coupon (${o.coupon.percentOff}% off): -${sym}${o.coupon.discount}` : '',
+-    `Shipping: ${o.shipping === 0 ? 'Free' : sym + o.shipping}`,
+-    `To pay: ${sym}${o.payable}`,
+-    '',
+-    `Name: ${o.customer.name}`,
+-    `Phone: ${o.customer.phone}`,
+-    `Address: ${o.customer.address}`,
+-    o.customer.city ? `City: ${o.customer.city}` : '',
+-    o.customer.state ? `State: ${o.customer.state}` : '',
+-    `Pincode: ${o.customer.pincode}`,
+-    o.customer.note ? `Note: ${o.customer.note}` : '',
+-  ]
+-    .filter(Boolean)
+-    .join('\n');
+-}
+-
+-/**
+- * POST the order to the Google Apps Script webhook (sheet + email).
+- * Fire-and-forget with `no-cors` so it never blocks the UI; the sheet is
+- * the source of truth, the customer flow continues regardless.
+- */
+-export function recordOrder(o: OrderPayload): Promise<void> {
+-  if (!SITE.orderWebhookUrl) return Promise.resolve();
+-  // Remembered, so a quick "I've paid" waits for the order to land before it asks to flip the row.
+-  inFlightOrder = fetch(SITE.orderWebhookUrl, {
+-    method: 'POST',
+-    mode: 'no-cors',
+-    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+-    body: JSON.stringify(o),
+-  }).then(
+-    () => undefined,
+-    () => undefined, // best-effort; the customer still gets their pay screen
+-  );
+-  return inFlightOrder;
+-}
+-
+-/** The order request that is still on its way, if any. */
+-let inFlightOrder: Promise<void> = Promise.resolve();
+-
+-/**
+- * The customer tapped "I've paid" — tell the sheet so the owner sees the row
+- * flip to CLAIMED PAID (payment still verified manually before dispatch).
+- * Fire-and-forget `no-cors`, same as recordOrder; never blocks the UI.
+- */
+-export async function claimPaid(ref: string): Promise<void> {
+-  if (!SITE.orderWebhookUrl || !ref) return;
+-  // A claim that reaches the sheet before its order finds no row to flip.
+-  await inFlightOrder;
+-  try {
+-    await fetch(SITE.orderWebhookUrl, {
+-      method: 'POST',
+-      mode: 'no-cors',
+-      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+-      body: JSON.stringify({ action: 'claim-paid', ref }),
+-    });
+-  } catch {
+-    /* best-effort; the sheet still has the original NEW row */
+-  }
+-}

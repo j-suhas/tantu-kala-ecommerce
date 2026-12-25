@@ -1,7 +1,8 @@
-// Shared by the L3-1 specs. Fixture pieces and prices are samples of our own; the shop's real pieces are only
+// Shared by the specs of the cart, the checkout and the payment. Fixture pieces and prices are samples of our own; the shop's real pieces are only
 // ever picked by what they are, from the data of the page itself.
-import { FAKE } from './playwright.config.mjs';
+import { FAKE } from '../playwright.config.mjs';
 
+export const id = (page, name) => page.getByTestId(name);
 export const rupees = (s) => Number(String(s).replace(/[^\d]/g, ''));
 export const WHO = {
   name: 'Sample Customer', phone: '9000000001', address: '12 Sample Lane, Sample Area', pincode: '411038',
@@ -50,6 +51,13 @@ export const festival = (own = {}) => ({
   startISO: india(-10), cutoffISO: india(-1), endISO: india(20), ...own,
 });
 export { india };
+
+/** Is the element inside the part of the screen that can be seen now? */
+export const inView = (locator) =>
+  locator.evaluate((el) => {
+    const b = el.getBoundingClientRect();
+    return { top: Math.round(b.top), bottom: Math.round(b.bottom), vh: innerHeight, seen: b.top < innerHeight && b.bottom > 0 };
+  });
 
 const decode = (s) =>
   s.replace(/&(?:quot|#34);/g, '"').replace(/&#39;/g, "'").replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&(?:amp|#38);/g, '&');

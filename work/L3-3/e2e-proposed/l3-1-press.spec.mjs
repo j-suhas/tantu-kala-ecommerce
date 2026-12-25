@@ -1,6 +1,6 @@
 // L3-1 part B, fix round 2: what a press may do, and what she sees around it.
 import { test, expect } from '@playwright/test';
-import { WHATSAPP_URL } from './playwright.config.mjs';
+import { WHATSAPP_URL } from '../playwright.config.mjs';
 import { NO, WHO, answer, closeNetwork, fill, holdAnswer, openBag, saved } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];

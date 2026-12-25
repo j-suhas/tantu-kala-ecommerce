@@ -1,8 +1,8 @@
 // Shared by the L3-3 specs, on top of the samples of L3-1.
 import { expect } from '@playwright/test';
 import { createHash } from 'node:crypto';
-import { FAKE } from '../../L3-1/e2e-proposed/playwright.config.mjs';
-import { WHO, fill, openBag, rupees, saved, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { FAKE } from '../playwright.config.mjs';
+import { WHO, fill, openBag, rupees, saved, useFixture } from './bag-shop.mjs';
 import { readQr } from './qr-read.mjs';
 
 export const HOUR = 3_600_000;

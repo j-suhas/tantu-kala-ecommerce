@@ -1,7 +1,7 @@
 // L3-1 part B: from the bag to a saved order, with everything that can go wrong on the way (R-12, R-15, R-16,
 // R-26, R-34; LLD-04 section 7). Amounts typed here were worked out by hand.
 import { test, expect } from '@playwright/test';
-import { FAKE } from './playwright.config.mjs';
+import { FAKE } from '../playwright.config.mjs';
 import { FIX, NO, TOKEN, WHO, answer, closeNetwork, festival, fill, holdAnswer, openBag, openPieces, putBag, reset, rupees, saved, sheet, storage, useFixture } from './bag-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }];

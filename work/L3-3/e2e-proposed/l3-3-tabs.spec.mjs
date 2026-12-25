@@ -1,6 +1,6 @@
 // L3-3 part A: an open order screen stays the order it is, whatever other tabs, Back and a load do (points a to c).
 import { test, expect } from '@playwright/test';
-import { NO, WHO, closeNetwork, fill, openBag, saved, storage } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { NO, WHO, closeNetwork, fill, openBag, saved, storage } from './bag-shop.mjs';
 import { REF, TOTAL, claimed, front, id, noWayToPay, order, record, reopen, server, settled, tapNow, tapWhen } from './pay-shop.mjs';
 
 const B = 'TK-000000-FAKB';

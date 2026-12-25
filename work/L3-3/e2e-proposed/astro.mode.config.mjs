@@ -1,9 +1,9 @@
 // The normal site with one word changed while it is built for a test: the switch `ordering` in
 // src/config/site.mjs. It changes what Vite reads, never the file, and refuses to write anywhere but uat/.
-import site from '../../../astro.config.mjs';
+import site from '../astro.config.mjs';
 
 const mode = process.env.TK_ORDERING;
-if (!['old', 'site', 'whatsapp'].includes(mode)) throw new Error('Set TK_ORDERING to old, site or whatsapp.');
+if (!/^\w+$/.test(mode ?? '')) throw new Error('Set TK_ORDERING to site, whatsapp or a word nobody knows.');
 if (!process.argv.some((a) => /^uat[\\/]/.test(a))) throw new Error('A test build goes to uat/ only.');
 
 const swap = {

@@ -1,7 +1,7 @@
 // L3-3 part A: every state of the order screens at the widths that matter, also with text twice as large; the design
 // points of L3-1 part B; and pictures in work/L3-3/screens/ (only with TK_SHOTS=1).
 import { test, expect } from '@playwright/test';
-import { NO, closeNetwork, fill, openBag, putBag, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { NO, closeNetwork, fill, openBag, putBag, useFixture } from './bag-shop.mjs';
 import { REF, claimed, id, order, record, reopen, server, settled } from './pay-shop.mjs';
 
 const AB = [{ slug: 'full-500', qty: 1 }, { slug: 'full-1000', qty: 2 }];

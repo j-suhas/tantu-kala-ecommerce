@@ -1,7 +1,7 @@
 // L3-1 part B: every state at the widths that matter, also with text twice as large, and one picture of each at
 // 360 and 1280 px in work/L3-1/screens/ (only with TK_SHOTS=1).
 import { test, expect } from '@playwright/test';
-import { WHATSAPP_URL } from './playwright.config.mjs';
+import { WHATSAPP_URL } from '../playwright.config.mjs';
 import { NO, answer, closeNetwork, festival, fill, putBag, saved, useFixture } from './bag-shop.mjs';
 
 const id = (page, name) => page.getByTestId(name);

@@ -1,8 +1,8 @@
 // L3-3 part A: from a saved order to "I've paid" (CHK-7, CHK-8, CHK-11, CX-5, CX-10; R-05, R-06, R-26, R-27; LLD-04 §4a).
 import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
-import { FAKE } from '../../L3-1/e2e-proposed/playwright.config.mjs';
-import { NO, WHO, closeNetwork, fill, openPieces, putBag, reset, saved, sheet, storage, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { FAKE } from '../playwright.config.mjs';
+import { NO, WHO, closeNetwork, fill, openPieces, putBag, reset, saved, sheet, storage, useFixture } from './bag-shop.mjs';
 import { HOUR, REF, TOTAL, UPI_HASH, amountsOf, claimed, hash, id, noWayToPay, order, record, reopen, saysThanks, server, settled, tapWhen } from './pay-shop.mjs';
 
 let said;
@@ -668,7 +668,7 @@ test('the QR maker does not load: the page says so, and the rest works', async (
 
 test("the build stops when the switch says 'site' and there is no address of the order script", async ({}, info) => {
   test.setTimeout(180_000);
-  const build = (api) => spawnSync(process.execPath, ['node_modules/astro/astro.js', 'build', '--config', 'work/L3-1/e2e-proposed/astro.mode.config.mjs', '--outDir', `uat/l3-3-stop-${info.project.name}`], {
+  const build = (api) => spawnSync(process.execPath, ['node_modules/astro/astro.js', 'build', '--config', 'e2e/astro.mode.config.mjs', '--outDir', `uat/l3-3-stop-${info.project.name}`], {
     encoding: 'utf8', env: { ...process.env, TK_ORDERING: 'site', PUBLIC_SITE_URL: 'http://localhost:1', PUBLIC_API_URL: api, PUBLIC_ORDER_WEBHOOK_URL: '' },
   });
   const stopped = build('');

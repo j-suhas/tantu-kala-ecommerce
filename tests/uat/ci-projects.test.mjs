@@ -26,7 +26,7 @@ test('without CI: all four projects, every spec, one worker', async () => {
   assert.equal(config.workers, 1);
   assert.deepEqual(config.projects.map((p) => p.name), ['android', 'android-small', 'iphone', 'desktop']);
   assert.ok(config.projects.every((p) => !p.testMatch && !p.testIgnore && !p.grep && !p.grepInvert));
-  assert.equal(config.webServer.length, 1);
+  assert.equal(config.webServer.length, 2); // the site, and the one with another word at the switch
 });
 
 test('with CI: android-small runs everything, whatever the file is called', async () => {
@@ -36,8 +36,8 @@ test('with CI: android-small runs everything, whatever the file is called', asyn
   assert.ok(!small.testMatch && !small.testIgnore && !small.grep && !small.grepInvert);
   const iphone = config.projects.find((p) => p.name === 'iphone');
   for (const file of ['x-data.spec.mjs', 'x-data.spec.ts', 'x-data.test.mjs']) assert.ok(runs(iphone, file), file);
-  assert.equal(config.webServer.length, config.workers);
-  assert.equal(new Set(config.webServer.map((s) => s.url)).size, config.workers);
+  assert.equal(config.webServer.length, config.workers + 1); // one more: another word at the switch, for all workers
+  assert.equal(new Set(config.webServer.map((s) => s.url)).size, config.workers + 1);
 });
 
 test('with CI: a spec with a test for one project only runs on that project', async () => {

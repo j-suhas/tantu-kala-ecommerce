@@ -1,6 +1,6 @@
 // L3-1 part B: the bag, the offers, the form, the page without script, and the mode 'whatsapp'.
 import { test, expect } from '@playwright/test';
-import { FAKE, SITE_URL, WHATSAPP_URL } from './playwright.config.mjs';
+import { FAKE, SITE_URL, WHATSAPP_URL } from '../playwright.config.mjs';
 import { WHO, answer, closeNetwork, festival, fill, india, openBag, openPieces, putBag, saved, storage, useFixture } from './bag-shop.mjs';
 
 const id = (page, name) => page.getByTestId(name);
@@ -236,7 +236,7 @@ test.describe('without JavaScript (R-25)', () => {
   test.use({ javaScriptEnabled: false });
   test('WhatsApp, no button to send, no field', async ({ page }) => {
     await page.goto('/cart/');
-    await expect(page.getByRole('heading', { name: 'Your bag needs JavaScript' })).toBeVisible();
+    await expect(page.getByRole('heading', { name: 'Your cart needs JavaScript' })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Order on WhatsApp' })).toBeVisible();
     await expect(page.locator('button:visible, input:visible, textarea:visible')).toHaveCount(0);
   });
@@ -268,7 +268,7 @@ test('the form is method="post", and nothing personal is in an address (R-24, R-
 });
 
 test('/cart/ is not indexed, not in the sitemap, and has no analytics even with a token (R-24)', async ({ request }) => {
-  const read = async (p) => (await request.get(p)).text();
+  const read = async (p) => (await request.get(WHATSAPP_URL + p)).text();
   const cart = await read('/cart/');
   expect(await read('/')).toContain('cloudflareinsights'); // this build has a token
   expect(cart).not.toContain('cloudflareinsights');
