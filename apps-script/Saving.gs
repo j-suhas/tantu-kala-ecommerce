@@ -15,6 +15,7 @@
  *   addFirst(row)      rows of other tabs that go before it (optional)
  *   mail(row, link)    { subject, body } of the owner's email
  *   afterSave(row)     inside the lock, when the row is safe (optional)
+ *   isByOwner          the owner types it herself: no email to her, and nothing of the public limits is used up
  */
 
 function createOnce_(work, run) {
@@ -140,7 +141,7 @@ function saveNew_(work, run) {
   const row = work.row(ref);
   const reply = work.reply(row); // before the write: it reads the secret, and that can fail too
   if (work.addFirst) work.addFirst(row);
-  run.after.push(function () {
+  if (!work.isByOwner) run.after.push(function () {
     // A fault right after the write can hide that the row is there. The next try then finds it and sends
     // nothing, so this run looks once more. Not there: findRow_ stops, and there is no email.
     if (run.kind !== 'saved') {
@@ -160,6 +161,7 @@ function saveNew_(work, run) {
       if (work.afterSave) work.afterSave(row);
     },
     function () {
+      if (work.isByOwner) return;
       take_(work.limit + '.phone', row.phone, 1);
       take_(work.limit + '.all', '', 1);
     },
