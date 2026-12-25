@@ -78,3 +78,5 @@ Confirmed by the lead: 30 to 36.
 54. Ruling: no price of the shop is shown for a bag. Why: LLD-06 asks for her price only, and the site may be down. Cost: she looks it up in the shop. In the list "Later".
 55. Ruling: another order of this phone from the last 24 hours is named in the last window and stops nothing. Cost: one line.
 56. Ruling: **Make payment link** on a closed order of a request sends her to Quote a request, not to typing a new last day. Why: LLD-06 section 4, and the request would keep the old date. Cost: one condition.
+
+**Lead, 26 Dec:** 45 to 56 confirmed, and the patch for LLD-06 is applied. Known and later: a quote cancelled by hand leaves its request at Quoted; the shop's own price of a bag is not shown.
