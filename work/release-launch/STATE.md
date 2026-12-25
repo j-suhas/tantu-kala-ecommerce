@@ -70,7 +70,6 @@ Release branch: release/launch   Wave: 5 to 7
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
 - F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
 - After the F-6 setup: the 15-minute steps of `work/OPS-MENU/handoff.md` (Mark paid, Undo, Mark shipped, daily jobs). Google asks for one new permission: the script runs its own daily timers
-- Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
@@ -103,7 +102,6 @@ Release branch: release/launch   Wave: 5 to 7
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
 - MIG-1: old orders into Orders BEFORE the daily jobs run on the live Sheet, else old customers lose their totals. bring old orders into Orders, not only totals into Customers: Mark paid works a customer's total out again from Orders (OPS-MENU ruling 1). "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
-- LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - LAUNCH-CHK: `OWNER_EMAIL` too: when it is empty no order email goes out and nothing warns (L3-2)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
