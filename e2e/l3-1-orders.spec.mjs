@@ -88,11 +88,12 @@ test('two tabs press together and one never gets its answer: it does not say "no
   await other.route(`${FAKE}/exec`, (r) => r.abort());
   await open(page);
   await open(other);
+  // Slow, so that both have pressed before the first has its order: from then on the other shows that order.
+  await request.get(`${FAKE}/__delay?ms=2000`);
   await Promise.all([id(page, 'place-order').click(), id(other, 'place-order').click()]);
-  await expect(id(page, 'order-screen')).toBeVisible();
+  await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
   const ref = await id(page, 'order-ref').innerText();
   await expect(id(other, 'placing')).toBeHidden({ timeout: 30_000 });
-  console.log('other tab says:', (await other.locator('#checkout').innerText()).replace(/\s+/g, ' ').slice(0, 400));
   expect(await orders(request)).toHaveLength(1);
   await expect(id(other, 'order-ref')).toHaveText(ref);
 });

@@ -3,7 +3,7 @@
 import { expect } from '@playwright/test';
 import { load } from '../../../tests/contracts/load.mjs';
 import { requestProblems } from '../../../tests/contracts/guards.mjs';
-import { readQr } from '../../L3-3/e2e-proposed/qr-read.mjs';
+import { readQr } from '../../../e2e/qr-read.mjs';
 import { FAKE } from './playwright.config.mjs';
 
 export { FAKE };

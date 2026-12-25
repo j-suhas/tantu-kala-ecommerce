@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import Seo from '../components/Seo.astro';
+import TestShop from '../components/TestShop.astro';
 import Header from '../components/Header.astro';
 import Footer from '../components/Footer.astro';
 import { SITE } from '../config/site.mjs';
@@ -47,6 +48,7 @@ const { title, description, ogImage, jsonLd, ogType, price, robots } = Astro.pro
   </head>
   <body class="flex min-h-screen flex-col">
     <a class="skip-link" href="#main">Skip to content</a>
+    <TestShop />
     <Header />
     <main id="main" class="flex-1">
       <slot />
@@ -58,7 +60,7 @@ const { title, description, ogImage, jsonLd, ogType, price, robots } = Astro.pro
       role="status"
       aria-live="polite"
       aria-atomic="true"
-      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 rounded-full bg-maroon text-cream px-5 py-2.5 text-sm shadow-lg transition-all duration-300 motion-reduce:transition-none opacity-0 translate-y-3 pointer-events-none"
+      class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 w-max max-w-[calc(100vw-2rem)] rounded-lg bg-maroon text-cream px-5 py-2.5 text-sm shadow-lg transition-all duration-300 motion-reduce:transition-none opacity-0 translate-y-3 pointer-events-none"
     ></div>
 
     <script>

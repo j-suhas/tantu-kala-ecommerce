@@ -259,7 +259,8 @@ for (const [name, hours, view] of [
     await expect(id(page, 'order-ref')).toHaveText(REF);
     if (view === 'pay') {
       await expect(page.locator('h1')).toHaveText('Your last order');
-      await expect(page.locator('#checkout')).toContainText('If you just tried to place another order, that one is not confirmed.');
+      await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid. If you have, don't pay again: tap I've paid.");
+      await expect(page.locator('#checkout')).not.toContainText('another order');
       await expect(id(page, 'order-total')).toHaveText(`₹${TOTAL}`);
       await expect(id(page, 'ive-paid')).toBeVisible();
       return;
@@ -465,9 +466,28 @@ test('a UPI app opens: nothing moves, and she finds the page as she left it', as
 
 test('an opened order: the page says that it does not know if she paid, also after a payment confirmed on WhatsApp', async ({ page }) => {
   await reopen(page, record());
-  await expect(id(page, 'order-screen')).toContainText('This page does not know if you have paid.');
+  await expect(id(page, 'order-screen')).toContainText("We can't tell from this page if you have paid.");
   await expect(id(page, 'order-screen')).not.toContainText(/payment noted|not paid/);
 });
+for (const [name, reply] of [['refused', NO({ code: 'SERVER', message: 'x', retryable: false })], ['not answered', 'offline']])
+  test(`a second order was ${name}: the last order says that the other one is not confirmed, also after a load`, async ({ page }) => {
+    await server(page, { create: [reply] });
+    await reopen(page, record(), [{ slug: 'full-200', qty: 1 }]);
+    await settled(page);
+    await id(page, 'leave-order').click();
+    await fill(page);
+    await settled(page);
+    await id(page, 'place-order').click();
+    await expect(id(page, 'place-failed')).toBeVisible({ timeout: 20_000 });
+    for (const load of [false, true]) {
+      if (load) await page.reload();
+      await settled(page);
+      if (await id(page, 'back-to-details').count()) await id(page, 'back-to-details').click();
+      if (await id(page, 'last-order').count()) await id(page, 'last-order').click();
+      await expect(id(page, 'order-ref')).toHaveText(REF);
+      await expect(id(page, 'order-screen')).toContainText('If you just tried to place another order, that one is not confirmed.');
+    }
+  });
 test('Enter held on "Tap I\'ve paid" goes to the button and does not press it', async ({ page }) => {
   const sent = await server(page, { claim: [claimed()] });
   await reopen(page, record());
@@ -561,8 +581,11 @@ test('the pay button of an opened order is on the first screen at 360 x 640, of 
     const phone = (await id(page, 'show-qr').count()) > 0;
     await page.setViewportSize(phone ? { width: 360, height: 640 } : { width: 1280, height: 720 });
     await expect(id(page, phone ? 'pay-app' : 'qr')).toBeVisible();
-    await page.evaluate(() => scrollTo(0, 0));
-    expect(await inView(page, phone ? 'pay-app' : 'qr'), own ? 'new' : 'opened again').toBe(true);
+    // Again until the page is still: a new screen brings its heading into view, and the size has just changed.
+    await expect.poll(async () => {
+      await page.evaluate(() => scrollTo(0, 0));
+      return inView(page, phone ? 'pay-app' : 'qr');
+    }, own ? 'new' : 'opened again').toBe(true);
   }
 });
 test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid" without pressing it', async ({ page }) => {

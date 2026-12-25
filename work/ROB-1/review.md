@@ -19,3 +19,9 @@ Rulings 1 to 20 confirmed. Ruling 3 means "Drive holds what we made". That a bac
 - SECURITY.md at SEC-REL. T12: "Erase a customer empties one phone in every tab and deletes the photos; emails and version history are owner steps; it runs only from the account that owns the photos." T13: "Weekly .xlsx in a private folder, read back before old ones go; removed by age, never by count; one restore tried before launch."
 
 Verdict: approve
+
+## Part B
+
+Reviewed together with NFR-PASS: `work/NFR-PASS/review.md`.
+
+Verdict: approve

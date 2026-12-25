@@ -35,7 +35,7 @@ import Summary from './Summary';
 import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
 import type { Order } from './record';
 import { dropSource, orderSource } from './source';
-import { SAVED_KEY, markSaved, messageOf, outcome, storedMessage, type Sent } from './tabs';
+import { SAVED_KEY, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
 import { moved, tooSoon } from './taps';
 import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
 
@@ -246,15 +246,24 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       if (before !== kind && document.activeElement === document.body) focus.current ??= HEADING;
     }
     view.current = kind;
+    // The box about an order of the old cart stands outside of this app (old-order.ts). It goes with the cart only.
+    const box = document.getElementById('old-order');
+    if (box) box.hidden = !box.dataset.order || needsOrder || failure || placing;
     shown.current = total;
     if (!focus.current) return;
     document.getElementById(focus.current)?.focus();
     focus.current = null;
   });
 
+  /** She is on the screen of an order that is not there yet. A timer of an earlier one says nothing about the next. */
+  const waits = useRef(false);
+  waits.current = needsOrder && !drawn;
   useEffect(() => {
     if (!needsOrder || drawn || s.stuck) return;
+    // A file that never comes is told after 10 s. If it does come later, the order is drawn after all.
+    const wait = setTimeout(() => waits.current && set({ stuck: true }), 10_000);
     void loadOrderScreens().then(() => {
+      clearTimeout(wait);
       if (document.activeElement?.id === HEADING) focus.current = HEADING;
       set({ stuck: !orderScreens });
     });
@@ -482,6 +491,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
         order={s.order!}
         own={s.own?.ref === s.order!.ref ? s.own : null}
         newer={s.newer}
+        tried={!!mine.current || waits()}
         inBag={countPieces(lines)}
         shop={shop}
         onChange={set}

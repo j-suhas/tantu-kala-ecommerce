@@ -350,9 +350,7 @@ node scripts/video-link.mjs pastel-rainbow-rakhi unboxing-01 --source youtube --
 
 ### What you will see with an order
 
-The new-order email has a "Came from" line, for example `Came from: direct  [utm: instagram/video/diwali]`. Read the part after `utm:`. It shows the source, the word `video` and the campaign. The word before it can say `direct` even when the customer came from your video.
-
-The video name (`utm_content`) is stored on the customer's phone, but today it is not sent with the order, so you will not see it. To tell two videos apart, put the video in the campaign too: `--campaign diwali-reel-01`.
+In the Google Sheet, tab **Orders**, look at the column `source` of the order. For the Diwali reel above it holds `utmSource=instagram`, `utmMedium=video`, `utmCampaign=diwali` and `utmContent=reel-01`, the name of your video. An empty cell means that the customer came without such a link. The email about the order does not show it.
 
 The shop notes only how the customer first arrived in that browser tab. If they close the tab and later come back without your link, the order will not show it.
 

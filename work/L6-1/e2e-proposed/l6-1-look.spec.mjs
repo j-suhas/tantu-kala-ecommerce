@@ -2,7 +2,7 @@
 // each at 360 and 1280 px, and at 320 px with large text, goes to work/L6-1/screens/.
 import { test, expect } from '@playwright/test';
 import { createRequire } from 'node:module';
-import { readQr } from '../../L3-3/e2e-proposed/qr-read.mjs';
+import { readQr } from '../../../e2e/qr-read.mjs';
 import { NOT_TO_PAY, PAY, amount, giveUp, id, open, pass, pretend, show, tap, view } from './help.mjs';
 
 const { PNG } = createRequire(import.meta.url)('pngjs');
