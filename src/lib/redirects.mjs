@@ -56,6 +56,20 @@ export function formatRedirects(list) {
 }
 
 /**
+ * The rules of a `_redirects` file, as the built site holds them.
+ * @param {string} text
+ * @returns {Redirect[]}
+ */
+export function parseRedirects(text) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/))
+    .map(([from, to, status]) => ({ from, to, status: Number(status) }));
+}
+
+/**
  * Registry paths that are neither a built page nor the `from` of a redirect.
  * @param {string[]} paths
  * @param {(path: string) => boolean} isBuilt
@@ -65,4 +79,42 @@ export function formatRedirects(list) {
 export function findMissingUrls(paths, isBuilt, list) {
   const redirected = new Set(list.map((r) => r.from));
   return paths.filter((p) => !isBuilt(p) && !redirected.has(p));
+}
+
+/**
+ * The addresses that a build of this product file publishes: a page for every shown piece and, where the
+ * site has shop pages, the shop, each type in use and each occasion in use. Closed pages are not here.
+ * @param {unknown} products the parsed products.json
+ * @param {{ shop: boolean }} site
+ * @returns {string[]}
+ */
+export function publishedPaths(products, { shop }) {
+  const paths = new Set();
+  for (const p of Array.isArray(products) ? products : []) {
+    if (!p?.slug || !p.name || !p.image || p.status === 'hidden') continue;
+    paths.add(`/products/${p.slug}/`);
+    if (!shop) continue;
+    paths.add('/shop/');
+    for (const tag of Array.isArray(p.tags) ? p.tags : []) {
+      const [, kind, slug] = /^(type|occasion):([a-z0-9-]+)$/.exec(tag) ?? [];
+      if (kind === 'type') paths.add(`/shop/${slug}/`);
+      if (kind === 'occasion' && slug !== 'any') paths.add(`/occasions/${slug}/`);
+    }
+  }
+  return [...paths];
+}
+
+const REDIRECT = 'ask a developer to add a redirect in src/config/redirects.mjs.';
+
+/** What happened to a published address, and what to do, in words for the person who changed the products. */
+export function explainMissing(path) {
+  const product = /^\/products\/([^/]+)\/$/.exec(path)?.[1];
+  if (product) {
+    return `The product "${product}" was published and is gone: deleted, hidden or given another "slug". Put it back with "status": "sold-out", or ${REDIRECT}`;
+  }
+  const type = /^\/shop\/([^/]+)\/$/.exec(path)?.[1];
+  if (type) {
+    return `No shown product has the tag "type:${type}" any more, so this page is gone. Keep one such product (with "status": "sold-out" if you cannot sell it), or ${REDIRECT}`;
+  }
+  return 'This page was published and is not built any more. Ask a developer to bring it back or add a redirect in src/config/redirects.mjs.';
 }

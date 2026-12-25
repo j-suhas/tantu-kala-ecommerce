@@ -1,4 +1,4 @@
-// `astro build` with the order addresses and the build ID this build may use (build-target.mjs). Astro reads
+// Writes public/_redirects (gen-redirects.mjs), then runs `astro build` with the order addresses and the build ID this build may use (build-target.mjs). Astro reads
 // the environment before the settings files, also an empty value, so what is set here wins.
 // Usage: node scripts/build-site.mjs [arguments for astro build]
 import { spawnSync } from 'node:child_process';
@@ -25,6 +25,12 @@ export function siteEnv(env, files, commit) {
 function main() {
   const root = process.cwd();
   const env = siteEnv(process.env, settingsOnDisk(root), commitOf(process.env, root));
+  // Into public/, so Astro copies it to dist/_redirects. An invalid rule stops the build.
+  const rules = spawnSync(process.execPath, [join(root, 'scripts', 'gen-redirects.mjs')], { cwd: root, stdio: 'inherit' });
+  if (rules.status !== 0) {
+    process.exitCode = 1;
+    return;
+  }
   const astro = join(root, 'node_modules', 'astro', 'astro.js');
   const run = spawnSync(process.execPath, [astro, 'build', ...process.argv.slice(2)], { cwd: root, env, stdio: 'inherit' });
   if (run.status !== 0) process.exitCode = 1;
