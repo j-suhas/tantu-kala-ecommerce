@@ -93,8 +93,8 @@ describe('plain builders', () => {
 describe('order-reference builders', () => {
   it('accept a normal reference', () => {
     expect(pay('TK-1812-E607')).toBe('/pay/?ref=TK-1812-E607');
-    expect(orderStatus('TK-1812-E607')).toBe('/order-status/?ref=TK-1812-E607');
     expect(orderStatus()).toBe('/order-status/');
+    expect((orderStatus as (r: string) => string)('TK-1812-E607')).toBe('/order-status/'); // the reference never goes into an address
     expect(newReview('TK-1812-E607')).toBe('/reviews/new/?ref=TK-1812-E607');
     expect(pay('TK-261023-ABCD')).toBe('/pay/?ref=TK-261023-ABCD');
   });
@@ -107,7 +107,6 @@ describe('order-reference builders', () => {
     ]) {
       expect(() => pay(bad), bad).toThrow(/reference/i);
       expect(() => newReview(bad), bad).toThrow(/reference/i);
-      expect(() => orderStatus(bad), bad).toThrow(/reference/i);
     }
   });
 });
