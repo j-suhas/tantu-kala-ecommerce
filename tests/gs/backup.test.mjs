@@ -2,7 +2,7 @@
 import { describe, expect, test } from 'vitest';
 import { PHONE } from '../contracts/load.mjs';
 import { HOUR, NOON } from './harness.mjs';
-import { choose, unzipped, withDrive } from './drive-kit.mjs';
+import { asKeeper, choose, unzipped, withDrive } from './drive-kit.mjs';
 import { all, at, DAY, ME, NEXT, put, shop, start } from './owner-kit.mjs';
 
 const WEEK = 7 * DAY;
@@ -10,7 +10,7 @@ const away = () => { throw new Error('zebra: Google is away'); };
 const files = (s) => s.g.drive.filter((f) => f.bytes);
 const names = (s) => files(s).map((f) => f.name);
 const NAME = /^Tantu Kala backup \(test\) \d{4}-\d\d-\d\d \d{4}\.xlsx$/;
-const ready = (props) => put(put(withDrive(shop({ LAST_BACKUP: '', ...props })), ME), NEXT);
+const ready = (props) => asKeeper(put(put(withDrive(shop({ LAST_BACKUP: '', ...props })), ME), NEXT));
 const night = (s) => { try { s.ctx.nightlyJob(); return 'OK'; } catch (err) { return err.message; } };
 
 const plain = (t) => t.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&#13;/g, '\r').replace(/&amp;/g, '&');
@@ -100,7 +100,7 @@ describe('a backup holds the Sheet', () => {
   });
 });
 
-test('everything can be brought back: the rows of a backup, in a new Sheet, work as before', () => {
+test('the cells of the file, put into a new Sheet with their kind, work as before (pasting at Google is a step for the test Sheet)', () => {
   const s = ready();
   choose(s, 'backUpNow');
   const book = opened(files(s)[0]);
@@ -142,17 +142,44 @@ describe('R-58: old ones go only after the new one is good', () => {
     }
     expect(names(s)).toEqual(made.slice(-8));
   });
-  test('ten in one minute leave the 8 newest too', () => {
+  test('seven copies of an emptied Orders and the button many times: the good one before them stays', () => {
     const s = ready();
-    const ids = Array.from({ length: 10 }, () => (choose(s, 'backUpNow'), files(s).at(-1).id));
-    expect(files(s).map((f) => f.id)).toEqual(ids.slice(-8));
-  });
-  test('none is kept longer than the 8 weeks of the privacy page, also after a long break', () => {
-    const s = ready();
-    for (const day of [0, 1, 2]) { s.g.now = NOON + day * DAY; choose(s, 'backUpNow'); }
-    s.g.now = NOON + 57 * DAY;
     choose(s, 'backUpNow');
-    expect(names(s).map((n) => n.slice(25, 35))).toEqual(['2026-01-02', '2026-01-03', '2026-02-27']);
+    const good = files(s)[0].id;
+    s.sheet('Orders').rows.splice(1);
+    for (let i = 1; i <= 7; i++) { s.g.now = NOON + i * WEEK; night(s); }
+    for (let i = 0; i < 9; i++) choose(s, 'backUpNow');
+    expect(files(s).map((f) => f.id)).toContain(good);
+    expect(opened(files(s)[0]).Orders).toHaveLength(3);
+    expect(files(s)).toHaveLength(17);
+  });
+  test('no copy gets older than 56 days while the nights work, also one made by hand between two weekly ones', () => {
+    const s = ready();
+    for (let day = 0; day < 130; day++) {
+      s.g.now = NOON + day * DAY;
+      if ([3, 5, 20].includes(day)) choose(s, 'backUpNow');
+      s.g.now += 11 * HOUR;
+      expect(night(s)).toBe('OK');
+      for (const n of names(s)) expect((s.g.now - Date.parse(n.slice(25, 35))) / DAY, `day ${day}: ${n}`).toBeLessThan(57);
+    }
+    expect(names(s).length).toBeGreaterThanOrEqual(8);
+  });
+  test('she deleted the newest one by hand: the night does not remove the last one that is left', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    s.g.now = NOON + 54 * DAY;
+    choose(s, 'backUpNow');
+    s.g.drive.splice(s.g.drive.indexOf(files(s)[1]), 1);
+    s.g.now += 3 * DAY;
+    expect(night(s)).toBe('OK');
+    expect(files(s)).toHaveLength(1);
+  });
+  test('while no new one works, the old ones stay, however old', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    s.g.fail['drive create'] = away;
+    for (let i = 1; i < 90; i++) { s.g.now = NOON + i * DAY; night(s); }
+    expect(files(s)).toHaveLength(1);
   });
   const faults = {
     'the file cannot be made': (s) => { s.g.fail['drive create'] = (n) => /xlsx/.test(n) && away(); },
@@ -191,19 +218,23 @@ describe('R-58: old ones go only after the new one is good', () => {
   });
   test('an old one that cannot be removed does not spoil the new one', () => {
     const s = ready();
-    for (let i = 0; i < 8; i++) choose(s, 'backUpNow');
+    choose(s, 'backUpNow');
+    s.g.now += 60 * DAY;
     s.g.fail['drive remove'] = away;
     expect(choose(s, 'backUpNow')).toMatch(/^The backup is made/);
+    expect(files(s)).toHaveLength(2);
     s.g.fail = {};
     choose(s, 'backUpNow');
-    expect(files(s)).toHaveLength(8);
+    expect(files(s)).toHaveLength(2);
   });
   test('other files are never removed: photos, a file with another name, a backup of the other copy', () => {
     const s = ready();
     for (const name of ['RQ-260101-AAAA-photo-1.jpg', 'Tantu Kala backup 2020-01-01 1200.xlsx', 'my copy.xlsx', 'Tantu Kala backup (test) old.xlsx'])
       s.g.drive.push({ id: `x${name}`, name, mimeType: /jpg/.test(name) ? 'image/jpeg' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', parents: ['root'], owner: 'me', trashed: false, bytes: Buffer.from('x') });
-    for (let i = 0; i < 9; i++) choose(s, 'backUpNow');
-    expect(files(s)).toHaveLength(12);
+    choose(s, 'backUpNow');
+    s.g.now += 60 * DAY;
+    choose(s, 'backUpNow');
+    expect(files(s)).toHaveLength(5);
   });
 });
 
@@ -249,7 +280,7 @@ describe('the nightly job makes one a week', () => {
 
 describe('the morning email warns', () => {
   const mailOf = (s) => { s.g.mail.length = 0; s.ctx.dailyJob(); return s.g.mail[0]?.[2] ?? ''; };
-  const quiet = (LAST_BACKUP) => withDrive(shop({ LAST_BACKUP }));
+  const quiet = (LAST_BACKUP) => asKeeper(withDrive(shop({ LAST_BACKUP })));
   test('when there was never one, and when the last one is more than 8 days old', () => {
     expect(mailOf(quiet(''))).toMatch(/No good backup.*\n- There is none yet/);
     expect(mailOf(quiet(at(-8 * DAY - HOUR).toISOString()))).toMatch(/No good backup.*\n- The last one is of 2025-12-24/);
@@ -266,8 +297,45 @@ describe('the morning email warns', () => {
   });
 });
 
-test('5,000 orders: time and size', () => {
-  const s = withDrive(shop());
+describe('orders that vanish', () => {
+  const mailOf = (s) => { s.g.mail.length = 0; s.ctx.dailyJob(); return s.g.mail[0]?.[2] ?? ''; };
+  const FELL = /fewer orders than a backup.*\n- 0 now, 2 before/;
+  test('since the last backup, and also when the night made one of the emptied tab before the morning came', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    s.g.now += DAY;
+    mailOf(s); // the new orders
+    s.sheet('Orders').rows.splice(1);
+    s.g.now += DAY;
+    expect(mailOf(s)).toMatch(FELL);
+    s.g.now = NOON + 7 * DAY + 11 * HOUR;
+    night(s);
+    s.g.now += 10 * HOUR;
+    expect(mailOf(s)).toMatch(FELL);
+    s.g.now += 7 * DAY;
+    night(s);
+    s.g.now += HOUR;
+    expect(mailOf(s)).not.toMatch(/fewer orders/);
+  });
+  test('more orders, or an old LAST_BACKUP without a number: no word', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    put(s, 'TK-260101-CCCC');
+    s.g.now += DAY;
+    expect(mailOf(s)).not.toMatch(/fewer orders/);
+    expect(mailOf(withDrive(shop()))).toBe('');
+  });
+});
+
+test('from an account without the daily jobs: no copy goes into its Drive', () => {
+  const s = ready();
+  s.g.triggers.length = 0;
+  expect(choose(s, 'backUpNow')).toMatch(/^Nothing was changed.*account.*Set up the daily jobs/s);
+  expect(s.g.drive).toEqual([]);
+});
+
+test('5,000 orders: under 5 MB. The time here says nothing about Google', () => {
+  const s = asKeeper(withDrive(shop()));
   const { Orders, OrderItems } = Object.fromEntries(['Orders', 'OrderItems'].map((n) => [n, s.sheet(n)]));
   put(s, ME, { address: '1 Sample Street, Sample Nagar, near the sample temple' });
   const [order, item] = [Orders.rows[1], OrderItems.rows[1]];

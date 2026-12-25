@@ -3,13 +3,13 @@
  * spreadsheets.currentonly), so it writes what is in the tabs into an .xlsx file of its own, in a folder of its
  * own in the owner's Drive. Nothing is shared (R-39). The nightly job makes one a week, and "Back up now" at any time.
  *
- * A file starts as "(not checked)". It gets its name after it was read back, and only then older ones go.
+ * A file starts as "(not checked)". It gets its name after it was read back. Only its age takes a good one away, never the
+ * number of newer ones: those can be copies of a damaged Sheet.
  */
 
-var BACKUPS_KEPT_ = 8;
 var BACKUP_DAYS_ = 7;
 var BACKUP_LATE_DAYS_ = 8; // the morning email warns after this
-var BACKUP_MOST_DAYS_ = 56; // the 8 weeks of the privacy page: none stays longer, also after a break
+var BACKUP_MOST_DAYS_ = 55; // it goes on this day, inside the 8 weeks of the privacy page
 var BACKUP_TYPE_ = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
 var NOT_CHECKED_ = ' (not checked)';
 /** The price list comes from the site, and a flood of messages in Log could make the file too large. */
@@ -17,6 +17,7 @@ var NOT_IN_BACKUP_ = /^(?:Log|PriceList)(?: archive .*)?$/;
 
 function backUpNow() {
   ownerTask_('Back up now', function () {
+    keeperOnly_();
     let text;
     let code = 'OK';
     try {
@@ -35,8 +36,28 @@ function backUpNow() {
 /** For the nightly job. After a night that failed, the next one tries again. */
 function backUpWeekly_() {
   const last = lastBackup_();
-  const days = last === null ? BACKUP_DAYS_ : (Date.parse(indiaDay_(Date.now())) - Date.parse(indiaDay_(last))) / (24 * 60 * 60 * 1000);
-  if (days >= BACKUP_DAYS_) makeBackup_();
+  if (last === null || daysSince_(last) >= BACKUP_DAYS_) makeBackup_();
+  else removeOldBackups_(); // each night: one made by hand gets too old between two weekly ones
+}
+
+/** Whole days of the calendar in India. */
+function daysSince_(time) {
+  return (Date.parse(indiaDay_(Date.now())) - Date.parse(indiaDay_(time))) / (24 * 60 * 60 * 1000);
+}
+
+/**
+ * With drive.file an account sees only the files that the script made for it, and here only its own triggers. So an
+ * account without the daily jobs would not see the photos, and would put backups where the nightly job never looks.
+ */
+function keeperOnly_() {
+  const isKeeper = ScriptApp.getProjectTriggers().some(function (trigger) {
+    return trigger.getHandlerFunction() === 'nightlyJob';
+  });
+  if (isKeeper) return;
+  say_(
+    'Nothing was changed: the daily jobs do not run from this Google account. Use the account that set up the shop: the photos and the backups are in its Drive. ' +
+      'Is this that account? Then choose Set up the daily jobs first.',
+  );
 }
 
 /** Lines for the morning email, or none. */
@@ -44,6 +65,51 @@ function backupLines_(now) {
   const last = lastBackup_();
   if (last !== null && now - last <= BACKUP_LATE_DAYS_ * 24 * 60 * 60 * 1000) return [];
   return [last === null ? 'There is none yet' : 'The last one is of ' + indiaDay_(last)];
+}
+
+/**
+ * The number of orders in the last backup, and for a week also the higher one from before it fell: the night can copy
+ * an emptied tab before she reads the morning email. { count, before, at }, or {} when there is none yet.
+ */
+function backedUpOrders_() {
+  const text = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP_ORDERS');
+  const kept = soft_(function () {
+    return JSON.parse(text || '{}');
+  });
+  const isFresh = kept && isWhole_(kept.before, 0) && daysSince_(Date.parse(kept.at)) < 7;
+  if (!kept || !isWhole_(kept.count, 0)) return {};
+  return isFresh ? kept : { count: kept.count };
+}
+
+function noteOrders_(count, now) {
+  const last = backedUpOrders_();
+  const highest = Math.max(last.count || 0, last.before || 0);
+  let next = { count: count };
+  if (count < highest) next = { count: count, before: highest, at: last.before === highest ? last.at : now.toISOString() };
+  PropertiesService.getScriptProperties().setProperty('LAST_BACKUP_ORDERS', JSON.stringify(next));
+}
+
+/** Lines for the morning email when orders are gone. The archive tabs count too: moving there loses nothing. */
+function fewerOrdersLines_() {
+  const last = backedUpOrders_();
+  const before = Math.max(last.count || 0, last.before || 0);
+  const now = SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .reduce(function (sum, sheet) {
+      const rows = sheet.getLastRow();
+      if (!ORDER_TABS_.test(sheet.getName()) || rows < 2) return sum;
+      return sum + countOrders_(sheet.getRange(1, 1, rows, 1).getValues());
+    }, 0);
+  return now < before ? [now + ' now, ' + before + ' before'] : [];
+}
+
+var ORDER_TABS_ = /^Orders(?: archive .*)?$/;
+
+/** The rows below the first one with something in column A, the reference. */
+function countOrders_(rows) {
+  return rows.slice(1).filter(function (row) {
+    return row[0] !== '';
+  }).length;
 }
 
 /** When the last good one was made, or null. A time that cannot be right counts as none. */
@@ -76,8 +142,17 @@ function makeBackup_() {
     PropertiesService.getScriptProperties().setProperty('LAST_BACKUP', now.toISOString());
   });
   soft_(function () {
-    removeOldBackups_(id, now);
+    const orders = tabs.filter(function (tab) {
+      return ORDER_TABS_.test(tab.name);
+    });
+    noteOrders_(
+      orders.reduce(function (sum, tab) {
+        return sum + countOrders_(tab.rows);
+      }, 0),
+      now,
+    );
   });
+  soft_(removeOldBackups_);
   return tabs
     .map(function (tab) {
       return tab.name + ' ' + Math.max(0, tab.rows.length - 1);
@@ -144,10 +219,10 @@ function checkRows_(zip, tabs) {
 /* ------------------------------ Removing old ones ------------------------------ */
 
 /**
- * After a new good one: the 8 newest stay. Only files with exactly the name that this copy of the script gives, in any
- * folder. For good and not in the bin: a customer who was erased may not live on there.
+ * Removes what is too old, when there is a good one that is not. Only files with exactly the name that this copy of the
+ * script gives, in any folder. For good and not in the bin: a customer who was erased may not live on there.
  */
-function removeOldBackups_(newest, now) {
+function removeOldBackups_() {
   const q = "mimeType = '" + BACKUP_TYPE_ + "' and 'me' in owners and trashed = false";
   const files = Drive.Files.list({ q: q, orderBy: 'createdTime', pageSize: 100, fields: 'files(id,name)' }).files || [];
   const backups = files
@@ -155,22 +230,18 @@ function removeOldBackups_(newest, now) {
       return Object.assign({ id: file.id }, readBackupName_(file.name));
     })
     .filter(function (file) {
-      return file.at && file.id !== newest;
-    })
-    .reverse()
-    .sort(function (a, b) {
-      return b.at - a.at;
+      return file.at;
     });
-  const isOlder = function (file, days) {
-    return now - file.at > days * 24 * 60 * 60 * 1000;
+  const isOld = function (file) {
+    return daysSince_(file.at) >= BACKUP_MOST_DAYS_;
   };
-  const good = backups.filter(function (file) {
-    return !file.isUnchecked;
+  const hasGood = backups.some(function (file) {
+    return !file.isUnchecked && !isOld(file);
   });
   backups
     .filter(function (file) {
-      if (file.isUnchecked) return isOlder(file, 1); // before that, another run can be at work on it
-      return good.indexOf(file) >= BACKUPS_KEPT_ - 1 || isOlder(file, BACKUP_MOST_DAYS_);
+      // Before a day is over, another run can be at work on it.
+      return file.isUnchecked ? Date.now() - file.at > 24 * 60 * 60 * 1000 : hasGood && isOld(file);
     })
     .forEach(function (file) {
       removeFile_(file.id);

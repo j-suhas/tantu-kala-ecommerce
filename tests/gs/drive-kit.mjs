@@ -122,6 +122,12 @@ export function withDrive(s) {
   return s;
 }
 
+/** From here on the menu is used by the account that set up the daily jobs: Google shows a script no triggers of others. */
+export function asKeeper(s) {
+  s.g.triggers.push({ api: { getHandlerFunction: () => 'nightlyJob' } });
+  return s;
+}
+
 /**
  * Starts a menu item as Google does: a run of its own, with dialogs. harness.mjs does that for the items on its
  * list, and the new ones come on it only with the lead's patch, so this one goes in through a door that is there.
