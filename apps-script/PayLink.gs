@@ -90,7 +90,7 @@ function payUrl_(ref) {
 /** SITE_URL, when it belongs to this copy: a test order never leads to the live shop, and a real one nowhere else. */
 function paySite_() {
   const site = siteUrl_();
-  const env = (PropertiesService.getScriptProperties().getProperty('ENV') || '').trim().toLowerCase();
+  const env = prop_('ENV').trim().toLowerCase();
   const isLiveHost = site.toLowerCase().indexOf(LIVE_SITE_.split('//')[1]) !== -1;
   const isRight = env === 'production' ? site === LIVE_SITE_ : env === 'test' && !isLiveHost;
   if (!isRight) stop_(serverError_(false), 'SITE_URL');
