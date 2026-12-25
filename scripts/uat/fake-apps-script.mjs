@@ -79,8 +79,6 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
         rows[r - 1][c - 1] = toCell(v);
       },
     });
-    const ignored = {}; // looks only: nothing to show here
-    for (const f of ['setNumberFormat', 'setDataValidation', 'setFontWeight']) ignored[f] = () => ignored;
     return {
       getMaxRows: () => Math.max(1000, rows.length),
       getMaxColumns: () => 100,
@@ -95,16 +93,22 @@ export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4
       getLastRow: () => rows.length,
       getLastColumn: () => rows.reduce((m, r) => Math.max(m, r.length), 0),
       appendRow: (values) => rows.push(values.map(toCell)),
-      getRange: (r, c, nr = 1, nc = 1) => ({
-        ...cell(r, c),
-        ...ignored,
-        setValues: (values) => {
-          values.forEach((row, i) => row.forEach((v, j) => cell(r + i, c + j).setValue(v)));
-          return ignored;
-        },
-        getValues: () =>
-          Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => rows[r - 1 + i]?.[c - 1 + j] ?? '')),
-      }),
+      getRange: (r, c, nr = 1, nc = 1) => {
+        // Every setter gives the range back, as at Google, so a script may write them in any order.
+        const range = {
+          getValue: cell(r, c).getValue,
+          setValue: (v) => (cell(r, c).setValue(v), range),
+          setValues: (values) => {
+            values.forEach((row, i) => row.forEach((v, j) => cell(r + i, c + j).setValue(v)));
+            return range;
+          },
+          getValues: () =>
+            Array.from({ length: nr }, (_, i) => Array.from({ length: nc }, (_, j) => rows[r - 1 + i]?.[c - 1 + j] ?? '')),
+        };
+        // Looks only: nothing to show here.
+        for (const f of ['setNumberFormat', 'setDataValidation', 'setFontWeight']) range[f] = () => range;
+        return range;
+      },
     };
   };
   const services = {
