@@ -111,6 +111,7 @@ function routePost_(body) {
     soft_(work);
   });
   logMessage_(run, reply);
+  if (SETUP_FAULTS_.indexOf(run.error) !== -1) soft_(tellSetupFault_);
   return ContentService.createTextOutput(JSON.stringify(reply)).setMimeType(ContentService.MimeType.JSON);
 }
 

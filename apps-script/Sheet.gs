@@ -254,13 +254,25 @@ function deleteOldLogRows_(before) {
     });
   // Sheets does not let the last row below the first one go.
   if (old.length >= tab.sheet.getMaxRows() - 1) old.shift();
-  // From below, so that the numbers above stay right. A sorted tab has few blocks; the rest goes tomorrow.
-  for (let end = old.length - 1, blocks = 0; end >= 0 && blocks < 50; blocks++) {
-    let start = end;
-    while (start > 0 && old[start - 1] === old[start] - 1) start--;
-    tab.sheet.deleteRows(old[start], end - start + 1);
-    end = start - 1;
-  }
+  const blocks = [];
+  old.forEach(function (row) {
+    const block = blocks[blocks.length - 1];
+    if (block && row === block.row + block.count) block.count++;
+    else blocks.push({ row: row, count: 1 });
+  });
+  // The largest first, the rest goes tomorrow: events can carry a time of the last 7 days, so new and old rows alternate
+  // at the edge, and many small blocks may not keep a large one. Then from below, so that the numbers above stay right.
+  blocks
+    .sort(function (a, b) {
+      return b.count - a.count;
+    })
+    .slice(0, 50)
+    .sort(function (a, b) {
+      return b.row - a.row;
+    })
+    .forEach(function (block) {
+      tab.sheet.deleteRows(block.row, block.count);
+    });
 }
 
 /** The Log needs no lock: appendRow is safe when two runs write at the same time. */

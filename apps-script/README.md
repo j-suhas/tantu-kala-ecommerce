@@ -34,6 +34,7 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
+| `Props.gs` | reads and writes the Script Properties |
 | `SettingsCheck.gs` | the check of Settings and approved reviews |
 | `Publish.gs`, `Live.gs`, `Restore.gs` | **Check** and **Publish**, **Is it live?**, **Restore settings** |
 | `Migrate.gs` | the tabs of the live Sheet, and bringing in the orders of the old shop |
@@ -58,6 +59,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `DEPLOY_HOOK_TEST`, `DEPLOY_HOOK_PRODUCTION` | one of the two, see [Setup, by Suhas only](#setup-by-suhas-only) below | **Publish** refuses |
 | `LAST_BACKUP_ORDERS`, `BACKUP_REFS_1`, `_2`, … | nothing: the script writes there how many orders the last backup had, and their references | the morning email cannot say that orders are gone, until the next backup |
 | `LAST_BACKUP` | nothing: the script writes there when the last good backup was made | the next night makes a backup, and until then the morning email says that there is none |
+| `SETUP_TOLD` | nothing: the script writes there on which day it last wrote to you about a fault of the set-up | at the next fault you get that email once more |
 | `LAST_PUBLISHED` | nothing: the script makes it at the first **Publish**. Never change or delete it. It proves which settings were published | no new build of the site works, and the site stays as it is. Look at **Settings**, then choose **Publish**: that makes it again |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
@@ -68,7 +70,10 @@ node -e "console.log(require('node:crypto').randomBytes(32).toString('base64url'
 ```
 
 The example secrets in this repository all start with "fake". **Take orders on the site** refuses them, and
-a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that check, so use the menu.
+a `PAY_TOKEN_SECRET` that is too short. On the live copy it also refuses while `V1_ENABLED` is `true` in `Code.gs`: an old page
+would otherwise save its order there, in a tab nobody looks at. Write `false`, save, then follow "Updating the script later" below.
+It tells you when `OWNER_EMAIL` is empty, or when the daily jobs are not set up from your Google account.
+Setting `ORDERS_OPEN` by hand skips all these checks, so use the menu.
 
 ### Make the tabs on the test Sheet
 
@@ -102,6 +107,9 @@ may be behind. Otherwise they are orders like all others: Mark paid, Mark shippe
    row for each line, and **Log** a row with `OK`.
 3. Choose **Stop orders on the site** and order again in the new checkout. The old checkout still takes
    orders while `V1_ENABLED` is `true` in `Code.gs`; the menu says so. No new row, and Log says `SERVER` and `CLOSED`.
+
+After `SETUP`, `SECRET` or `SITE_URL` you also get an email, "the shop cannot save orders now". It comes once a day at most, until
+that is put right.
 
 The last column of **Log** says why an order was refused:
 
@@ -300,7 +308,8 @@ These are left out, and **Log** then says `TRACKING`:
 ### A status changed by hand
 
 `statusAt` gets the time by itself, and `paidAt`, `shippedAt` or `deliveredAt` too if it is still empty. An unpaid
-order closes 72 hours after `statusAt`, so an order you set back to `Placed` gets three new days. An order with a payment number is never closed. When you paste old
+order closes 72 hours after `statusAt`, so an order you set back to `Placed` gets three new days. When you change many rows at
+once, rows that a filter hides keep their old time. An order with a payment number is never closed. When you paste old
 values back, paste `status` and `statusAt` together: then your old time stays.
 
 Sheets asks "are you sure" in columns the script fills in. The columns for you are `status`, `courier`, `consignment`
@@ -357,7 +366,7 @@ From two accounts the morning email can also come twice, when both start in the 
 
 **Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired` (not those of the old shop), and quotes the day after their last
 day, with their request. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it. A very
-long one comes in parts:
+long one comes in parts. Lists that come again each day stop at 30 lines. In the two lists of customers who say they paid, the newest is on top:
 
 | List | What to do |
 | --- | --- |
@@ -368,7 +377,7 @@ long one comes in parts:
 | Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed` |
 | Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
-| The limit of a day was reached | later customers were sent to WhatsApp: look there. Many requests that make no sense mean an attack: set `REQUESTS_OPEN` to `false` for a while |
+| The limit of a day was reached | 300 orders, 100 requests or 200 photos came in on that day. Later customers were sent to WhatsApp: look there. Many that make no sense mean an attack: choose **Stop orders on the site**, or for requests set `REQUESTS_OPEN` to `false` for a while |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
 | Something went wrong this morning | do what the line says |
 | No good backup of the Sheet in the last 8 days | choose **Back up now**. If that fails, see "Backup" below. The line comes each day until there is one |
@@ -468,7 +477,7 @@ Do it only if the message came from this phone.
 | note, gift message, choices for a piece, description, budget, occasion, tracking number, `ownerNotes` | payment number, status, courier, how they found the shop |
 | the photos, for good | the totals in **Customers**, without name and phone |
 | the text and name of a review; it is no longer approved | its stars |
-| items of the old shop that are one text as you typed it | their number and amount |
+| the pieces of an order at your own price, and items of the old shop that are one text as you typed it: they can hold initials or a name | their number and amount |
 
 An unpaid order becomes `Cancelled` and an open request `Declined`, so no list asks you to write to this customer.
 

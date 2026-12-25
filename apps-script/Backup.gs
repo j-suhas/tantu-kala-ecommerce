@@ -54,10 +54,7 @@ function daysSince_(time) {
  * account without the daily jobs would not see the photos, and would put backups where the nightly job never looks.
  */
 function keeperOnly_() {
-  const isKeeper = ScriptApp.getProjectTriggers().some(function (trigger) {
-    return trigger.getHandlerFunction() === 'nightlyJob';
-  });
-  if (isKeeper) return;
+  if (hasTrigger_('nightlyJob')) return;
   say_(
     'Nothing was changed: the daily jobs do not run from this Google account. Use the account that set up the shop: the photos and the backups are in its Drive. ' +
       'Is this that account? Then choose Set up the daily jobs first.',
@@ -77,7 +74,7 @@ function backupLines_(now) {
  * parts: how many properties BACKUP_REFS_1, _2, … hold its references. {} when there is none yet.
  */
 function backedUpOrders_() {
-  const text = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP_ORDERS');
+  const text = prop_('LAST_BACKUP_ORDERS');
   const kept = soft_(function () {
     return JSON.parse(text || '{}');
   });
@@ -88,10 +85,9 @@ function backedUpOrders_() {
 
 /** { ref: day } of the last backup. One that was gone when it was made is there for two weeks, with the day of the one that has it. */
 function backedUpRefs_(last) {
-  const props = PropertiesService.getScriptProperties();
   const days = {};
   for (let n = 1; n <= (last.parts || 0); n++) {
-    (props.getProperty('BACKUP_REFS_' + n) || '').split(' ').filter(Boolean).forEach(function (entry) {
+    prop_('BACKUP_REFS_' + n).split(' ').filter(Boolean).forEach(function (entry) {
       const [short, day] = entry.split(':');
       days['TK-' + short] = day || last.day;
     });
@@ -134,7 +130,7 @@ function noteOrders_(refs, now) {
   });
   next.parts = Object.keys(all).length;
   all.LAST_BACKUP_ORDERS = JSON.stringify(next);
-  PropertiesService.getScriptProperties().setProperties(all);
+  setProps_(all);
 }
 
 /** [{ ref, day }] of the orders that a backup has and the Sheet has not. */
@@ -194,7 +190,7 @@ function orderRefs_(rows) {
 
 /** When the last good one was made, or null. A time that cannot be right counts as none. */
 function lastBackup_() {
-  const at = Date.parse(PropertiesService.getScriptProperties().getProperty('LAST_BACKUP') || '');
+  const at = Date.parse(prop_('LAST_BACKUP'));
   return at <= Date.now() ? at : null;
 }
 
@@ -219,7 +215,7 @@ function makeBackup_() {
   }
   // It is safe now. After a fault below, the next night makes another one.
   soft_(function () {
-    PropertiesService.getScriptProperties().setProperty('LAST_BACKUP', now.toISOString());
+    setProps_({ LAST_BACKUP: now.toISOString() });
   });
   soft_(function () {
     const orders = tabs.filter(function (tab) {
