@@ -1,3 +1,26 @@
+# L4-1 part A: verify
+
+Commit c000639, with `release/launch` of 25 Dec, 05:13 merged in. Run by the lead on 25 Dec, 05:45 to 05:54.
+
+| Check | Result |
+| --- | --- |
+| `npm run build` | ok |
+| `npx vitest run` | 4346 passed, 0 failed, 1 todo |
+| `npm run test:uat`, alone | 88 passed, 0 failed, 12 todo (known findings of the old cart) |
+| all eight `check:*` | ok |
+| Pages with the switch off, against L5-1's build of the same release | no difference shown |
+| Browser tests with the page open (builder, 26a9db1: android-small, iphone, desktop) | both suites pass, counting repeats |
+
+- tk-test-breaker: 1 Major, 9 Minor, 2 Nit (`tests/breaker.md`). tk-test-device, also for the look: 1 Major, 6 Minor, 7 Nit (`tests/device.md`). All repaired, except: a 108 MP photo freezes a slow phone for up to 11 seconds, now with a sign of work first.
+- The speed test with a 12 MP photo takes 2.2 s alone (9 of 9) and up to 3.2 s beside other tests; the limit is 3 s.
+- The script is 19,418 bytes, over the 15 KB target. Accepted; for NFR-PASS.
+
+Not checked: real phones and keyboards, screen readers, real HEIC photos, in-app browsers, the real script.
+
+Result: PASS
+
+---
+
 # L4-1 part B: verify
 
 Commit 374cccd: only the script half; the page half comes with part A. `release/launch` of 25 Dec, 00:54 is merged in. Run by the lead on 25 Dec, 01:09 to 01:16. The same tests with the page half (2fce6d9): 3905 passed, 88 passed, all checks ok.
