@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { FAKE } from '../../L3-1/e2e-proposed/playwright.config.mjs';
 import { NO, WHO, closeNetwork, fill, openPieces, putBag, reset, saved, sheet, storage, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
-import { HOUR, REF, TOTAL, UPI_HASH, amountsOf, claimed, hash, id, noWayToPay, order, record, reopen, saysThanks, server, settled, tapNow } from './pay-shop.mjs';
+import { HOUR, REF, TOTAL, UPI_HASH, amountsOf, claimed, hash, id, noWayToPay, order, record, reopen, saysThanks, server, settled, tapWhen } from './pay-shop.mjs';
 
 let said;
 test.beforeEach(async ({ page, request }) => {
@@ -493,10 +493,33 @@ test('a copy error that goes away moves the page: a tap in that moment does not 
   await settled(page);
   await page.evaluate(() => (window.works = true));
   await id(page, 'copy-ref').click();
-  await expect(page.getByText('Copying did not work here.')).toHaveCount(0);
-  await tapNow(page, 'ive-paid');
+  await tapWhen(page, 'ive-paid', 'Copying did not work here.', false);
   await page.waitForTimeout(200);
   await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
+});
+test('a second copy just before the "Copied" of the first one goes: its own stays', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true });
+    // A busy phone: what the page does after a drawing comes half a second late.
+    const later = window.setTimeout;
+    window.setTimeout = (f, ms, ...more) => later(f, window.busy && ms > 0 && ms <= 100 ? 500 : ms, ...more);
+    const frame = window.requestAnimationFrame;
+    window.requestAnimationFrame = (f) => (window.busy ? 0 : frame(f));
+  });
+  await reopen(page, record());
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  const text = await page.evaluate(async () => {
+    const wait = (ms) => new Promise((r) => setTimeout(r, ms));
+    const button = (what) => document.querySelector(`[data-testid="copy-${what}"]`);
+    window.busy = true;
+    button('upi').click(); // its 3 seconds begin after 0.5
+    await wait(3250);
+    button('ref').click(); // drawn at once; what cancels the first timer comes 0.5 later
+    await wait(1000);
+    return button('ref').textContent;
+  });
+  expect(text).toBe('✓ Copied');
 });
 test('a copy twice within 3 seconds is read out twice, each time with what was copied', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }));

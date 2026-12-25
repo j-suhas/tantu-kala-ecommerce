@@ -165,7 +165,8 @@ export default function Placed(props: Props) {
   const times = useRef(0);
   useEffect(() => {
     if (!copied?.ok) return;
-    const timer = setTimeout(() => setCopied(null), 3000);
+    // Only its own words: on a busy phone the next copy can be there before this is cancelled.
+    const timer = setTimeout(() => setCopied((now) => (now === copied ? null : now)), 3000);
     return () => clearTimeout(timer);
   }, [copied]);
   async function copy(what: string, text: string) {

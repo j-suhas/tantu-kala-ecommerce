@@ -60,6 +60,12 @@ export async function front(tab, ...behind) {
 }
 /** A click as a finger makes it, without the waiting of Playwright. */
 export const tapNow = (page, name) => id(page, name).evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));
+/** The same at the very moment that `text` comes (or goes): waiting outside the page would take too long on a busy computer. */
+export const tapWhen = (page, name, text, there = true) =>
+  page.evaluate(async ([name, text, there]) => {
+    while (document.querySelector('#checkout').textContent.includes(text) !== there) await new Promise((r) => setTimeout(r, 5));
+    document.querySelector(`[data-testid="${name}"]`).dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 }));
+  }, [name, text, there]);
 /** A tap on a screen that has just changed does not count. */
 export const settled = (page) => page.waitForTimeout(800);
 

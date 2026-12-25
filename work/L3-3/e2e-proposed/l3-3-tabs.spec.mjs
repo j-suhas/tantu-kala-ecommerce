@@ -1,7 +1,7 @@
 // L3-3 part A: an open order screen stays the order it is, whatever other tabs, Back and a load do (points a to c).
 import { test, expect } from '@playwright/test';
 import { NO, WHO, closeNetwork, fill, openBag, saved, storage } from '../../L3-1/e2e-proposed/bag-shop.mjs';
-import { REF, TOTAL, claimed, front, id, noWayToPay, order, record, reopen, server, settled, tapNow } from './pay-shop.mjs';
+import { REF, TOTAL, claimed, front, id, noWayToPay, order, record, reopen, server, settled, tapNow, tapWhen } from './pay-shop.mjs';
 
 const B = 'TK-000000-FAKB';
 const orderB = ({ payload }) => ({ ok: true, data: { ref: B, total: payload.clientTotals.total, status: 'Placed', claimToken: 'FAKE-claim-token-00002' } });
@@ -250,6 +250,7 @@ test('a press that began before the order screen came does nothing on it, howeve
 // ---- Fix round 2 ----
 for (const [name, reply] of [['is saved', claimed()], ['gets no answer', LOST]])
   test(`hidden tab: another tab claims this order (the claim ${name}) and then places a new one: this one never asks to pay again`, async ({ page, context }) => {
+    test.setTimeout(120_000); // two orders in two tabs
     await server(page, {});
     await order(page);
     const other = await newTab(context);
@@ -298,8 +299,7 @@ test('a notice about another order pushes the page down: a tap in that moment do
     localStorage.setItem('tk_last_order_v2', JSON.stringify(b));
     window.dispatchEvent(new StorageEvent('storage', { key: 'tk_last_order_v2', newValue: JSON.stringify(b), storageArea: localStorage }));
   }, record({ ref: B }));
-  await expect(page.getByText('There is another order from this phone')).toBeVisible();
-  await tapNow(page, 'ive-paid');
+  await tapWhen(page, 'ive-paid', 'There is another order from this phone');
   await page.waitForTimeout(200);
   await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
   await settled(page);
