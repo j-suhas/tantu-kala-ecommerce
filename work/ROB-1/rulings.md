@@ -35,3 +35,11 @@ Photos: folder named after the request inside "Tantu Kala photos", file `<id>-ph
 18. **Another account is seen by its triggers.** Google shows a script only the triggers of the account that runs it, and the permission is there already. Without a `nightlyJob` of its own both menu items refuse. Cost if wrong: somebody who set up the daily jobs from two accounts is not stopped, and an owner who never set them up has to do that first.
 19. **A photo that is not found keeps its row in Uploads and the link in the request.** Cost: after a run that broke off, a photo which that run did delete is named as "not found: deleted before".
 20. **The digest names a fall in the number of orders for about a week**, archive tabs counted. The night can copy an emptied tab before she reads the email, so the number from before the fall is kept too (`LAST_BACKUP_ORDERS`). Cost: orders she deleted herself are named for a week.
+
+## Fix round 2
+
+21. **"Back up now" removes nothing.** Only the nightly job does. Cost: with no nightly job, old copies stay.
+22. **References of the last backup are kept in properties** (`BACKUP_REFS_1`, …, 8,000 signs each, 40 at most, about 28,000 orders). Reading the file back from Drive would need another permission. An order that is gone is named until the second weekly backup after the one that has it. A reference that does not look like one is only counted. Cost: about 7 properties for 5,000 orders.
+23. **Emptied names are not reported.** Erase empties names too, so the number falls for a good reason. A line in the README. Cost: such damage has to be seen by a person within 55 days.
+24. **The old Sheet is named on the live copy always**, on the test copy only while there are old orders or their tab. Cost: one paragraph too many for a customer who never used the old shop; it says "who ordered in the old shop".
+25. **A row in `Old orders` counts as brought in when Orders has its reference.** Then the window says "delete that tab", otherwise "bring in first". Cost: a reference that another order has counts as brought in; the old Sheet still has that row.

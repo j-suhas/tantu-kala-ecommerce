@@ -6,10 +6,10 @@ Branch `task/ROB-1-a-script`, not pushed. Rulings: `rulings.md`; to confirm: 3, 
 
 | Patch | What |
 | --- | --- |
-| `lld.patch` | LLD-06 sections 6 and 7: age only, the number of orders, No, photos not found, the account |
-| `privacy.patch` | `src/pages/privacy.astro`: what stays, an order not delivered yet, older versions at Google. Goes in when the button is live |
+| `lld.patch` | LLD-06 sections 6 and 7, fix round 2: who removes backups, orders that are gone by name, the old Sheet |
+| `work/MIG-1/guide.patch` | the guide: erased customers in the old Sheet, a second copy, bringing in before the set-up |
 
-The patches for the harness and the menu, and the first one for LLD-06, are in the branch.
+All earlier patches are in the branch.
 
 ## Threats
 
@@ -67,6 +67,12 @@ Choose **Set up the daily jobs** first, if this account has not done it on the t
 7. Set another order to `Paid` and erase its phone: a second question. **No**: nothing changed, also not in Customers and Uploads.
 8. From a second Google account that may edit the Sheet: both items refuse and name the daily jobs. Do not set them up there.
 9. Erase the first phone again: "no order, request or customer has this phone".
+
+**Fix round 2**
+
+1. Type `code_x0041_end` as a note, back up, open the file. Expected: the same text. If Google shows `_x005F_`, tell the lead.
+2. Back up, delete one row in **Orders**, wait for the morning email. Expected: its reference, with the day of the backup.
+3. With `Old orders` there and not brought in, erase its phone. Expected: "bring in first". Bring in, erase again: "delete the tab".
 
 ## Not checked
 

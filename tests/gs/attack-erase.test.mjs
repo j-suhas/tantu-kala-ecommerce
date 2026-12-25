@@ -1,5 +1,5 @@
-// Attack on "Erase a customer" (ROB-1, R-57) together with the move of the old shop (MIG-1). Two tests here fail
-// today: they are findings, see work/ROB-1/tests/data.md.
+// Attack on "Erase a customer" (ROB-1, R-57) together with the move of the old shop (MIG-1). The findings are
+// in work/ROB-1/tests/data.md, repaired in fix round 2.
 import { describe, expect, test } from 'vitest';
 import { bringIn, old, OLD, phoneOf, run, shopWith } from './old-kit.mjs';
 import { HOUR } from './harness.mjs';
@@ -67,7 +67,7 @@ test('a fresh copy of the old Sheet does not bring an erased person back, and th
 });
 
 /* Minor: a text of the old shop that could not be split is kept whole in OrderItems, where only the choices are erased. */
-test.fails('Minor, fails today: what the owner typed in "Items" about the customer is erased with the rest', () => {
+test('what the owner typed in "Items" about the customer is erased with the rest', () => {
   const s = asKeeper(shopWith([old(1, { ...WHO, Items: 'two rakhis, one for Zibby, 4 Quarnby Lane' })]));
   bringIn(s);
   dropOldTab(s);
@@ -75,18 +75,22 @@ test.fails('Minor, fails today: what the owner typed in "Items" about the custom
   expect(mine(s)).toEqual([]);
 });
 
-/* Minor: the window promises 8 weeks. That holds only while new backups are made. */
-test.fails('Minor, fails today: the backup with their details is gone after 8 weeks also when no new one can be made', () => {
+/* Decided in fix round 2: a copy stays as long as no newer good one can be made, and the window says so. */
+test('no new backup can be made: the copy with their details stays, and the window did not promise otherwise', () => {
   const s = asKeeper(shopWith([old(1, WHO)]));
   bringIn(s);
   dropOldTab(s);
   run(s, 'backUpNow');
-  erase(s);
+  const said = erase(s);
   s.g.fail['drive create'] = () => { throw new Error('the storage is full'); };
   for (let day = 1; day <= 60; day++) {
     s.g.now += DAY;
     try { s.ctx.backUpWeekly_(); } catch { /* BACKUP_FAILED */ }
   }
-  const left = s.g.drive.filter((f) => f.bytes && unzipped(f.bytes).some(([, text]) => text.includes('Zibby')));
-  expect(left).toEqual([]);
+  const left = () => s.g.drive.filter((f) => f.bytes && unzipped(f.bytes).some(([, text]) => text.includes('Zibby')));
+  expect(left()).toHaveLength(1);
+  expect(said).toMatch(/within 8 weeks, as long as the weekly backup works/);
+  s.g.fail = {};
+  s.ctx.backUpWeekly_(); // it works again
+  expect(left()).toEqual([]);
 });

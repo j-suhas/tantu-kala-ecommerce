@@ -74,7 +74,8 @@ function eraseCustomer_(ui) {
     return (
       'It is not finished: ' + ((err && err.tell) || known || 'Something went wrong at Google.') +
       '\n\nA part of it can be erased already. Choose Erase a customer again with the same phone: it goes on where it stopped. ' +
-      'Finds it nothing then? Then all of it is erased.\n\nKeep this for afterwards.' + lostWords_(job) + mailWords_(job)
+      (oldRows_(now.tabs, phone).length > 0 ? '' : 'Finds it nothing then? Then all of it is erased in this Sheet.') +
+      '\n\nKeep this for afterwards.' + oldShopWords_(now.tabs, phone) + lostWords_(job) + mailWords_(job)
     );
   }
   noteErase_(job, 'OK');
@@ -92,7 +93,7 @@ function noteErase_(job, code) {
 
 /* ------------------------------ Finding ------------------------------ */
 
-/** Every tab as it is now: { name, kind, sheet, head, rows }. rows[0] is the first row of the Sheet. */
+/** Every tab as it is now: { name, kind, isOld, sheet, head, rows }. isOld: a copy from the old shop. rows[0] is the first row of the Sheet. */
 function readTabs_() {
   return SpreadsheetApp.getActiveSpreadsheet().getSheets().map(readAnyTab_);
 }
@@ -104,7 +105,9 @@ function readAnyTab_(sheet) {
   const head = (rows[0] || []).map(function (title) {
     return own_(V1_COLUMNS_, title) || title;
   });
-  return { name: name, kind: own_(ERASED_, base) ? base : '', sheet: sheet, head: head, rows: rows };
+  const kind = own_(ERASED_, base) ? base : '';
+  const isOld = kind === '' && (name === OLD_TAB_ || isOldHead_(rows[0] || []));
+  return { name: name, kind: kind, isOld: isOld, sheet: sheet, head: head, rows: rows };
 }
 
 /** The cell of a row in this column, '' when the tab has no such column. */
@@ -248,6 +251,8 @@ function erasedCells_(tab, row, job) {
   });
   if (['Requests', 'Reviews'].indexOf(tab.kind) !== -1 && get('photoCount') !== '' && get('photoCount') !== 0) out.photoCount = 0;
   if (tab.kind === 'Reviews' && get('approved') !== '' && get('approved') !== false) out.approved = false;
+  // Items of the old shop that could not be split: one text as it was typed, perhaps with a name or an address in it.
+  if (tab.kind === 'OrderItems' && get('name') !== '' && get('slug') === '' && get('unitPrice') === '') out.name = '';
   if (tab.kind === 'Requests') {
     const cart = piecesOnly_(get('cart'));
     if (cart !== get('cart')) out.cart = cart;
@@ -315,7 +320,7 @@ function placesOf_(tabs, phone) {
     tab.rows.forEach(function (row, i) {
       if (wholePhone_(inRow_(tab, row, 'phone')) === phone && ['Orders', 'Requests', 'Customers'].indexOf(tab.kind) !== -1) return;
       const isIn = row.some(function (value) {
-        return hasThisPhone_(value, phone);
+        return hasThisPhone_(value, phone) || (tab.isOld && wholePhone_(value) === phone); // as Migrate.gs reads it
       });
       if (!isIn) return;
       const id = tab.kind === '' ? '' : idOf_(tab, row);
@@ -463,12 +468,16 @@ function eraseRefs_(job) {
 }
 
 function foundWords_(found, job) {
+  const hasMore = oldRows_(found.tabs, found.phone).some(function (row) {
+    return !row.isIn;
+  });
   return (
     'With this phone there are ' + listWords_(countOpen_(found, job)) + '.\n' + eraseRefs_(job).join(', ') +
     '\n\nThese rows have ' + (found.names === 1 ? 'one name' : found.names === 0 ? 'no name' : found.names + ' different names') + '. Only if the message came from this phone.' +
     '\n\nName, phone, address, notes (yours in ownerNotes too), what they wrote and chose, the tracking number and the photos are erased. ' +
     'Reference, pieces, amounts, dates and the payment number stay. An unpaid order is cancelled, an open request declined.\n\n' +
     'There is no way back from this menu. Is a note about a refund in ownerNotes? Write it down first, without the name.\n\n' +
+    (hasMore ? 'Old orders of this phone are not in Orders yet: close this window, bring in first, then start again.\n\n' : '') +
     'To erase it, type the phone once more.'
   );
 }
@@ -508,10 +517,68 @@ function placesWords_(places) {
   return '\n\nThe phone also stands here, and was left alone. Look yourself:\n- ' + lines.join('\n- ');
 }
 
-function nothingFound_(found) {
+/** The rows of copies from the old shop that have this phone: [{ tab, isIn }]. isIn: Orders has this reference already. */
+function oldRows_(tabs, phone) {
+  const refs = {};
+  eachRow_(tabs, ['Orders'], function (tab, row) {
+    refs[idOf_(tab, row)] = true;
+  });
+  const found = [];
+  tabs.forEach(function (tab) {
+    if (!tab.isOld) return;
+    const titles = tab.rows.length > 0 ? tab.rows[0].map(oldText_) : [];
+    tab.rows.slice(1).forEach(function (row) {
+      const hasPhone = row.some(function (value) {
+        return hasThisPhone_(value, phone) || wholePhone_(value) === phone;
+      });
+      const ref = oldText_(row[titles.indexOf('Order Ref')]).toUpperCase().replace(/^#/, '');
+      if (hasPhone) found.push({ tab: tab.name, isIn: own_(refs, ref) === true });
+    });
+  });
+  return found;
+}
+
+/** What the old shop still has of this customer. On the live copy always: the old Sheet is kept for good. */
+function oldShopWords_(tabs, phone) {
+  const rows = oldRows_(tabs, phone);
+  let hasOld = rows.length > 0 || !soft_(isTestCopy_, false); // no fault here: she would read that nothing was erased
+  tabs.forEach(function (tab) {
+    if (tab.isOld) hasOld = true;
+  });
+  eachRow_(tabs, ['Orders'], function (tab, row) {
+    if (inRow_(tab, row, 'channel') === 'legacy') hasOld = true;
+  });
+  if (!hasOld) return '';
+  const names = rows
+    .map(function (row) {
+      return '"' + row.tab + '"';
+    })
+    .filter(function (name, i, all) {
+      return all.indexOf(name) === i;
+    })
+    .join(', ');
+  const isAllIn = rows.every(function (row) {
+    return row.isIn;
+  });
+  let here = '';
+  if (rows.length > 0 && isAllIn) here = '\n\nNot everything is erased: this customer is also in the tab ' + names + ', a copy from the old shop. Their orders there are in Orders already, so delete the tab ' + names + '.';
+  if (!isAllIn) {
+    here =
+      '\n\nNot everything is erased: old orders of this customer are in the tab ' + names + ' and not in Orders yet. Choose Old orders: bring in first, then Erase a customer again, ' +
+      'then delete that tab. Otherwise their details come back with the old orders.';
+  }
   return (
-    'Nothing was changed: no order, request or customer has this phone.' + placesWords_(placesOf_(found.tabs, found.phone)) +
-    '\n\nDid an earlier run break off? Then all of it is erased now. The references for the emails are in Log, in the rows "erase".' +
+    here +
+    '\n\nThe old Sheet still has everything of a customer who ordered in the old shop. ' + (isAllIn ? 'Open it' : 'When that is done, open it') +
+    ', tab Orders, and delete the rows with this phone by hand, before you copy that tab here again. Is an order there not in this Sheet? Bring it in first.'
+  );
+}
+
+function nothingFound_(found) {
+  const isOld = oldRows_(found.tabs, found.phone).length > 0;
+  return (
+    'Nothing was changed: no order, request or customer has this phone.' + placesWords_(placesOf_(found.tabs, found.phone)) + oldShopWords_(found.tabs, found.phone) +
+    '\n\nDid an earlier run break off? ' + (isOld ? '' : 'Then all of it is erased in this Sheet now. ') + 'The references for the emails are in Log, in the rows "erase".' +
     mailWords_(eraseJob_(found))
   );
 }
@@ -547,8 +614,9 @@ function doneWords_(before, job) {
     if (came.length > 0) notes.push('Something of this phone came in meanwhile and was not erased: ' + came.join(', ') + '.');
     return placesWords_(placesOf_(after.tabs, job.phone));
   }, '\n\nIt could not be seen whether the phone stands anywhere else. Search the Sheet for it.');
+  const old = oldShopWords_(before.tabs, job.phone);
   return (
-    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + lostWords_(job) + places + mailWords_(job) +
-    '\n\nThe weekly backups still have the details. Those copies go by themselves within 8 weeks. File, Version history has them too: Google has no button to delete that.'
+    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + lostWords_(job) + places + old + mailWords_(job) +
+    '\n\nThe weekly backups still have the details. Those copies go by themselves within 8 weeks, as long as the weekly backup works. File, Version history has them too: Google has no button to delete that.'
   );
 }
