@@ -34,7 +34,7 @@ test('the QR code can still be read when the browser darkens the page', async ({
   const cdp = await page.context().newCDPSession(page);
   await cdp.send('Emulation.setAutoDarkModeOverride', { enabled: true }); // Chrome's "darken websites"
   await open(page);
-  await id(page, 'show-qr').click();
+  if (!(await id(page, 'qr').isVisible())) await id(page, 'show-qr').click(); // a computer shows it at once
   await expect(id(page, 'qr')).toBeVisible();
   const shot = await id(page, 'qr').screenshot({ animations: 'disabled' });
   expect(() => readQr(shot), 'the code is dark on dark').not.toThrow();
