@@ -41,6 +41,24 @@ The four patches apply there too. Two of my files changed on both sides:
 | Committed production settings, before the release goes to `main` | `PUBLIC_API_URL` and `PUBLIC_ORDER_WEBHOOK_URL` | The live build stops, and the live site stays as it is |
 | His computer | Nothing for `npm run uat`. `npm run uat:sheet` needs `PUBLIC_API_URL` (test script) in the development settings | `uat:sheet` cannot send an order |
 
+## Verified (fresh clone, patches put in by the steps above)
+
+| Check | Result |
+| --- | --- |
+| Build, `check:content`, `csp`, `seo`, `urls`, `pii`, `ui`, `scope`, `deps` | OK. `pii` was red once (a made-up address in a test) and is OK after the repair |
+| vitest | 4,728 passed, 1 todo |
+| `test:uat` | 88 passed, 0 failed, 12 todo that were there before |
+| android-small, all files | 531 passed, 9 skipped |
+| iPhone, the files of CI | 287 passed, 13 skipped, 2 failed: `f3-device` DEV-2 and DEV-3 |
+| desktop, the files of CI | 169 passed, 2 skipped, 1 failed (the QR test); repaired and repeated: passed |
+| android 412 px | 2 passed |
+
+- The two iPhone failures: WebKit on Windows does not go to links with Tab. The build from before this task does the same here, and at GitHub both tests passed.
+- After the full runs only tests changed: the `pii` line, the phone test and the QR test. Each was repeated.
+- Time at GitHub, worked out and not measured: 7 to 11 minutes for the browser job, from the times here and how much faster the same tests ran there.
+- Without `CI`, iPhone also runs `l3-1-tabs`: it passed alone and ran out of time next to other runs.
+- Not checked: a real phone, a real UPI app, the test Google Sheet, a build at Cloudflare, the state after merging with today's release.
+
 ## Later (not done)
 
 - `apps-script/Router.gs` line 12 still says "bag" in a message that a customer can see.
