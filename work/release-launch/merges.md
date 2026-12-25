@@ -36,3 +36,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L6-1 A | #112 | aaf8433 | none | Build, 4596 unit and 88 order tests, every `check:*`; CI all green |
 | L3-3 A | #113 | 1e467a1 | none | Build, 4685 unit and 88 order tests, every `check:*`; CI all green. Four iphone tests of L3-1 depend on the speed of the computer, repair in part B |
 | L5-1 B | #114 | 5cc1480 | none | With L3-3 A: build, 2979 unit tests of tests/unit and 88 order tests, every `check:*`; CI all green before the last merge of the release |
+| MIG-1, ROB-1 A | #115 | 0034041 | none | With L5-1: build, 5001 unit tests, every `check:*`; 88 order tests before that merge; CI all green |
