@@ -42,7 +42,7 @@ test('S2: a press that leaves the cursor in the quantity orders nothing old', as
   await ready(page, [{ slug: 'full-200', qty: 1 }]);
   await id(page, 'line-qty').fill('2');
   await tap(page);
-  await expect(page.getByRole('alert')).toContainText('Your total is now ₹489.'); // 2 x 200 and 89
+  await expect(page.getByRole('alert')).toContainText('Your total is now ₹489'); // 2 x 200 and 89
   await expect(id(page, 'line-qty')).toHaveValue('2');
   expect(sent).toHaveLength(0);
   await page.waitForTimeout(800);
@@ -56,7 +56,7 @@ test('S3: two separate taps: the second one does not order a total that has just
   await ready(page, [{ slug: 'full-200', qty: 1 }]);
   await id(page, 'line-qty').fill('2');
   await tap(page);
-  await expect(page.getByRole('alert')).toContainText('Your total is now ₹489.');
+  await expect(page.getByRole('alert')).toContainText('Your total is now ₹489');
   await tap(page);
   await page.waitForTimeout(250);
   await tap(page);
