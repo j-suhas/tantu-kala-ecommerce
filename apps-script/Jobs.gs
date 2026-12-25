@@ -54,8 +54,12 @@ function endJob_(name, startedAt, words) {
 
 /* ------------------------------ Expiry ------------------------------ */
 
-/** The one rule (LLD-06 section 4). Only Placed orders, never one with a payment, or whose time cannot be read. */
+/**
+ * The one rule (LLD-06 section 4). Only Placed orders, never one with a payment, or whose time cannot be read. Orders of
+ * the old shop stay open: their status may be behind, and many would be closed in one night.
+ */
 function expires_(row, now) {
+  if (row.channel === 'legacy') return false;
   if (row.status !== 'Placed' || row.paymentRef !== '') return false;
   if (row.quoteValidUntil !== '') {
     const lastDay = dayOf_(row.quoteValidUntil);
@@ -92,7 +96,7 @@ function inTurns_(until, step) {
 /** Inside the lock: closes the next few orders. False when none is left. */
 function expireSome_(tab, tried, words, notes) {
   checkColumns_(tab);
-  const columns = ['ref', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil'];
+  const columns = ['ref', 'channel', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil'];
   const due = readRows_(tab, columns)
     .filter(function (row) {
       return row.ref !== '' && !own_(tried, row.ref) && expires_(row, new Date());
@@ -169,16 +173,17 @@ function expireRequests_(words, notes) {
  * without a run and an email that failed lose nothing: the next one starts where the last one ended.
  */
 function sendDigest_(notes) {
-  const props = PropertiesService.getScriptProperties();
-  const to = (props.getProperty('OWNER_EMAIL') || '').trim();
+  const to = prop_('OWNER_EMAIL').trim();
   if (to === '') return;
   const now = Date.now();
-  const last = lastDigest_(props, now);
+  const last = lastDigest_(now);
   if (last.isToday) return; // set up from two Google accounts, or started twice
   SpreadsheetApp.flush();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'createdAt', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
-  ]);
+    'ref', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
+  ]).filter(function (row) {
+    return row.channel !== 'legacy'; // the old script wrote about them, and the window after bringing them in counts them
+  });
   const requests = readRows_(openTab_('Requests'), ['id', 'key', 'type', 'createdAt', 'status', 'check']);
   const fromSite = requests.filter(function (row) {
     return row.key !== '';
@@ -187,8 +192,14 @@ function sendDigest_(notes) {
   const uploads = soft_(function () {
     return readRows_(openTab_('Uploads'), ['createdAt']);
   }, []);
-  const fullDays = fullDays_(fromSite, 'request.day', 'requests', last.at, now).concat(fullDays_(uploads, 'photo.day', 'photos', last.at, now));
-  const lists = digestLists_(orders, requests, fullDays, readSkipped_(props), notes, last, now).filter(function (list) {
+  const siteOrders = orders.filter(function (row) {
+    return row.channel === 'website'; // the ones that count for the limit, see orderWork_
+  });
+  const fullDays = fullDays_(siteOrders, 'order.day', 'orders', last.at, now).concat(
+    fullDays_(fromSite, 'request.day', 'requests', last.at, now),
+    fullDays_(uploads, 'photo.day', 'photos', last.at, now),
+  );
+  const lists = digestLists_(orders, requests, fullDays, readSkipped_(), notes, last, now).filter(function (list) {
     return list.lines.length > 0;
   });
   if (lists.length === 0) return;
@@ -205,14 +216,14 @@ function sendDigest_(notes) {
       return row.ref;
     })
     .join(' ');
-  props.setProperties({ LAST_DIGEST: new Date(now).toISOString(), LAST_DIGEST_REFS: refs, SKIPPED: '' });
+  setProps_({ LAST_DIGEST: new Date(now).toISOString(), LAST_DIGEST_REFS: refs, SKIPPED: '' });
 }
 
 /** { at, refs, isToday }. Without a time that can be right: the last week. */
-function lastDigest_(props, now) {
-  const at = Date.parse(props.getProperty('LAST_DIGEST') || '');
+function lastDigest_(now) {
+  const at = Date.parse(prop_('LAST_DIGEST'));
   if (!(at <= now)) return { at: now - NUMBERS_.lateClaimDays * 24 * 60 * 60 * 1000, refs: [], isToday: false };
-  return { at: at, refs: (props.getProperty('LAST_DIGEST_REFS') || '').split(' '), isToday: indiaDay_(at) === indiaDay_(now) };
+  return { at: at, refs: prop_('LAST_DIGEST_REFS').split(' '), isToday: indiaDay_(at) === indiaDay_(now) };
 }
 
 /** The days on which the row that reached the limit came after the last digest, one line for each. */
@@ -241,10 +252,20 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
   const hour = 60 * 60 * 1000;
   const today = indiaDay_(now);
   const soon = indiaDay_(now + NUMBERS_.remindQuoteDays * 24 * hour);
-  const pick = function (test, line) {
-    return orders.filter(test).map(function (row) {
+  const pick = function (test, line, order) {
+    const rows = orders.filter(test);
+    if (order) rows.sort(order);
+    return rows.map(function (row) {
       return orderLine_(row) + line(row);
     });
+  };
+  // These lists are cut at the end, and anybody can press "I've paid": older claims may not hide the new ones. One
+  // without a time was set by hand, so it is real and comes first.
+  const newestClaim = function (a, b) {
+    const time = function (row) {
+      return isDate_(row.claimedAt) ? row.claimedAt.getTime() : Number.MAX_VALUE;
+    };
+    return time(b) - time(a);
   };
   const since = function (row) {
     return ', since ' + timeWords_(row.claimedAt);
@@ -271,13 +292,13 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
         return row.claimedAt > now - NUMBERS_.lateClaimDays * 24 * hour || row.claimedAt > last.at;
       }, function (row) {
         return since(row) + (row.paymentRef === '' ? '' : '. A payment is noted in its row already: if you sent it back, do not send it again');
-      }),
+      }, newestClaim),
     },
     {
       title: 'Payment claimed, not checked yet. Look in your UPI app, then Mark paid',
       lines: pick(function (row) {
         return row.status === 'Payment claimed';
-      }, since),
+      }, since, newestClaim),
     },
     {
       title: 'New orders since the last list',
@@ -343,6 +364,8 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
           return id + type + ', ' + timeWords_(row.createdAt) + checkWords_(row.check).replace('orders', 'requests').replace('order', 'request');
         }),
     },
+    { title: 'No good backup of the Sheet in the last 8 days. Choose Back up now in the menu; if that fails, see Backup in the README', lines: backupLines_(now) },
+    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: fewerOrdersLines_() },
     { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];
@@ -418,8 +441,7 @@ function listsText_(lists) {
 
 /** Late in the evening the counts of the day go in a property: the cache forgets them at midnight. */
 function keepSkipped_() {
-  const props = PropertiesService.getScriptProperties();
-  const days = readSkipped_(props);
+  const days = readSkipped_();
   const today = {};
   ['legacy', 'spam', 'other'].forEach(function (kind) {
     const count = skippedToday_(kind);
@@ -434,12 +456,12 @@ function keepSkipped_() {
     .forEach(function (day) {
       kept[day] = days[day];
     });
-  props.setProperties({ SKIPPED: JSON.stringify(kept) });
+  setProps_({ SKIPPED: JSON.stringify(kept) });
 }
 
-function readSkipped_(props) {
+function readSkipped_() {
   const days = soft_(function () {
-    return JSON.parse(props.getProperty('SKIPPED'));
+    return JSON.parse(prop_('SKIPPED'));
   }, null);
   return isObject_(days) ? days : {};
 }

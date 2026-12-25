@@ -27,6 +27,8 @@ type Payload<A extends BrowserAction> = ApiActions[A]['payload'];
 type Key = string | null;
 
 const LOOKUP = [1000, 3000];
+/** Once only: the script counts a wrong pair also when its answer gets lost, and five close the lookup (R-22). */
+const ONCE = [1000];
 const WRITE = [2000];
 /** Time for one try, and the waits before each automatic retry (LLD-05 §3 and §5). */
 type Times = [number, number[]];
@@ -98,7 +100,7 @@ export const claimPaid = (payload: Payload<'order.claimPaid'>, opts?: SendOption
   call('order.claimPaid', CLAIM, [10_000, WRITE], () => payload, opts);
 
 export const orderStatus = (payload: Payload<'order.status'>, opts?: SendOptions) =>
-  call('order.status', STATUS, [10_000, LOOKUP], () => ({ ...payload, ref: tidyRef(payload.ref), phone: tidyPhone(payload.phone) }), opts);
+  call('order.status', STATUS, [10_000, ONCE], () => ({ ...payload, ref: tidyRef(payload.ref), phone: tidyPhone(payload.phone) }), opts);
 
 /** The amount only. Payee and UPI ID come from `SITE.upi` (R-05). */
 export const payInfo = (payload: Payload<'order.payInfo'>, opts?: SendOptions) =>

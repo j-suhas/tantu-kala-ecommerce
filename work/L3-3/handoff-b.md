@@ -37,7 +37,7 @@ The four patches apply there too. Two of my files changed on both sides:
 
 | Where | What | Without it |
 | --- | --- | --- |
-| Cloudflare, build variables | `PREVIEW_API_URL` = address of the **test** Apps Script | The preview build stops, with the reason in its log |
+| Cloudflare, build variables | `PREVIEW_API_URL` = address of the **test** Apps Script | The cart of the preview leads to WhatsApp (changed by the lead at the merge) |
 | Committed production settings, before the release goes to `main` | `PUBLIC_API_URL` and `PUBLIC_ORDER_WEBHOOK_URL` | The live build stops, and the live site stays as it is |
 | His computer | Nothing for `npm run uat`. `npm run uat:sheet` needs `PUBLIC_API_URL` (test script) in the development settings | `uat:sheet` cannot send an order |
 

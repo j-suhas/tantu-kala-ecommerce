@@ -44,7 +44,7 @@ All products are in `src/data/products.json`. The file is one list: `[` at the s
 | `image` | needed | File name of the main photo. | `"example-blue-flower-rakhi.jpg"` |
 | `status` | needed | `"available"`, `"made-to-order"`, `"sold-out"` or `"hidden"`. | `"available"` |
 | `tags` | needed | At least one `type:` tag. See the lists below. | `["type:rakhis"]` |
-| `shortDescription` | expected | One line, shown under the name. Text in quotes. | `"Example line."` |
+| `shortDescription` | needed, unless hidden | One line, shown under the name and by search sites. Text in quotes. Every product has its own line. | `"Example line."` |
 | `description` | expected | One or two sentences for "About this piece". The check warns if empty. | `"Example text."` |
 | `images` | optional | More photos for the gallery. | `["example-blue-flower-rakhi-side.jpg"]` |
 | `size` | optional | Size in words. | `"4 cm wide"` |
@@ -67,7 +67,7 @@ Occasion tags (optional): `occasion:raksha-bandhan`, `occasion:ganesh-chaturthi`
   "price": 149,
   "image": "example-blue-flower-rakhi.jpg",
   "images": ["example-blue-flower-rakhi-side.jpg"],
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the blue rakhi.",
   "description": "Example text. Replace it with one or two sentences about your piece.",
   "status": "available",
   "tags": ["type:rakhis", "occasion:raksha-bandhan"]
@@ -122,7 +122,7 @@ First add the second piece the set uses:
   "name": "Example Red Flower Rakhi",
   "price": 149,
   "image": "example-red-flower-rakhi.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the red rakhi.",
   "description": "Example text. Replace it with one or two sentences about your piece.",
   "status": "available",
   "tags": ["type:rakhis", "occasion:raksha-bandhan"]
@@ -137,7 +137,7 @@ Then the set:
   "name": "Example Rakhi Pair Set",
   "price": 279,
   "image": "example-rakhi-pair-set.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the pair set.",
   "description": "Example text. Say what is in your set.",
   "status": "available",
   "tags": ["type:gifts-combos", "occasion:raksha-bandhan"],
@@ -168,7 +168,7 @@ Add `personalisation`: a list of questions for the customer. At most 5.
   "name": "Example Initials Keyring",
   "price": 199,
   "image": "example-initials-keyring.jpg",
-  "shortDescription": "Example line shown under the name.",
+  "shortDescription": "Example line about the keyring.",
   "description": "Example text. Say what the customer can choose.",
   "status": "made-to-order",
   "tags": ["type:gifts-combos"],
@@ -381,6 +381,9 @@ If it is hard to see, undo your change, copy the example from this guide again a
 | The message says | What to do |
 |---|---|
 | `is not a field name; did you mean "shortDescription"?` | Fix the spelling of the field. |
+| `is not a field name, so the shop would ignore it` (a name such as `discount`, `offer`, `salePrice` or `mrp`) | Write the full price in `price`. For a discount add `discountPercent`, such as `10`. Delete the other name. |
+| `shortDescription: empty` | Write one short line about this product. |
+| `shortDescription: they all have the same line` | Give each product named in the message a line of its own. |
 | `price: "149" must be a whole number of rupees above 0` | Remove the quotes. Use `null` if there is no price yet. |
 | `is not a known status; write "available", "made-to-order", "sold-out" or "hidden"` | Use one of the four. |
 | `unknown type "type:rakhi"; did you mean "type:rakhis"?` | Copy the tag from the list above. |
@@ -404,7 +407,7 @@ These are worth a look. Other warnings in the report are hints for developers.
 
 | The message says | What to do |
 |---|---|
-| `empty, so the page shows no text there` | Write one or two sentences. |
+| `description: empty, so the page shows no text there` | Write one or two sentences. |
 | `has a space at the start or end` | Delete the space. |
 | `but customers still see ... on sale` | Mark the set `sold-out`. |
 | `the set includes at least 2 pieces but says 1` | Correct `pieces`. |
@@ -413,4 +416,4 @@ These are worth a look. Other warnings in the report are hints for developers.
 
 | The message says | What to do |
 |---|---|
-| `published URL(s) are neither built nor redirected` | A published product was deleted, hidden or renamed. Put it back and use `sold-out`, or ask a developer to add a redirect. |
+| `published URL(s) are neither built nor redirected` | The lines under it name the product or page. A published product was deleted, hidden or renamed, or no shown product has that type tag any more. Put it back and use `sold-out`, or ask a developer to add a redirect. |

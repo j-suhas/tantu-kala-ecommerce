@@ -194,6 +194,21 @@ function addRows_(tab, rows) {
 }
 
 /**
+ * Adds many rows at the end in one write: all of them or none. Only for bringing in old orders, where one call for each
+ * row takes too long. Unlike appendRow it writes by place, so nobody may work in the Sheet meanwhile. Only inside the lock.
+ */
+function addRowsAtOnce_(tab, rows) {
+  checkColumns_(tab);
+  const cells = rows.map(function (row) {
+    return toCells_(tab.name, row);
+  });
+  const last = tab.sheet.getLastRow();
+  const missing = last + cells.length - tab.sheet.getMaxRows();
+  if (missing > 0) tab.sheet.insertRowsAfter(tab.sheet.getMaxRows(), missing);
+  tab.sheet.getRange(last + 1, 1, cells.length, TABS_[tab.name].length).setValues(cells);
+}
+
+/**
  * Writes cells of one row, given as column: value. The columns lie side by side, so that it is one write:
  * all of them or none. Only inside the lock, right after the row was looked up.
  */
@@ -218,6 +233,15 @@ function setColumn_(tab, row, column, values) {
   tab.sheet.getRange(row, columnIndex_(tab.name, column) + 1, cells.length, 1).setValues(cells);
 }
 
+/**
+ * Writes cells side by side in one row of any tab, also an archive, in one write. For "Erase a customer", which finds
+ * the columns by the first row. Only inside the lock, right after the row was read.
+ */
+function setCellsAt_(sheet, row, column, values) {
+  const cells = values.map(cell_);
+  sheet.getRange(row, column, 1, cells.length).setValues([cells]);
+}
+
 /** Deletes rows of the Log from before this time (R-19). No other tab loses rows. Only inside the lock. */
 function deleteOldLogRows_(before) {
   const tab = openTab_('Log');
@@ -230,13 +254,25 @@ function deleteOldLogRows_(before) {
     });
   // Sheets does not let the last row below the first one go.
   if (old.length >= tab.sheet.getMaxRows() - 1) old.shift();
-  // From below, so that the numbers above stay right. A sorted tab has few blocks; the rest goes tomorrow.
-  for (let end = old.length - 1, blocks = 0; end >= 0 && blocks < 50; blocks++) {
-    let start = end;
-    while (start > 0 && old[start - 1] === old[start] - 1) start--;
-    tab.sheet.deleteRows(old[start], end - start + 1);
-    end = start - 1;
-  }
+  const blocks = [];
+  old.forEach(function (row) {
+    const block = blocks[blocks.length - 1];
+    if (block && row === block.row + block.count) block.count++;
+    else blocks.push({ row: row, count: 1 });
+  });
+  // The largest first, the rest goes tomorrow: events can carry a time of the last 7 days, so new and old rows alternate
+  // at the edge, and many small blocks may not keep a large one. Then from below, so that the numbers above stay right.
+  blocks
+    .sort(function (a, b) {
+      return b.count - a.count;
+    })
+    .slice(0, 50)
+    .sort(function (a, b) {
+      return b.row - a.row;
+    })
+    .forEach(function (block) {
+      tab.sheet.deleteRows(block.row, block.count);
+    });
 }
 
 /** The Log needs no lock: appendRow is safe when two runs write at the same time. */
@@ -320,7 +356,6 @@ function fillNewTab_(sheet, name) {
   const missing = columns.length - sheet.getMaxColumns();
   if (missing > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missing);
   const rows = sheet.getMaxRows() - 1;
-  sheet.getRange(1, 1, 1, columns.length).setValues([columns.map(cell_)]).setFontWeight('bold');
   sheet.setFrozenRows(1);
   columns.forEach(function (column, i) {
     if (TIME_COLUMNS_.indexOf(column) === -1) return;
@@ -334,6 +369,8 @@ function fillNewTab_(sheet, name) {
     sheet.getRange(2, columns.indexOf('status') + 1, rows, 1).setDataValidation(rule);
   }
   if (name === 'PriceList') sheet.hideSheet();
+  // Last: without its first row a tab counts as not made, so after a fault the next try does all of this again.
+  sheet.getRange(1, 1, 1, columns.length).setFontWeight('bold').setValues([columns.map(cell_)]);
 }
 
 /** Sheets asks "are you sure" before a change to the first row or to a column that is not the owner's (B-5). */

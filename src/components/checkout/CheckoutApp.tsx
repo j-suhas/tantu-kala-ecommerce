@@ -26,6 +26,7 @@ import { inr } from '../../lib/format';
 import type { Totals, TotalsFailure } from '../../lib/pricing';
 import type { CartLine, OrderTotals } from '../../lib/types';
 import { orderMessage, whatsappLink, type OrderMessage } from '../../lib/whatsapp';
+import { bulkOrderHref } from '../request/open';
 import Bag, { lineId } from './Bag';
 import Details, { LABELS, pathOf, pinOf } from './Details';
 import Failure, { SentOrder } from './Failure';
@@ -599,7 +600,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
         <p>Large orders and large pieces are priced by hand. You pay nothing now.</p>
         {bag}
         <p>We reply with your price, including delivery. The quote holds for 10 days.</p>
-        {blocked ? fix : <WhatsApp href={bagMessage(QUOTE_THESE)} testid="quote-link" onOpen={() => set({ opened: true })}>Ask for a quote on WhatsApp</WhatsApp>}
+        {!blocked && bulkOrderHref && <a class="co-btn" href={bulkOrderHref} data-testid="quote-form-link">Ask for a quote</a>}
+        {blocked ? fix : <WhatsApp href={bagMessage(QUOTE_THESE)} second={!!bulkOrderHref} testid="quote-link" onOpen={() => set({ opened: true })}>Ask for a quote on WhatsApp</WhatsApp>}
         {sentIt}
         {oldOrder}
       </div>
@@ -629,6 +631,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
               }}
               onApply={applyCode}
               bulkHref={bagMessage(QUOTE_THESE)}
+              placing={placing}
             />
           )}
           {onSite && <Details shop={shop} form={form} errors={s.errors} onChange={change} onLeave={leave} />}

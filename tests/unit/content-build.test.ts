@@ -17,6 +17,7 @@ const entry = (over: Record<string, unknown> = {}) => ({
   image: 'fixture.jpg',
   status: 'available',
   tags: ['type:rakhis'],
+  shortDescription: 'A made-up line for the fixture.',
   ...over,
 });
 

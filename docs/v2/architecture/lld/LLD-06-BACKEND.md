@@ -24,7 +24,11 @@ apps-script/
 - **Two copies of the same code:** one script bound to the **test** Sheet, one to the **production**
   Sheet (B-4). The lead pushes to the test one, the owner to the production one. Agents never hold Google
   credentials (guardrails).
-- **Setup list: Script Properties of each copy.** No property has a default in the code.
+- **Setup list: Script Properties of each copy.** No property has a default in the code. Google limits how often an
+  account may read them in a day, so no file reads one while it loads, and a run reads each one when it needs it, once
+  (`Props.gs`). Only what another run can write meanwhile is read again (`LAST_PUBLISHED`).
+- **Take orders on the site** refuses on every copy but the test one while `V1_ENABLED` is on (R-59), and says when the
+  daily jobs are not set up from this account.
 
 | Property           | Holds                                                             | Missing or wrong                                                                                      |
 | ------------------ | ----------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
@@ -296,6 +300,7 @@ never `Payment claimed`, and never one with a value in `paymentRef`; the job tak
 | ---------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
 | has a `quoteValidUntil`      | on the first run after that day has ended in India. **The hours do not count here**         | `CLOSED` from the day after `quoteValidUntil`      |
 | has no `quoteValidUntil`     | on the first run more than `expireOrderHours` after `statusAt`                               | open until the status changes                      |
+| has `channel` `legacy`       | never                                                                                        | as above                                           |
 
 `statusAt` is the time of the last status change, whoever made it: a handler, the menu, the job or the owner's
 hand (§6). For a new order it is `createdAt`. So an order the owner sets
@@ -332,11 +337,13 @@ would be: for a quote, use **Quote a request** again.
 | Undo Mark paid                   | Only for a payment noted by mistake, never for a refund. Only from `Paid`: back to `Payment claimed` or `Placed` (by `claimedAt`), empties `paidAt` and `paymentRef`, works the customer out again, and sets the request of a quote back to `Quoted`. From another status the owner sets `Paid` first and the old status back afterwards; for an order with `shippedAt` the window says that it was shipped already |
 | Mark shipped                     | Courier + consignment → tracking link from the courier template (OPS-8); status `Shipped`. Refused when the order's payment number is on another order too                       |
 | Receipt PDF / Shipping label PDF | From Docs templates into Drive; link saved on the row; receipt is not a GST invoice (OPS-4/5)                   |
+| Erase a customer | One phone, typed twice. Empties the personal cells in every tab and archive tab, and deletes the photos. Reference, pieces, amounts, dates and payment number stay. Asks again for an order that is paid and not delivered; No changes nothing. Photos that Drive does not find are named and keep their row. Refuses from an account without the daily jobs. Says so when old orders of this phone are not brought in yet, and that the old Sheet keeps its rows. The last window has the Gmail search: the script cannot read the mailbox (R-57) |
 | Request a review                 | Opens a WhatsApp message with the review link for delivered orders                                              |
 | Quote a request                  | Asks for the price of the goods and of delivery. Makes an Orders row at once: `Placed`, `channel` as asked, `quoteValidUntil` = today + `quoteDays`, total = goods + delivery, one OrderItems line with slug `quote`, `qty` 1, the goods price, and `pieces` and `units` = the quantity asked for (1 if none). Name, phone and address come from the request; an empty address the owner fills in later. `key` and `payloadHash` stay empty. Request: `Quoted`, `quotedValue`, `quoteValidUntil`, `orderRef`. Then the payment link. Used again on the same request, while its order is `Placed` or `Expired`: with the same price it renews the date and sets the order to `Placed`; with another price it sets the old order to `Cancelled`, so its link says `CLOSED`, makes a new order with a new link and puts the new reference in `orderRef`. The total of a recorded order never changes |
 
 A status can also be changed by hand in the cell. An `onEdit` function then writes the time in `statusAt`, and in
 `paidAt`, `shippedAt` or `deliveredAt` when that fits. The expiry rule and the claim rule depend on `statusAt`.
+A change of many rows leaves out the rows that a filter hides.
 A refund is the status `Cancelled` by hand: the number stays in `paymentRef`, so it stays used, and the daily job takes the
 order out of the Customers totals. Customers amounts change only through **Mark paid**, **Undo Mark paid** and that job; the nightly scan lists an order that somebody set to `Paid` by
 hand, so its amount is not forgotten.
@@ -345,9 +352,10 @@ hand, so its amount is not forgotten.
 
 | When            | Job                                                                                                                         |
 | --------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Work out the Customers totals again for each customer of a `Cancelled` order, or of an unpaid one with a payment number: a cancelled order is never counted. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, saying when a payment is noted on the order already, then every new order since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New` (unmarked first, then the newest), days on which the limit of requests or photos was reached, refused-message counts (§2b) |
+| Daily 9:00 IST  | Expire orders by the rule in §4, and the request of an expired quote with it. Work out the Customers totals again for each customer of a `Cancelled` order, or of an unpaid one with a payment number: a cancelled order is never counted. Then email the owner a digest, only when it has a line: claims on closed orders (§3) first, saying when a payment is noted on the order already, then every new order since the last digest (with the reason when `check` has a value), orders closed since the last digest, unpaid orders to remind, quotes to remind, requests still `New` (unmarked first, then the newest), days on which the limit of orders, requests or photos was reached, refused-message counts (§2b). In both lists of claims the newest claim comes first: a list that comes again each day is cut at 30 lines, and anybody can press "I've paid" |
 | Nightly         | Sanity scan (bad statuses, missing totals, rows edited into invalid values, items without an order) → one summary email if anything is wrong        |
-| Weekly          | Copy the spreadsheet to a private dated backup folder; keep the last 8                                                      |
+| Weekly          | With the nightly job: write all tabs but `Log` and `PriceList` into one `.xlsx` in a private folder of the script (`drive.file`; it may not copy the Sheet). Read back. A good one goes only by age, at 55 days, when there is a newer good one, and only in the nightly job. The digest warns when the last good one is older than 8 days, and names the orders that a backup of the last days has and the Sheet has not (references in the properties `BACKUP_REFS_1`, …). Menu: **Back up now** |
+| A fault of the set-up | When a message from outside ends in `SETUP`, `SECRET` or `SITE_URL`, the owner gets one email with fixed words, at most one a day (Script Property `SETUP_TOLD`), and none of the emails kept back by `emailReserve` is used for it |
 | Each email send | If `MailApp.getRemainingDailyQuota()` is at or below `emailReserve`, send no single email (R-18). A failed email never fails a saved order. In both cases `check` becomes `no-email` if it was empty, and the digest lists the order |
 
 **Reminders in the digest.** Two lists, and an order is only ever in one of them:
@@ -362,7 +370,7 @@ The time of the last digest is in the Script Property `LAST_DIGEST`, so a day wi
 `SCAN_SEEN` what the nightly email said last, so that the same list comes again only after a week. A list whose lines
 come only once is never cut. The nightly
 scan also lists rows in Uploads with an empty `fileId`, checks each total against its parts and its items
-(R-08), and removes Log rows older than `logKeepDays`.
+(R-08), and removes Log rows older than `logKeepDays`: at most 50 blocks of rows a night, the largest first.
 
 ## 8. Security (server side)
 
@@ -386,9 +394,18 @@ scan also lists rows in Uploads with an empty `fileId`, checks each total agains
 
 ## 9. Migration from v1
 
-A one-time owner-run menu item maps v1 order rows and the existing off-site log (column layout:
-IN-12) into Orders/OrderItems with `channel = legacy` and builds Customers. It runs on a **copy**
-first; the original v1 Sheet is kept unchanged.
+The owner does it, step by step as in `docs/v2/guides/GO-LIVE-SHEET.md`; the code is `Migrate.gs`. The new shop gets a new Sheet,
+script and address, and the old ones stay as they are until step 13 of the guide (R-59).
+
+- **First set-up** makes the tabs with `ENV` `production`, after a check of the Script Properties. It never touches a tab that holds something.
+- The owner copies the old tab into the new Sheet as `Old orders`. **Old orders: try first** shows counts, sums and row numbers and
+  changes no cell. **Old orders: bring in** writes OrderItems, then Orders (`channel` = `legacy`), in parts of 50 orders for each hold
+  of the lock, then Customers with the functions of Mark paid, and compares old with new. What is there is found by `ref`,
+  `createdAt` and `total`, so a run that broke off, or a second copy days later, brings only the rest (R-45).
+- A row whose reference, time, phone, amounts or status cannot be read safely stays out and is named by its row number.
+- `statusAt` is the time of the order: the old Sheet has no other. `paidAt`, `shippedAt`, `paymentRef`, `slug` and `pieces` stay empty.
+- The daily job never closes an order with `channel` `legacy`, and the digest does not list it.
+- The off-site log (IN-12) is not part of it: no column layout is known.
 
 ## 10. Tests
 

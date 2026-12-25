@@ -146,7 +146,6 @@ function checkNotTooSoon_(rows) {
  * LAST_PUBLISHED held until then, or stops with nothing sent.
  */
 function savePublish_(wanted) {
-  const props = PropertiesService.getScriptProperties();
   const time = new Date();
   let version = '';
   let before = '';
@@ -159,14 +158,14 @@ function savePublish_(wanted) {
       if (sortedJson_(now.settings) !== sortedJson_(wanted.settings) || now.reviewsHash !== wanted.reviewsHash) {
         endWith_('CHANGED', NOTHING_SENT_ + 'Settings or Reviews changed while the window was open. Choose Publish again.');
       }
-      before = props.getProperty('LAST_PUBLISHED') || '';
+      before = freshProp_('LAST_PUBLISHED');
       version = newRef_('S', rows.map(function (row) {
         return row.version;
       }), time);
       addRows_(tab, [{ time: time, version: version, snapshot: JSON.stringify(now.settings), result: RESULTS_.started }]);
       SpreadsheetApp.flush();
       const publishes = [{ version: version, hash: hash_(sortedJson_(now.settings)) }].concat(publishesIn_(before));
-      props.setProperty('LAST_PUBLISHED', JSON.stringify(publishes.slice(0, PUBLISHES_KEPT_)));
+      setProps_({ LAST_PUBLISHED: JSON.stringify(publishes.slice(0, PUBLISHES_KEPT_)) });
       return true;
     });
     if (!done) stop_(serverError_(true), 'LOCK');
@@ -205,7 +204,7 @@ function publishesIn_(text) {
  * changed prices would go out in silence.
  */
 function lastPublish_(rows) {
-  const publishes = publishesIn_(PropertiesService.getScriptProperties().getProperty('LAST_PUBLISHED'));
+  const publishes = publishesIn_(freshProp_('LAST_PUBLISHED'));
   for (let i = 0; i < publishes.length; i++) {
     const found = rows.filter(function (row) {
       return row.version === publishes[i].version;
@@ -225,9 +224,8 @@ function lastPublish_(rows) {
  */
 function takeBack_(saved) {
   return setResult_(saved.version, RESULTS_.notSent, function () {
-    const props = PropertiesService.getScriptProperties();
-    const last = publishesIn_(props.getProperty('LAST_PUBLISHED'))[0];
-    if (last && last.version === saved.version) props.setProperty('LAST_PUBLISHED', saved.before);
+    const last = publishesIn_(freshProp_('LAST_PUBLISHED'))[0];
+    if (last && last.version === saved.version) setProps_({ LAST_PUBLISHED: saved.before });
   });
 }
 
@@ -257,13 +255,12 @@ function setResult_(version, result, also) {
  * property of the other copy is refused: then somebody mixed them up (R-46).
  */
 function deployAddress_() {
-  const props = PropertiesService.getScriptProperties();
-  const env = (props.getProperty('ENV') || '').trim().toLowerCase();
+  const env = prop_('ENV').trim().toLowerCase();
   if (env !== 'test' && env !== 'production') {
     endWith_('ENV', NOTHING_SENT_ + 'ENV in the Script Properties must be test or production. Suhas sets it, see the README.');
   }
   const read = function (name) {
-    return (props.getProperty(deployName_(name)) || '').trim();
+    return prop_(deployName_(name)).trim();
   };
   const other = env === 'test' ? 'production' : 'test';
   if (read(other)) {

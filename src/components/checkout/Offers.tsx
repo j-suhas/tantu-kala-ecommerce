@@ -1,6 +1,7 @@
 /** The offer in use, the code field, free delivery and the bulk suggestion. */
 import { inr } from '../../lib/format';
 import type { Totals } from '../../lib/pricing';
+import { bulkOrderHref } from '../request/open';
 import { Err, Good, Notice, WhatsApp } from './parts';
 import { codeMessage, progress, type Shop } from './view';
 
@@ -13,9 +14,11 @@ interface Props {
   onType: (v: string) => void;
   onApply: () => void;
   bulkHref: string;
+  /** An order is on its way: no link leads away from the page. */
+  placing: boolean;
 }
 
-export default function Offers({ shop, totals, more, typed, error, onType, onApply, bulkHref }: Props) {
+export default function Offers({ shop, totals, more, typed, error, onType, onApply, bulkHref, placing }: Props) {
   const { offer, freeDelivery } = totals;
   const { freeAbove } = shop.settings.shipping;
   const said = error ? { ok: false, text: error } : codeMessage(totals, shop.settings);
@@ -63,8 +66,9 @@ export default function Offers({ shop, totals, more, typed, error, onType, onApp
       )}
       {totals.bulkPitch && !totals.quoteOnly && (
         <div class="co-part" data-testid="bulk">
-          <Notice title="Ordering for a group?">Ask us for bulk rates. Your cart goes with the message.</Notice>
-          <WhatsApp href={bulkHref} second testid="bulk-link">Ask for bulk rates on WhatsApp</WhatsApp>
+          <Notice title="Ordering for a group?">Ask us for bulk rates. Your cart goes with the {bulkOrderHref ? 'request' : 'message'}.</Notice>
+          {bulkOrderHref ? <a class="co-btn co-btn-second" href={placing ? undefined : bulkOrderHref} role="link" aria-disabled={placing} data-testid="bulk-form-link">Ask for bulk rates</a>
+          : <WhatsApp href={bulkHref} second testid="bulk-link">Ask for bulk rates on WhatsApp</WhatsApp>}
         </div>
       )}
     </>

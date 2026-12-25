@@ -36,8 +36,8 @@ function token_(purpose, id, index) {
 }
 
 function tokenSecret_() {
-  const secret = PropertiesService.getScriptProperties().getProperty('PAY_TOKEN_SECRET');
-  if (!secret || secret.length < NUMBERS_.secretMinLength) stop_(serverError_(false), 'SECRET');
+  const secret = prop_('PAY_TOKEN_SECRET');
+  if (secret.length < NUMBERS_.secretMinLength) stop_(serverError_(false), 'SECRET');
   return secret;
 }
 

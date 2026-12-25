@@ -93,7 +93,7 @@ While `ordering` is `'site'`, a build without that address stops, so a site that
 
 - Live site (branch `main`): `PUBLIC_API_URL` and `PUBLIC_ORDER_WEBHOOK_URL` in the committed production settings file.
 - Preview links (every other branch): the build variable `PREVIEW_API_URL` at Cloudflare, with the address of the
-  **test** script. Without it a preview stops too.
+  **test** script. Without it the cart of a preview leads to WhatsApp.
 - On your own computer: `npm run uat` needs nothing. It brings its own test sheet. To run `npm run build` yourself, set
   `PUBLIC_API_URL` first.
 

@@ -67,7 +67,7 @@ rule takes priority over the trailing-slash redirect — test with `wrangler dev
 | ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ | ------------------------ |
 | `/cart/`                                    | Cart → checkout → order placed → pay, as **states of one page** (R-6) | v1 listed `/cart/` in its sitemap; v2 removes it | R1 restyle, R2 new logic |
 | `/pay/?ref=<orderRef>`                      | Pay a recorded order (owner-sent payment links)                       | Shows amount only for unpaid orders              | R3                       |
-| `/order-status/` (optional `?ref=` prefill) | Status lookup: ref **and** phone required                             | Phone is never in the URL                        | R3                       |
+| `/order-status/`                            | Status lookup: ref **and** phone required                             | Neither is ever in the URL (L5-1)                | R3                       |
 | `/reviews/new/?ref=<orderRef>`              | Review form for a delivered order                                     |                                                  | R4                       |
 
 Transactional pages load no third-party scripts (not even the analytics beacon), so order
@@ -141,8 +141,9 @@ content (R-7) or a canonical from one to the other.
 - **Kept exactly:** `/`, `/about/`, `/contact/`, `/shipping-returns/`, `/cart/` (now `noindex`),
   every `/products/<slug>/`, `/pricing.json`, image and OG URLs.
 - **URL registry** (`src/data/url-registry.json`): every URL ever published, seeded from the live
-  v1 sitemap and appended after each release. **Build check:** each registry URL must be built or
-  have a redirect; otherwise the build fails. This makes "a link shared on Instagram stopped
+  v1 sitemap; a developer adds new landing addresses with a release. **Check** (`check:urls`): each
+  registry URL, and each product and landing address that `origin/main`, `origin/v2` and a pull
+  request's base branch publish, must be built or stand in `dist/_redirects`. This makes "a link shared on Instagram stopped
   working" impossible to ship by accident.
 - **Redirect source** (`src/config/redirects.mjs`) → generated `public/_redirects` at build. Product
   renames and discontinued/hidden products (→ primary type page, 301) are added there.

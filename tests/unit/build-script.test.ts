@@ -34,7 +34,15 @@ describe('what astro build gets', () => {
 
   test('a preview without its own address gets empty ones, not the live ones', () => {
     const env = siteEnv({ WORKERS_CI_BRANCH: 'v2', PATH: 'x' }, files, commit);
-    expect(env).toEqual({ WORKERS_CI_BRANCH: 'v2', PATH: 'x', PUBLIC_API_URL: '', PUBLIC_ORDER_WEBHOOK_URL: '', PUBLIC_BUILD_ID: 'a'.repeat(12), PUBLIC_GIT_SHA: commit });
+    expect(env).toEqual({ WORKERS_CI_BRANCH: 'v2', PATH: 'x', PUBLIC_API_URL: '', PUBLIC_ORDER_WEBHOOK_URL: '', PUBLIC_PREVIEW_WITHOUT_ORDERS: '1', PUBLIC_BUILD_ID: 'a'.repeat(12), PUBLIC_GIT_SHA: commit });
+  });
+
+  test('only a preview without an address may be built without an order script, whatever the settings at Cloudflare say', () => {
+    const word = { PUBLIC_PREVIEW_WITHOUT_ORDERS: '1' };
+    const own = 'https://script.example/s/TEST_TEST_TEST_TEST_TEST/exec';
+    expect(siteEnv({ ...word, WORKERS_CI_BRANCH: 'main' }, files, commit)).not.toHaveProperty('PUBLIC_PREVIEW_WITHOUT_ORDERS');
+    expect(siteEnv({ ...word, WORKERS_CI_BRANCH: 'v2', PREVIEW_API_URL: own }, files, commit)).not.toHaveProperty('PUBLIC_PREVIEW_WITHOUT_ORDERS');
+    expect(siteEnv(word, {}, commit)).not.toHaveProperty('PUBLIC_PREVIEW_WITHOUT_ORDERS');
   });
 
   test('main gets the live ones', () => {

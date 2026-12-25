@@ -11,7 +11,7 @@ vi.setConfig({ testTimeout: 60000 });
 const made: string[] = [];
 afterAll(() => made.forEach((d) => rmSync(d, { recursive: true, force: true })));
 
-const PRODUCT = { slug: 'fixture-thing', name: 'Fixture thing', price: 100, image: 'fixture.jpg', status: 'available', tags: ['type:rakhis'] };
+const PRODUCT = { shortDescription: 'A made-up line.', slug: 'fixture-thing', name: 'Fixture thing', price: 100, image: 'fixture.jpg', status: 'available', tags: ['type:rakhis'] };
 
 function checkContent(seasons: string) {
   const root = mkdtempSync(join(tmpdir(), 'season-check-'));

@@ -45,7 +45,7 @@ function createOnce_(work, run) {
 
 /** A switch in the Script Properties. Only exactly "true" is open, so a setup that is half done takes nothing. */
 function checkOpen_(property) {
-  if (PropertiesService.getScriptProperties().getProperty(property) !== 'true') stop_(serverError_(false), 'CLOSED');
+  if (prop_(property) !== 'true') stop_(serverError_(false), 'CLOSED');
 }
 
 /** Refuses without the lock when the total of the day is known to be reached. */

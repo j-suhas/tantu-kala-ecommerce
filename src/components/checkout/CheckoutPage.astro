@@ -12,12 +12,14 @@ import { payeeText } from './pay';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
 
-if (SITE.ordering === 'site' && import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL)
+/** Set by scripts/build-site.mjs for a preview without its own order script: only its cart leads to WhatsApp. */
+const noScript = import.meta.env.PUBLIC_PREVIEW_WITHOUT_ORDERS === '1';
+if (SITE.ordering === 'site' && import.meta.env.PROD && !import.meta.env.PUBLIC_API_URL && !noScript)
   throw new Error("The switch `ordering` in src/config/site.mjs says 'site', but this build has no address of the order script (PUBLIC_API_URL), so nobody could order. Set that address, or set the switch to 'whatsapp'.");
 
 const shop: Shop = {
   // A word nobody knows must not take orders on the site.
-  mode: SITE.ordering === 'site' ? 'site' : 'whatsapp',
+  mode: SITE.ordering === 'site' && !noScript ? 'site' : 'whatsapp',
   products: checkoutProducts(),
   settings,
   payee: payeeText(LEGAL.confirmPayee),

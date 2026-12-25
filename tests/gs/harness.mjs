@@ -8,6 +8,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import vm from 'node:vm';
 import { contract, load } from '../contracts/load.mjs';
 import { replyProblems } from '../contracts/guards.mjs';
+import { withDrive } from './drive-kit.mjs';
 
 const GS_DIR = new URL('../../apps-script/', import.meta.url);
 export const gsFiles = () => readdirSync(GS_DIR).filter((f) => f.endsWith('.gs')).sort();
@@ -28,6 +29,7 @@ export const SETUP = {
   REQUESTS_OPEN: 'true',
   PAY_TOKEN_SECRET: 'fake secret for tests only, long',
   BUILD_TOKEN: 'FAKE-build-token-00001',
+  LAST_BACKUP: '2026-01-01T00:00:00.000Z', // this morning
 };
 
 /** The contract guard on every v2 reply of every test. The empty ok of a hidden field is no real reply. */
@@ -61,6 +63,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   const g = {
     now,
     props: { ...props },
+    propReads: [], // every Script Property that was read, by name
     sheets: [], // { name, rows, maxRows, maxCols, hidden }
     cache: new Map(),
     mail: [],
@@ -104,10 +107,12 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   // What this run has read: tab -> its rows as they were then, plus the run's own writes. Google may answer
   // from such a memory, so what other runs wrote shows only after flush(). null: no run is going on.
   let memory = null;
+  // The Script Properties that this run knows. Google loads the files for each run, so none starts with those of another.
+  let known = null;
   const ownRun = (work) => (...a) => {
-    const before = memory;
-    memory = new Map();
-    try { return work(...a); } finally { memory = before; }
+    const before = [memory, known];
+    [memory, known] = [new Map(), {}];
+    try { return work(...a); } finally { [memory, known] = before; }
   };
   const makeDate = (v) => vm.runInContext(`new Date(${JSON.stringify(v)})`, ctx);
 
@@ -205,6 +210,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
         memory?.get(s)?.splice(from - 1, n);
         s.maxRows -= n;
       },
+      isRowHiddenByFilter: (r) => (g.fail.hidden?.(r), (s.filteredOut ?? []).includes(r)),
       getActiveRange: () => {
         const a = g.active;
         return a && a.tab === s.name ? range(a.row, a.column ?? 1, a.rows ?? 1, a.columns ?? 1) : null;
@@ -236,13 +242,17 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     },
     getSpreadsheetTimeZone: () => g.timeZone,
     setSpreadsheetTimeZone: (z) => (op('format', 'time zone'), void (g.timeZone = z)),
-    toast: (text) => void g.toasts.push(text),
+    toast: (text, _title, seconds) => void (g.toasts.push(text), (g.toastSeconds = seconds)),
   };
   const signed = (buf) => [...buf].map((b) => (b > 127 ? b - 256 : b));
   const services = {
     PropertiesService: {
       getScriptProperties: () => ({
-        getProperty: (k) => (Object.hasOwn(g.props, k) ? g.props[k] : null),
+        getProperty: (k) => {
+          g.fail.readProperty?.(k);
+          g.propReads.push(k);
+          return Object.hasOwn(g.props, k) ? g.props[k] : null;
+        },
         setProperty: (k, v) => (op('property', k), void (g.props[k] = String(v))),
         setProperties: (all) => {
           op('property', Object.keys(all).join(' '));
@@ -447,8 +457,10 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   Object.defineProperty(ctx, 'HtmlService', { get: () => (g.html++, {}) });
   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
 
+  Object.defineProperty(ctx, 'KNOWN_PROPS_', { configurable: true, enumerable: true, get: () => known ?? {}, set: () => {} });
+
   // Each of these is started by Google as a run of its own.
-  const byOwner = ['logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings'];
+  const byOwner = ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'backUpNow', 'eraseCustomer'];
   for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
     if (!ctx[f]) continue;
     const work = ownRun(ctx[f]);
@@ -460,7 +472,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   }
 
   const sheet = (name) => g.sheets.find((s) => s.name === name);
-  return {
+  return withDrive({
     g,
     ctx,
     /**
@@ -508,7 +520,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     addSheet,
     date: makeDate,
     clearCache: () => g.cache.clear(),
-  };
+  });
 }
 
 /** A test copy after "migrate": every tab is there and empty, and nothing is in the journal. */

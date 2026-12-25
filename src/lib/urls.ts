@@ -78,7 +78,8 @@ export const product = (s: string) => `/products/${slug(s, 'product slug')}/`;
 export const collection = (s: string) => `/collections/${slug(s, 'collection slug')}/`;
 export const guide = (s: string) => `/guides/${slug(s, 'guide slug')}/`;
 export const pay = (r: string) => `/pay/?ref=${ref(r)}`;
-export const orderStatus = (r?: string) => (r === undefined ? '/order-status/' : `/order-status/?ref=${ref(r)}`);
+/** Without the reference: that never goes into an address (L5-1, R-24). */
+export const orderStatus = () => '/order-status/';
 export const newReview = (r: string) => `/reviews/new/?ref=${ref(r)}`;
 
 export function absolute(path: string, siteUrl: string): string {
