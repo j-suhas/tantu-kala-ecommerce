@@ -132,15 +132,24 @@ describe('R-39: private, and only what the script may do', () => {
 });
 
 describe('R-58: old ones go only after the new one is good', () => {
-  test('ten weeks leave the 8 newest', () => {
+  test('ten weeks of nights leave the 8 newest', () => {
     const s = ready();
     const made = [];
     for (let i = 0; i < 10; i++) {
       s.g.now = NOON + i * WEEK;
-      expect(choose(s, 'backUpNow')).toMatch(/^The backup is made/);
+      expect(night(s)).toBe('OK');
       made.push(names(s).at(-1));
     }
     expect(names(s)).toEqual(made.slice(-8));
+  });
+  test('Back up now removes nothing, however old: the next night does', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    s.g.now += 60 * DAY;
+    choose(s, 'backUpNow');
+    expect(files(s)).toHaveLength(2);
+    night(s);
+    expect(files(s)).toHaveLength(1);
   });
   test('seven copies of an emptied Orders and the button many times: the good one before them stays', () => {
     const s = ready();
@@ -213,7 +222,7 @@ describe('R-58: old ones go only after the new one is good', () => {
     choose(s, 'backUpNow');
     expect(names(s)).toHaveLength(2); // it can be of a run that is still at work
     s.g.now += 2 * DAY;
-    choose(s, 'backUpNow');
+    night(s);
     expect(names(s).filter((n) => /not checked/.test(n))).toEqual([]);
   });
   test('an old one that cannot be removed does not spoil the new one', () => {
@@ -221,11 +230,12 @@ describe('R-58: old ones go only after the new one is good', () => {
     choose(s, 'backUpNow');
     s.g.now += 60 * DAY;
     s.g.fail['drive remove'] = away;
-    expect(choose(s, 'backUpNow')).toMatch(/^The backup is made/);
+    expect(night(s)).toBe('OK');
     expect(files(s)).toHaveLength(2);
     s.g.fail = {};
-    choose(s, 'backUpNow');
-    expect(files(s)).toHaveLength(2);
+    s.g.now += DAY;
+    night(s);
+    expect(files(s)).toHaveLength(1);
   });
   test('other files are never removed: photos, a file with another name, a backup of the other copy', () => {
     const s = ready();
@@ -233,7 +243,7 @@ describe('R-58: old ones go only after the new one is good', () => {
       s.g.drive.push({ id: `x${name}`, name, mimeType: /jpg/.test(name) ? 'image/jpeg' : 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', parents: ['root'], owner: 'me', trashed: false, bytes: Buffer.from('x') });
     choose(s, 'backUpNow');
     s.g.now += 60 * DAY;
-    choose(s, 'backUpNow');
+    night(s);
     expect(files(s)).toHaveLength(5);
   });
 });
@@ -316,6 +326,44 @@ describe('orders that vanish', () => {
     night(s);
     s.g.now += HOUR;
     expect(mailOf(s)).not.toMatch(/fewer orders/);
+  });
+  test('they are named, ten at most, with the day of the backup that has them, and no longer when they are back', () => {
+    const s = ready();
+    for (let i = 10; i < 22; i++) put(s, `TK-260101-AA${i}`.replace(/[01]/g, (d, at) => (at > 9 ? 'XY'[d] : d)));
+    choose(s, 'backUpNow');
+    const kept = s.sheet('Orders').rows.splice(3);
+    s.setCell('Orders', 0, 'ref', 'Zebra Person'); // typed by hand: counted, not named
+    s.g.now += DAY;
+    const text = mailOf(s);
+    expect(text).toMatch(/\n- 2 now, 14 before/);
+    expect(text).toMatch(/In the backup of 2026-01-01 and gone now: (?:TK-260101-[A-Z2-9]{4}, ){9}TK-260101-[A-Z2-9]{4} and 3 more/);
+    s.setCell('Orders', 0, 'ref', ME);
+    s.sheet('Orders').rows.push(...kept);
+    s.g.now += DAY;
+    expect(mailOf(s)).not.toMatch(/gone now|fewer/);
+  });
+  test('moved to an archive tab: not gone', () => {
+    const s = ready();
+    choose(s, 'backUpNow');
+    s.addSheet('Orders archive 2026-01-01 1300').rows = [s.sheet('Orders').rows[0], ...s.sheet('Orders').rows.splice(1)];
+    s.g.now += DAY;
+    expect(mailOf(s)).not.toMatch(/gone now|fewer/);
+  });
+  test('the properties hold references only, each under 9 KB, also with 5,000 orders', () => {
+    const s = ready();
+    const [head, first] = s.sheet('Orders').rows;
+    const signs = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    const ref = (i) => `TK-260101-${[3, 2, 1, 0].map((p) => signs[Math.floor(i / 32 ** p) % 32]).join('')}`;
+    s.sheet('Orders').rows = [head, ...Array.from({ length: 5000 }, (_, i) => first.map((v, c) => (c === 0 ? ref(i) : v))), first.map((v, c) => (c === 0 ? 'Zebra Person' : v))];
+    s.sheet('Orders').maxRows = 6000;
+    choose(s, 'backUpNow');
+    const own = Object.entries(s.g.props).filter(([k]) => /BACKUP/.test(k));
+    for (const [, v] of own) expect(Buffer.byteLength(v)).toBeLessThan(9 * 1024);
+    expect(own.length).toBeLessThan(12);
+    expect(JSON.stringify(own)).not.toMatch(/Zebra|Sample|9000000/);
+    s.sheet('Orders').rows.splice(1, 1);
+    s.sheet('Orders').rows.splice(4000, 1);
+    expect(s.ctx.fewerOrdersLines_().join('\n')).toMatch(new RegExp(`gone now: ${ref(0)}, ${ref(4000)}(?![^\n]*more)`));
   });
   test('more orders, or an old LAST_BACKUP without a number: no word', () => {
     const s = ready();

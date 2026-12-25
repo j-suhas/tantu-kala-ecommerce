@@ -36,8 +36,12 @@ function backUpNow() {
 /** For the nightly job. After a night that failed, the next one tries again. */
 function backUpWeekly_() {
   const last = lastBackup_();
-  if (last === null || daysSince_(last) >= BACKUP_DAYS_) makeBackup_();
-  else removeOldBackups_(); // each night: one made by hand gets too old between two weekly ones
+  const isDue = last === null || daysSince_(last) >= BACKUP_DAYS_;
+  if (isDue) makeBackup_();
+  // Only here and never in "Back up now": she chooses that before a repair, when the Sheet can be damaged. Each night,
+  // because one made by hand gets too old between two weekly ones.
+  if (isDue) soft_(removeOldBackups_);
+  else removeOldBackups_();
 }
 
 /** Whole days of the calendar in India. */
@@ -68,48 +72,124 @@ function backupLines_(now) {
 }
 
 /**
- * The number of orders in the last backup, and for a week also the higher one from before it fell: the night can copy
- * an emptied tab before she reads the morning email. { count, before, at }, or {} when there is none yet.
+ * What the last backup had, in LAST_BACKUP_ORDERS: { count, before, at, day, parts }. For a week `before` is the higher
+ * number from before it fell: the night can copy an emptied tab before she reads the morning email. day: of that backup.
+ * parts: how many properties BACKUP_REFS_1, _2, … hold its references. {} when there is none yet.
  */
 function backedUpOrders_() {
   const text = PropertiesService.getScriptProperties().getProperty('LAST_BACKUP_ORDERS');
   const kept = soft_(function () {
     return JSON.parse(text || '{}');
   });
-  const isFresh = kept && isWhole_(kept.before, 0) && daysSince_(Date.parse(kept.at)) < 7;
   if (!kept || !isWhole_(kept.count, 0)) return {};
-  return isFresh ? kept : { count: kept.count };
+  if (!isWhole_(kept.before, 0) || daysSince_(Date.parse(kept.at)) >= 7) delete kept.before;
+  return kept;
 }
 
-function noteOrders_(count, now) {
+/** { ref: day } of the last backup. One that was gone when it was made is there for two weeks, with the day of the one that has it. */
+function backedUpRefs_(last) {
+  const props = PropertiesService.getScriptProperties();
+  const days = {};
+  for (let n = 1; n <= (last.parts || 0); n++) {
+    (props.getProperty('BACKUP_REFS_' + n) || '').split(' ').filter(Boolean).forEach(function (entry) {
+      const [short, day] = entry.split(':');
+      days['TK-' + short] = day || last.day;
+    });
+  }
+  return days;
+}
+
+/** References only, never a name or a phone. Those that do not look like one are counted and not kept. */
+function noteOrders_(refs, now) {
   const last = backedUpOrders_();
   const highest = Math.max(last.count || 0, last.before || 0);
-  let next = { count: count };
-  if (count < highest) next = { count: count, before: highest, at: last.before === highest ? last.at : now.toISOString() };
-  PropertiesService.getScriptProperties().setProperty('LAST_BACKUP_ORDERS', JSON.stringify(next));
+  const next = { count: refs.length, day: indiaDay_(now) };
+  if (refs.length < highest) Object.assign(next, { before: highest, at: last.before === highest ? last.at : now.toISOString() });
+
+  const gone = goneOrders_(last, refs).filter(function (order) {
+    return daysSince_(Date.parse(order.day)) < REFS_DAYS_;
+  });
+  const entries = gone
+    .map(function (order) {
+      return order.ref.slice(3) + ':' + order.day;
+    })
+    .concat(
+      refs
+        .filter(function (ref) {
+          return matches_('orderRef', String(ref));
+        })
+        .reverse() // with too many of them, the newest are kept
+        .map(function (ref) {
+          return ref.slice(3);
+        }),
+    );
+  const parts = [''];
+  entries.forEach(function (entry) {
+    if (parts[parts.length - 1].length + entry.length >= REFS_PART_) parts.push('');
+    parts[parts.length - 1] += entry + ' ';
+  });
+  const all = {};
+  parts.slice(0, REFS_PARTS_).forEach(function (part, i) {
+    all['BACKUP_REFS_' + (i + 1)] = part.trim();
+  });
+  next.parts = Object.keys(all).length;
+  all.LAST_BACKUP_ORDERS = JSON.stringify(next);
+  PropertiesService.getScriptProperties().setProperties(all);
+}
+
+/** [{ ref, day }] of the orders that a backup has and the Sheet has not. */
+function goneOrders_(last, refs) {
+  const here = {};
+  refs.forEach(function (ref) {
+    here[ref] = true;
+  });
+  const days = backedUpRefs_(last);
+  return Object.keys(days)
+    .filter(function (ref) {
+      return !own_(here, ref);
+    })
+    .map(function (ref) {
+      return { ref: ref, day: days[ref] };
+    });
 }
 
 /** Lines for the morning email when orders are gone. The archive tabs count too: moving there loses nothing. */
 function fewerOrdersLines_() {
   const last = backedUpOrders_();
   const before = Math.max(last.count || 0, last.before || 0);
-  const now = SpreadsheetApp.getActiveSpreadsheet()
+  const refs = SpreadsheetApp.getActiveSpreadsheet()
     .getSheets()
-    .reduce(function (sum, sheet) {
+    .reduce(function (all, sheet) {
       const rows = sheet.getLastRow();
-      if (!ORDER_TABS_.test(sheet.getName()) || rows < 2) return sum;
-      return sum + countOrders_(sheet.getRange(1, 1, rows, 1).getValues());
-    }, 0);
-  return now < before ? [now + ' now, ' + before + ' before'] : [];
+      if (!ORDER_TABS_.test(sheet.getName()) || rows < 2) return all;
+      return all.concat(orderRefs_(sheet.getRange(1, 1, rows, 1).getValues()));
+    }, []);
+  const byDay = {};
+  goneOrders_(last, refs).forEach(function (order) {
+    byDay[order.day] = (own_(byDay, order.day) || []).concat(order.ref);
+  });
+  const lines = Object.keys(byDay).sort().map(function (day) {
+    const gone = byDay[day].sort();
+    return 'In the backup of ' + day + ' and gone now: ' + gone.slice(0, 10).join(', ') + (gone.length > 10 ? ' and ' + (gone.length - 10) + ' more' : '');
+  });
+  return (refs.length < before ? [refs.length + ' now, ' + before + ' before'] : []).concat(lines);
 }
 
 var ORDER_TABS_ = /^Orders(?: archive .*)?$/;
+var REFS_DAYS_ = 14;
+var REFS_PART_ = 8000; // Google allows 9 KB for one property, and 500 KB for all
+var REFS_PARTS_ = 40; // about 28,000 orders
 
-/** The rows below the first one with something in column A, the reference. */
-function countOrders_(rows) {
-  return rows.slice(1).filter(function (row) {
-    return row[0] !== '';
-  }).length;
+/** Column A below the first row, without the empty cells. */
+function orderRefs_(rows) {
+  return rows
+    .slice(1)
+    .map(function (row) {
+      return row[0];
+    })
+    .filter(function (ref) {
+      return ref !== '';
+    });
 }
 
 /** When the last good one was made, or null. A time that cannot be right counts as none. */
@@ -146,13 +226,12 @@ function makeBackup_() {
       return ORDER_TABS_.test(tab.name);
     });
     noteOrders_(
-      orders.reduce(function (sum, tab) {
-        return sum + countOrders_(tab.rows);
-      }, 0),
+      orders.reduce(function (all, tab) {
+        return all.concat(orderRefs_(tab.rows));
+      }, []),
       now,
     );
   });
-  soft_(removeOldBackups_);
   return tabs
     .map(function (tab) {
       return tab.name + ' ' + Math.max(0, tab.rows.length - 1);
@@ -347,10 +426,11 @@ function columnLetters_(n) {
   return letters;
 }
 
-/** Signs that XML does not allow go: one of them would make the whole file unreadable. */
+/** Signs that XML does not allow go: one of them would make the whole file unreadable. _x0041_ would be read as A. */
 function xmlText_(text) {
   return text
     .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\uFFFE\uFFFF]|[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '')
+    .replace(/_(?=x[0-9A-Fa-f]{4}_)/g, '_x005F_')
     .replace(/&/g, '&amp;')
     .replace(/</g, '&lt;')
     .replace(/>/g, '&gt;')

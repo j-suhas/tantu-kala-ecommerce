@@ -350,7 +350,7 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
         }),
     },
     { title: 'No good backup of the Sheet in the last 8 days. Choose Back up now in the menu; if that fails, see Backup in the README', lines: backupLines_(now) },
-    { title: 'The Sheet has fewer orders than a backup of the last days. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: fewerOrdersLines_() },
+    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: fewerOrdersLines_() },
     { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];

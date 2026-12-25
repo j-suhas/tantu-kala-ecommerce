@@ -138,7 +138,7 @@ test('every cell of the file is the cell of the Sheet: text, numbers, times, yes
 });
 
 /* The file format reads _x0041_ as the letter A. A text that holds this by itself has to be written _x005F_x0041_. */
-test.fails('Nit, fails today: a note with _x000D_ or _x0041_ in it comes back as it was typed', () => {
+test('a note with _x000D_ or _x0041_ in it comes back as it was typed', () => {
   const s = ready();
   s.setCell('Orders', 0, 'note', 'code_x0041_and_x000D_end');
   choose(s, 'backUpNow');
@@ -221,7 +221,7 @@ const holds = (file, column, value) => {
   const c = head.findIndex((h) => h?.value === column);
   return rows.some((r) => r?.[c]?.value === value);
 };
-const WARNS = 'fewer orders than a backup';
+const WARNS = 'fewer orders than a backup'; // the title of the list, also when one gone is hidden by a new one
 
 describe('how long a good copy can be had after damage, and what the morning email says', () => {
   const damaged = (damage, column = 'name', value = 'Sample Customer') => {
@@ -258,16 +258,17 @@ describe('how long a good copy can be had after damage, and what the morning ema
     expect(r.mails.slice(21).join('\n')).not.toMatch(/backup/i);
   });
 
-  test('measured: one deleted order is hidden by one new order of the same day', () => {
+  test('one deleted order is named also when a new one came the same day', () => {
     const r = damaged((s) => {
       s.sheet('Orders').rows.splice(1, 1);
       put(s, 'TK-260121-NEWW', { createdAt: s.date(new Date(s.g.now).toISOString()), statusAt: s.date(new Date(s.g.now).toISOString()) });
     });
-    process.stdout.write(`DAMAGE delete 1 order, 1 new one the same day: warned days [${r.warned}]\n`);
-    expect(r.warned).toEqual([]);
+    expect(r.warned[0]).toBe(21);
+    expect(r.warned.at(-1)).toBeLessThanOrEqual(34);
+    expect(r.mails[21]).toContain('gone now: TK-260101-AAAA');
   });
 
-  test('measured: when backups failed for 55 days, "Back up now" on a damaged Sheet removes the only copy from before', () => {
+  test('when backups failed for 55 days, "Back up now" on a damaged Sheet leaves the only copy from before', () => {
     const s = ready();
     choose(s, 'backUpNow');
     s.g.now += 56 * DAY; // Drive full, or the triggers gone: no newer good one
@@ -275,7 +276,6 @@ describe('how long a good copy can be had after damage, and what the morning ema
     const before = files(s).map((f) => f.name);
     choose(s, 'backUpNow'); // step 4 of "Bring back everything" in the README
     const after = files(s).map((f) => f.name);
-    process.stdout.write(`DAMAGE after 56 days without a backup: before ${before.length} file, after Back up now the old one is ${after.includes(before[0]) ? 'there' : 'GONE'}\n`);
-    expect(after.includes(before[0])).toBe(false);
+    expect(after).toEqual([before[0], expect.any(String)]);
   });
 });
