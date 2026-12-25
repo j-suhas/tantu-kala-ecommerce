@@ -581,8 +581,11 @@ test('the pay button of an opened order is on the first screen at 360 x 640, of 
     const phone = (await id(page, 'show-qr').count()) > 0;
     await page.setViewportSize(phone ? { width: 360, height: 640 } : { width: 1280, height: 720 });
     await expect(id(page, phone ? 'pay-app' : 'qr')).toBeVisible();
-    await page.evaluate(() => scrollTo(0, 0));
-    expect(await inView(page, phone ? 'pay-app' : 'qr'), own ? 'new' : 'opened again').toBe(true);
+    // Again until the page is still: a new screen brings its heading into view, and the size has just changed.
+    await expect.poll(async () => {
+      await page.evaluate(() => scrollTo(0, 0));
+      return inView(page, phone ? 'pay-app' : 'qr');
+    }, own ? 'new' : 'opened again').toBe(true);
   }
 });
 test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid" without pressing it', async ({ page }) => {
