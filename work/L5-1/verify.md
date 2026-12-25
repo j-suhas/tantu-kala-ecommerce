@@ -16,3 +16,19 @@ Commit 02e2b45 with `release/launch` of 25 Dec, 05:13 (publishing) merged in. Ru
 Not checked: anything at Google, tries of the very same moment, real courier number formats. Steps: `handoff.md`.
 
 Result: PASS
+
+# L5-1, page half: verify
+
+Run by the lead on 25 Dec on fa277fc (release/launch merged in).
+
+| Check | Result |
+| --- | --- |
+| Build; check: seo, deps, pii, urls, csp, content, ui, scope | all ok |
+| vitest | 4666 passed, 1 todo |
+| test:uat | 88 passed, 0 failed |
+| Browser suite, page opened by the test build | 78 of 78 on each of android-small, iphone, desktop |
+| Device tests | 3 passed on android-small, 2 on iphone and desktop; D2 set aside (review.md), D3 on one engine only |
+
+**Not checked:** real phones, screen readers, in-app browsers, the real script at Google.
+
+Result: PASS

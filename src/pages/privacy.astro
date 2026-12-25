@@ -6,6 +6,7 @@ import LegalFact from '../components/policy/LegalFact.astro';
 import { LEGAL } from '../config/legal.mjs';
 import { SITE } from '../config/site.mjs';
 import { REQUESTS_OPEN } from '../components/request/open';
+import { STATUS_OPEN } from '../components/status/open';
 
 // What the site keeps and sends depends on the cart that is switched on (src/lib/checkout-store.ts for the new one).
 const old = SITE.ordering === 'old';
@@ -33,6 +34,7 @@ const old = SITE.ordering === 'old';
   <h2>Where it goes</h2>
   <p>Your order is kept in a private Google Sheet and emailed to us. Your pincode is sent to a public pincode service to fill in and check your city and state. The courier gets your name, address and phone number.</p>
   {REQUESTS_OPEN && <p>A custom or bulk request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your phone before it is sent. This removes the location and camera details in it.</p>}
+  {STATUS_OPEN && <p>When you check an order here, its reference and your phone number are sent to us to find it. The status page does not save them in your browser. We count wrong tries for 10 minutes, to make guessing harder.</p>}
   <p>We never ask for your UPI PIN, card number or bank password.</p>
   {(LEGAL.analytics || SITE.showOwnerMarkers) && (
     <p><LegalFact value={LEGAL.analytics} marker="[OWNER: confirm whether site analytics is switched on, and name it]" /></p>

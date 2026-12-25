@@ -15,7 +15,7 @@ export default {
   workers: 1,
   retries: 0,
   reporter: [['list']],
-  use: { baseURL: SITE_URL, trace: 'off' },
+  use: { baseURL: SITE_URL, trace: 'retain-on-failure' },
   projects: [
     { name: 'android-small', use: phone(360, 800) },
     { name: 'iphone', use: { ...devices['iPhone 14'] } },

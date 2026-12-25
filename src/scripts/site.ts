@@ -2,6 +2,7 @@
  * Site-wide client behaviour: delegated "Add to cart" + toast.
  * Extracted to a typed module so it compiles as TypeScript unambiguously.
  */
+import { STATUS_OPEN } from '../components/status/open';
 import { REQUESTS_OPEN } from '../components/request/open';
 import { SITE } from '../config/site.mjs';
 import { addItem } from '../lib/cart';
@@ -84,6 +85,9 @@ if (matchMedia('(prefers-reduced-motion: no-preference)').matches) {
   });
 }
 
+// The order status form. Started from here and not by a script of its page: Astro puts such a script into the build
+// also while the page is closed (STATUS_OPEN).
+if (STATUS_OPEN && document.getElementById('status')) void import('../components/status/mount');
 // The custom and the bulk request form. Started from here and not by a script of their page: Astro puts such a script
 // into the build also while the forms are closed (REQUESTS_OPEN). Each page loads its own form only.
 if (REQUESTS_OPEN) {

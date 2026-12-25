@@ -90,7 +90,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
               <div>
                 <div class="co-line-top">
                   <span class="co-name">{name}</span>
-                  <span class="co-price" data-testid="line-price">{issue?.gone ? 'Not available' : prices[i] ? inr(prices[i]!.lineTotal) : ''}</span>
+                  <span class="co-price" data-testid="line-price">{issue?.gone ? (product ? 'Sold out' : 'Not available') : prices[i] ? inr(prices[i]!.lineTotal) : ''}</span>
                 </div>
                 {chosen.map(({ id, label }) => <p class="co-small" key={id}>{label}: {line.personalisation![id]}</p>)}
                 {(issue || said) && <Err id={`${lineId(i)}-said`}>{issue?.text ?? said}</Err>}
