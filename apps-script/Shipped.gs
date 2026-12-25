@@ -85,10 +85,10 @@ function askConsignment_(ui, order, courier) {
     const typed = ask_(ui, 'Mark shipped', problem + order.ref + ' with ' + courier + '\n\nType the tracking number on the receipt.');
     if (typed === null) return null;
     const number = typed.replace(/\s/g, '').toUpperCase();
-    // The customer sees it, so a mobile number typed here by mistake is refused.
-    const isPhone = /^(?:91|0)?[6-9][0-9]{9}$/.test(number);
-    if (!isPhone && cleanValue_(number, { rule: 'consignment', min: 4, max: 40 })) return number;
-    problem = 'A tracking number has 4 to 40 letters and digits, and is not a phone number.\n\n';
+    // The customer sees it, so a phone typed here by mistake is refused. After this the spaces that show it are gone.
+    const isOther = isPhoneTyped_({ consignment: typed, phone: order.phone }) || isReference_(number);
+    if (!isOther && cleanValue_(number, { rule: 'consignment', min: 4, max: 40 })) return number;
+    problem = 'A tracking number has 4 to 40 letters and digits, without a phone number or an order number.\n\n';
   }
 }
 
