@@ -448,7 +448,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
 
   // Each of these is started by Google as a run of its own.
-  const byOwner = ['logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings'];
+  const byOwner = ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings'];
   for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
     if (!ctx[f]) continue;
     const work = ownRun(ctx[f]);

@@ -22,6 +22,10 @@ function onOpen() {
     .addSeparator()
     .addItem('Set up the daily jobs', 'setUpDailyJobs')
     .addSeparator()
+    .addItem('First set-up: make the tabs', 'makeLiveTabs')
+    .addItem('Old orders: try first', 'tryOldOrders')
+    .addItem('Old orders: bring in', 'bringInOldOrders')
+    .addSeparator()
     .addItem('Test Sheet: make missing tabs', 'migrateTestSheet')
     .addItem('Test Sheet: empty all tabs', 'resetTestSheet')
     .addToUi();
