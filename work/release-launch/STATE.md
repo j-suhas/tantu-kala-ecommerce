@@ -1,5 +1,5 @@
-# Launch sprint state (updated 26 Dec 2026, 02:34)
-Release branch: release/launch   Wave: 5 to 7
+# Launch sprint state (updated 26 Dec 2026, 03:25)
+Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
 - Launch scope first: L3-1 B, L3-3, OPS-MENU, L4-1, L4-2, L6-1, L5-1, PB-2, then wave 7. After that, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
@@ -30,29 +30,18 @@ Release branch: release/launch   Wave: 5 to 7
 - L2-1 part B (#100, 9e20c93): a festival in `campaigns.mjs` shows by itself while a piece on sale has its tag; offer bar only when a customer can get the offer. The bag warning is in L3-1 part B
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
+- L3-1, L3-2, L3-3, L4-1, L4-2, L5-1, L6-1, PB-1, PB-2, OPS-MENU A, MIG-1, ROB-1 A, SEASON-1 A, L1-4 A, VIDEO-1 and the repairs of the final review (#101 to #121): one line each in `merges.md`. The shop orders through the new checkout now (#120), the old order path is closed (#121)
+
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (26 Dec, 02:34).** 4 agents until 08:00, then 3. Merge in this order, each when its CI is green; each branch contains the one before: (1) **L3-3 part B, PR #120** (a53de17; two CI runs failed on timing in three tests, repaired; worktree agent-a48e8be42700d7c2c); (2) **old order path, PR #121** (worktree agent-a3dc45a830e978514); (3) **`task/NFR-PASS-measure`**, which holds SEC-REL, DES-REL, ROB-1 B and NFR-PASS with their repairs (worktree agent-a441ab3cbb05380a5; tk-reviewer a520dc914c0dd4c41 is reading it, then PR). **OPS-MENU part B** "Quote a request" (`task/OPS-MENU-b-quote`): fix round 1 with the builder ab98380d9cee05eb2, one Blocker (key number made by counting rows), tests of the data tester are in the branch; then a second look by tk-security, PR. After that LAUNCH-CHK, release test, `verify.md`, UAT.md (draft is there), release PR. A local `npm run build` needs `PUBLIC_API_URL=http://localhost:8787/exec`, vitest must not have it. Merged: repairs of review areas 3 and 4 (#118, 18bf98b). SEC-REL first pass is done on `task/SEC-REL-review` (d6f429c: SECURITY.md 0.2, THREATS and a corrected LAUNCH-CHECKLIST); it is merged after its second pass, so read the checklist there. After L3-3 part B: old order path out of `Code.gs`, points 3.5 and 3.6 of `FINAL-REVIEW.md`, one test over every form (`method="post"`), scan tests for `set:html` and `astro:assets`, ROB-1 part B, review area 2, then NFR-PASS (with `npm audit` against `work/DEP-1/handoff.md`), DES-REL, LAUNCH-CHK, REL
-  2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
-  4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
-  9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
-  10. L4-1 part A (custom order page, closed by a switch): merged (#111, f5173b4). What opening needs: `work/L4-1/review.md`
-  13. L4-2 (bulk and corporate request, `task/L4-2-a-page`, closed by a switch): review says approve while closed; fix round 1 runs, device test runs. The branch also has the fix for `npm run uat` in the main folder (2c3fdf0: 12 s instead of no answer)
-      L4-1 part B (script): merged (#108, 6f8f982). NOT on the test copy yet, see Needs Suhas. LAUNCH-CHK: Script Property `REQUESTS_OPEN` = true opens requests; one photo from an iPhone on the test copy first
-  11. PB-2 (publish from the Sheet): merged (#109, 48e55b7). LAUNCH-CHK: choose Publish once on the live Sheet before the first live build, and after a rollback at Cloudflare
-  7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
-  5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens): merged (#113, 1e467a1), closed by the switch. Part B: `work/L3-3/handoff-a.md`, and first the four iphone tests of `work/L3-3/verify.md`
-  12. L5-1 page half: merged (#114, 5cc1480), closed by a switch. L6-1 part A: merged (#112, aaf8433); not on the test copy yet. Part B (`/pay/`) after L3-3 part A
-  14. ROB-1 part A and MIG-1: merged (#115, 0034041). ROB-1 part B (network pass over all forms) after L3-3 part B
-  6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
-- R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
+- **Restart here (26 Dec, 03:25).** 4 agents until 08:00, then 3. No agent runs now. In this order:
+  1. **#122** `task/NFR-PASS-measure` (SEC-REL, DES-REL, ROB-1 B, NFR-PASS; worktree agent-a441ab3cbb05380a5): CI runs, merge when green
+  2. **#123** `task/OPS-MENU-b-quote` ("Quote a request" and the launch guides; worktree agent-ab98380d9cee05eb2; contains #122): CI runs, merge when green
+  3. **`task/REL-repairs`** (worktree agent-a5afd4599819af7c8, contains #123): repairs of the release test. Reports `work/REL/tests/journey.md` (0 Blocker, 1 Major) and `breaker.md` on `task/REL-breaker` (0 Blocker, 0 Major, 4 Minor). Then records, PR, merge
+  4. `work/release-launch/verify.md`, finish `UAT.md`, release PR into `v2`, CodeQL on it, message to Suhas with the five points
 
 ## Next
-- L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
-- L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
-- L1-4 (after SEASON-1)
+- After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
 
 ## Blocked
 - 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
