@@ -19,6 +19,8 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
+| `PayLink.gs` | **Make payment link**, and the amount for the page of that link |
+| `Offsite.gs` | **Log off-site order** |
 | `Status.gs` | "Where is my order?" |
 | `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
 | `Saving.gs` | what orders and requests share: one key, one row, the limits |
@@ -41,7 +43,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 
 | Property | What to enter | When it is missing or wrong |
 | --- | --- | --- |
-| `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse |
+| `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse, and no payment link is made |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
 | `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
@@ -95,7 +97,8 @@ The last column of **Log** says why an order was refused:
 | `ROW_MOVED` | the tab was sorted at that moment; the customer can try again |
 | `LOCK` | too many orders at the same moment; the customer can try again |
 | `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
-| `BAD_ROW` | somebody typed another status or total in the order's row, or `statusAt` holds no real time |
+| `BAD_ROW` | somebody typed another status or total in the order's row. For a payment link also: the amounts do not fit together, or `quoteValidUntil` is no day. For a lookup of the status also: `statusAt` holds no real time |
+| `ALREADY_PAID`, `CLOSED` | a customer opened the payment link of an order that is paid or being checked, or that is closed. No amount was shown |
 | `ORDER_DAY` | the limit of orders for one day is reached |
 | `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
 | `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
@@ -143,6 +146,49 @@ the email too: the script cannot tell it from a city. No email comes when `check
 | `no-email` | the email could not go out. The last 20 emails of a day are kept for warnings |
 
 The daily list names these orders, with the reason in words.
+
+### Log off-site order
+
+For an order from WhatsApp, Instagram or in person. Choose **Tantu Kala → Log off-site order** and answer the windows:
+
+1. Where it comes from: type the number. Empty means WhatsApp.
+2. The pieces: how many and part of the name, with a comma between them, such as `2 red rakhi, 1 keychain`. If more than one piece
+   fits, you choose from a list. Then it asks for initials or colour where the shop asks for them.
+3. Name, phone, and address with pincode. You can copy them from the chat.
+4. The last window shows everything with the **total**. Tell the customer that total. **OK** saves it. To change something, type the
+   number of its line first: `6` adds gift wrap, a code, a message or a note.
+
+Until then nothing is saved. A window closed by mistake asks before it stops. After a fault at Google press OK again: it is never
+saved twice. If it was saved at the first try and you changed something since, the window says so. If the same phone has an order with the same total from the last 24 hours, it asks whether this is one more.
+
+**Your own price.** The price list of the shop decides the total. For anything else you type the price of the pieces, the delivery
+and a reason:
+
+- a piece that is not in the shop: type `other` and what it is, such as `other 3 blue crochet dolls`
+- the customer takes it along: leave the address empty. Then Enter three times takes the price of the shop, no delivery, and
+  the reason "taken along"
+- a large piece, or more pieces than the limit of the shop: it asks by itself
+- another price for a friend, or another delivery: type `price` in the last window. `list` goes back to the shop's price
+
+Such an order is good for 10 days, and the message for the customer names the last day. The reason goes to `ownerNotes`, and the
+customer never sees it. An order at the price of the shop closes after 72 hours without payment, like one from the site.
+
+You get no email for an order you log yourself, and it works while **Stop orders on the site** is on. Is it paid already? Choose **Mark paid**
+right after it.
+
+### Make payment link
+
+Select the order, then **Tantu Kala → Make payment link**. The window shows a message with the total and the link: select the
+text, copy it, and send it to this customer only. Whoever has the link sees the reference and the amount, nothing else. Log off-site
+order shows the same message at its end.
+
+The link stays the same however often you make it. It shows an amount only while the order is `Placed`, and for your own price
+only until its last day. Once the order is paid, cancelled or expired, it shows no amount. Before you set such an order back to
+`Placed`, look in your UPI app: this customer has no "I've paid" button, so the money can be there. Then choose Mark paid. For another price, set the order to `Cancelled` and log a
+new one: the old link then shows no amount any more. Never change the total of a saved order.
+
+No link is made when the amounts in the row do not fit together, or when `SITE_URL` and `ENV` do not belong together: the
+live copy has `ENV` `production` and the address of the shop, the test copy has `test` and another address.
 
 ### Mark paid
 
