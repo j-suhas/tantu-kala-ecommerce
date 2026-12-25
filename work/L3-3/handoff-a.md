@@ -1,7 +1,7 @@
 # Handoff: L3-3, part A
 
 - Branch / PR: `task/L3-3-a-pay`, no PR yet. The switch stays `'old'`
-- Status: done, with fix round 1
+- Status: done, with fix rounds 1 and 2. **`work/L3-3/lib.patch` still has to be applied** (`git apply`): without it a late answer can take "I've paid" back
 
 ## Done
 
@@ -13,24 +13,15 @@
 
 ## Not done / known gaps
 
-- The checkout's own script is 18,040 bytes; L3-1 ended at 17,711. The lead allows 18,044 (ruling 33)
+- The checkout's own script is 18,037 bytes with `lib.patch`; L3-1 ended at 17,711. The lead allows 18,044 (ruling 33)
 - "I've paid" by mistake: once the server took it, the page has no way back. WhatsApp only
+- A tab that the browser had frozen or thrown out of memory gets no news of other tabs. If the order in it was claimed elsewhere and a new order placed since, it still shows the way to pay, with the notice about the other order and "If you have already paid, please don't pay again"
 - Nothing was tried on a real phone with a real UPI app, nor in the browsers inside WhatsApp and Instagram
 - The QR code was read by our own reader, not by a payment app
 
 ## Verified by
 
-All at commit 11170d0. After it only pictures and this file changed.
-
-- `npm run build`: exit 0. Against the build of f084ab5 (`compare-old.sh`): only `build.json` differs. Build both from the same folder path: Astro puts the path into the `uid` of its islands, so builds from two folders differ in eight pages
-- `npx vitest run`: 102 files, 3,960 passed, 1 todo
-- `check:` scope, deps, pii, seo, urls, csp, content, ui: exit 0
-- `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
-- Browser, L3-3: 120 of 120 on android-small, desktop and iphone
-- Browser, testers' files: breaker 40 of 40 on each device, the two device findings 2 of 2 on android-small only
-- Browser, L3-1: 112 passed on android-small; 111 and 1 skipped on desktop (a touch test); 111 and **1 failed** on iphone
-- The failed one is `l3-1-press` C4: "One more" by the Enter key did nothing within 5 seconds. Repeated on the same commit it passed 15 of 15 alone and 120 of 120 with three runs side by side. The cause is not known; its saved page was gone before I read it
-- Size, gzip: `mount` 18,040; only with an order: `Placed` 6,026 and the QR maker 9,523
+@V@
 
 - Pictures: `work/L3-3/screens/` (360 px, 1280 px, 320 px with text at 200%). Opened and looked at
 
@@ -48,6 +39,7 @@ All at commit 11170d0. After it only pictures and this file changed.
 - M3: `/contact/` and `/privacy/` tell the truth in each position of the switch. N8: one word, "bag" or "cart", on the whole site
 - L3 of `work/SD-1/tests/look.md`: time promises nobody confirmed stand as facts on the product page and in shipping
 - Privacy text. This phone keeps of the last order: number, total, status, its times, a token that lets the phone say "I've paid", and `claimed` (when she said that she paid). No name, phone or address. The next visit to the bag after 7 days removes it; without a visit it stays until she clears the browser. The token is a key to one action on one order: it must not be called "nothing personal"
+- LLD-04 §4a (lines 125 and 132): "We don't know yet if this reached us" after no readable answer or a fault; "could not save" only after a refusal (ruling 35). `saveStatus` in `src/lib` has no user left but its tests
 - LLD-04 §6 needs the field `claimed`. §4a: "had no payment" became "had no payment noted"; no sentence says "not paid"
 - The build with `'site'` needs `PUBLIC_API_URL`, also for previews. The comment about L3-3 in `src/config/site.mjs` is then out of date
 - The payee sentence is `payeeText()` in `pay.ts`; the policy pages name embox in their own text
@@ -78,9 +70,9 @@ All at commit 11170d0. After it only pictures and this file changed.
 
 ## Lesson for the lead
 
-- Concept: one fact, one place. "She said that she paid" was kept in a second key with its own life. Four testers found four holes, and all were the same one: the two places could disagree
-- What to check: for every fact on a money screen, ask where it is written, who may take it back, and what a second tab sees
-- Mistakes: I made the page say "not paid yet", which it cannot know. And in the first round I read a failed test as a slow laptop; its saved page showed an order without a way to pay
+- Concept: a test tool can be kinder than a phone. In Playwright every tab is visible at once; on a phone only one is. All my two-tab tests passed with both tabs awake, so none could find the hole in the tab behind
+- What to check: ask of a test with two tabs, two people or two devices whether the second one is in the state it has in real life. `front()` in `pay-shop.mjs` does that for tabs
+- Mistakes: I read the shared record after the news came, and not the news. By then the record can be about something else
 
 ## Observation
 

@@ -196,7 +196,7 @@ export default function Placed(props: Props) {
 
   const waits = onItsWay(order, Date.now());
   /** Lines and buttons that come and go and push the rest. */
-  const pushes = [newer, copied && !copied.ok && copied.what, inBag > 0, waits].join();
+  const pushes = [newer, copied?.ok === false && copied.what, inBag > 0, waits].join();
   useLayoutEffect(moved, [pushes]);
 
   const { ref } = order;
