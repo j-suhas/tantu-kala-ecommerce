@@ -99,11 +99,37 @@ function makeLiveTabs_() {
 function checkNotOldSheet_() {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName('Orders');
   if (!sheet || sheet.getLastRow() < 1) return;
-  const head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(function (title) {
+  if (!isOldHead_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0])) return;
+  say_('Nothing was changed. This looks like the old Sheet. Stop here and close it.');
+}
+
+function isOldHead_(cells) {
+  const head = cells.map(function (title) {
     return String(title).trim();
   });
-  if (head.indexOf('Timestamp') === -1 || head.indexOf('Order Ref') === -1) return;
-  say_('Nothing was changed. This looks like the old Sheet. Stop here and close it.');
+  return head.indexOf('Timestamp') !== -1 && head.indexOf('Order Ref') !== -1;
+}
+
+/** Google calls a second copy "Copy of Orders", in the language of the account. "Orders v1" belongs to the test copy. */
+function otherOldTabs_() {
+  return SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .filter(function (sheet) {
+      const name = sheet.getName();
+      if (name === OLD_TAB_ || /^Orders(?: v1| archive .*)?$/.test(name) || sheet.getLastRow() < 1) return false;
+      return isOldHead_(sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0]);
+    })
+    .map(function (sheet) {
+      return sheet.getName();
+    });
+}
+
+function otherOldTabsWords_(names) {
+  if (names.length === 0) return '';
+  return (
+    'Another tab is a copy of the old one too, and was not looked at: "' + names.join('", "') + '". Is it the newer copy? Then delete "' + OLD_TAB_ +
+    '", give the other one that name, and start again. Otherwise delete the other one.\n\n'
+  );
 }
 
 /** { book, missing }, or stops. Inside the lock. */
@@ -186,7 +212,7 @@ function tryOldOrders() {
   ownerTask_('Old orders: a trial', function () {
     checkNotOldSheet_();
     checkIndiaTime_();
-    return 'This is a trial. Nothing was changed.\n\n' + oldOrdersInWords_(sortOldOrders_(readOldTab_()));
+    return 'This is a trial. Nothing was changed.\n\n' + otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(sortOldOrders_(readOldTab_()));
   });
 }
 
@@ -199,7 +225,7 @@ function bringInOldOrders_(ui) {
   checkIndiaTime_();
   const old = readOldTab_();
   const before = sortOldOrders_(old);
-  const words = oldOrdersInWords_(before);
+  const words = otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(before);
   if (before.bring.length + before.there.length === 0) return 'Nothing was changed: there is no order to bring in.\n\n' + words;
   // With none left it still goes on: a run that broke off may not have reached Customers.
   const question =
@@ -245,11 +271,12 @@ function bringIn_(old, startedAt) {
   const after = sortOldOrders_(old);
   const isDone = hasCustomers && after.bring.length === 0;
   const compared = compareOldOrders_(after);
-  const start = compared.isSame ? 'Finished. ' : 'Not everything fits. ';
+  const others = otherOldTabs_();
+  const start = compared.isSame && others.length === 0 ? 'Finished. ' : 'Not everything fits. ';
   return (
     (isDone ? start : 'Not finished yet: the time was up, or the Sheet was busy. Choose "Old orders: bring in" once more, it goes on from here. ') +
     compared.text +
-    '\n\n' + oldOrdersInWords_(after) +
+    '\n\n' + otherOldTabsWords_(others) + oldOrdersInWords_(after) +
     notes
       .map(function (note) {
         return '\n\n' + note;
@@ -354,12 +381,14 @@ function sortOldOrders_(old) {
     const isRepeat = same.find(isEqualTo) !== found;
     const saved = own_(byRef, found.ref) || [];
     const mine = savedOldOrder_(same, saved);
-    if (mine && isEqualTo(mine.found)) {
-      if (isRepeat) {
-        sorted.repeats++;
-        return;
-      }
-      sorted.there.push(found);
+    // The old script wrote some orders twice. Later the status may be typed in either of the two rows.
+    if (mine && mine.found.core === found.core) {
+      const isFirst = same.find(function (other) {
+        return other.core === found.core;
+      }) === found;
+      if (isFirst) sorted.there.push(found);
+      else sorted.repeats++;
+      if (isRepeat) return;
       const step = own_(OLD_STATUSES_, found.status);
       if (!step || OLD_STEPS_.indexOf(step) > OLD_STEPS_.indexOf(mine.row.status)) sorted.further.push({ row: found.row, step: step || '' });
       return;
@@ -487,6 +516,11 @@ function readOldRow_(head, values, formulas, row, now) {
     total: oldAmount_(cell('To Pay (client)')),
     status: word,
     print: JSON.stringify(texts),
+    core: JSON.stringify(
+      OLD_COLUMNS_.map(function (name) {
+        return name === 'Status' ? '' : text(name);
+      }),
+    ), // the same for two rows that differ only in the status or in a column of her own
     whys: whys,
     isMismatch: isMismatch_(head, texts),
     isOneText: false,

@@ -1,0 +1,39 @@
+diff --git a/docs/v2/guides/GO-LIVE-SHEET.md b/docs/v2/guides/GO-LIVE-SHEET.md
+--- a/docs/v2/guides/GO-LIVE-SHEET.md
++++ b/docs/v2/guides/GO-LIVE-SHEET.md
+@@ -153,9 +153,10 @@
+ 
+ On the day after the switch, and again whenever the old Sheet has a new row:
+ 
+-1. Copy the tab over as in step 6. If a tab `Old orders` is still there, delete it first.
+-2. **Old orders: try first**. Only the new ones are "To bring in". The others are "Already in Orders".
+-3. **Old orders: bring in**, then delete the tab.
++1. Did you erase a customer since the last copy? Delete the rows with their phone in the tab **Orders** of the old Sheet first, by hand.
++2. Copy the tab over as in step 6. If a tab `Old orders` is still there, delete it first.
++3. **Old orders: try first**. Only the new ones are "To bring in". The others are "Already in Orders".
++4. **Old orders: bring in**, then delete the tab.
+ 
+ The window may name rows that are further on in the old tab than in Orders. There the customer pressed "I've paid" in the old shop,
+ or somebody changed the status in the old Sheet. The script does not change Orders for it, and no email reminds you. Find the
+@@ -177,7 +178,7 @@
+ It worked when: the old address does not answer with `ok` any more.
+ 
+ Keep the old Sheet. Do not delete it, and do not share it with more people. When a customer asks you to erase their details, the old
+-Sheet has them too. If you are in doubt, wait: the old script costs nothing.
++Sheet has them too: choose **Erase a customer** in the new Sheet, then delete the rows with their phone in the old one by hand. If you are in doubt, wait: the old script costs nothing.
+ 
+ ## The way back
+ 
+@@ -200,10 +201,11 @@
+ | These tabs hold something else | the set-up is only for the new, empty Sheet. Look whether you have the right one open |
+ | The Sheet is in use already, but these tabs are missing | somebody renamed or deleted a tab. Look in **File → Version history**. Do not make an empty one in its place |
+ | there is no tab "Old orders" | step 6, look at the name |
++| Another tab is a copy of the old one too | Google called a second copy "Copy of Orders". Delete the older copy, name the newer one `Old orders`, and start again |
+ | in the first row of "Old orders" each of these names must be there once | a column was renamed in the old Sheet, or it is another tab. Put the name right in the copy |
+ | the time zone of this Sheet is not India | step 2, point 2 |
+ | the tab "Old orders" changed while the window was open | start again |
+-| A tab is missing, or its first row was changed | undo that change first. Do not make new tabs |
++| A tab is missing, or its first row was changed | you did not do step 5 yet: do it now. Otherwise undo that change first, and do not make new tabs |
+ | The Sheet is busy, or "Not finished yet" | choose the same item once more |
+ | It stopped before the end | the same. What came in stays, and nothing comes twice |
+ | Not everything fits, … NOT in Orders: row … | those rows of the old tab have no order in Orders, or one with another time, total or customer. The reasons below say what to do. An order whose total you corrected in the new Sheet is named each time: leave it |

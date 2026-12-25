@@ -47,3 +47,8 @@ Written by `appendOrderRow_` in `Code.gs`. The same 15 names stand in every vers
 21. Ruling: a status word that is not in the table is named for an order that is in Orders already, too.
 22. Ruling: all three menu items stop in a Sheet whose tab `Orders` has the first row of the old shop. A copy that was not renamed and is called `Orders` gets the same text; the guide says what to do then.
 23. Ruling: a formula in one of the 15 columns keeps the row out; in a column of her own it counts as what it shows.
+
+## Fix round 2
+
+24. Ruling: two old rows that differ only in the status, or in a column of her own, are one order once it is in Orders; the row that is further on is named. Before it is brought in they still both stay out: the script does not choose a status. Cost: one correction by the owner.
+25. Ruling: another tab with the old first row stops "Finished" and is named. `Orders v1` is not: the old path of the test copy writes there.

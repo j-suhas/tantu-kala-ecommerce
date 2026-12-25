@@ -157,7 +157,7 @@ describe('the steps in the wrong order', () => {
   });
 
   /* Minor: Google names a second copy "Copy of Orders" while "Old orders" is still there. */
-  test.fails('Minor, fails today: a second copy beside the first one is not passed over in silence', () => {
+  test('a second copy beside the first one is not passed over in silence', () => {
     const s = shopWith([old(1)]);
     bringIn(s);
     const copy = s.addSheet('Copy of Orders');
@@ -166,7 +166,7 @@ describe('the steps in the wrong order', () => {
   });
 
   /* Minor: two equal rows were one order. Later only the second says VERIFIED: the payment is not named. */
-  test.fails('Minor, fails today: a payment noted in the second of two equal old rows is named', () => {
+  test('a payment noted in the second of two equal old rows is named', () => {
     const s = shopWith([old(1), old(1)]);
     bringIn(s);
     oldTab(s, [old(1), old(1, PAID)]);

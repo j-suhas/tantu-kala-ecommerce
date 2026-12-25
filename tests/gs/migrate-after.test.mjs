@@ -3,7 +3,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { load, PHONE } from '../contracts/load.mjs';
 import { gsSource } from './harness.mjs';
-import { bringIn, LATER, old, phoneOf, refOf, run, shopWith } from './old-kit.mjs';
+import { bringIn, LATER, newRows, old, OLD, oldTab, phoneOf, refOf, run, shopWith } from './old-kit.mjs';
 import { DAY, UTR } from './owner-kit.mjs';
 
 const STATUSES = ['NEW', 'CLAIMED PAID', 'VERIFIED', 'IN MAKING', 'SHIPPED', 'DELIVERED', 'CANCELLED', 'EXPIRED'];
@@ -113,4 +113,41 @@ test('the guide and the README have every status word, fault and menu item', () 
   for (const text of Object.values(s.ctx.OLD_FAULTS_)) expect(guide, text).toContain(start(text));
   for (const item of ['First set-up: make the tabs', 'Old orders: try first', 'Old orders: bring in']) expect(guide).toContain(item);
   expect(gsSource('README.md')).toContain('GO-LIVE-SHEET.md');
+});
+
+describe('fix round 2', () => {
+  test('another tab with the first row of the old shop is named, in the trial and with nothing to bring in', () => {
+    const s = shopWith([old(1)]);
+    const head = s.sheet(OLD).rows[0];
+    s.addSheet('Copy of Orders').rows = [head.map((h) => ` ${h}`), s.sheet(OLD).rows[1]];
+    s.addSheet('Orders v1').rows = [head]; // the old path of the test copy writes here
+    s.addSheet('Notes').rows = [['Order Ref', 'mine']];
+    for (const item of ['tryOldOrders', 'bringInOldOrders']) {
+      const said = run(s, item, 'YES');
+      expect(said).toContain('Copy of Orders');
+      expect(said).not.toMatch(/Orders v1|Notes|^Finished/);
+    }
+    s.sheet(OLD).rows.splice(1);
+    expect(bringIn(s)).toMatch(/^Nothing was changed[^]*Copy of Orders/);
+  });
+  test('two equal rows, later one says VERIFIED: the first or the second, brought in or not', () => {
+    for (const later of [[old(1), old(1, { Status: 'VERIFIED' })], [old(1, { Status: 'VERIFIED' }), old(1)]]) {
+      const s = shopWith([old(1), old(1)]);
+      bringIn(s);
+      oldTab(s, later);
+      const said = bringIn(s);
+      expect(said).toMatch(/^Finished/);
+      expect(said).toContain(`- Paid there: row ${later[0].Status === 'NEW' ? 3 : 2}`);
+      expect(said).toContain('Left out: 0');
+      expect(newRows(s)).toHaveLength(1);
+    }
+  });
+  test('the same time, total and phone but another name or item: still named as another order', () => {
+    for (const over of [{ Name: 'Other Person' }, { Items: 'something else' }]) {
+      const s = shopWith([old(1)]);
+      bringIn(s);
+      oldTab(s, [old(1), old(1, { ...over, Status: 'VERIFIED' })]);
+      expect(bringIn(s)).toMatch(/Left out: 1/);
+    }
+  });
 });
