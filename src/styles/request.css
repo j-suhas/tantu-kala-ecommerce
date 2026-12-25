@@ -82,6 +82,7 @@
 }
 
 /* The pieces from the bag, on the bulk page. */
+:global(.rq-page .rq-notice + h2) { margin-top: var(--s5); }
 :global(.rq-line) { grid-template-columns: 72px minmax(0, 1fr); padding: var(--s4) 0; }
 :global(.rq-line > div) { min-width: 0; }
 :global(.rq-line img), :global(.rq-none) { width: 72px; height: 72px; background: var(--sand); border-radius: var(--radius); }
