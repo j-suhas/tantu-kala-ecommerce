@@ -50,7 +50,7 @@ test('R-13: a filled hidden field of any type gets ok with empty data, for every
 });
 
 describe('R-41: owner functions cannot be reached from the web', () => {
-  const names = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'markPaid', 'undoMarkPaid', 'markShipped', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}];
+  const names = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs', 'publish', 'migrate', 'reset', 'migrateTestSheet', 'resetTestSheet', 'constructor', '__proto__', 'toString', 'hasOwnProperty', '', null, 5, ['order.create'], {}];
   test('each of those names gets the same reply and changes nothing', () => {
     for (const action of names) {
       const s = readyScript();
@@ -60,7 +60,7 @@ describe('R-41: owner functions cannot be reached from the web', () => {
   });
   test('functions without _ at the end are on this list, and no other', () => {
     const publishing = ['checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings']; // PB-2
-    const approved = [...publishing, 'doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs'];
+    const approved = [...publishing, 'doGet', 'doPost', 'onOpen', 'migrateTestSheet', 'resetTestSheet', 'openOrders', 'closeOrders', 'markPaid', 'undoMarkPaid', 'markShipped', 'makePaymentLink', 'logOffsiteOrder', 'onEdit', 'dailyJob', 'nightlyJob', 'setUpDailyJobs'];
     const found = gsFiles().flatMap((f) => [...gsSource(f).matchAll(/^(?:async )?function\s*\*?\s*([\w$]+)/gm)].map((m) => m[1]));
     expect(found.filter((n) => !n.endsWith('_')).sort()).toEqual([...approved].sort());
     // Also functions kept in a variable, seen by running the files.
@@ -246,4 +246,10 @@ test('tokens: one purpose, ID or index never works as another, and a short secre
     if (secret === undefined) delete g.props.PAY_TOKEN_SECRET;
     expect(() => ctx.token_('claim', 'TK-260101-AAAA', '')).toThrow();
   }
+});
+
+test('no name stands twice in the script: Google loads all files into one space, and the last one wins in silence', () => {
+  const names = gsFiles().flatMap((file) => [...gsSource(file).matchAll(/^(?:function|var|const|let)\s+(\w+)/gm)].map((m) => m[1]));
+  expect(names.length).toBeGreaterThan(300);
+  expect(names.filter((name, i) => names.indexOf(name) !== i)).toEqual([]);
 });

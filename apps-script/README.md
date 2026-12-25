@@ -19,6 +19,9 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Pricing.gs`, `PriceList.gs` | the order total, and the price list it comes from |
 | `Orders.gs` | saving an order |
 | `Claims.gs` | "I've paid" |
+| `PayLink.gs` | **Make payment link**, and the amount for the page of that link |
+| `Offsite.gs` | **Log off-site order** |
+| `Status.gs` | "Where is my order?" |
 | `Requests.gs`, `Uploads.gs` | custom and bulk requests, and their photos in Drive |
 | `Saving.gs` | what orders and requests share: one key, one row, the limits |
 | `Emails.gs` | the email to you for each new order, and sending it |
@@ -40,7 +43,7 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 
 | Property | What to enter | When it is missing or wrong |
 | --- | --- | --- |
-| `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse |
+| `ENV` | `test` or `production`; capitals and spaces around it do not matter | the two "Test Sheet" menu items refuse, and no payment link is made |
 | `TEST_SHEET_ID` | test copy only: the long part of the test Sheet's address, between `/d/` and `/edit` | the same |
 | `SITE_URL` | the site's address, starting with `https://` and without a `/` at the end. It must be a site that already has the new price file: open the address with `/pricing.json` behind it and look for the word `settings` | no orders in the new checkout |
 | `ORDERS_OPEN` | exactly `true` to take orders. The menu switches it | closed |
@@ -94,14 +97,18 @@ The last column of **Log** says why an order was refused:
 | `ROW_MOVED` | the tab was sorted at that moment; the customer can try again |
 | `LOCK` | too many orders at the same moment; the customer can try again |
 | `AFTER_SAVE` | the order **is** saved; its customer row or a count is missing |
-| `BAD_ROW` | somebody typed another status or total in the order's row |
+| `BAD_ROW` | somebody typed another status or total in the order's row. For a payment link also: the amounts do not fit together, or `quoteValidUntil` is no day. For a lookup of the status also: `statusAt` holds no real time |
+| `ALREADY_PAID`, `CLOSED` | a customer opened the payment link of an order that is paid or being checked, or that is closed. No amount was shown |
 | `ORDER_DAY` | the limit of orders for one day is reached |
 | `KEY`, `KEY_REUSED` | the same message came again with other details, or without a proper key; the customer sees what to do |
 | `PRICE`, `UNAVAILABLE`, `QUOTE` | the page showed another total, a piece that is gone, or an order that needs a quote; the customer sees the new state |
 | `CHOICE`, `FIELD` | a choice or a field was not right; the customer is asked to correct it |
 | `NO_EMAIL` | the order **is** saved, but no email went out: too few emails left today, or a fault at Google. `check` in its row usually says `no-email`; if it does not, find the order by its time. It can stand behind another word, such as `AFTER_SAVE NO_EMAIL` |
-| `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders** |
-| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
+| `NO_ORDER` | somebody pressed "I've paid" for an order that is no longer in **Orders**, or looked up a reference that is not there |
+| `OTHER_PHONE` | somebody looked up an order with a phone that is not the one in its row. Does a customer say it is the right phone? Look at `phone` in the row: it must hold one phone and nothing else |
+| `LOOKUPS` | five wrong lookups for one reference or one phone in ten minutes. After ten minutes it works again |
+| `TRACKING` | the order was shown, but `courier` or `consignment` was not. See "What the customer sees of the parcel" below |
+| `REF_TWICE` | "I've paid" for a `ref` that is in two rows: give the copy another `ref`, then look for the payment yourself. A customer who looks up such an order is told that it is not found, until the copy has another `ref`. Or a photo for an `id` that is in two rows of **Requests**: delete the copied row |
 | `CLAIM_MOVED` | the tab was sorted, or a row was deleted, while "I've paid" was written. Another order may now say `Payment claimed` with this time in `claimedAt`, also one that was `Paid` or `Shipped`. Its old values are only in **File → Version history**: look there and put back `status`, `statusAt` and `claimedAt`, all three. If only the status goes back, a later "I've paid" of that customer can be missed. The customer was asked to try again |
 | `TOKEN` | "I've paid" or a request of the build without the right secret; somebody is guessing, or a page is old |
 | `REQUEST_DAY` | the limit of 100 custom and bulk requests for one day is reached; the customer is sent to WhatsApp |
@@ -139,6 +146,49 @@ the email too: the script cannot tell it from a city. No email comes when `check
 | `no-email` | the email could not go out. The last 20 emails of a day are kept for warnings |
 
 The daily list names these orders, with the reason in words.
+
+### Log off-site order
+
+For an order from WhatsApp, Instagram or in person. Choose **Tantu Kala → Log off-site order** and answer the windows:
+
+1. Where it comes from: type the number. Empty means WhatsApp.
+2. The pieces: how many and part of the name, with a comma between them, such as `2 red rakhi, 1 keychain`. If more than one piece
+   fits, you choose from a list. Then it asks for initials or colour where the shop asks for them.
+3. Name, phone, and address with pincode. You can copy them from the chat.
+4. The last window shows everything with the **total**. Tell the customer that total. **OK** saves it. To change something, type the
+   number of its line first: `6` adds gift wrap, a code, a message or a note.
+
+Until then nothing is saved. A window closed by mistake asks before it stops. After a fault at Google press OK again: it is never
+saved twice. If it was saved at the first try and you changed something since, the window says so. If the same phone has an order with the same total from the last 24 hours, it asks whether this is one more.
+
+**Your own price.** The price list of the shop decides the total. For anything else you type the price of the pieces, the delivery
+and a reason:
+
+- a piece that is not in the shop: type `other` and what it is, such as `other 3 blue crochet dolls`
+- the customer takes it along: leave the address empty. Then Enter three times takes the price of the shop, no delivery, and
+  the reason "taken along"
+- a large piece, or more pieces than the limit of the shop: it asks by itself
+- another price for a friend, or another delivery: type `price` in the last window. `list` goes back to the shop's price
+
+Such an order is good for 10 days, and the message for the customer names the last day. The reason goes to `ownerNotes`, and the
+customer never sees it. An order at the price of the shop closes after 72 hours without payment, like one from the site.
+
+You get no email for an order you log yourself, and it works while **Stop orders on the site** is on. Is it paid already? Choose **Mark paid**
+right after it.
+
+### Make payment link
+
+Select the order, then **Tantu Kala → Make payment link**. The window shows a message with the total and the link: select the
+text, copy it, and send it to this customer only. Whoever has the link sees the reference and the amount, nothing else. Log off-site
+order shows the same message at its end.
+
+The link stays the same however often you make it. It shows an amount only while the order is `Placed`, and for your own price
+only until its last day. Once the order is paid, cancelled or expired, it shows no amount. Before you set such an order back to
+`Placed`, look in your UPI app: this customer has no "I've paid" button, so the money can be there. Then choose Mark paid. For another price, set the order to `Cancelled` and log a
+new one: the old link then shows no amount any more. Never change the total of a saved order.
+
+No link is made when the amounts in the row do not fit together, or when `SITE_URL` and `ENV` do not belong together: the
+live copy has `ENV` `production` and the address of the shop, the test copy has `test` and another address.
 
 ### Mark paid
 
@@ -212,6 +262,21 @@ Other couriers go in the **Settings** tab: `couriers` in the column `key`, and i
 A courier whose site takes the number in its address has `trackingUrlTemplate` with `{number}` in it, in place of
 `trackingPageUrl`. Try it with a real number first. Only the sites in `COURIER_HOSTS_` in `Shipped.gs` are allowed. With a
 mistake in the list, the window says so and only India Post is offered.
+
+### What the customer sees of the parcel
+
+With reference and phone a customer can look up the status of an order. For `Shipped` and `Delivered` they also see what
+is in `courier` and `consignment`, with the link of that courier. Everything else in the row stays in the Sheet.
+
+These are left out, and **Log** then says `TRACKING`:
+
+- a phone or an email address in one of the two cells. A tracking number that looks exactly like a mobile number (ten digits,
+  the first one 6 to 9, also with 91 or 0 in front) is left out too: send it to the customer yourself
+- words without a digit, or more than one number in `consignment`
+- a number that is also in the row of a customer with another phone, for example in a copied row: correct the wrong one
+- a number of 16 digits or more that was typed straight into the cell: Sheets changes its last digits. Use **Mark shipped**, or type `'` in front.
+  Do the same for a number that starts with 0: Sheets drops the 0, and the customer would see a wrong number
+- an order, request or review number of the shop
 
 ### A status changed by hand
 

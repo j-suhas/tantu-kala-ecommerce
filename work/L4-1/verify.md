@@ -1,11 +1,11 @@
 # L4-1 part A: verify
 
-Commit c000639, with `release/launch` of 25 Dec, 05:13 merged in. Run by the lead on 25 Dec, 05:45 to 05:54.
+Commit 7f586dc, with `release/launch` of 25 Dec, 05:56 (publishing, order status lookup) merged in. Run by the lead on 25 Dec, 06:06 to 06:12.
 
 | Check | Result |
 | --- | --- |
 | `npm run build` | ok |
-| `npx vitest run` | 4346 passed, 0 failed, 1 todo |
+| `npx vitest run` | 4420 passed, 0 failed, 1 todo |
 | `npm run test:uat`, alone | 88 passed, 0 failed, 12 todo (known findings of the old cart) |
 | all eight `check:*` | ok |
 | Pages with the switch off, against L5-1's build of the same release | no difference shown |

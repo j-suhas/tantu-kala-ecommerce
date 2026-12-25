@@ -13,11 +13,15 @@ var MESSAGES_ = {
   QUOTE_REQUIRED: 'This order needs a quote. You pay nothing now.',
   RATE_LIMITED: 'Too many tries just now. Please wait a few minutes, or message us on WhatsApp.',
   NOT_FOUND: 'Not available.',
+  ALREADY_PAID: 'We have this order as paid, or we are checking it. Please do not pay again. If you have not paid yet, message us on WhatsApp.',
+  CLOSED: 'This payment link has closed.',
 };
 
 /** NOT_FOUND says one sentence for each action, whatever was wrong (LLD-05 section 4). */
 var NOT_FOUND_ = {
   'order.claimPaid': 'We could not find an order with those details.',
+  'order.payInfo': 'This payment link is not valid.',
+  'order.status': 'We could not find an order with those details.',
   'request.uploadPhoto': 'This photo could not be added. Please send it on WhatsApp.',
 };
 
@@ -67,6 +71,10 @@ function handlerOf_(action) {
       return createOrder_;
     case 'order.claimPaid':
       return claimPaid_;
+    case 'order.payInfo':
+      return payInfo_;
+    case 'order.status':
+      return orderStatus_;
     case 'request.create':
       return createRequest_;
     case 'request.uploadPhoto':
