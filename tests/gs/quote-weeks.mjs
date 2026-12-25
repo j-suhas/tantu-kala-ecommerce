@@ -93,7 +93,7 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
   };
 
   /* ---------- requests ---------- */
-  const person = () => { const n = ++serial; return { n, name: `Buyer ${String.fromCharCode(65 + (n % 26))}${String.fromCharCode(65 + (Math.floor(n / 26) % 26))}`, phone: String(9000000100 + n) }; };
+  const person = () => { const n = ++serial; return { n, name: `Buyer ${String.fromCharCode(65 + (n % 26))}${String.fromCharCode(65 + (Math.floor(n / 26) % 26))}`, phone: '9' + String(100 + n).padStart(9, '0') }; };
   const people = [];
   const someone = () => { if (people.length && rnd() < 0.25) return one(people); people.push(person()); return people.at(-1); };
   const fromSite = () => {
