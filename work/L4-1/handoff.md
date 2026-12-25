@@ -65,6 +65,16 @@ How to open the form, where requests and photos arrive, how to delete a request 
 - Closed build passes, with no page, script or style of the form in it. It was not compared with a build of release/launch.
 - Vitest 3,824 passed, 1 todo. `test:uat` 88 passed, 12 todo. All eight `check:*` pass.
 
+## Checked after fix round 3
+
+- Script of the form: 19,418 bytes gzipped (limit 19,420).
+- Own suite on slots 29, 33 and 34: all pass on Android 360, iPhone (WebKit) and desktop. Three tests failed in the first run and passed when repeated: twice a test tapped two buttons at one place within half a second, and once the 12-megapixel test met its limit under load (3,219 ms).
+- The 12-megapixel test alone: 9 of 9, longest freeze 331 to 2,230 ms.
+- The attack tester's and the device tester's tests pass on all three devices. D5 was corrected: it read the text of the whole page.
+- A build without the address of the order script shows "refused" with WhatsApp (one run, `TK_NO_ADDRESS=1`).
+- On commit "two checks of round 3 corrected": build, vitest 3,918 passed and 1 todo, all eight `check:*`, `test:uat`.
+- `plan.md` still lacks its line for part B: the file guard keeps that file for the lead.
+
 ## Not checked
 
 Real phones, a real HEIC photo, TalkBack and VoiceOver, the browsers inside WhatsApp and Instagram, whether a password manager fills the hidden field, and the real order script. Contrast was not measured again. Prettier reports 9 of the new files; it is no gate in this repo's checks that I ran, and I left them.
