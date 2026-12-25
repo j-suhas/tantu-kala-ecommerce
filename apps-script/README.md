@@ -34,6 +34,7 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
 | `SettingsCheck.gs` | the check of Settings and approved reviews |
 | `Publish.gs`, `Live.gs`, `Restore.gs` | **Check** and **Publish**, **Is it live?**, **Restore settings** |
+| `Migrate.gs` | the tabs of the live Sheet, and bringing in the orders of the old shop |
 | `Menu.gs` | the "Tantu Kala" menu in the Sheet |
 
 ### Setup list
@@ -75,6 +76,20 @@ a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that
 
 Running it again changes nothing. **Test Sheet: empty all tabs** empties these ten tabs and keeps the old
 rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
+
+### The live Sheet, and the orders of the old shop
+
+Suhas does this, step by step as in `docs/v2/guides/GO-LIVE-SHEET.md`. The menu items:
+
+| Menu item | What it does |
+| --- | --- |
+| **First set-up: make the tabs** | only with `ENV` `production`. Names each Script Property that is missing, wrong or an example, then makes the ten tabs. It never moves, empties or renames a tab that holds something |
+| **Old orders: try first** | reads the tab `Old orders`, a copy of the old tab "Orders", and shows counts, sums and row numbers. It changes nothing |
+| **Old orders: bring in** | the same, then asks, brings them in, works out **Customers**, and compares old with new. Once more is harmless: it brings only what is not there |
+
+Old orders have `legacy` in `channel`. The daily job never closes them, and no list or reminder names them, because their status
+may be behind. Otherwise they are orders like all others: Mark paid, Mark shipped, the nightly check and the customer's lookup work.
+**Log** has a row `migrate` for each run: `OK`, or `STOPPED` after a fault. Then choose the item once more.
 
 ### Check it
 
@@ -336,7 +351,7 @@ Choose **Tantu Kala → Set up the daily jobs** once, **from one Google account 
 let the script run when you are not there. Twice is harmless; from a second account every job would run twice.
 From two accounts the morning email can also come twice, when both start in the same moment.
 
-**Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired`, and quotes the day after their last
+**Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired` (not those of the old shop), and quotes the day after their last
 day, with their request. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it. A very
 long one comes in parts:
 
@@ -392,7 +407,7 @@ What to know when you work in these tabs:
 ## v1: the script the live shop uses today
 
 **Leave the live v1 copy as it is.** v2 gets a new Sheet, a new script and a **new** web-app address
-(launch checklist). The old address stays live for people who still have the old page open, until the new
+(launch checklist, and `docs/v2/guides/GO-LIVE-SHEET.md` for the steps). The old address stays live for people who still have the old page open, until the new
 site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59). The steps
 below are for the test copy.
 

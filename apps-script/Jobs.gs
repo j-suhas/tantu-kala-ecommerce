@@ -54,8 +54,12 @@ function endJob_(name, startedAt, words) {
 
 /* ------------------------------ Expiry ------------------------------ */
 
-/** The one rule (LLD-06 section 4). Only Placed orders, never one with a payment, or whose time cannot be read. */
+/**
+ * The one rule (LLD-06 section 4). Only Placed orders, never one with a payment, or whose time cannot be read. Orders of
+ * the old shop stay open: their status may be behind, and many would be closed in one night.
+ */
 function expires_(row, now) {
+  if (row.channel === 'legacy') return false;
   if (row.status !== 'Placed' || row.paymentRef !== '') return false;
   if (row.quoteValidUntil !== '') {
     const lastDay = dayOf_(row.quoteValidUntil);
@@ -92,7 +96,7 @@ function inTurns_(until, step) {
 /** Inside the lock: closes the next few orders. False when none is left. */
 function expireSome_(tab, tried, words, notes) {
   checkColumns_(tab);
-  const columns = ['ref', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil'];
+  const columns = ['ref', 'channel', 'status', 'statusAt', 'paymentRef', 'quoteValidUntil'];
   const due = readRows_(tab, columns)
     .filter(function (row) {
       return row.ref !== '' && !own_(tried, row.ref) && expires_(row, new Date());
@@ -177,8 +181,10 @@ function sendDigest_(notes) {
   if (last.isToday) return; // set up from two Google accounts, or started twice
   SpreadsheetApp.flush();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'createdAt', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
-  ]);
+    'ref', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
+  ]).filter(function (row) {
+    return row.channel !== 'legacy'; // the old script wrote about them, and the window after bringing them in counts them
+  });
   const requests = readRows_(openTab_('Requests'), ['id', 'key', 'type', 'createdAt', 'status', 'check']);
   const fromSite = requests.filter(function (row) {
     return row.key !== '';

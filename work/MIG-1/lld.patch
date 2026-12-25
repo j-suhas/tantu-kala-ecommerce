@@ -1,0 +1,32 @@
+--- a/docs/v2/architecture/lld/LLD-06-BACKEND.md	2026-12-25 11:19:48.964854000 +0530
++++ b/docs/v2/architecture/lld/LLD-06-BACKEND.md	2026-12-25 11:19:49.319960800 +0530
+@@ -296,6 +296,7 @@
+ | ---------------------------- | -------------------------------------------------------------------------------------------- | -------------------------------------------------- |
+ | has a `quoteValidUntil`      | on the first run after that day has ended in India. **The hours do not count here**         | `CLOSED` from the day after `quoteValidUntil`      |
+ | has no `quoteValidUntil`     | on the first run more than `expireOrderHours` after `statusAt`                               | open until the status changes                      |
++| has `channel` `legacy`       | never                                                                                        | as above                                           |
+ 
+ `statusAt` is the time of the last status change, whoever made it: a handler, the menu, the job or the owner's
+ hand (§6). For a new order it is `createdAt`. So an order the owner sets
+@@ -386,9 +387,18 @@
+ 
+ ## 9. Migration from v1
+ 
+-A one-time owner-run menu item maps v1 order rows and the existing off-site log (column layout:
+-IN-12) into Orders/OrderItems with `channel = legacy` and builds Customers. It runs on a **copy**
+-first; the original v1 Sheet is kept unchanged.
++The owner does it, step by step as in `docs/v2/guides/GO-LIVE-SHEET.md`; the code is `Migrate.gs`. The new shop gets a new Sheet,
++script and address, and the old ones stay as they are until step 13 of the guide (R-59).
++
++- **First set-up** makes the tabs with `ENV` `production`, after a check of the Script Properties. It never touches a tab that holds something.
++- The owner copies the old tab into the new Sheet as `Old orders`. **Old orders: try first** shows counts, sums and row numbers and
++  changes no cell. **Old orders: bring in** writes OrderItems, then Orders (`channel` = `legacy`), in parts of 50 orders for each hold
++  of the lock, then Customers with the functions of Mark paid, and compares old with new. What is there is found by `ref`,
++  `createdAt` and `total`, so a run that broke off, or a second copy days later, brings only the rest (R-45).
++- A row whose reference, time, phone, amounts or status cannot be read safely stays out and is named by its row number.
++- `statusAt` is the time of the order: the old Sheet has no other. `paidAt`, `shippedAt`, `paymentRef`, `slug` and `pieces` stay empty.
++- The daily job never closes an order with `channel` `legacy`, and the digest does not list it.
++- The off-site log (IN-12) is not part of it: no column layout is known.
+ 
+ ## 10. Tests
+ 

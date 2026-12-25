@@ -1,0 +1,28 @@
+diff --git a/apps-script/Menu.gs b/apps-script/Menu.gs
+index 1028a59..c574443 100644
+--- a/apps-script/Menu.gs
++++ b/apps-script/Menu.gs
+@@ -22,6 +22,10 @@ function onOpen() {
+     .addSeparator()
+     .addItem('Set up the daily jobs', 'setUpDailyJobs')
+     .addSeparator()
++    .addItem('First set-up: make the tabs', 'makeLiveTabs')
++    .addItem('Old orders: try first', 'tryOldOrders')
++    .addItem('Old orders: bring in', 'bringInOldOrders')
++    .addSeparator()
+     .addItem('Test Sheet: make missing tabs', 'migrateTestSheet')
+     .addItem('Test Sheet: empty all tabs', 'resetTestSheet')
+     .addToUi();
+diff --git a/tests/gs/harness.mjs b/tests/gs/harness.mjs
+index b8410da..06eb59c 100644
+--- a/tests/gs/harness.mjs
++++ b/tests/gs/harness.mjs
+@@ -448,7 +448,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON,
+   for (const f of files) vm.runInContext(sources?.[f] ?? gsSource(f), ctx, { filename: `apps-script/${f}` });
+ 
+   // Each of these is started by Google as a run of its own.
+-  const byOwner = ['logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings'];
++  const byOwner = ['makeLiveTabs', 'tryOldOrders', 'bringInOldOrders', 'logOffsiteOrder', 'makePaymentLink', 'openOrders', 'closeOrders', 'migrateTestSheet', 'resetTestSheet', 'markPaid', 'undoMarkPaid', 'markShipped', 'setUpDailyJobs', 'checkBeforePublish', 'publishSite', 'isItLive', 'restoreSettings'];
+   for (const f of ['doPost', 'doGet', 'onOpen', 'onEdit', 'dailyJob', 'nightlyJob', ...byOwner]) {
+     if (!ctx[f]) continue;
+     const work = ownRun(ctx[f]);
