@@ -29,11 +29,14 @@ The design is `docs/v2/architecture/lld/LLD-06-BACKEND.md`, the messages are in 
 | `Paid.gs`, `Shipped.gs` | **Mark paid** and **Mark shipped** |
 | `Edit.gs` | the times, when you change a status by hand |
 | `Jobs.gs`, `Scan.gs` | the job of each morning with its email, and the check of each night |
+| `Backup.gs` | the weekly backup, and **Back up now** |
+| `Erase.gs` | **Erase a customer** |
 | `Actions.gs` | visit events, campaign places, settings and reviews for the build |
 | `Sheet.gs` | the tabs, and the only place that writes cells |
 | `Counters.gs`, `Tokens.gs`, `Log.gs` | limits, tokens, the Log tab |
 | `SettingsCheck.gs` | the check of Settings and approved reviews |
 | `Publish.gs`, `Live.gs`, `Restore.gs` | **Check** and **Publish**, **Is it live?**, **Restore settings** |
+| `Migrate.gs` | the tabs of the live Sheet, and bringing in the orders of the old shop |
 | `Menu.gs` | the "Tantu Kala" menu in the Sheet |
 
 ### Setup list
@@ -53,6 +56,8 @@ Open the Sheet and choose **Extensions → Apps Script**; that is the editor. Th
 | `NOTIFY_EMAIL` | who gets emails about orders from the old checkout; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email is sent** |
 | `OWNER_EMAIL` | who gets an email for each order from the new checkout and for each custom or bulk request; more than one with commas. The launch checklist (LAUNCH-CHK) sets it for the live shop | **no order email and no daily list is sent**. **Take orders on the site** warns you |
 | `DEPLOY_HOOK_TEST`, `DEPLOY_HOOK_PRODUCTION` | one of the two, see [Setup, by Suhas only](#setup-by-suhas-only) below | **Publish** refuses |
+| `LAST_BACKUP_ORDERS`, `BACKUP_REFS_1`, `_2`, … | nothing: the script writes there how many orders the last backup had, and their references | the morning email cannot say that orders are gone, until the next backup |
+| `LAST_BACKUP` | nothing: the script writes there when the last good backup was made | the next night makes a backup, and until then the morning email says that there is none |
 | `LAST_PUBLISHED` | nothing: the script makes it at the first **Publish**. Never change or delete it. It proves which settings were published | no new build of the site works, and the site stays as it is. Look at **Settings**, then choose **Publish**: that makes it again |
 
 This makes a random secret of 32 bytes. Run it in a terminal on the laptop, once for each secret, and copy what
@@ -75,6 +80,20 @@ a `PAY_TOKEN_SECRET` that is too short. Setting `ORDERS_OPEN` by hand skips that
 
 Running it again changes nothing. **Test Sheet: empty all tabs** empties these ten tabs and keeps the old
 rows in archive tabs. "Orders v1" stays as it is. Both refuse on any other Sheet.
+
+### The live Sheet, and the orders of the old shop
+
+Suhas does this, step by step as in `docs/v2/guides/GO-LIVE-SHEET.md`. The menu items:
+
+| Menu item | What it does |
+| --- | --- |
+| **First set-up: make the tabs** | only with `ENV` `production`. Names each Script Property that is missing, wrong or an example, then makes the ten tabs. It never moves, empties or renames a tab that holds something |
+| **Old orders: try first** | reads the tab `Old orders`, a copy of the old tab "Orders", and shows counts, sums and row numbers. It changes nothing |
+| **Old orders: bring in** | the same, then asks, brings them in, works out **Customers**, and compares every order of the old tab with **Orders**. "Finished" means that none is missing. It names orders whose status is further on in the old tab, and never changes them. Once more is harmless: it brings only what is not there |
+
+Old orders have `legacy` in `channel`. The daily job never closes them, and no list or reminder names them, because their status
+may be behind. Otherwise they are orders like all others: Mark paid, Mark shipped, the nightly check and the customer's lookup work.
+**Log** has a row `migrate` for each run: `OK`, or `STOPPED` after a fault. Then choose the item once more.
 
 ### Check it
 
@@ -314,7 +333,7 @@ folder for the next requests, and the old photos stay where they are.
 | `DRIVE` for every photo | 1. Look at [one.google.com/storage](https://one.google.com/storage): is it full? 2. In the editor, is **Drive** in the list under **Services**? If not: **+**, **Google Drive API**, version **v3**, **Add**. 3. Give the permission again: see "Give the Drive permission" |
 | `PHOTO_MOVED` in **Log** | the customer was asked to try again, and that puts the photo right. But another row may have got its link. Open **File → Version history** at that time: in **Requests** put back the old `photosFolderUrl` of a row whose link opens a folder with another number, in **Uploads** the old `fileId`, also when it was empty |
 
-**Delete a request with its photos** (when a customer asks for it):
+**Delete the photos by hand** (the customer asks for it: use **Erase a customer** below, it does all of this):
 
 1. Open `photosFolderUrl` in its row. The name of the folder is the number of the request.
 2. In "Tantu Kala photos" delete only the folder whose name is the number of this request, never "Tantu Kala photos" itself. Then delete that one folder in Drive's **Bin** too, or it stays there for 30 days.
@@ -336,7 +355,7 @@ Choose **Tantu Kala → Set up the daily jobs** once, **from one Google account 
 let the script run when you are not there. Twice is harmless; from a second account every job would run twice.
 From two accounts the morning email can also come twice, when both start in the same moment.
 
-**Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired`, and quotes the day after their last
+**Each morning, between 9:00 and 9:30,** orders nobody paid for 72 hours become `Expired` (not those of the old shop), and quotes the day after their last
 day, with their request. An order that says `Payment claimed` never does. Then comes one email, only when there is something in it. A very
 long one comes in parts:
 
@@ -352,11 +371,14 @@ long one comes in parts:
 | The limit of a day was reached | later customers were sent to WhatsApp: look there. Many requests that make no sense mean an attack: set `REQUESTS_OPEN` to `false` for a while |
 | Messages that were refused | nothing, when there are few. Many can mean an attack: **Stop orders on the site** |
 | Something went wrong this morning | do what the line says |
+| No good backup of the Sheet in the last 8 days | choose **Back up now**. If that fails, see "Backup" below. The line comes each day until there is one |
+| Orders are gone, or there are fewer orders than a backup of the last days has | it names up to ten of them and the day of the backup that has them. You deleted them yourself: nothing. Otherwise see "Get one row back" or "Bring back everything" under "Backup", before you change anything. The line stays for one to two weeks; that backup goes after 55 days |
 
 **Each night, at about 23:30,** the script looks for rows that cannot be right: a wrong status, a total that does not add
 up, an order without items, `Paid` without a number, one number on two orders, a number on an order that is not paid (not `Cancelled`: that is a refund), a copied row with old times, a photo that is
 missing. It repairs nothing and sends one email that says what to do. The same list comes again only when something in it changes, or
 after a week. A missing photo is named for a week only: ask the customer to send it on WhatsApp. Log rows older than 90 days are deleted.
+Once a week it also makes a backup, see "Backup" below.
 
 If a job fails, Google sends an email about it to the account that set it up, and **Log** has a row `dailyJob` or `nightlyJob`:
 
@@ -371,6 +393,7 @@ If a job fails, Google sends an email about it to the account that set it up, an
 | `CUSTOMER_NOT_SET` | the same for one customer: do what the email says |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
+| `BACKUP_FAILED` | no backup was made, or an old one could not be removed; the earlier ones are still there, and the next night tries again. See "Backup" below |
 
 What to know when you work in these tabs:
 
@@ -385,6 +408,85 @@ What to know when you work in these tabs:
 - **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
   the customer was asked to try again. Nothing counts these rows. The nightly email names them until you delete them.
 
+### Backup
+
+Once a week the nightly job saves the whole Sheet as an Excel file (`.xlsx`) in your Google Drive, in "Tantu Kala backups" (the
+test copy: "Tantu Kala backups (test)"). The name says when: `Tantu Kala backup 2026-01-31 2330`. **Back up now** in the menu makes one at once:
+do that before you change a lot by hand. The script opens each new file again and compares it, row by row in number and byte by byte
+with what Drive holds. A good backup goes only when it is 55 days old and there is a newer good one, never because there are many.
+Only the nightly job removes one; **Back up now** never does.
+
+- **Only from the Google account that deployed the script and set up the daily jobs.** The backups are in its Drive. From another account
+  the menu item refuses, unless somebody set up the daily jobs there too.
+- **No email says that cells were emptied**, such as all names: the script cannot tell that from "Erase a customer". Did you do that by mistake?
+  Go back at once with **File → Version history**, or take a backup from before, within 55 days.
+- **Do not share the folder.** Each file has the name, phone and address of every customer.
+- Do not rename a file: the script would never remove it, and the details of a customer you erased would stay in it.
+- "(not checked)" in a name: that run broke off. Do not use it. The script removes it later.
+- `Log` and `PriceList` are not in it, nor the photos, the script and its properties. For what you changed an hour ago,
+  **File → Version history** is the better way.
+
+**Look into a backup:** open the folder in Google Drive and double-click the file. It opens in Google Sheets, on its own: nothing in
+the shop changes.
+
+**Get one row back:** open the backup, find the row, and select its cells from column A to the last one with something in it. Copy. In the
+shop's Sheet click column A of an empty row at the end of the same tab and paste with **Ctrl+Shift+V** (values only: the lists and colours of the tab stay). For an order do the same with its rows in **OrderItems**. The first rows of both tabs
+must be the same.
+
+**Bring back everything** (the Sheet was damaged):
+
+1. **Tantu Kala → Stop orders on the site**. Set `REQUESTS_OPEN` to `false` (setup list).
+2. First look at **File → Version history** of the shop's Sheet: one step there is often enough, and newer than any backup.
+3. Open the backup you want and look: are the orders in it? Leave it open.
+4. Choose **Back up now**, so that the orders since the last backup are kept too. If it refuses, go on.
+5. For each tab of the backup from step 3: click cell A1, press Ctrl+A until everything is selected, copy, click cell A1 of the same
+   tab in the shop's Sheet, and paste with **Ctrl+Shift+V** (values only). Rows below the pasted ones are from the damaged state: compare them, then delete them.
+6. Add the orders that came after that backup: they are in the file of step 4 and in your emails.
+7. Did you erase a customer since then? In **Log** look for `erase`: it has their references. Erase them again.
+8. Look at one order: its total stands at the right like a number, `createdAt` is a time. Then open the shop again.
+
+**No backup was made:** is your Google storage full ([one.google.com/storage](https://one.google.com/storage))? Otherwise the same steps as for `DRIVE` for every photo,
+under "Custom and bulk requests". With very many orders the run can take longer than the six minutes that Google allows: tell Suhas.
+
+### Erase a customer
+
+For a customer who asks you to delete their details. **Tantu Kala → Erase a customer**, on a computer, and **only from the Google account
+that deployed the script and set up the daily jobs**: the photos are in its Drive, and another account does not see them.
+Do it only if the message came from this phone.
+
+1. Type the phone. The window says how many orders, requests, photos, reviews and rows in **Customers** belong to it, with their references.
+   It finds the phone with `+91`, with 0 and with spaces, in the archive tabs and in **Orders v1** too.
+2. Type the phone once more. Now it erases. There is no way back.
+3. Is an order paid and not delivered, or does somebody say they paid? Then it asks once more. **No** changes nothing at all: choose the item
+   again after the delivery.
+4. The last window has your part: copy the search into Gmail and delete the emails, there and in the Bin. The script cannot see your
+   emails. Do this in each mailbox that gets the emails of the shop. Look into WhatsApp and Instagram too.
+
+| Goes | Stays |
+| --- | --- |
+| name, phone, address, pincode, city, state, email, company | reference, pieces, amounts, dates |
+| note, gift message, choices for a piece, description, budget, occasion, tracking number, `ownerNotes` | payment number, status, courier, how they found the shop |
+| the photos, for good | the totals in **Customers**, without name and phone |
+| the text and name of a review; it is no longer approved | its stars |
+| items of the old shop that are one text as you typed it | their number and amount |
+
+An unpaid order becomes `Cancelled` and an open request `Declined`, so no list asks you to write to this customer.
+
+- **It says "It is not finished":** choose the item again with the same phone. It goes on where it stopped. If it then finds nothing, all of it is erased in this Sheet.
+- **It says "bring in first":** old orders of this customer are in the tab `Old orders` and not in **Orders** yet. Bring them in, erase again, then delete that tab.
+- **The old Sheet still has everything** of a customer who ordered in the old shop. Delete the rows with their phone there by hand, in the tab **Orders**, before you copy that tab again.
+- **"Photos not found":** they were deleted before, or are in the Drive of another account. Search the Drive of the account that set up the shop for the
+  number of the request. Their rows in **Uploads** and the link in the request stay, so that you can look.
+- **"The status of a row is not on the list":** nothing was changed. Choose the right status in that cell, then start again.
+- **It names places where the phone also stands:** a note in the row of somebody else, or a tab of your own. The script leaves those alone.
+- **A reference in rows of two phones** (a copied row): pieces, review and photos of that reference are left alone. Look yourself.
+- **Was their review on the site?** Choose **Publish**.
+- **Columns you added yourself** are not emptied. Look there.
+- The weekly backups lose the details within 8 weeks, but only as long as the weekly backup works: an old one goes when there is a newer good one. After you bring back an older backup, erase the customer again. The old text is also in
+  **File → Version history**: Google has no button to delete that. Tell the customer so if they ask.
+- A refund for an erased order: Mark paid and `Cancelled` work, but the totals in **Customers** stay as they are.
+- **Log** keeps a row `erase` with the time and the references, for 90 days. `STARTED` without `OK` after it means that the run broke off.
+
 ### Tests
 
 `npx vitest run tests/gs` runs every file here in Node, with stand-ins for Google's services.
@@ -392,7 +494,7 @@ What to know when you work in these tabs:
 ## v1: the script the live shop uses today
 
 **Leave the live v1 copy as it is.** v2 gets a new Sheet, a new script and a **new** web-app address
-(launch checklist). The old address stays live for people who still have the old page open, until the new
+(launch checklist, and `docs/v2/guides/GO-LIVE-SHEET.md` for the steps). The old address stays live for people who still have the old page open, until the new
 site has been live for 7 days and no order has reached the old one for 2 days (THREATS R-59). The steps
 below are for the test copy.
 

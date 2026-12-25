@@ -194,6 +194,21 @@ function addRows_(tab, rows) {
 }
 
 /**
+ * Adds many rows at the end in one write: all of them or none. Only for bringing in old orders, where one call for each
+ * row takes too long. Unlike appendRow it writes by place, so nobody may work in the Sheet meanwhile. Only inside the lock.
+ */
+function addRowsAtOnce_(tab, rows) {
+  checkColumns_(tab);
+  const cells = rows.map(function (row) {
+    return toCells_(tab.name, row);
+  });
+  const last = tab.sheet.getLastRow();
+  const missing = last + cells.length - tab.sheet.getMaxRows();
+  if (missing > 0) tab.sheet.insertRowsAfter(tab.sheet.getMaxRows(), missing);
+  tab.sheet.getRange(last + 1, 1, cells.length, TABS_[tab.name].length).setValues(cells);
+}
+
+/**
  * Writes cells of one row, given as column: value. The columns lie side by side, so that it is one write:
  * all of them or none. Only inside the lock, right after the row was looked up.
  */
@@ -216,6 +231,15 @@ function setColumn_(tab, row, column, values) {
     return [cell_(value)];
   });
   tab.sheet.getRange(row, columnIndex_(tab.name, column) + 1, cells.length, 1).setValues(cells);
+}
+
+/**
+ * Writes cells side by side in one row of any tab, also an archive, in one write. For "Erase a customer", which finds
+ * the columns by the first row. Only inside the lock, right after the row was read.
+ */
+function setCellsAt_(sheet, row, column, values) {
+  const cells = values.map(cell_);
+  sheet.getRange(row, column, 1, cells.length).setValues([cells]);
 }
 
 /** Deletes rows of the Log from before this time (R-19). No other tab loses rows. Only inside the lock. */
@@ -320,7 +344,6 @@ function fillNewTab_(sheet, name) {
   const missing = columns.length - sheet.getMaxColumns();
   if (missing > 0) sheet.insertColumnsAfter(sheet.getMaxColumns(), missing);
   const rows = sheet.getMaxRows() - 1;
-  sheet.getRange(1, 1, 1, columns.length).setValues([columns.map(cell_)]).setFontWeight('bold');
   sheet.setFrozenRows(1);
   columns.forEach(function (column, i) {
     if (TIME_COLUMNS_.indexOf(column) === -1) return;
@@ -334,6 +357,8 @@ function fillNewTab_(sheet, name) {
     sheet.getRange(2, columns.indexOf('status') + 1, rows, 1).setDataValidation(rule);
   }
   if (name === 'PriceList') sheet.hideSheet();
+  // Last: without its first row a tab counts as not made, so after a fault the next try does all of this again.
+  sheet.getRange(1, 1, 1, columns.length).setFontWeight('bold').setValues([columns.map(cell_)]);
 }
 
 /** Sheets asks "are you sure" before a change to the first row or to a column that is not the owner's (B-5). */
