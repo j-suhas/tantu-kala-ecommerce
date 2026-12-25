@@ -12,8 +12,12 @@ var QUOTABLE_ = ['New', 'Quoted', 'Expired'];
 
 var QUOTE_COLUMNS_ = [
   'key', 'ref', 'status', 'name', 'phone', 'address', 'pincode', 'city', 'state', 'channel', 'createdAt', 'itemsSubtotal', 'discount',
-  'delivery', 'wrapFee', 'total', 'claimedAt', 'paymentRef', 'quoteValidUntil',
+  'delivery', 'wrapFee', 'total', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'ownerNotes',
 ];
+
+var NUMBER_WORDS_ =
+  'Type one in "id", in capital letters: RQ, the day and four signs, like RQ-260101-AAAA. The four signs are letters or digits, but not 0, 1, I or O, ' +
+  'because they look alike. Then choose Quote a request again.';
 
 function quoteRequest() {
   ownerTask_(QUOTE_, quoteARequest_);
@@ -50,27 +54,41 @@ function chosenRequest_(ui) {
   const range = sheet.getName() === 'Requests' ? sheet.getActiveRange() : null;
   const row = range && range.getNumRows() === 1 ? readRowAt_(tab, range.getRow())[0] : null;
   if (row && row.id !== '') return row.id;
+  const isFilled = row && ['name', 'phone', 'description'].some(function (column) {
+    return row[column] !== '';
+  });
+  if (isFilled) say_('Nothing was changed: the request in row ' + row.row + ' has no number. ' + NUMBER_WORDS_);
   const typed = ask_(ui, QUOTE_, 'No request is selected. Type its number from the column "id" in Requests, for example RQ-260101-AAAA.');
   return typed === null ? null : typed.toUpperCase();
 }
 
 /**
- * What stands in the Sheet now, or a refusal: { request, order, isOpen, customer, others, print }. order: the last one
- * made from this request, or null. isOpen: Placed or Expired, so it can be renewed or has to be cancelled first. print:
- * changes when anything changes that the windows show.
+ * What stands in the Sheet now, or a refusal: { request, order, isOpen, highest, customer, others, print }. order: the one
+ * that counts for this request, else the last one, or null. isOpen: Placed or Expired, so it can be renewed or has to be
+ * cancelled first. highest: the highest number that Orders shows for this request. print: changes when anything changes
+ * that the windows show.
  */
 function readQuote_(id) {
   const request = findRequest_(openTab_('Requests'), id);
   checkRequest_(request);
   const orders = readRows_(openTab_('Orders'), QUOTE_COLUMNS_);
-  const mine = orders.filter(function (row) {
-    return String(row.key).indexOf(quoteKey_(id)) === 0;
+  // By the number in the key: the tab can be sorted by anything.
+  const mine = ordersOf_(orders, id).sort(function (a, b) {
+    return quoteNumber_(a, id) - quoteNumber_(b, id);
   });
+  checkCopies_(request, orders, mine);
   checkLinked_(request, orders, mine);
-  // Without a payment, Cancelled is over. All others count, also a refund.
-  const alive = mine.filter(function (row) {
-    return row.status !== 'Cancelled' || row.paymentRef !== '';
+  let alive = mine.filter(function (row) {
+    return row.status !== 'Cancelled';
   });
+  // A refund counts only when nothing else does: it may be that of an order that was replaced.
+  if (alive.length === 0) {
+    alive = mine
+      .filter(function (row) {
+        return row.paymentRef !== '';
+      })
+      .slice(-1);
+  }
   if (alive.length > 1) {
     say_(
       'Nothing was changed: ' + id + ' has more than one order that is not cancelled: ' + refsOf_(alive) +
@@ -80,6 +98,11 @@ function readQuote_(id) {
   const order = alive[0] || mine[mine.length - 1] || null;
   if (alive[0]) checkQuotable_(order, id);
   const customer = quoteCustomer_(request, order);
+  const notes = [];
+  orders.forEach(function (row) {
+    notes.push(row.key, row.ownerNotes);
+  });
+  const highest = highestNumber_(notes, id);
   const shown = ['key', 'type', 'quantity', 'budget', 'neededBy', 'description', 'cart', 'status', 'orderRef'].map(function (column) {
     return request[column];
   });
@@ -87,18 +110,98 @@ function readQuote_(id) {
     request: request,
     order: order,
     isOpen: alive.length === 1,
-    count: mine.length,
+    highest: highest,
     customer: customer,
     others: orders.filter(function (row) {
       return mine.indexOf(row) === -1 && wholePhone_(row.phone) === customer.phone && row.status !== 'Cancelled' && row.status !== 'Expired';
     }),
-    print: JSON.stringify([shown, customer, mine.length, order && Object.assign({}, order, { row: 0 })]),
+    print: JSON.stringify([shown, customer, highest, order && Object.assign({}, order, { row: 0, ownerNotes: '' })]),
   };
 }
 
 /** How the key of each order starts that was made from this request. */
 function quoteKey_(id) {
   return 'quote:' + id + ':';
+}
+
+/** The rows of Orders that were made from this request. */
+function ordersOf_(orders, id) {
+  return orders.filter(function (row) {
+    return String(row.key).indexOf(quoteKey_(id)) === 0;
+  });
+}
+
+function quoteNumber_(row, id) {
+  return Number(String(row.key).slice(quoteKey_(id).length)) || 0;
+}
+
+/** The highest number of a quote for this request in these cells: in a key, or in the reason of an own price. */
+function highestNumber_(values, id) {
+  const pattern = new RegExp('quote:' + id + ':([0-9]{1,9})(?![0-9])|(?<![0-9])quote ([0-9]{1,9}) for ' + id, 'g');
+  let highest = 0;
+  values.forEach(function (value) {
+    if (typeof value !== 'string' || value.indexOf(id) === -1) return;
+    Array.from(value.matchAll(pattern)).forEach(function (found) {
+      highest = Math.max(highest, Number(found[1] || found[2]));
+    });
+  });
+  return highest;
+}
+
+/**
+ * The number after the highest one that was used and can still be seen: in Orders, or in a tab of the owner where she
+ * moved rows, such as an archive. A row that comes back from there must not meet another one with its key.
+ */
+function nextNumber_(seen) {
+  let highest = seen.highest;
+  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sheet) {
+    if (own_(TABS_, sheet.getName())) return;
+    allCells_(sheet).forEach(function (row) {
+      highest = Math.max(highest, highestNumber_(row, seen.request.id));
+    });
+  });
+  return highest + 1;
+}
+
+/** A row of Orders that was copied, and still has the key or the reference of the first one. */
+function checkCopies_(request, orders, mine) {
+  mine.forEach(function (row, i) {
+    if (!matches_('orderRef', String(row.ref))) {
+      say_(
+        'Nothing was changed: row ' + row.row + ' of Orders was made from ' + request.id + ', but its "ref" is empty or cannot be right. ' +
+          'Put it back from File, Version history, then choose Quote a request again.',
+      );
+    }
+    const places = orders.filter(function (other) {
+      return other.ref === row.ref;
+    });
+    if (places.length > 1) {
+      say_(
+        'Nothing was changed: ' + row.ref + ' is in two rows of Orders, ' + rowsOf_(places) + '. One is a copy. In the copy give "ref" another last letter, from A to H, and empty "key". ' +
+          'Then choose Quote a request again.',
+      );
+    }
+    const twin = mine[i + 1];
+    if (!twin || twin.key !== row.key) return;
+    const first = [row, twin].filter(function (one) {
+      return one.ref === request.orderRef;
+    })[0];
+    say_(
+      'Nothing was changed: ' + row.ref + ' and ' + twin.ref + ' have the same "key" in Orders, ' + rowsOf_([row, twin]) + '. One is a copied row. Empty "key" in the copy' +
+        (first ? '. ' + first.ref + ' stands in orderRef of ' + request.id + ', so the copy is the other one' : '') + '. Then choose Quote a request again.',
+    );
+  });
+}
+
+function rowsOf_(rows) {
+  return (
+    'rows ' +
+    rows
+      .map(function (row) {
+        return row.row;
+      })
+      .join(' and ')
+  );
 }
 
 /** The request that this order was made from, or ''. */
@@ -127,7 +230,7 @@ function findRequest_(tab, id) {
 
 function checkRequest_(request) {
   if (!matches_('requestId', String(request.id))) {
-    say_('Nothing was changed: the number of this request is not like RQ-260101-AAAA. Put the right one in "id", then choose Quote a request again.');
+    say_('Nothing was changed: the number of this request cannot be used. Put the right one in "id". ' + NUMBER_WORDS_);
   }
   if (QUOTABLE_.indexOf(request.status) !== -1) return;
   const steps = {
@@ -220,7 +323,7 @@ function askQuote_(ui, seen) {
 
 /** Text of a customer on one line, so that it cannot look like a line of ours. */
 function short_(value, max) {
-  const signs = Array.from(clean_(String(value).replace(/\n/g, '; '), 'line'));
+  const signs = Array.from(oneLine_(String(value).replace(/\n/g, '; ')));
   return signs.length > max ? signs.slice(0, max - 1).join('') + '\u2026' : signs.join('');
 }
 
@@ -358,13 +461,14 @@ function saveQuote_(seen, channel, price) {
 /** The work for saveNew_: that of an own price in Log off-site order, with the key and the place of the request. */
 function quoteWork_(seen, channel, price, now) {
   const { request, customer } = seen;
+  const number = nextNumber_(seen);
   const text = short_([request.description, request.cart].filter(Boolean).join('\n'), 200) || 'Quote for ' + request.id;
   const draft = {
-    key: quoteKey_(request.id) + (seen.count + 1),
+    key: quoteKey_(request.id) + number,
     channel: [channel],
     lines: [],
     other: { text: text, pieces: piecesAsked_(request).count },
-    own: { goods: price.goods, delivery: price.delivery, reason: 'quote for ' + request.id + (seen.isOpen ? ', in place of ' + safeRef_(seen.order) : '') },
+    own: { goods: price.goods, delivery: price.delivery, reason: 'quote ' + number + ' for ' + request.id + (seen.isOpen ? ', in place of ' + safeRef_(seen.order) : '') },
     extras: {},
   };
   Object.assign(draft, { name: customer.name, phone: customer.phone, address: customer.address, pincode: customer.pincode });
@@ -415,4 +519,33 @@ function savedQuoteWords_(seen, saved, isRenewed) {
     text += '\n\n' + ((err && err.tell) || 'The payment link could not be made just now: choose Make payment link for it.');
   }
   return text;
+}
+
+/* ------------------------------ The other orders of the same request ------------------------------ */
+
+/**
+ * For Mark paid: is another order of the same request still open, or does the request not learn by itself that it is paid,
+ * because it names the other one? Gives { before, after } for the windows, both '' when there is nothing to do.
+ */
+function siblingWords_(order) {
+  const id = quotedIn_(order);
+  if (id === '') return { before: '', after: '' };
+  const open = ordersOf_(readRows_(openTab_('Orders'), ['ref', 'key', 'status']), id).filter(function (row) {
+    return row.ref !== order.ref && (row.status === 'Placed' || row.status === 'Payment claimed');
+  });
+  const request = readRows_(openTab_('Requests'), ['id', 'status', 'orderRef']).filter(function (row) {
+    return row.id === id;
+  })[0];
+  const steps = [];
+  if (open.length > 0) steps.push('set ' + refsOf_(open) + ' to Cancelled');
+  if (request && request.status !== 'Accepted' && request.orderRef !== order.ref) steps.push('set ' + id + ' in Requests to Accepted');
+  if (steps.length === 0) return { before: '', after: '' };
+  const isClaimed = open.some(function (row) {
+    return row.status === 'Payment claimed';
+  });
+  const what =
+    '\n\nThis order was made from ' + id + '.' + (open.length > 0 ? ' For the same request ' + refsOf_(open) + ' is open too.' : '') +
+    (isClaimed ? ' The customer says that one is paid as well. Is the money there twice? Then choose Mark paid for it too, before you cancel it, and send that money back.' : '');
+  const end = steps.join(', and ') + (open.length > 0 ? '. Otherwise the customer is asked to pay again.' : '.');
+  return { before: what + ' When this payment is saved, ' + end, after: what + ' Now ' + end };
 }

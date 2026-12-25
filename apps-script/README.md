@@ -218,7 +218,10 @@ Now **Orders** has a row at that price, and the request is `Quoted`. In `ownerNo
 **Mark paid** for that order: the request becomes `Accepted`. If nobody pays, both become `Expired` on the morning after the last day.
 
 **No address in the request?** The order is saved without one. Ask the customer, and type address and pincode in the row of the order.
-Is a name, phone or address wrong? Before the first quote correct it in **Requests**, after that in the row of the order.
+Is a name or address wrong? Before the first quote correct it in **Requests**, after that in the row of the order.
+
+**Is the phone wrong?** Correct `phone` in the row of the request **and** in the row of its order. Did **Customers** get a row with the wrong phone
+from this order, with no paid orders? Correct `phone` there too. Otherwise **Erase a customer** finds only a part. When the order is paid already, follow "Wrong phone on a paid order" under Undo Mark paid.
 
 **Once more for the same request.** First look in your UPI app: the customer may have paid already.
 
@@ -232,6 +235,22 @@ paid, look in your UPI app and choose **Mark paid**. No money there? Set the ord
 
 The window can say that Google did not answer. Then choose **Quote a request** once more for the same request, and type the same price. It
 goes on from there and never leaves two open orders. Leave `key` in these rows as it is: it is how the script knows the order again.
+Only in a **copied** row empty it, and give the copy another `ref`. The window refuses until that is done, and names both rows.
+
+**The customer pays the old order after all.** Choose **Mark paid** for the order they paid. The window names the other open order of the same
+request: set that one to `Cancelled`, and the request to `Accepted`.
+
+**A request from WhatsApp or the shop** can go in **Requests** too. Leave `key` empty and fill in:
+
+| Column | What to type |
+| --- | --- |
+| `id` | `RQ`, the day and four signs, like `RQ-260131-AAAA`. The four are capital letters or digits, but not 0, 1, I or O. Each number only once |
+| `type` | `custom` or `bulk` |
+| `createdAt` | the time, like 2026-01-31 09:30 |
+| `name`, `phone` | the customer |
+| `quantity`, `description` | how many pieces, and what |
+| `address`, `pincode` | if you know them |
+| `status` | `New` |
 
 It needs the same set-up as a payment link, and says so before you type a price. It works while orders and requests of the site are
 switched off.
@@ -407,7 +426,7 @@ long one comes in parts. Lists that come again each day stop at 30 lines. In the
 | Payment claimed, not checked yet | look in your UPI app, then Mark paid |
 | New orders since the last list | compare with your emails: an order without one is only here |
 | Not paid yet | send the customer a WhatsApp reminder. Each order is here once, one day after it was placed |
-| Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed` |
+| Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed`. For a quote choose **Quote a request** instead. For your own price without a request, first type a new last day in `quoteValidUntil`, like 2026-01-31 |
 | Quotes that end soon | send a reminder. A quote is here on its last two days |
 | Requests without an answer | answer them |
 | The limit of a day was reached | 300 orders, 100 requests or 200 photos came in on that day. Later customers were sent to WhatsApp: look there. Many that make no sense mean an attack: choose **Stop orders on the site**, or for requests set `REQUESTS_OPEN` to `false` for a while |
@@ -417,7 +436,7 @@ long one comes in parts. Lists that come again each day stop at 30 lines. In the
 | Orders are gone, or there are fewer orders than a backup of the last days has | it names up to ten of them and the day of the backup that has them. You deleted them yourself: nothing. Otherwise see "Get one row back" or "Bring back everything" under "Backup", before you change anything. The line stays for one to two weeks; that backup goes after 55 days |
 
 **Each night, at about 23:30,** the script looks for rows that cannot be right: a wrong status, a total that does not add
-up, an order without items, `Paid` without a number, one number on two orders, a number on an order that is not paid (not `Cancelled`: that is a refund), a copied row with old times, a photo that is
+up, an order without items, `Paid` without a number, one number on two orders, a number on an order that is not paid (not `Cancelled`: that is a refund), a copied row with old times or with the `key` of the other one, a photo that is
 missing. It repairs nothing and sends one email that says what to do. The same list comes again only when something in it changes, or
 after a week. A missing photo is named for a week only: ask the customer to send it on WhatsApp. Log rows older than 90 days are deleted.
 Once a week it also makes a backup, see "Backup" below.
@@ -521,6 +540,8 @@ An unpaid order becomes `Cancelled` and an open request `Declined`, so no list a
   number of the request. Their rows in **Uploads** and the link in the request stay, so that you can look.
 - **"The status of a row is not on the list":** nothing was changed. Choose the right status in that cell, then start again.
 - **It names places where the phone also stands:** a note in the row of somebody else, or a tab of your own. The script leaves those alone.
+- **"Left alone, because the phone there is another one":** an order and its request have two phones, because one was corrected and the other not. The window names the
+  rows. The same customer? Type the phone you just used in `phone` in each of them, and erase again. Somebody else? Leave them.
 - **A reference in rows of two phones** (a copied row): pieces, review and photos of that reference are left alone. Look yourself.
 - **Was their review on the site?** Choose **Publish**.
 - **Columns you added yourself** are not emptied. Look there.

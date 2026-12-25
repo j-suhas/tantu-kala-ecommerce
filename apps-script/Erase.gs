@@ -75,7 +75,7 @@ function eraseCustomer_(ui) {
       'It is not finished: ' + ((err && err.tell) || known || 'Something went wrong at Google.') +
       '\n\nA part of it can be erased already. Choose Erase a customer again with the same phone: it goes on where it stopped. ' +
       (oldRows_(now.tabs, phone).length > 0 ? '' : 'Finds it nothing then? Then all of it is erased in this Sheet.') +
-      '\n\nKeep this for afterwards.' + oldShopWords_(now.tabs, phone) + lostWords_(job) + mailWords_(job)
+      '\n\nKeep this for afterwards.' + halvesWords_(now) + oldShopWords_(now.tabs, phone) + lostWords_(job) + mailWords_(job)
     );
   }
   noteErase_(job, 'OK');
@@ -326,6 +326,68 @@ function hasThisPhone_(value, phone) {
   return new RegExp('(?<![0-9])(?:(?:0?0?91|0)[\\s().\\/_-]*)?' + digits + '(?![0-9])').test(String(value));
 }
 
+/**
+ * A request and the orders made from it, when only a part of them has this phone: it was put right in one row and not in
+ * the other. Gives the places of the others that still hold something of a customer. Read before anything is erased, because
+ * the keys that join them go too. The first save put the wrong phone in Customers as well, so its row is named with them.
+ */
+function otherHalves_(found) {
+  const pairs = [];
+  eachRow_(found.tabs, ['Orders'], function (tab, row) {
+    const id = quotedIn_({ key: inRow_(tab, row, 'key') });
+    if (id !== '') pairs.push(['order ' + idOf_(tab, row), 'request ' + id]);
+  });
+  eachRow_(found.tabs, ['Requests'], function (tab, row) {
+    const ref = String(inRow_(tab, row, 'orderRef'));
+    if (ref !== '') pairs.push(['order ' + ref, 'request ' + idOf_(tab, row)]);
+  });
+  const joined = {};
+  Object.keys(found.orders).forEach(function (ref) {
+    if (ref !== '') joined['order ' + ref] = true;
+  });
+  Object.keys(found.requests).forEach(function (id) {
+    if (id !== '') joined['request ' + id] = true;
+  });
+  // Again and again, because a request can lead to one more order.
+  for (let isMore = true; isMore; ) {
+    isMore = false;
+    pairs.forEach(function (pair) {
+      if (Boolean(own_(joined, pair[0])) === Boolean(own_(joined, pair[1]))) return;
+      joined[pair[0]] = joined[pair[1]] = isMore = true;
+    });
+  }
+  const places = [];
+  const phones = {};
+  eachRow_(found.tabs, ['Orders', 'Requests'], function (tab, row) {
+    const id = idOf_(tab, row);
+    if (!own_(joined, (tab.kind === 'Orders' ? 'order ' : 'request ') + id) || wholePhone_(inRow_(tab, row, 'phone')) === found.phone) return;
+    const isFilled = ERASED_[tab.kind].some(function (column) {
+      return column !== 'key' && column !== 'payloadHash' && inRow_(tab, row, column) !== '';
+    });
+    const name = tab.name + ', ' + (matches_('orderRef', id) || matches_('requestId', id) ? id : 'a row without a right reference');
+    if (!isFilled) return;
+    phones[wholePhone_(inRow_(tab, row, 'phone'))] = true;
+    if (places.indexOf(name) === -1) places.push(name);
+  });
+  found.tabs.forEach(function (tab) {
+    if (tab.kind !== 'Customers') return;
+    tab.rows.forEach(function (row, i) {
+      const phone = wholePhone_(inRow_(tab, row, 'phone'));
+      if (phone !== '' && own_(phones, phone)) places.push(tab.name + ', row ' + (i + 1));
+    });
+  });
+  return places;
+}
+
+function halvesWords_(found) {
+  const halves = otherHalves_(found);
+  if (halves.length === 0) return '';
+  return (
+    '\n\nLeft alone, because the phone there is another one: ' + halves.join(', ') + '. It seems to belong to what you erase here. Is it the same customer? Then type the phone you just used in "phone" ' +
+    'there, in each of these rows, and choose Erase a customer again with that phone.'
+  );
+}
+
 /** Where the phone still stands, outside the rows of this customer. */
 function placesOf_(tabs, phone) {
   const places = [];
@@ -503,12 +565,16 @@ function foundWords_(found, job) {
   const hasMore = oldRows_(found.tabs, found.phone).some(function (row) {
     return !row.isIn;
   });
+  const halves = otherHalves_(found);
   return (
     'With this phone there are ' + listWords_(countOpen_(found, job)) + '.\n' + eraseRefs_(job).join(', ') +
     '\n\nThese rows have ' + (found.names === 1 ? 'one name' : found.names === 0 ? 'no name' : found.names + ' different names') + '. Only if the message came from this phone.' +
     '\n\nName, phone, address, notes (yours in ownerNotes too), what they wrote and chose, the tracking number and the photos are erased. ' +
     'Reference, pieces, amounts, dates and the payment number stay. An unpaid order is cancelled, an open request declined.\n\n' +
     'There is no way back from this menu. Is a note about a refund in ownerNotes? Write it down first, without the name.\n\n' +
+    (halves.length > 0
+      ? 'The phone is another one in ' + halves.join(', ') + ', which seems to belong to these rows. Is it the same customer? Then close this window, type this phone in "phone" there, in each of these rows, and start again. Otherwise it is left alone.\n\n'
+      : '') +
     (hasMore ? 'Old orders of this phone are not in Orders yet: close this window, bring in first, then start again.\n\n' : '') +
     'To erase it, type the phone once more.'
   );
@@ -648,7 +714,7 @@ function doneWords_(before, job) {
   }, '\n\nIt could not be seen whether the phone stands anywhere else. Search the Sheet for it.');
   const old = oldShopWords_(before.tabs, job.phone);
   return (
-    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + lostWords_(job) + places + old + mailWords_(job) +
+    ['Erased: ' + listWords_(count) + '.'].concat(notes).join('\n\n') + halvesWords_(before) + lostWords_(job) + places + old + mailWords_(job) +
     '\n\nThe weekly backups still have the details. Those copies go by themselves within 8 weeks, as long as the weekly backup works. File, Version history has them too: Google has no button to delete that.'
   );
 }
