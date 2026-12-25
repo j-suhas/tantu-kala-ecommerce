@@ -73,10 +73,8 @@ for (const width of [360, 412]) {
       await page.locator('#qty-inc').click();
       await expect(page.locator('#qty')).toHaveValue('3');
       await page.locator('#add-btn').click();
-      const lines = await page.evaluate(() => JSON.parse(localStorage.getItem('tk_cart_v1') || '[]'));
-      expect(lines).toHaveLength(1);
-      expect(lines[0]).toMatchObject({ slug: available.slug, name: available.name, qty: 3 });
-      expect(lines[0].price).toBeGreaterThan(0);
+      // Names and prices are not kept: the cart reads them from the product data.
+      await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem('tk_cart_v2') || '[]'))).toEqual([{ slug: available.slug, qty: 3 }]);
     });
 
     test('no sideways scroll; every tap target at least 44 px; four related products', async ({ page }) => {

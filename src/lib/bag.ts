@@ -3,12 +3,14 @@
  * always come from the product data, never from storage. Every change is announced on `window` as
  * `cart:changed`. No storage problem ever throws.
  */
-import type { CartChangeCause } from './cart.ts';
 import type { CartLine } from './types.ts';
 
 /** The most of one line, as in tests/contracts/contract.json. */
 export const MAX_QTY = 1000;
 export const BAG_EVENT = 'cart:changed';
+/** Why the bag changed. "sync": in another tab. */
+export type CartChangeCause = 'add' | 'remove' | 'qty' | 'clear' | 'sync';
+
 export interface BagChange {
   items: CartLine[];
   cause: CartChangeCause;
@@ -60,6 +62,8 @@ export function slot(area: 'localStorage' | 'sessionStorage', key: string) {
 const KEY = 'tk_cart_v2';
 const stored = slot('localStorage', KEY);
 const v1 = slot('localStorage', 'tk_cart_v1');
+/** This page holds the pieces of version 1, but could not store them: do not add them again. */
+let moved = false;
 
 const NAME = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 const wholePieces = (n: number): number => Math.min(MAX_QTY, Math.max(1, Math.floor(n) || 1));
@@ -87,12 +91,14 @@ function tidy(value: any): CartLine[] {
 }
 
 export function getBag(): CartLine[] {
-  const value = stored.get();
-  if (value !== null) return tidy(value);
-  // No new bag yet: bring the old one over, once.
-  const old = tidy(v1.get());
-  if (old.length && stored.set(old)) v1.clear();
-  return old;
+  const lines = tidy(stored.get());
+  const old = moved ? [] : tidy(v1.get());
+  if (!old.length) return lines;
+  // A bag of version 1, also one that a page left open filled later. It joins this bag once.
+  const all = tidy([...lines, ...old]);
+  if (stored.set(all)) v1.clear();
+  else moved = true;
+  return all;
 }
 
 function announce(items: CartLine[], cause: CartChangeCause): void {

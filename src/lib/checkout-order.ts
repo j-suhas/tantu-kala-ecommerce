@@ -50,7 +50,7 @@ export function buildOrder(input: {
     totals.lines.length === lines.length &&
     totals.lines.every((l, i) => l.slug === lines[i].slug && l.qty === lines[i].qty);
   if (!same || totals.total === null || lines.length > MAX_LINES)
-    return { ok: false, errors: { items: 'Please look at your bag again before you place the order.' } };
+    return { ok: false, errors: { items: 'Please look at your cart again before you place the order.' } };
 
   const errors: Record<string, string> = {};
   const items = lines.map(({ slug, qty, personalisation }, i): CartLine => {
@@ -224,9 +224,9 @@ const failed = (retry: boolean, message: string, known?: true): Step => ({
 });
 
 const NOT_NOW =
-  "We can't take this order on the site just now. Your bag and details are still here. Please send the order on WhatsApp.";
+  "We can't take this order on the site just now. Your cart and details are still here. Please send the order on WhatsApp.";
 const BUSY =
-  "We can't take this order on the site just now. Your bag and details are still here. Send the order on WhatsApp, or try again later.";
+  "We can't take this order on the site just now. Your cart and details are still here. Send the order on WhatsApp, or try again later.";
 /** Also for the page that is loaded again while no answer came (the event `unfinished`). */
 export const UNCONFIRMED =
   "We did not get a confirmation, so please don't pay yet. Try again, and you still get only one order. Or send the order on WhatsApp.";

@@ -75,18 +75,27 @@ square photo for best results in the grid.
 - `whatsapp`: international format, digits only (e.g. `919812345678`).
 - `upi.vpa` + `upi.payeeName`: your UPI ID and display name.
 - `orderCutoffISO` / `rakhiDateISO`: drives the countdown banner.
-- `shipping.flat` / `shipping.freeAbove`: set flat shipping, or leave `0` to confirm it yourself.
-- `shipping.strikethroughFrom`: the "was" shipping price shown struck-through on the cart to signal free shipping (e.g. `49` → "₹49 FREE"); `0` hides it.
-- `delivery.dispatchDays` / `transitDaysMin` / `transitDaysMax`: drives the "Delivery in ~X–Y days" estimate shown on product, cart and pay screens.
-- `coupons.autoOrderValue`: auto-applied order-value discounts (e.g. `{ minSubtotal: 500, percentOff: 20 }` = Extra 20% off orders over ₹500). Stacks on top of per-product `discountPercent`; highest matching tier wins. These rules are also served at `/pricing.json` and re-checked server-side by the Apps Script to catch tampering — so keep the rules here as the single source of truth.
+- `ordering`: `'site'` means customers order and pay on the site. `'whatsapp'` keeps the cart and the totals, and the
+  customer sends the order on WhatsApp. To go back to WhatsApp only, for example while the order script is down, change
+  this one word and publish.
+- `shipping`, `coupons`: do not change these. No page uses them. `/pricing.json` still sends them to the order script of
+  version 1, which checks orders from pages that were left open.
+
+Delivery, gift wrap, offers and bulk limits are in `src/config/settings.mjs`.
 - `url`: set to your live domain before deploying (used for social previews & sitemap).
 
 Security headers (incl. a Content-Security-Policy) ship in **`public/_headers`** and apply automatically on Cloudflare Pages / Netlify. If you add a new external script/style/font/API domain, add it to the matching CSP directive there.
 
 ### 4. Turn on order recording (Sheet + email)
 
-Follow `apps-script/README.md` (5 min), then paste the Web App URL into
-`site.mjs → orderWebhookUrl`. Until you do, the site still works — orders just aren't logged.
+Follow `apps-script/README.md`. The site gets the address of the order script when it is built, as `PUBLIC_API_URL`.
+While `ordering` is `'site'`, a build without that address stops, so a site that cannot save orders never goes online.
+
+- Live site (branch `main`): `PUBLIC_API_URL` and `PUBLIC_ORDER_WEBHOOK_URL` in the committed production settings file.
+- Preview links (every other branch): the build variable `PREVIEW_API_URL` at Cloudflare, with the address of the
+  **test** script. Without it a preview stops too.
+- On your own computer: `npm run uat` needs nothing. It brings its own test sheet. To run `npm run build` yourself, set
+  `PUBLIC_API_URL` first.
 
 ---
 
@@ -106,16 +115,16 @@ previews and the sitemap use the right domain.
 ## Payment note (v1)
 
 Direct UPI, ₹0 fees. Payment confirmation is **manual**: match the incoming UPI credit to
-the order ref (`#TK-…`) in the Sheet, verify the amount, then ship. Automated confirmation
+the order number (`TK-…`) in the Sheet, verify the amount, then ship. Automated confirmation
 via Razorpay is a planned fast-follow (start KYC early — see `MVP-SCOPE.md`).
 
 ## Project map
 
 ```
-src/config/site.mjs      ← all settings you edit
+src/config/              ← all settings you edit (site.mjs, settings.mjs, legal.mjs)
 src/data/products.json   ← the catalog
 src/pages/               ← index, products/[slug], cart (checkout), about, etc.
-src/lib/                 ← cart, order, upi, format
+src/lib/                 ← cart, prices, form checks, upi, order messages
 apps-script/             ← Google order recorder (sheet + email)
 scripts/                 ← image optimization + placeholders
 ```

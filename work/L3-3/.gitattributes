@@ -1,2 +1,0 @@
-# Two of the patches change files that are stored with CRLF. Without this they no longer apply after a checkout.
-*.patch -text

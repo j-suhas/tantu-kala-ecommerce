@@ -16,6 +16,7 @@ const outDir = resolve(process.argv[2]);
 const scenario = process.argv[3];
 // Never the live order address in a test build; and never dist/, which could be deployed.
 process.env.PUBLIC_ORDER_WEBHOOK_URL = 'http://localhost:9/fixture-order';
+process.env.PUBLIC_API_URL = 'http://localhost:9/fixture-order';
 if (outDir === resolve('dist')) throw new Error('A fixture build never goes into dist/.');
 
 const campaign = (id, occasion, start, cutoff, end, bannerText) => ({

@@ -77,7 +77,7 @@ export function arrivesAfterEnd(campaign: Pick<Campaign, 'endISO'>, days: number
   return end === null || !(Number(now) + days * DAY_MS < end);
 }
 
-/** A product, with the stock the cart holds an `available` piece to (`src/scripts/checkout.ts`). */
+/** A product, with the stock the cart holds an `available` piece to (`lineIssues` in components/checkout/view.ts). */
 export type OfferProduct = PricedProduct & { stock?: number | null };
 
 /** The engine's limit for one line. */
