@@ -14,17 +14,25 @@
 
 | Build | Custom before | Custom now | Bulk |
 | --- | --- | --- | --- |
-| Old cart, as the shop is today | 19,418 | 19,250 | 22,948 |
-| New bag on (measured before the last fix) | 20,543 | 20,356 | 24,468 |
+| Old cart, as the shop is today | 19,418 | 19,394 | 23,284 |
+| New bag on (measured before the device fixes) | 20,543 | 20,446 | 24,718 |
 
 ## For the lead
 
-1. `work/L4-2/patches/checkout.patch`: the bulk card and the over-limit notice lead to `/bulk-order/` while the switch is open, else to WhatsApp as today. `git apply --check` accepts it. Tried in a copy: both builds pass, and the closed one holds nothing of it. The browser tests of the checkout did not run with it.
+1. `work/L4-2/patches/checkout.patch`: the bulk card and the over-limit notice lead to `/bulk-order/` while the switch is open, else to WhatsApp as today. `git apply --check` accepts it. Tried in a copy: both builds pass, and the closed one holds nothing of it. `l4-2-checkout.spec.mjs` ran with it on Android: no link while an order is being placed. The other browser tests of the checkout did not.
 2. Before opening: `/bulk-order/` in the URL registry next to `/custom-order/`, and a `bulkOrder()` in `src/lib/urls.ts`.
 3. The bulk form fills itself only when `SITE.ordering` is not `'old'`.
 4. Browser tests: `npx playwright test -c work/L4-2/e2e-proposed/playwright.config.mjs`, with `TK_UAT_SLOT`. `TK_ORDERING=old` runs the one test for the old cart. Not on the slot of an L4-1 run at the same time.
 
-## Test results
+## Fix round 1 (review and device test)
+
+- All points are repaired, each with a test that failed first. The report is `work/L4-2/tests/device.md`. New rulings: 18 to 23.
+- Code commit f2f2891: build, all eight `check:*`, vitest 4,624 passed and 1 todo, `test:uat` 88 passed and 12 known todos.
+- Browser, same commit. Custom: 71 Android, 71 desktop, 70 iPhone and 1 skipped. Bulk: 49 and 1 skipped on each device. Device tests: 5 Android, 4 and 1 skipped on desktop and iPhone.
+- The skipped bulk test is the kept page. In this run Chromium kept both custom pages and then no bulk page. On 78cafaf, one commit earlier, it passed in full on Android.
+- A test of mine failed once on desktop: two of its clicks fell within half a second at one place. It failed 8 of 8 alone, and passed 8 of 8 with a pause.
+
+## Test results before the fix round
 
 - Code commit f7edd62: build, vitest 4,369 passed and 1 todo, all eight `check:*`, `test:uat` 88 passed and 12 known todos.
 - Browser, same commit: custom 71 Android, 71 desktop, 70 iPhone and 1 skipped. Bulk 43 on each device. One bulk test failed on Android and desktop and is skipped on iPhone: the kept page.
