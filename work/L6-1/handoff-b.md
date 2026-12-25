@@ -83,6 +83,10 @@ A real phone, a UPI app, the browser inside WhatsApp, TalkBack and VoiceOver, th
 
 Left as they are: Minor 8 (accepted), Nit 2 (hiding the sentence would move the page) and Nit 3.
 
+Checked on 4c0cabb: build and eight `check:` exit 0, vitest 5,175 passed, 1 todo. This page: android-small 96 passed, 1 skipped; iphone 95, 2 skipped; desktop 84, 13 skipped (desktop ran just before the commit, on the same code). The tester's: 3, 3, and 2 with 1 skipped. Page script 8,461 bytes. No checkout file changed; its built size was not measured again, and `test:uat` and L3-3 were not repeated.
+
+On a laptop, once the warning box shows, the lower edge of the QR code can be below the first screen again.
+
 ## Checked after fix round 1
 
 - Build and all eight `check:`: exit 0. Vitest 5,126 passed, 1 todo. `test:uat` 88 passed, 0 failed, 12 todo (known)
