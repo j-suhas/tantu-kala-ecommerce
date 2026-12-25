@@ -47,3 +47,10 @@ Real phones, TalkBack and VoiceOver, the browsers inside WhatsApp and Instagram,
 - Concept: a closed page can still change the open ones. The first closed build had no word of the new page in it, and yet every page of the shop loaded two stylesheets in place of one.
 - What to check: compare the whole build folder with the one from before, not only the new page's words.
 - Mistakes: a test of the courier link failed on the iPhone engine, passed alone, and failed again. I had already written down a cause without proof (a refused address). Measured, it was the page's own guard against double taps: the test tapped the link 0.2 seconds after "Check status", at the same place. The tests now wait like a person.
+
+## Checked
+
+- Browser, one worker each: 75 of 75 on Android 360, iPhone (WebKit) and desktop.
+- Vitest 4,016 passed, 1 todo. `test:uat` 88 passed, 12 todo. All eight `check:*` pass.
+- Closed build against the build from before: only the build number and time differ.
+- Script of the page: 7,381 bytes gzipped of its own, 12,831 with Preact and shared parts.
