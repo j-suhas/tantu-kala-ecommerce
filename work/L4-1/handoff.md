@@ -33,9 +33,19 @@
 4. `requestMessage` in `src/lib/whatsapp.ts`: let the caller choose the first line. The page cuts it off now.
 5. The browser tests need a build with the switch open. Move them to `tests/e2e/` and `CI_SPECS` once it is open for good.
 
+## For L4-2, bulk requests
+
+First step: a pure move, with no change that a customer or a test can see. Then add the bulk form.
+
+1. The sending (`send`, `sendPhotos`, `retryPhoto`, the kept message, the hour) goes from `RequestApp.tsx` into a hook of its own.
+2. The photo field (picker, list, status, messages) goes into a component of its own.
+3. The field list, limits, labels and the storage slot become a value for each type, so that a custom and a bulk request in one tab never touch each other.
+
+The browser suites of `work/L4-1/` have to pass unchanged after the move.
+
 ## Owner guide
 
-How to open the form, where requests and photos arrive, how to delete a request with its photos, and `[OWNER: how soon we reply]`.
+How to open the form, where requests and photos arrive, how to delete a request with its photos.
 
 ## Checked
 

@@ -43,5 +43,6 @@ test('D5 Enter on the last field (email) does not jump to the Terms link', async
   await open(page, context);
   await id(page, 'field-email').focus();
   await page.keyboard.press('Enter');
-  expect(await page.evaluate(() => document.activeElement.textContent)).not.toContain('Read the Terms');
+  // With no field left the focus is on <body>, and its text holds the words of every link.
+  expect(await page.evaluate(() => document.activeElement.closest('a')?.textContent ?? '')).not.toContain('Read the Terms');
 });

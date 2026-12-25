@@ -30,6 +30,7 @@ for (const size of ['100%', '130%', '200%'])
     await id(page, 'send').click();
     await expect(id(page, 'request-failed')).toBeVisible();
     await expect.poll(() => hidden(page), 'refused').toBe(0);
+    await page.waitForTimeout(550); // two clicks at one place within half a second count as one
     server.plan = (m) => (isUpload(m) ? no('NOT_FOUND') : 1500);
     await id(page, 'retry').click();
     await expect(id(page, 'sending-text')).toBeFocused();

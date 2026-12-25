@@ -12,12 +12,15 @@ side effect of taking one long picture.
 | 2 | Sideways scroll | None in 14 screens at 320, 360, 412, 768 and 1280 px, text at 100% and 200% (`l4-1-look.spec.mjs`) |
 | 3 | Tap targets 44 px | Every button, link and field in those screens, measured |
 | 4 | Reduced motion | Nothing moves while a photo is on its way, and the word "Sending" says it (tested) |
-| 5 | Invented facts | None. How soon the shop replies is a visible `[OWNER: …]` marker. "10 days" is D-07 |
+| 5 | Invented facts | None. No reply time is promised. "10 days" is D-07 |
 | 6 | Photos | Only the customer's own. The pictures use plain colours |
 | 7, 12 | Cards in cards, sticky bars | None added |
 | 8 | Tokens | No new colour or font |
 | 9, 10 | Filler text, struck prices | None. No price and no payment on the page |
 | 11 | Same as the mockup | Table below |
+
+With text at 100%, 130% and 200% the focused line of each screen stands clear of the header (`l4-1-round3.spec.mjs`).
+Forced colours: the bar and the spinner show.
 
 ## Same as the mockup (`custom-order.html`)
 
@@ -30,7 +33,7 @@ side effect of taking one long picture.
 | 5 Form errors | The same | The phone line is the one of `form-checks.ts`, as in the checkout |
 | 6 Sending | The same | Before the first answer: "Sending your words. Keep this page open." |
 | 7 One photo failed | "We have no confirmation for 1 photo" | Ruling 28. Request number added. After a reload: what is known, without the photos |
-| 8 Sent | The same | A line for photos without a confirmation |
+| 8 Sent | "This is not an order yet. We reply on WhatsApp with whether we can make it, and the price." | Ruling 40. A line for photos without a confirmation |
 | 9 Could not send | Title "We do not know if your request arrived" | Ruling 5. The sent words are shown, with "Change what you wrote" and "Clear this page" |
 | 10 Too many | The same, WhatsApp first | The photo limit of the day stays in state 7 (ruling 10) |
 | – | "We may already have your first request" | Ruling 9 |
