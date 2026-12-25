@@ -12,7 +12,7 @@ import preact from '@astrojs/preact';
 const { PUBLIC_SITE_URL } = loadEnv(process.env.NODE_ENV ?? 'production', process.cwd(), 'PUBLIC_');
 
 // Pages that carry noindex stay out of the sitemap (LLD-01 section 3).
-const NOINDEX = ['/cart/', '/order-status/'];
+const NOINDEX = ['/cart/', '/order-status/', '/pay/'];
 
 // https://astro.build
 export default defineConfig({
