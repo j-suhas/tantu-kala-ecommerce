@@ -32,7 +32,7 @@ with text at 200%).
 | 6 Could not reach us | "Your order is not confirmed" | 21 | Text of LLD §4a. Built by L3-1 |
 | 7 Something went wrong | The same | 22 | "Try again" only if the script says that it can help |
 | 8 Too many orders | WhatsApp first, then "Try again" | 23 | Mockup has "Try again" first; M2 of the design check changes it |
-| 9 Opened again later | "Your last order", number, amount, pay button on the first screen at 360 x 640, all ways to pay | 03 | "We have no payment noted for it yet", because the page cannot know if she paid. Copy rows too, for browsers without a UPI app |
+| 9 Opened again later | "Your last order", number, amount, pay button on the first screen at 360 x 640, all ways to pay | 03 | "This page does not know if you have paid": it never asks the server. Copy rows too, for browsers without a UPI app |
 | – | Not in the mockup: telling us, not saved, refused, further on, expired, cancelled, too old, clock set back, unreadable, did not load, another order, no UPI ID | 07–09, 11–19 | LLD §4a and the reviews ask for them |
 
 ## Critique (1 to 5)

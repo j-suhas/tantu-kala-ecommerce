@@ -95,12 +95,13 @@ describe('the answer to "I\'ve paid"', () => {
   it.each(['Payment claimed', 'Paid', 'In making', 'Shipped', 'Delivered', 'Expired', 'Cancelled'])('%s is saved, and nothing else of the reply gets through', (status) =>
     expect(ok(status)).toEqual({ status }));
   it('"Placed" and a status nobody knows are not saved', () => {
-    expect(ok('Placed')).toEqual({ code: 'BAD_REPLY', retry: true });
-    expect(ok('Thanks')).toEqual({ code: 'BAD_REPLY', retry: true });
+    expect(ok('Placed')).toEqual({ code: 'BAD_REPLY', retry: true, unsure: true });
+    expect(ok('Thanks')).toEqual({ code: 'BAD_REPLY', retry: true, unsure: true });
   });
-  it.each([['NOT_FOUND', false], ['RATE_LIMITED', true], ['SERVER', true], ['SERVER', false]])('%s, retryable %s', (code, retryable) =>
-    expect(reply({ ok: false, error: { code, message: 'x', retryable } })).toEqual({ code, retry: retryable }));
-  it.each(['OFFLINE', 'TIMEOUT', 'BAD_REPLY'] as const)('%s can be tried again', (code) => expect(claimResult(noReply(code))).toEqual({ code, retry: true }));
+  // A fault in the script can come after the writing; a refusal cannot.
+  it.each([['NOT_FOUND', false, false], ['RATE_LIMITED', true, false], ['SERVER', true, true], ['SERVER', false, false]])('%s, retryable %s: perhaps saved %s', (code, retryable, unsure) =>
+    expect(reply({ ok: false, error: { code, message: 'x', retryable } })).toEqual({ code, retry: retryable, unsure }));
+  it.each(['OFFLINE', 'TIMEOUT', 'BAD_REPLY'] as const)('%s can be tried again', (code) => expect(claimResult(noReply(code))).toEqual({ code, retry: true, unsure: true }));
 });
 
 describe('the words', () => {

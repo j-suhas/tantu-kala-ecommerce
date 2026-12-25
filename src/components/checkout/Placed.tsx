@@ -6,7 +6,7 @@ import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact
 import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
 import { next } from '../../lib/checkout-machine';
-import { orderEvent, saveStatus } from '../../lib/checkout-store';
+import { orderEvent } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
@@ -14,12 +14,10 @@ import UpiPay from './UpiPay';
 import { Err, Notice, PROBLEM, Payee, WhatsApp } from './parts';
 import type { Own } from './CheckoutApp';
 import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
-import { keptOrder, onItsWay, record, setClaimed, type Order } from './record';
+import { keptOrder, onItsWay, record, keep, said, type Order } from './record';
 import { moved, tooSoon } from './taps';
 import type { Shop } from './view';
 
-/** What this tab knows of `claimed`, by order number: it also counts after a visit to the bag, whatever other tabs do. */
-const said: Record<string, number | undefined> = {};
 const HEADING = 'co-title';
 const WORKING = 'co-claiming';
 /** A browser can ask her first and never answer. */
@@ -51,11 +49,11 @@ export default function Placed(props: Props) {
   const root = useRef<HTMLDivElement>(null);
   /** "I've paid" on its way, and whether it failed on this page. */
   const sending = useRef(false);
-  const failed = useRef<{ retry: boolean } | null>(null);
+  const failed = useRef<Extract<ReturnType<typeof claimResult>, { code: unknown }> | null>(null);
   const viewNow = (o: Order) => viewOf(o, Date.now(), sending.current ? 'sending' : 'none');
   const view = viewNow(order);
   const put = (more: Partial<Order> = {}): Order => {
-    const now = follow({ ...latest.current!, ...more }, keptOrder(), Date.now());
+    const now = follow({ ...latest.current!, claimed: said[latest.current!.ref], ...more }, keptOrder(), Date.now());
     latest.current = now.order;
     said[now.order.ref] = now.order.claimed;
     onChange(now);
@@ -72,14 +70,16 @@ export default function Placed(props: Props) {
     const timer = setInterval(look, 30_000);
     document.addEventListener('visibilitychange', look);
     window.addEventListener('focus', look);
-    window.addEventListener('storage', look);
+    // Also behind another tab: when she is back, the record can be of the next order.
+    const heard = () => void again.current();
+    window.addEventListener('storage', heard);
     window.addEventListener('pageshow', look);
     look(); // something may have changed while this file was loading
     return () => {
       clearInterval(timer);
       document.removeEventListener('visibilitychange', look);
       window.removeEventListener('focus', look);
-      window.removeEventListener('storage', look);
+      window.removeEventListener('storage', heard);
       window.removeEventListener('pageshow', look);
     };
   }, []);
@@ -118,7 +118,7 @@ export default function Placed(props: Props) {
     sending.current = true;
     failed.current = null;
     const claimed = Date.now();
-    setClaimed(ref, claimed);
+    keep(ref, { claimed });
     put({ claimed });
     // She may close the page or go to another app right now, and that can stop the request. So the same message goes once
     // more in a way that outlives the page. The script takes a repeat (LLD-06 §3).
@@ -134,7 +134,7 @@ export default function Placed(props: Props) {
     const hide = () => void (document.visibilityState === 'hidden' && leave());
     const close = () => {
       leave();
-      setClaimed(ref, 0); // nobody waits for the answer any more
+      keep(ref, { claimed: 0 }); // nobody waits for the answer any more
     };
     document.addEventListener('visibilitychange', hide);
     window.addEventListener('pagehide', close);
@@ -142,14 +142,12 @@ export default function Placed(props: Props) {
     document.removeEventListener('visibilitychange', hide);
     window.removeEventListener('pagehide', close);
     sending.current = false;
-    setClaimed(ref, 0);
-    if ('status' in result) {
-      saveStatus(ref, result.status);
-      return void put({ claimed: 0, status: result.status });
-    }
-    failed.current = result;
-    put({ claimed: 0 });
-    logEvent('client_error', { action: 'order.claimPaid', code: result.code });
+    const news = { claimed: 0, ...('status' in result && result) };
+    keep(ref, news);
+    if ('code' in result) failed.current = result;
+    put(news);
+    if (!failed.current) return;
+    logEvent('client_error', { action: 'order.claimPaid', code: failed.current.code });
   }
 
   /** Only here is it taken back what she said, for this tab. Not while a message of another tab waits for its answer. */
@@ -157,7 +155,7 @@ export default function Placed(props: Props) {
     const kept = keptOrder();
     if (kept?.ref === order.ref && onItsWay(kept, Date.now())) return void put();
     failed.current = null;
-    setClaimed(order.ref);
+    keep(order.ref, { claimed: undefined });
     put({ claimed: undefined });
   }
 
@@ -180,7 +178,6 @@ export default function Placed(props: Props) {
       const shown = root.current?.querySelector(`[data-copy="${what}"]`);
       if (shown) getSelection()?.selectAllChildren(shown);
       logEvent('client_error', { code: 'SCRIPT' });
-      moved(); // the line about it pushes the rest down
     }
     times.current++;
     setCopied({ what, ok });
@@ -196,6 +193,11 @@ export default function Placed(props: Props) {
   };
   const copyError = (what: string) =>
     copied?.what === what && !copied.ok && <Err>Copying did not work here. We marked the text for you, so you can copy it by hand.</Err>;
+
+  const waits = onItsWay(order, Date.now());
+  /** Lines and buttons that come and go and push the rest. */
+  const pushes = [newer, copied && !copied.ok && copied.what, inBag > 0, waits].join();
+  useLayoutEffect(moved, [pushes]);
 
   const { ref } = order;
   const paying = view === 'pay' || view === 'noUpi';
@@ -225,11 +227,11 @@ export default function Placed(props: Props) {
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
         <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
-        {paying && <p>{own ? 'Your order is saved. We have no payment noted for it yet.' : 'We have no payment noted for it yet. If you just tried to place another order, that one is not confirmed.'}</p>}
+        {paying && <p>{own ? 'Your order is saved.' : 'This page does not know if you have paid. If you just tried to place another order, that one is not confirmed.'}</p>}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
-          <Notice title={failed.current ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
-            {failed.current ? '' : "You tapped “I've paid” for this order, and we have no answer yet. "}
+          <Notice title={failed.current?.unsure === false ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
+            {!failed.current && `You tapped “I've paid” for this order${waits ? ', and we have no answer yet' : ''}. `}
             {whole(`If you have paid, please don't pay again. Try again, or message us on WhatsApp with order ${ref}.`)}
           </Notice>
         )}
@@ -256,7 +258,7 @@ export default function Placed(props: Props) {
         {view === 'unsaved' && (
           <>
             {failed.current?.retry === false ? <>{whatsapp('Message us on WhatsApp', false)}{retry}</> : <>{retry}{whatsapp('Message us on WhatsApp')}</>}
-            {!onItsWay(order, Date.now()) && <button class="co-link" type="button" data-testid="not-paid" onClick={notPaid}>I have not paid yet</button>}
+            {!waits && <button class="co-link" type="button" data-testid="not-paid" onClick={notPaid}>I have not paid yet</button>}
           </>
         )}
         {(view === 'claimed' || view === 'done') && <Claimed total={order.total} waiting={view === 'claimed'}>{whatsapp('Ask about this order on WhatsApp')}</Claimed>}

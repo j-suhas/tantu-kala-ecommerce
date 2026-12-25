@@ -73,13 +73,13 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
     };
   }, []);
   useEffect(() => {
-    if (!help) return;
     moved();
+    if (!help) return;
     ways.current?.scrollIntoView({ block: 'start' });
     ways.current?.focus({ preventScroll: true });
   }, [help]);
 
-  /** Down to the button. It does not press it: what she says there cannot be taken back by the next tap. */
+  /** Down to the button. It does not press it, also not with a key that is still held (`repeat`). */
   const toPaid = () => {
     moved();
     paid.current?.scrollIntoView({ block: 'center' });
@@ -128,7 +128,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
     <>
       {onPaid && (
         <>
-          <button class="co-btn co-btn-second" type="button" ref={paid} data-testid="ive-paid" onClick={onPaid}>I've paid</button>
+          <button class="co-btn co-btn-second" type="button" ref={paid} data-testid="ive-paid" onClick={onPaid} onKeyDown={(e) => e.repeat && e.preventDefault()}>I've paid</button>
           <p class="co-small">Tap this after you have paid. Then we check the payment.</p>
         </>
       )}

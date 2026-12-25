@@ -49,11 +49,17 @@ export function follow(order: Order, kept: Order | null, now: number): Followed 
   return { order: moved, screen: next('empty', orderEvent(moved, now)), newer: kept && !same ? kept.ref : null };
 }
 
-/** Only a status other than `Placed` is an answer. The rest goes to the error log as a code. */
-export function claimResult(result: ApiResult<'order.claimPaid'>): { status: OrderStatus } | { code: ErrorCode | ClientErrorCode; retry: boolean } {
-  if (!result.ok) return { code: result.error.code, retry: result.error.retryable };
+/**
+ * Only a status other than `Placed` is an answer. The rest goes to the error log as a code. `unsure`: it may have been saved
+ * all the same. That is so without an answer, and after a fault in the script, which can come after the writing.
+ */
+export function claimResult(result: ApiResult<'order.claimPaid'>): { status: OrderStatus } | { code: ErrorCode | ClientErrorCode; retry: boolean; unsure: boolean } {
+  if (!result.ok) {
+    const { code, retryable: retry } = result.error;
+    return { code, retry, unsure: retry && code !== 'RATE_LIMITED' };
+  }
   const { status } = result.data;
-  return status === 'Placed' ? { code: 'BAD_REPLY', retry: true } : { status };
+  return status === 'Placed' ? { code: 'BAD_REPLY', retry: true, unsure: true } : { status };
 }
 
 /** `own`: this page got the order itself. After a load it can be the order of another tab. */

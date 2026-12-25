@@ -8,7 +8,7 @@ let at = -TOO_SOON;
 let down = 0;
 
 document.addEventListener('pointerdown', () => void (down = now()), true);
-document.addEventListener('click', () => setTimeout(() => void (down = 0)), true); // after everybody has asked
+for (const end of ['click', 'pointercancel']) document.addEventListener(end, () => setTimeout(() => void (down = 0)), true); // after everybody has asked
 
 /** Something else stands on the screen now, or in another place. */
 export const moved = () => void (at = now());

@@ -1,6 +1,6 @@
 # Rulings: L3-3, part A
 
-LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix round 1. **C** = please confirm.
+LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix round 1 (24, 25, 29, 30 and 32 confirmed), 35 to 39 from round 2. **C** = please confirm.
 
 | # | Ruling | Reason | Cost if wrong |
 | --- | --- | --- | --- |
@@ -27,8 +27,8 @@ LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix rou
 | 21 | Two older tests of L3-1 now expect notice titles without a full stop, and one no longer expects "no way to pay" after an order | Points h (N6) and 2. Listed in the handoff | – |
 | 22 | On a screen lower than about 700 px the payment note stands just below the first view after "Did no UPI app open?"; QR code, UPI ID and amount are in view. The QR code gets smaller on short screens, never under 160 px | All of it does not fit there. The app link carries the note too | One size in the CSS |
 | 23 | The test pins the UPI ID as the first 16 characters of its sha256 | `check:pii` refuses the whole one, as it looks like a token. The check keeps its own list in the same short form | – |
-| 24 C | `claimed` in `tk_last_order_v2`: the time of the tap while its message is on its way, 0 after that, absent if she never said it. `src/components/checkout/record.ts` reads and writes it, not `lastOrder` in `src/lib` | `src/lib` is not mine to change, and the checkout's script stays under its limit because only the order screens load that file. `saveStatus` keeps the field as it is; `firstStep` needs nothing, as the order screen decides | Move ten lines into `checkout-store.ts` |
-| 25 C | What she said comes before the age: after 3 days a failed claim still shows "About your payment". "I have not paid yet" then leads to the closed screen | The late screen would forget that she paid | One line in `pay.ts` |
+| 24 | `claimed` in `tk_last_order_v2`: the time of the tap while its message is on its way, 0 after that, absent if she never said it. `src/components/checkout/record.ts` reads and writes it, not `lastOrder` in `src/lib` | `src/lib` is not mine to change, and the checkout's script stays under its limit because only the order screens load that file. `saveStatus` keeps the field as it is; `firstStep` needs nothing, as the order screen decides | Move ten lines into `checkout-store.ts` |
+| 25 | What she said comes before the age: after 3 days a failed claim still shows "About your payment". "I have not paid yet" then leads to the closed screen | The late screen would forget that she paid | One line in `pay.ts` |
 | 26 | "I have not paid yet" is missing for up to 30 seconds while a message of another tab waits. A tab that closes says that nobody waits any more | An answer takes at most 22 seconds. Without a limit a crashed tab would block it for good | A number |
 | 27 | An opened order is called "Your last order" (as in the mockup), and the link in the bag is "See your order {number}" | No sentence may say "not paid"; the short heading keeps the pay button on the first screen | Text |
 | 28 | "Already paid? Don't pay again. Tap I've paid" jumps to the button and does not press it | A wrong claim cannot be taken back on the page | One function |
@@ -38,3 +38,8 @@ LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix rou
 | 32 | The UPI link of the old cart changes with `upi.ts` (`%20` instead of `+`), on purpose | Same function; both mean a space, and `%20` is right for every app | – |
 | 33 | Size: the checkout's script may be up to 18,044 bytes, 333 more than at the end of L3-1. It holds the switch to the order screens, the rule for early taps and the payee sentence | Lead, fix round 1. The next cut would be to load the failure screens late | – |
 | 34 | `UpiPay` takes the number as `orderRef`, not `ref` | Preact keeps `ref` for itself and does not pass it on | – |
+| 35 C | "We don't know yet if this reached us" also after a fault in the script (`SERVER`, try again), not only without a readable answer. "We could not save this" stays for a refusal and for `RATE_LIMITED` | LLD-06: an unexpected exception gives that code, and it can come after the writing | One condition in `claimResult` |
+| 36 C | In `lib.patch` an answer that is not `Placed` wins over the status on the phone; only `Placed` never does | The server knows the later status: `Paid` comes after `Payment claimed` | One condition |
+| 37 | "I've paid" by another tab is taken from the storage event itself, for every order number, and not from the record | The record can be of the next order when the event is read | Ten lines in `record.ts` |
+| 38 | `record.ts` writes claim and status in one go; the checkout does not use `saveStatus` of `src/lib` any more | One write cannot be cut in half, and the main script gets 38 bytes smaller | One import |
+| 39 | The link in the bag names the last order of the phone as soon as another tab changes it | It named the old one until the next event came | One condition in `CheckoutApp.tsx` |

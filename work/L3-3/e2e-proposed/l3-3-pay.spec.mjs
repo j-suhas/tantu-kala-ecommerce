@@ -3,7 +3,7 @@ import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { FAKE } from '../../L3-1/e2e-proposed/playwright.config.mjs';
 import { NO, WHO, closeNetwork, fill, openPieces, putBag, reset, saved, sheet, storage, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
-import { HOUR, REF, TOTAL, UPI_HASH, amountsOf, claimed, hash, id, noWayToPay, order, record, reopen, saysThanks, server, settled } from './pay-shop.mjs';
+import { HOUR, REF, TOTAL, UPI_HASH, amountsOf, claimed, hash, id, noWayToPay, order, record, reopen, saysThanks, server, settled, tapNow } from './pay-shop.mjs';
 
 let said;
 test.beforeEach(async ({ page, request }) => {
@@ -33,7 +33,7 @@ test('a real order: the amount is the same in the total, the button, the link, t
   await id(page, 'place-order').dblclick(); // the second tap must not reach the pay screen
   await expect(page.locator('h1')).toHaveText('Your order is placed');
   await expect(page.locator('h1')).toBeFocused();
-  await expect(page.locator('#checkout')).toContainText('We have no payment noted for it yet');
+  await expect(page.locator('#checkout')).not.toContainText(/payment noted|not paid|do not know|does not know/);
   await expect(page.locator('#checkout')).toContainText('No refund once we start making your order');
   await expect(id(page, 'order-items')).toContainText(`2 × ${pieces[0].name}`);
   await settled(page);
@@ -148,13 +148,14 @@ for (const [name, reply] of [
   });
 
 // ---- "I've paid" with faults ----
-for (const [name, replies, retryFirst, times] of [
-  ['no answer', ['offline'], true, 2],
+for (const [name, replies, retryFirst, times, unsure] of [
+  ['no answer', ['offline'], true, 2, true],
   ['NOT_FOUND', [NO({ code: 'NOT_FOUND', message: 'x', retryable: false })], false, 1],
   ['RATE_LIMITED', [NO({ code: 'RATE_LIMITED', message: 'x', retryable: true })], true, 1],
-  ['SERVER, try again', [NO({ code: 'SERVER', message: 'x', retryable: true })], true, 1],
+  ['SERVER, try again', [NO({ code: 'SERVER', message: 'x', retryable: true })], true, 1, true], // an error in the script can come after the writing
   ['SERVER, for good', [NO({ code: 'SERVER', message: 'x', retryable: false })], false, 1],
-  ['a status nobody knows', [claimed('Thank you')], true, 2],
+  ['a status nobody knows', [claimed('Thank you')], true, 2, true],
+  ['a page instead of an answer', [{ ok: 'yes' }], true, 2, true],
 ])
   test(`"I've paid" with ${name}: not saved, the number stays, Try again and WhatsApp`, async ({ page }) => {
     test.setTimeout(90_000);
@@ -163,7 +164,8 @@ for (const [name, replies, retryFirst, times] of [
     await order(page);
     await id(page, 'ive-paid').click();
     const alert = page.getByRole('alert');
-    await expect(alert).toContainText('We could not save this just now', { timeout: 20_000 });
+    await expect(alert).toContainText(unsure ? "We don't know yet if this reached us" : 'We could not save this just now', { timeout: 20_000 });
+    await expect(alert).not.toContainText('no answer yet'); // she had one, or none will come
     await expect(alert).toBeFocused();
     await expect(id(page, 'order-ref')).toHaveText(REF);
     expect(await saysThanks(page)).toBe(false);
@@ -173,6 +175,11 @@ for (const [name, replies, retryFirst, times] of [
     await expect(solid).toHaveCount(1);
     await expect(solid).toHaveText(retryFirst ? 'Try again' : 'Message us on WhatsApp');
     expect((await events(page)).filter((e) => e.action === 'order.claimPaid')).toHaveLength(1);
+    // After a load nobody waits for an answer any more.
+    await page.reload();
+    await expect(alert).toContainText("We don't know yet if this reached us");
+    await expect(alert).not.toContainText('no answer yet');
+    await noWayToPay(page);
     // Then it works.
     claim.splice(0, claim.length, claimed());
     await settled(page);
@@ -456,6 +463,41 @@ test('a UPI app opens: nothing moves, and she finds the page as she left it', as
   await expect(id(page, 'ive-paid')).toBeVisible();
 });
 
+test('an opened order: the page says that it does not know if she paid, also after a payment confirmed on WhatsApp', async ({ page }) => {
+  await reopen(page, record());
+  await expect(id(page, 'order-screen')).toContainText('This page does not know if you have paid.');
+  await expect(id(page, 'order-screen')).not.toContainText(/payment noted|not paid/);
+});
+test('Enter held on "Tap I\'ve paid" goes to the button and does not press it', async ({ page }) => {
+  const sent = await server(page, { claim: [claimed()] });
+  await reopen(page, record());
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await id(page, 'already-paid').focus();
+  for (let i = 0; i < 4; i++) await page.keyboard.down('Enter');
+  await page.keyboard.up('Enter');
+  await expect(id(page, 'ive-paid')).toBeFocused();
+  await page.waitForTimeout(200);
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
+  expect(sent.claim).toEqual([]);
+  await page.keyboard.press('Enter'); // a new press counts
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed');
+});
+test('a copy error that goes away moves the page: a tap in that moment does not count', async ({ page }) => {
+  await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => { if (!window.works) throw new Error('no'); } }, configurable: true }));
+  await reopen(page, record());
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await settled(page);
+  await id(page, 'copy-upi').click();
+  await expect(page.getByText('Copying did not work here.')).toBeVisible();
+  await settled(page);
+  await page.evaluate(() => (window.works = true));
+  await id(page, 'copy-ref').click();
+  await expect(page.getByText('Copying did not work here.')).toHaveCount(0);
+  await tapNow(page, 'ive-paid');
+  await page.waitForTimeout(200);
+  await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
+});
 test('a copy twice within 3 seconds is read out twice, each time with what was copied', async ({ page }) => {
   await page.addInitScript(() => Object.defineProperty(navigator, 'clipboard', { value: { writeText: async () => {} }, configurable: true }));
   await reopen(page, record());

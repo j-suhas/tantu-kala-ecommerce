@@ -44,6 +44,22 @@ export async function order(page, lines = [{ slug: 'full-500', qty: 1 }]) {
   await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
   await settled(page);
 }
+/** Playwright's tabs are all visible at once; on a phone only one is. The others get `hidden`, with the signals of a browser. */
+export async function front(tab, ...behind) {
+  const show = (state) => {
+    const change = document.visibilityState !== state;
+    Object.defineProperty(document, 'visibilityState', { value: state, configurable: true });
+    Object.defineProperty(document, 'hidden', { value: state === 'hidden', configurable: true });
+    if (state === 'hidden') window.dispatchEvent(new Event('blur'));
+    if (change) document.dispatchEvent(new Event('visibilitychange'));
+    if (state === 'visible') window.dispatchEvent(new Event('focus'));
+  };
+  for (const other of behind) await other.evaluate(show, 'hidden');
+  await tab.bringToFront();
+  await tab.evaluate(show, 'visible');
+}
+/** A click as a finger makes it, without the waiting of Playwright. */
+export const tapNow = (page, name) => id(page, name).evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));
 /** A tap on a screen that has just changed does not count. */
 export const settled = (page) => page.waitForTimeout(800);
 

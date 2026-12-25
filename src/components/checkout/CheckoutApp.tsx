@@ -55,6 +55,8 @@ const loadOrderScreens = () =>
 /** Which of city and state came from the pincode: `{ city: true }`. Beside the draft in this tab, nothing personal. */
 const looked = slot('sessionStorage', 'tk_checkout_looked_v2');
 
+const amountOf = (totals: Totals | TotalsFailure): number | null => (totals.ok ? totals.total : null);
+
 export interface Own {
   ref: string;
   items: { name: string; qty: number }[];
@@ -123,7 +125,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   });
 
   const whatWasSent = (payload: OrderPayload | undefined) => ({
-    items: payload ? whatsappItems(payload.items, products).map(({ name, qty }) => ({ name, qty })) : [],
+    items: payload ? whatsappItems(payload.items, products) : [],
     sums: payload?.clientTotals,
   });
 
@@ -169,6 +171,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     draw(0);
   };
   const go = (...events: CheckoutEvent[]) => events.reduce(next, ref.current!.screen);
+  const withBag = (lines: Now['lines'], from: CheckoutState) => next(from, bagEvent(totalsOf(lines, ref.current!.form)));
   const again = () => {
     mine.current = undefined; // only what storage says
     focus.current = HEADING;
@@ -183,23 +186,19 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const onBag = () => {
       if (busy()) return; // the order on its way stays on the page; its answer brings the bag of then
       const lines = getBag();
-      set({ lines, changed: true, screen: go(bagEvent(totalsOf(lines, ref.current!.form))) });
+      set({ lines, changed: true, screen: withBag(lines, ref.current!.screen) });
     };
     const onShow = (e: PageTransitionEvent) => e.persisted && !showsOrder() && again();
     // Another tab saved an order, or got a new status for one.
     const onStorage = (e: StorageEvent) => {
       if (busy() || showsOrder()) return;
-      const { screen, order: old } = ref.current!;
-      if (e.key === LAST_ORDER) {
-        const kept = lastOrder(Date.now());
-        return kept?.ref === old?.ref ? set({ order: kept }) : undefined;
-      }
-      if (e.key !== SAVED_KEY) return;
-      if (outcome(mine.current) !== 'open') return set(start());
-      // A failure of another order stays until she acts.
-      if (['placeFailed', 'placeRefused'].includes(screen)) return;
+      const saved = e.key === SAVED_KEY;
+      if (!saved && e.key !== LAST_ORDER) return;
+      if (saved && outcome(mine.current) !== 'open') return set(start());
       const order = lastOrder(Date.now());
-      set({ order, problem: anotherOrder(order) });
+      set({ order }); // for the link in the bag
+      // A failure of another order stays until she acts.
+      if (saved && !['placeFailed', 'placeRefused'].includes(ref.current!.screen)) set({ problem: anotherOrder(order) });
     };
     window.addEventListener(BAG_EVENT, onBag);
     window.addEventListener('pageshow', onShow);
@@ -222,7 +221,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     return { issues, totals, prices, more };
   }, [lines, refused, round, form.offerCode, form.giftWrap]);
   const blocked = issues.some(Boolean);
-  const total = totals.ok ? totals.total : null;
+  const total = amountOf(totals);
 
   const { problem: old } = s;
   const left = old?.fields?.filter((f) => s.errors[f]);
@@ -292,18 +291,21 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }
 
   function leave(field: FormField) {
-    const { form, errors } = ref.current!;
+    const { form, errors: before } = ref.current!;
     if (!form[field]?.trim()) return; // an empty field is only wrong at "Place order"
-    const now = { ...errors };
-    recheck(now, field, form);
-    set({ errors: now });
+    const errors = { ...before };
+    recheck(errors, field, form);
+    set({ errors });
   }
 
+  const withoutCode = () => {
+    const { offerCode, ...errors } = ref.current!.errors;
+    return errors;
+  };
   function applyCode() {
     const checked = checkField('offerCode', ref.current!.typedCode);
     change({ offerCode: checked.ok ? checked.value : undefined });
-    const { offerCode, ...errors } = ref.current!.errors;
-    set({ errors: checked.ok ? errors : { ...errors, offerCode: checked.message } });
+    set({ errors: { ...withoutCode(), ...(!checked.ok && { offerCode: checked.message }) } });
   }
 
   function remove(line: CartLine) {
@@ -329,6 +331,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     mine.current = message ? messageOf(message) : undefined;
     const step = await answer;
     const now = ref.current!;
+    const refused = step.kind === 'gone' ? [...now.refused, ...step.slugs] : now.refused;
     if (step.kind !== 'saved') {
       // Refused: whatever the other tab ordered, it was not this message.
       if (mine.current && (step.kind !== 'failed' || !step.retry)) mine.current = { key: mine.current.key };
@@ -338,7 +341,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
         return set({
           ...fresh,
           own: fresh.own && { ref: fresh.own.ref, ...sent },
-          refused: step.kind === 'gone' ? [...now.refused, ...step.slugs] : now.refused,
+          refused,
         });
       }
     } else {
@@ -364,20 +367,19 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       focus.current = HEADING;
       return set(patch);
     }
-    const refused = step.kind === 'gone' ? [...now.refused, ...step.slugs] : now.refused;
     const after = totalsOf(orderable(lines, refused), now.form);
     if (step.kind === 'gone') {
       const pieces = lines.filter((l) => step.slugs.includes(l.slug)).map(lineKey);
       return showProblem(
         pieces.length
           ? { title: 'A piece sold out', text: 'Nothing has been ordered yet. Remove it from your bag, then place the order.', pieces }
-          : totalProblem(after.ok ? after.total : null),
+          : totalProblem(amountOf(after)),
         { ...patch, refused },
       );
     }
     if (step.kind === 'field') {
-      const piece = pieces[Number(/^items\[(\d+)\]/.exec(step.field)?.[1] ?? NaN)];
-      if (piece && !lines.some((l) => lineKey(l) === piece)) return showProblem(totalProblem(after.ok ? after.total : null), patch);
+      const piece = pieces[Number(/^items\[(\d+)\]/.exec(step.field)?.[1])];
+      if (piece && !lines.some((l) => lineKey(l) === piece)) return showProblem(totalProblem(amountOf(after)), patch);
       return showProblem(
         { text: 'Nothing has been ordered yet.', fields: [piece ?? step.field], pieces: piece ? [piece] : undefined },
         { ...patch, errors: piece ? { [piece]: 'Please check this piece, or remove it and add it again.' } : { [step.field]: step.message } },
@@ -392,7 +394,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       : { title: `Your total is now ${inr(to)}`, text: ' Check it, then place your order. Nothing has been ordered yet.', total: to };
 
   function pricesProblem(before: Totals | null, after: Totals | TotalsFailure): Now['problem'] {
-    const to = after.ok ? after.total : null;
+    const to = amountOf(after);
     const from = before?.total ?? null;
     const what =
       to === null || from === null ? 'Look at your total again.'
@@ -413,7 +415,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     // bag (it takes the cursor out of a quantity), and so can another tab, or an offer that ends.
     const lines = getBag();
     const fresh = totalsOf(orderable(lines, now.refused), now.form);
-    const to = fresh.ok ? fresh.total : null;
+    const to = amountOf(fresh);
     if (seen !== to || !sameTotals(totals, fresh) || JSON.stringify(lines) !== JSON.stringify(now.lines))
       return showProblem(totalProblem(to), { lines, round: now.round + 1, screen: go(bagEvent(fresh)) });
 
@@ -449,14 +451,14 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }
 
   const bagMessage = (first?: string) =>
-    whatsappLink(orderMessage({ items: whatsappItems(lines, products), total: totals.ok ? totals.total : null, name: '', key: null }, first));
+    whatsappLink(orderMessage({ items: whatsappItems(lines, products), total, name: '', key: null }, first));
 
   /** From the screens of an order to the bag. The order stays on this phone, and the bag links to it. */
   function leaveOrder() {
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
-    set({ lines, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: next('empty', bagEvent(totalsOf(lines, ref.current!.form))) });
+    set({ lines, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: withBag(lines, 'empty') });
   }
 
   const payable = s.order && orderEvent(s.order, Date.now()) === 'placed';
@@ -490,12 +492,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   if (failure) {
     const sent = unconfirmedOrder(products);
     const retry = onSite && screen === 'placeFailed' && sent !== null;
-    const fallback = { items: whatsappItems(lines, products), total: totals.ok ? totals.total : null, name: form.name ?? '', city: form.city, key: null };
+    const fallback = { items: whatsappItems(lines, products), total, name: form.name ?? '', city: form.city, key: null };
     const back = () => {
       checkoutKey();
       const lines = getBag();
       focus.current = HEADING;
-      set({ lines, failed: null, screen: next(go('back'), bagEvent(totalsOf(lines, ref.current!.form))) });
+      set({ lines, failed: null, screen: withBag(lines, go('back')) });
     };
     return (
       <>
@@ -623,8 +625,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
               onType={(typedCode) => {
                 // An empty field takes the code off.
                 if (!typedCode.trim() && form.offerCode) change({ offerCode: undefined });
-                const { offerCode, ...errors } = ref.current!.errors;
-                set({ typedCode, errors });
+                set({ typedCode, errors: withoutCode() });
               }}
               onApply={applyCode}
               bulkHref={bagMessage(QUOTE_THESE)}
@@ -664,15 +665,14 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                 {blocked ? fix : !placing && <p class="co-small">Next you get an order number. The total stays the same after you place the order.</p>}
               </>
             )}
-            {!onSite && blocked && fix}
-            {((!onSite && !blocked) || (!totals.ok && !blocked)) && (
+            {blocked ? !onSite && fix : (!onSite || !totals.ok) && (
               <WhatsApp href={bagMessage(ORDER_THESE)} testid="whatsapp-bag" onOpen={() => set({ opened: true })}>Send this order on WhatsApp</WhatsApp>
             )}
             {sentIt}
           </div>
         </div>
       </div>
-      <p class="co-unseen" role="status">{s.changed && totals.ok && totals.total !== null ? `Total ${inr(totals.total)}` : ''}</p>
+      <p class="co-unseen" role="status">{s.changed && total !== null ? `Total ${inr(total)}` : ''}</p>
     </form>
   );
 }
