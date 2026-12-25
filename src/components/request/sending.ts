@@ -70,14 +70,17 @@ function start(kind: Kind): Now {
   return { ...now, screen: 'failed', message: was.message, form: kind.formOf(was.message.payload, was.message.bag) };
 }
 
-/** The focus, and the place on the screen. A field goes to the top with its label: there its message stays above the phone keyboard. */
+/** The focus, and the place on the screen. A field goes to the top with its label: there its message
+ * stays above the phone keyboard. One that is too tall for that, with large text, has its input in the middle. */
 export function goTo(id: string) {
   const at = document.getElementById(id);
   if (!at) return;
   at.focus({ preventScroll: true }); // on iPhone its own scrolling would win
-  const place = at.closest('.rq-input') ? at.closest('.rq-field')! : at;
+  const field = at.closest('.rq-input') && at.closest<HTMLElement>('.rq-field');
+  const tall = field && field.offsetHeight > 0.7 * (window.visualViewport?.height ?? innerHeight);
+  const place = tall ? at : field || at;
   // At once: the site scrolls smoothly, and on iPhone the next drawing of the page stops that halfway.
-  place.scrollIntoView({ block: place !== at || at.offsetHeight > innerHeight / 2 ? 'start' : 'nearest', behavior: 'instant' });
+  place.scrollIntoView({ block: tall ? 'center' : place !== at || at.offsetHeight > innerHeight / 2 ? 'start' : 'nearest', behavior: 'instant' });
 }
 
 /** `draw` draws the page soon, once for all changes of this moment. */

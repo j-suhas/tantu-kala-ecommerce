@@ -20,7 +20,7 @@ function Quantity({ app, line, name }: { app: App; line: Line; name: string }) {
   const typed = app.s.form[field];
   const n = countOf(typed);
   const step = (label: string, sign: string, to: number, end: boolean) => (
-    <button class="rq-step" type="button" aria-label={label} aria-disabled={end} onClick={() => !end && app.change(field, String(to))}>{sign}</button>
+    <button class="rq-step" type="button" aria-label={`${label} of ${name}`} aria-disabled={end} onClick={() => !end && app.change(field, String(to))}>{sign}</button>
   );
   return (
     <>
@@ -119,7 +119,7 @@ const show = start({
         {!full && field('pieces', { hint: 'Names from the shop, or describe them.', needed: true, rows: 2, max: 1000 })}
         {field('quantity', {
           needed: true,
-          hint: full ? 'Filled from your bag. Change it if you like.' : undefined,
+          hint: !full ? undefined : form.quantity?.trim() ? `You typed this. The pieces above make ${all}.` : 'Filled from your bag. Change it if you like.',
           attrs: {
             inputmode: 'numeric',
             value: form.quantity ?? (full ? all : ''),
@@ -127,7 +127,7 @@ const show = start({
             onBlur: () => (form.quantity?.trim() ? !app.pressing && app.recheck('quantity') : form.quantity !== undefined && app.change('quantity')),
           },
         })}
-        <span class="rq-unseen" role="status">{full && `${all} pieces in the list`}</span>
+        <span class="rq-unseen" role="status">{full && `${all} ${all === 1 ? 'piece' : 'pieces'} in the list`}</span>
         {field('company', { attrs: { autocomplete: 'organization' } })}
         {field('budget', { hint: 'Say if it is per piece or in total.' })}
         {field('neededBy', { attrs: { type: 'date', min: todayInIndia(Date.now()), ref: app.day } })}

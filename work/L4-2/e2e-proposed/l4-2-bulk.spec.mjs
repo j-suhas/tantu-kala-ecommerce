@@ -293,6 +293,7 @@ if (OLD) {
     await send(page);
     await expect(page.locator('#rq-problem')).toContainText('Check 3 details');
     await setBag(await context.newPage(), [{ slug: C.slug, qty: 7 }]);
+    await pause(page);
     await id(page, 'fill-again').click();
     await expect(id(page, 'line-qty')).toHaveValue('7');
     await expect(id(page, 'line-qty')).toHaveAttribute('aria-invalid', 'false');

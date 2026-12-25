@@ -27,6 +27,9 @@ lead confirms the ones marked **confirm**.
 20. Up to three kinds that did not fit are named with their choices, if the names stay within 160 characters. Else the page gives the number. Cost: none.
 21. While an order is being placed, the link in the bulk card stays in its place without an address (patch). Taking it away would move the page under the finger. Cost: none.
 
+22. A field that is taller than 70% of the visible screen has its input scrolled to the middle, on both request pages. Smaller ones still go to the top with their label. Cost: with large text the label can stand above the screen.
+23. Under a number the customer typed, the hint says "You typed this. The pieces above make 20." Cost: none.
+
 ## Back on a shared phone (asked by the lead, 25 Dec)
 
 Tested on both pages, with a real Back and with dispatched `pagehide` and `pageshow`. No code change was needed.
