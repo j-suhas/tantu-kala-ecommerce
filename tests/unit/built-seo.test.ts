@@ -213,3 +213,11 @@ describe.skipIf(!built)('the custom and bulk request forms (L4-1, L4-2)', () => 
     expect(found.some((f) => f.endsWith('.js'))).toBe(true);
   });
 });
+
+describe.skipIf(!built)('a festival or type page without pieces', () => {
+  const pages = htmlFiles.filter((f) => /^(?:occasions|shop)\/[^/]+\/index\.html$/.test(f));
+  it('is noindex, and only then', () => {
+    expect(pages.length).toBeGreaterThan(5);
+    for (const file of pages) expect([file, metas(read(file), 'robots')]).toEqual([file, cardPaths(read(file)).length ? [] : ['noindex']]);
+  });
+});
