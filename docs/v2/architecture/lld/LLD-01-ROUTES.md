@@ -66,7 +66,7 @@ rule takes priority over the trailing-slash redirect — test with `wrangler dev
 | Path                                        | Page                                                                  | Notes                                            | Release                  |
 | ------------------------------------------- | --------------------------------------------------------------------- | ------------------------------------------------ | ------------------------ |
 | `/cart/`                                    | Cart → checkout → order placed → pay, as **states of one page** (R-6) | v1 listed `/cart/` in its sitemap; v2 removes it | R1 restyle, R2 new logic |
-| `/pay/?ref=<orderRef>`                      | Pay a recorded order (owner-sent payment links)                       | Shows amount only for unpaid orders              | R3                       |
+| `/pay/#ref=<orderRef>&t=<token>`            | Pay a recorded order (owner-sent payment links)                       | Shows amount only for unpaid orders              | R3                       |
 | `/order-status/`                            | Status lookup: ref **and** phone required                             | Neither is ever in the URL (L5-1)                | R3                       |
 | `/reviews/new/?ref=<orderRef>`              | Review form for a delivered order                                     |                                                  | R4                       |
 

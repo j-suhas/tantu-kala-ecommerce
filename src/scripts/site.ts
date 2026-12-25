@@ -3,6 +3,7 @@
  * Extracted to a typed module so it compiles as TypeScript unambiguously.
  */
 import './entry';
+import { PAYLINK_OPEN } from '../components/paylink/open';
 import { STATUS_OPEN } from '../components/status/open';
 import { REQUESTS_OPEN } from '../components/request/open';
 
@@ -50,4 +51,20 @@ if (STATUS_OPEN && document.getElementById('status')) void import('../components
 if (REQUESTS_OPEN) {
   const form = document.getElementById('request');
   if (form) void (form.dataset.pieces ? import('../components/request/bulk-form') : import('../components/request/custom'));
+}
+// The page behind a payment link, in the same way (PAYLINK_OPEN). The key goes out of the address here, not only when the
+// next file has come (R-24). If that never comes, the page says so.
+const paylink = PAYLINK_OPEN ? document.getElementById('paylink') : null;
+if (paylink) {
+  const { hash, search } = location;
+  history.replaceState(null, '', location.pathname);
+  import('../components/paylink/mount')
+    .then((page) => page.start({ hash, search }))
+    .catch(() => {
+      paylink.hidden = true;
+      document.getElementById('paylink-failed')!.hidden = false;
+      // The link tapped again in this tab changes only the address, so the page has to load anew for it.
+      window.onhashchange = () => location.reload();
+      if (location.hash) location.reload();
+    });
 }

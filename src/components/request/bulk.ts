@@ -2,7 +2,6 @@
  * A bulk request (REQ-3): the pieces from the bag, what may be typed, the message that is sent and the WhatsApp texts.
  * The bag itself is only read, and no price is in here: the owner prices the whole order by hand (CHK-10).
  */
-import { SITE } from '../../config/site.mjs';
 import { getBag } from '../../lib/bag';
 import { checkField, type Checked } from '../../lib/form-checks';
 import type { CartLine } from '../../lib/types';
