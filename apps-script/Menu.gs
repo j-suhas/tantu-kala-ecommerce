@@ -19,6 +19,8 @@ function onOpen() {
     .addItem('Restore settings', 'restoreSettings')
     .addSeparator()
     .addItem('Set up the daily jobs', 'setUpDailyJobs')
+    .addItem('Back up now', 'backUpNow')
+    .addItem('Erase a customer', 'eraseCustomer')
     .addSeparator()
     .addItem('Test Sheet: make missing tabs', 'migrateTestSheet')
     .addItem('Test Sheet: empty all tabs', 'resetTestSheet')
