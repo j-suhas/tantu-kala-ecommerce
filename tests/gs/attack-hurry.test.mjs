@@ -89,7 +89,46 @@ describe('in a hurry', () => {
         expect(contents(s), `write ${n} ${when}`).toEqual(want);
       }
     }
-    expect(kills).toBeGreaterThanOrEqual(12);
+    expect(kills).toBeGreaterThanOrEqual(10); // two parts: items, orders, then customers
+  });
+});
+
+describe('Erase cut off by Google', () => {
+  test('before or after any write: the same phone once more finishes it, with the sums unchanged', () => {
+    const rows = [old(1, { ...PAID, Name: 'Zibby Vantor' }), old(2, { ...PAID, Name: 'Zibby Vantor', Phone: phoneOf(1) }), old(3, PAID)];
+    const ready = () => {
+      const s = asKeeper(shopWith(rows));
+      bringIn(s);
+      s.g.sheets.splice(s.g.sheets.findIndex((t) => t.name === OLD), 1);
+      return s;
+    };
+    const kept = (s) => JSON.stringify(s.rows('Orders').map((r) => [r.ref, r.total, r.name, r.phone, r.address]).concat(s.rows('Customers').map((c) => [c.phone, c.name, c.netRevenue])));
+    const whole = ready();
+    run(whole, 'eraseCustomer', PHONE10, PHONE10, 'YES');
+    let kills = 0;
+    for (let n = 1; n <= 6; n++) {
+      for (const when of ['before', 'after']) {
+        const s = ready();
+        const p = probeAll(s);
+        let seen = 0;
+        let dead = false;
+        p.hook = (c) => {
+          if (dead) throw new Error('the run is over');
+          if (!c.name.endsWith('.setValues') || c.when !== when || ++seen !== n) return;
+          dead = true;
+          throw new Error('the run is over');
+        };
+        try { run(s, 'eraseCustomer', PHONE10, PHONE10, 'YES'); } catch { /* Google ends the run */ }
+        if (!dead) continue;
+        kills++;
+        dead = false;
+        p.hook = null;
+        s.g.locked = false;
+        run(s, 'eraseCustomer', PHONE10, PHONE10, 'YES');
+        expect(kept(s), `write ${n} ${when}`).toBe(kept(whole));
+      }
+    }
+    expect(kills).toBeGreaterThanOrEqual(6);
   });
 });
 
