@@ -31,3 +31,7 @@
 - "Filter and sort (1)" counts the topic of the page itself; contact and 404 stand left on a wide screen (DES-REL)
 - Screenshots compared in CI: Windows and Linux draw fonts differently (NFR-9)
 - The browser tests take 15 of their 20 minutes at GitHub: split the job in two (`.github/` is owner-only)
+- Order status page: when its script does not load, the button is dead without a word; only WhatsApp is there (ROB-1 B2)
+- The QR code library loads on phones before somebody asks for the code, 9.6 KB (NFR-PASS)
+- No script checks the TypeScript types; by hand it names 10 errors, 3 of them in `src/` (NFR-PASS)
+- The browser tests of the closed pages (requests, status, payment link) run only by hand: into `e2e/` before a switch opens
