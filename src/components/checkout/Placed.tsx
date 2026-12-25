@@ -173,6 +173,15 @@ export default function Placed(props: Props) {
     </div>
   );
 
+  // An order of an earlier visit, and new pieces in the bag: then the way to the bag comes first (REL journey J-3).
+  const bagFirst = !own && inBag > 0 && view !== 'claiming';
+  const bag = (
+    <>
+      {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
+      {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your cart' : 'Start a new order'}</button>}
+    </>
+  );
+
   return (
     <div ref={root}>
       {spoken}
@@ -185,6 +194,7 @@ export default function Placed(props: Props) {
             {tried && ' If you just tried to place another order, that one is not confirmed.'}
           </p>
         ))}
+        {bagFirst && bag}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
           <Notice title={failed.current?.unsure === false ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
@@ -220,8 +230,7 @@ export default function Placed(props: Props) {
         )}
         {(view === 'claimed' || view === 'done') && <Claimed total={order.total} waiting={view === 'claimed'}>{whatsapp('Ask about this order on WhatsApp')}</Claimed>}
         {closed && whatsapp('Message us on WhatsApp', false)}
-        {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
-        {view !== 'claiming' && <button class="co-link" type="button" data-testid="leave-order" onClick={onLeave}>{inBag > 0 ? 'Back to your cart' : 'Start a new order'}</button>}
+        {!bagFirst && bag}
       </div>
     </div>
   );

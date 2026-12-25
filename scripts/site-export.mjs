@@ -11,7 +11,7 @@ const isText = (v, rule, max) => typeof v === 'string' && v.length <= max && rul
 const isClean = (v, max) => isText(v, /[\p{L}\p{N}\p{P}\p{S}]/u, max) && unhide(v) === v && v.trim() === v && !/[\t\r]/.test(v);
 
 /** Digits of every script as 0 to 9, wide and round signs as normal ones, invisible signs out. */
-const normal = (v) =>
+export const normal = (v) =>
   unhide(v.normalize('NFKC'))
     .replace(/[\p{Cf}\p{M}]/gu, '')
     .replace(/\p{Nd}/gu, (digit) => {
@@ -25,14 +25,14 @@ const normal = (v) =>
  * Groups of digits side by side that make an Indian mobile number together: "98 765-43210". A comma counts only
  * before three digits or more, or a list of sizes (6, 7, 8, 9, 10, 11, 12) would be a number.
  */
-function holdsPhone(text) {
+export function holdsPhone(text) {
   for (const [run] of text.matchAll(/\d+(?:(?:[\s.()/_+~*|·•\p{Pd}]{1,3}|,\s?(?=\d{3}))\d+)*/gu)) {
     const groups = run.match(/\d+/g);
     for (let from = 0; from < groups.length; from++) {
       let digits = '';
-      for (let to = from; to < groups.length && digits.length < 12; to++) {
+      for (let to = from; to < groups.length && digits.length < 14; to++) {
         digits += groups[to];
-        if (/^(?:91|0)?[6-9]\d{9}$/.test(digits)) return true;
+        if (/^(?:(?:00)?91|0)?[6-9]\d{9}$/.test(digits)) return true;
       }
     }
   }

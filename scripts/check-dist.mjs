@@ -1,6 +1,6 @@
 // Last step of `npm run build`: looks at what would go online. It fails when dist/ holds the build token, the
 // address of an order script this build may not use, a phone number or email that is not one of the shop's
-// public contacts, or sample data (THREATS R-43, R-47, R-49). It says what and where, never the value.
+// public contacts, a UPI ID that is not the shop's, or sample data (THREATS R-43, R-47, R-49). It says what and where, never the value.
 // Usage: node scripts/check-dist.mjs [distDir=dist]
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
@@ -8,6 +8,7 @@ import { pathToFileURL } from 'node:url';
 import { BuildStop, buildIdOf, commitOf, onCloudflare, orderAddresses, sameScript, scriptOf, settingsOnDisk } from './build-target.mjs';
 import { publicContacts, scanText } from './ci/check-pii.mjs';
 import { runStep } from './pull-site-data.mjs';
+import { holdsPhone, normal } from './site-export.mjs';
 
 /** Stands in every text of src/data/fixtures/site-data.sample.json. */
 export const SAMPLE_MARKER = 'tksampledata';
@@ -18,12 +19,14 @@ const GOOGLE_SCRIPT = /script\.google(?:usercontent)?\.com\.?(?::\d+)?\/+(?:macr
 function decoded(text) {
   const sign = (whole, hex, dec) => {
     const code = hex ? parseInt(hex, 16) : Number(dec);
-    return code > 0x20 && code < 0x7f ? String.fromCharCode(code) : whole;
+    return code >= 0x20 && code < 0x7f ? String.fromCharCode(code) : whole;
   };
   let now = text;
   for (let i = 0; i < 3; i++) {
     const next = now
       .replaceAll('\\/', '/')
+      .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
+      .replace(/&commat;/gi, '@')
       .replace(/(?:%|\\u00|\\x)([2-7][0-9a-f])/gi, sign)
       .replace(/&#(?:x0*([2-7][0-9a-f])|0*(\d{2,3}));/gi, sign);
     if (next === now) break;
@@ -41,7 +44,24 @@ function withoutCommit(text, commit) {
   return text.replace(new RegExp(`(?<![\\w+])(?:${commit}|${buildIdOf({}, commit)})(?!\\w)`, 'gi'), '');
 }
 
-export function distProblems({ dist, env, files, commit = '', contacts = publicContacts() }) {
+/** The words on a page, piece by piece. A number in a script or in the address of a picture is not a phone. */
+const wordsOf = (html) => html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').split(/<[^>]*>/);
+
+/** The shop's own phones, emails and UPI ID. Read from the settings, so a new UPI ID needs no change here. */
+function ownContacts() {
+  const own = publicContacts();
+  const vpa = /^\s*vpa:\s*['"]([^'"]+)['"]/m.exec(readFileSync('src/config/site.mjs', 'utf8'))?.[1];
+  return vpa ? own.add(`upi-id|${vpa.toLowerCase()}`) : own;
+}
+
+export function distProblems({ dist, env, files, commit = '', contacts = ownContacts() }) {
+  const phones = [...contacts].filter((c) => c.startsWith('phone|')).map((c) => c.slice(6));
+  // Without the shop's own numbers, also when they are written in groups.
+  const isPhone = (words) => {
+    let line = normal(words);
+    for (const p of phones) line = line.replace(new RegExp(`(?:\\+?91[\\s-]*)?${[...p].join('[\\s-]*')}(?!\\d)`, 'g'), ' ');
+    return holdsPhone(line);
+  };
   const names = existsSync(dist)
     ? readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
     : [];
@@ -69,9 +89,12 @@ export function distProblems({ dist, env, files, commit = '', contacts = publicC
     if (wrong.some((id) => lower.includes(id)) || (plain.match(GOOGLE_SCRIPT) ?? []).some(isStranger)) {
       bad('holds the address of an order script this build may not use');
     }
-    const personal = new Set(scanText(withoutCommit(text, commit), contacts).map((hit) => hit.rule));
+    const found = [text, plain].flatMap((t) => scanText(withoutCommit(t, commit), contacts));
+    const personal = new Set(found.map((hit) => hit.rule));
+    if (/\.html$/i.test(name) && wordsOf(withoutCommit(text, commit)).some((words) => isPhone(decoded(words)))) personal.add('phone');
     if (personal.has('phone')) bad('holds a phone number that is not a public contact of the shop');
     if (personal.has('email')) bad('holds an email address that is not a public contact of the shop');
+    if (personal.has('upi-id')) bad('holds a UPI ID that is not the one of the shop');
     if (!isSample && lower.includes(SAMPLE_MARKER)) bad('holds sample data');
   }
   return problems;

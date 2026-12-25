@@ -45,7 +45,7 @@ The order status page and the payment link page open only after orders go to the
 
 | # | Step |
 | --- | --- |
-| 22 | Look at the **old** Sheet every day. Bring its new orders over with a second run. Turn the old script off only after 7 days live and 2 days without an order there |
+| 22 | Look at the **old** Sheet every day. Bring its new orders over with a second run. Turn the old script off only after 7 days live and 2 days without an order there. Do many made-up orders come in there? Then they use up the emails Google allows for a day, also those of the new shop: tell the lead, and look at the new Sheet by hand until it is solved. No order gets lost |
 | 23 | After a rollback at Cloudflare choose Publish once |
 | 24 | Somebody had the old shop open in a second tab during the switch? "Place order" there does nothing until they load the page again. Their pieces are safe. It can only happen in the first days |
 | 25 | Close the task pull requests that GitHub still shows as open (`STATE.md` has the numbers) |
