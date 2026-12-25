@@ -33,3 +33,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | PB-2 | #109 | 48e55b7 | none | Build, 4302 unit and 88 order tests, every `check:*`; CI all green (first browser run stopped at 20 minutes, download of browsers) |
 | L5-1 script | #110 | 6597c22 | `holdsPhone_` stood twice (with PB-2), renamed, a test refuses it now | With PB-2: build, 4376 unit and 88 order tests, every `check:*`; CI all green |
 | L4-1 A | #111 | f5173b4 | none | With L5-1 script: build, 4420 unit and 88 order tests, every `check:*`; CI all green before the last merge of the release |
+| L6-1 A | #112 | aaf8433 | none | Build, 4596 unit and 88 order tests, every `check:*`; CI all green |
