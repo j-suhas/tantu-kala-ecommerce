@@ -163,7 +163,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const shown = useRef<number | null>(null);
   const pressed = useRef<{ total: number | null; early: boolean }>();
   const view = useRef<string>();
-  const press = (finger: boolean) => void (pressed.current = { total: shown.current, early: finger && tooSoon() });
+  const press = (early: boolean) => void (pressed.current = { total: shown.current, early });
   const set = (patch: Partial<Now>) => {
     ref.current = { ...ref.current!, ...patch };
     draw(0);
@@ -192,8 +192,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       const { screen, order: old } = ref.current!;
       if (e.key === LAST_ORDER) {
         const kept = lastOrder(Date.now());
-        if (kept?.ref === old?.ref) set({ order: kept });
-        return;
+        return kept?.ref === old?.ref ? set({ order: kept }) : undefined;
       }
       if (e.key !== SAVED_KEY) return;
       if (outcome(mine.current) !== 'open') return set(start());
@@ -241,10 +240,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   // Not useEffect: that one can run late, before the next drawing, and would then use up the request too early.
   useLayoutEffect(() => {
     const { current: before } = view;
-    if (before && (before !== kind || shown.current !== total)) moved();
+    if (before && (before !== kind || shown.current !== total)) {
+      moved();
+      // The button or field she used can be gone with the old screen.
+      if (before !== kind && document.activeElement === document.body) focus.current ??= HEADING;
+    }
     view.current = kind;
-    // The button or field she used can be gone with the old screen.
-    if (before && before !== kind && document.activeElement === document.body) focus.current ??= HEADING;
     shown.current = total;
     if (!focus.current) return;
     document.getElementById(focus.current)?.focus();
@@ -652,7 +653,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                   disabled={!placing && (blocked || !totals.ok)}
                   aria-disabled={placing || undefined}
                   aria-busy={placing || undefined}
-                  onPointerDown={() => press(true)}
+                  onPointerDown={() => press(tooSoon())}
                   onPointerCancel={() => void (pressed.current = undefined)} // it became a scroll
                   onKeyDown={(e) => !e.repeat && press(false)}
                   onClick={(e) => e.detail > 1 && e.preventDefault()} // the second half of a double tap is not a new press

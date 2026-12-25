@@ -120,6 +120,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
       {row('note', 'Payment note', orderRef, orderRef, 'Copy note')}
     </div>
   );
+  const name = <div data-testid="payee">{payee}</div>;
   const helpNote = help && (
     <Notice title={NO_APP}>Copy the UPI ID and the amount into your UPI app, or scan the QR code from another phone.</Notice>
   );
@@ -150,7 +151,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
       {phone ? (
         <>
           {app}
-          {payee}
+          {name}
           <div class="co-ways" {...box}>
             {helpNote}
             {more('Pay from another phone (QR)', 'show-qr', qr)}
@@ -167,7 +168,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
           <div>
             {helpNote}
             {rows}
-            {payee}
+            {name}
             {done}
             {more('Pay on this device with a UPI app', 'show-app', app)}
           </div>

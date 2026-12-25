@@ -1,7 +1,7 @@
 # Handoff: L3-3, part A
 
 - Branch / PR: `task/L3-3-a-pay`, no PR yet. The switch stays `'old'`
-- Status: done
+- Status: done, with fix round 1
 
 ## Done
 
@@ -13,21 +13,14 @@
 
 ## Not done / known gaps
 
-- The checkout's own script is 18,044 bytes, L3-1 ended at 17,711. Patch 1 brings most of it back (measured: 61 bytes less, and 284 less in `form-checks`, which the checkout also loads)
+- The checkout's own script is @MOUNT@ bytes; L3-1 ended at 17,711. The lead allows 18,044 (ruling 33)
+- "I've paid" by mistake: once the server took it, the page has no way back. WhatsApp only
 - Nothing was tried on a real phone with a real UPI app, nor in the browsers inside WhatsApp and Instagram
 - The QR code was read by our own reader, not by a payment app
 
 ## Verified by
 
-Product code at commit 23866dd (`build` and the comparison ran at fb02c9a, vitest too; only a test constant changed after it):
-
-- `npm run build`: exit 0, 42 pages. Against the build from before my changes: only the build number and time differ
-- `npx vitest run`: 86 files, 3,600 passed, 1 todo
-- `check:` scope, deps, pii, seo, urls, csp, content: exit 0. `check:ui` too; its one finding in `checkout.css` is the tick of the checkbox from L3-1, not a text
-- `npm run test:uat`: 88 passed, 0 failed, 12 todo (known before)
-- Browser, L3-3: 109 of 109 on android-small, on desktop and on iphone
-- Browser, L3-1: 103 passed on each device; the others (9, 8 and 9) failed on old expectations. After the changes listed below those tests were run again: 10, 9 and 10 passed
-- Size, gzip: `mount` 18,044; only with an order: `Placed` 5,604 and the QR maker 9,523
+@VERIFY@
 
 - Pictures: `work/L3-3/screens/` (360 px, 1280 px, 320 px with text at 200%). Opened and looked at
 
@@ -38,18 +31,27 @@ Product code at commit 23866dd (`build` and the comparison ran at fb02c9a, vites
 - `l3-1-journey`: five presses on "Start a new order" or "Back to your bag" now wait 0.75 seconds after the screen appeared (ruling 17)
 - `tests/unit/checkout-view.test.ts`: two titles without the full stop
 
-## Patches for files outside my scope (`work/L3-3/patches/`)
-
-1. `1-lib-size.patch` (`api.ts`, `api-guards.ts`, `checkout-store.ts`): each action brings its own reply rule and times, so a page carries only what it sends. `checkReply` stays for the tests. 1,165 tests of these files pass with it, in a copy
-2. `2-upi-spaces.patch` (`upi.ts`): spaces in the UPI link as `%20`. Now they are `+`, and an app that does not read web forms may show "Tantu+Kala". It changes the old cart's link too. Tests that compare the whole link may need the same change
-
 ## What part B must know
 
-- `tk_claim_v2` holds an order number between "I've paid" and the answer: privacy page, and LLD-04 §6
+- Browser specs of L3-1 and L3-3 (`work/*/e2e-proposed/`, and the testers' in `work/L3-3/tests/`) go into `e2e/` and into CI, or nothing keeps these screens right after the merge
+- Patches of `work/L3-1/handoff-b.md`: `CutoffBanner.astro` with `promo.ts`, and `ProductCard`
+- M3: `/contact/` and `/privacy/` tell the truth in each position of the switch. N8: one word, "bag" or "cart", on the whole site
+- L3 of `work/SD-1/tests/look.md`: time promises nobody confirmed stand as facts on the product page and in shipping
+- Privacy text. This phone keeps of the last order: number, total, status, its times, a token that lets the phone say "I've paid", and `claimed` (when she said that she paid). No name, phone or address. The next visit to the bag after 7 days removes it; without a visit it stays until she clears the browser. The token is a key to one action on one order: it must not be called "nothing personal"
+- LLD-04 §6 needs the field `claimed`. §4a: "had no payment" became "had no payment noted"; no sentence says "not paid"
 - The build with `'site'` needs `PUBLIC_API_URL`, also for previews. The comment about L3-3 in `src/config/site.mjs` is then out of date
-- The payee sentence reads `SITE.upi.payeeName`; the policy pages name embox in their own text
+- The payee sentence is `payeeText()` in `pay.ts`; the policy pages name embox in their own text
 - On Windows `Pay.tsx` and `pay.ts` are one file name. That is why the component is `UpiPay.tsx`
 - Browser tests wait 0.75 seconds before a press; an earlier press is ignored on purpose
+
+## For L6-1, `/pay/`
+
+- `UpiPay` takes `orderRef`, `total`, `payee`, and `onPaid` only if the page has "I've paid". `canPay()` and `payeeText()` are in `pay.ts`. It still needs `check`, `copyButton` and `copyError` from its page; those are in `Placed.tsx`
+
+## Changed tests of the breaker (`work/L3-3/tests/breaker.spec.mjs`)
+
+- F8: the second message is a `fetch` now, so it is counted by order and not by kind. H5: the lost message is only the one without `keepalive`
+- `playwright.config.mjs` there also takes `device-findings`
 
 ## For the owner's list (a real phone, point g)
 
@@ -66,9 +68,9 @@ Product code at commit 23866dd (`build` and the comparison ran at fb02c9a, vites
 
 ## Lesson for the lead
 
-- Concept: a file that loads late can arrive between "the page was drawn" and "the page watches for it". Then nobody draws again. The page asked the variable, not what it had drawn
-- What to check: that a test for such a fault first fails on the old code. My first test for this one tried ten moments and passed on the faulty code; the second one holds the moment still, and it failed there
-- Mistakes: I read the first failure as a slow laptop. The saved page text said "Getting your order ready" 20 seconds after the order. It was a real fault: that order had no way to pay. One test of 76 ended that way, probably two
+- Concept: one fact, one place. "She said that she paid" was kept in a second key with its own life. Four testers found four holes, and all were the same one: the two places could disagree
+- What to check: for every fact on a money screen, ask where it is written, who may take it back, and what a second tab sees
+- Mistakes: I made the page say "not paid yet", which it cannot know. And in the first round I read a failed test as a slow laptop; its saved page showed an order without a way to pay
 
 ## Observation
 
