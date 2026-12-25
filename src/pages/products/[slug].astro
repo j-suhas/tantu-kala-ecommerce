@@ -10,6 +10,7 @@ import {
 import raw from '../../data/products.json';
 import { payablePrice } from '../../lib/pricing';
 import { product as productPath, typePage } from '../../lib/urls';
+import { whatsappLink } from '../../lib/whatsapp';
 import { breadcrumbLd, productLd } from '../../lib/seo-jsonld';
 import { taxonomy } from '../../config/taxonomy.mjs';
 import PriceTag from '../../components/PriceTag.astro';
@@ -96,7 +97,9 @@ const jsonLd = [
               data-slug={product.slug}
               data-name={product.name}
               data-qty="1"
+              disabled
             >Add to cart</button>
+            <noscript><p class="note">Adding to the cart needs JavaScript. <a class="cart-link" href={whatsappLink(`Hello, I would like to order ${product.name}.`)}>Message us on WhatsApp to order.</a></p></noscript>
             <p class="note">You see the final total before you place the order.</p>
             <a href="/cart/" class="cart-link">Go to cart and checkout</a>
           </div>
@@ -116,7 +119,7 @@ const jsonLd = [
           <p>{product.description}</p>
         </section>
 
-        <div class="switch-wrap"><TweakOrCustom /></div>
+        <div class="switch-wrap"><TweakOrCustom name={product.name} /></div>
       </div>
     </article>
   </div>
@@ -158,6 +161,8 @@ const jsonLd = [
     background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
   }
   .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  /* Until site.ts can add the piece. */
+  .btn:disabled { opacity: 1; color: var(--muted); background: var(--sand); border-style: dashed; border-color: var(--muted); cursor: not-allowed; }
   .note { margin: 0; font-size: var(--text-small); color: var(--muted); }
   .cart-link {
     display: inline-flex; align-items: center; min-height: var(--tap); width: fit-content; padding: 0 var(--s2);

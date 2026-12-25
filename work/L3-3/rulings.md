@@ -59,3 +59,23 @@ LLD = LLD-04. The lead confirmed 1, 3 to 23 on 25 Dec; 24 to 34 are from fix rou
 | 48 | On the pages of the switch (`'whatsapp'`, and a word nobody knows) one build serves all workers | They send nothing to a sheet, so nothing can get mixed up. Four more builds would cost a minute | – |
 | 49 | `price` is no longer written on the "Add to cart" button | Nothing reads it: the cart takes prices from the product data | – |
 | 50 C | In CI, `l3-1-tabs` runs on android-small only. The other new files that iphone leaves out each have their reason in `NOT_ON_IPHONE` | Two pages at once in WebKit are the slowest tests; `l3-3-tabs` still has two tabs on iphone. `npm run test:e2e` without `CI` runs everything on every device | One word in `CI_SPECS` |
+
+## Part B, fix round 1
+
+51 to 59 are rulings of the lead of 26 Dec (after breaker-b and journey-b). 60 to 63 are mine.
+
+| # | Ruling | Reason | Cost if wrong |
+| --- | --- | --- | --- |
+| 51 | The box about an order from the old cart shows only with the cart, never while an order is sent, on a failure or on an order. Changes 42 | F2, J4: it stood above the pay button of another order | One line in `CheckoutApp.tsx` |
+| 52 | "Add to cart" is off in the page until its script runs. Without JavaScript a line leads to WhatsApp | J2: a tap did nothing and nobody said so | `[slug].astro` and `site.ts` |
+| 53 | On a return to the last order: "We can't tell from this page if you have paid. If you have, don't pay again: tap I've paid." The sentence about another order only after a second order that was not saved. Replaces the wording of the brief | J3: everybody was told about an order that she never tried | `Placed.tsx` |
+| 54 | "Want a small change? Tell us on WhatsApp before you order." On every product page, in both positions of the switch | J5: the order note is not always there | `TweakOrCustom.astro` |
+| 55 | A pincode is looked up again after another one was typed | J6 | `Details.tsx` |
+| 56 | "Want something made new?" has the words of `/contact/`, for the closed and for the open form | J7: nothing is sent while the form is closed | `TweakOrCustom.astro` |
+| 57 | A line for gifts under "Delivery details", and WhatsApp under a phone error | J8: a sender abroad did not know whose number to give | `Details.tsx` |
+| 58 | "Hello, I have paid ₹… for order …" from the pay screen. "Another courier if it cannot reach you" after "I've paid" | N1, N2 | Two texts |
+| 59 | A preview says at the top of every page, and above the way to pay, that it is a test shop. The live site holds nothing of it | R-43: somebody could pay for an order on a preview | `TestShop.astro`, `UpiPay.tsx` |
+| 60 C | Where the page cannot show a way to pay, the sentence of 53 ends with "message us" | There is no "I've paid" to tap on that screen | One word in `Placed.tsx` |
+| 61 C | The sentence about another order also shows when a second order of another tab still has no answer | That one is not confirmed either, and she could pay the wrong order | `waits` in `tabs.ts` |
+| 62 | If the part that adds a piece does not load, the button comes on all the same, and a tap says that it did not work | Else the button would stay off without a reason | One word in `site.ts` |
+| 63 | The test build with an unknown word at the switch is also built as a preview | No further build is needed in CI | One word in `mode-server.mjs` |

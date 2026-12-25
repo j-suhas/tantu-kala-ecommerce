@@ -24,6 +24,6 @@ if (typeof document !== 'undefined') {
     const total = inr(order.total);
     box.querySelector('strong')!.textContent = `Your order ${order.ref} for ${total}`;
     box.querySelector('a')!.href = whatsappLink(`Hello, I have a question about my order ${order.ref} for ${total}.`);
-    box.hidden = false;
+    box.dataset.order = order.ref; // CheckoutApp shows it, and only with the cart
   } else if (kept.get()) kept.clear();
 }

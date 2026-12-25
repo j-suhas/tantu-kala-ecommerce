@@ -129,7 +129,8 @@ describe('the words', () => {
     expect(question('late', order('Placed', 0, 0))).toBe('Hello, is order TK-000000-FAKA still open?');
     expect(question('expired', order('Expired'))).toBe('Hello, I have a question about order TK-000000-FAKA.');
     expect(question('expired', order('Expired', 0, 0))).toBe('Hello, I have a question about order TK-000000-FAKA. I paid ₹679.');
-    for (const v of ['pay', 'unsaved', 'claimed', 'done'] as View[]) expect(question(v, order())).toContain('I paid ₹679.');
+    expect(question('pay', order())).toBe('Hello, I have paid ₹679 for order TK-000000-FAKA.');
+    for (const v of ['unsaved', 'claimed', 'done'] as View[]) expect(question(v, order())).toContain('I paid ₹679.');
     expect(question('noUpi', order())).toBe('Hello, how can I pay for order TK-000000-FAKA?');
   });
   it('the amounts are shown only when they belong to the total of the order', () => {

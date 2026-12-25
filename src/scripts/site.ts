@@ -8,6 +8,9 @@ import { STATUS_OPEN } from '../components/status/open';
 import { REQUESTS_OPEN } from '../components/request/open';
 
 const bag = import('./add-to-bag');
+// The button is off in the page until a tap can do something. Also after a failure: then a tap says so.
+const ready = () => document.querySelectorAll<HTMLButtonElement>('.add-to-cart').forEach((b) => (b.disabled = false));
+bag.then(ready, ready);
 
 const toast = document.getElementById('toast');
 let t: ReturnType<typeof setTimeout>;
