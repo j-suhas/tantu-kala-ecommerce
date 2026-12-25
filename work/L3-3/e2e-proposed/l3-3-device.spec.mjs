@@ -4,7 +4,7 @@ import { id, record, reopen, settled } from './pay-shop.mjs';
 import { readQr } from './qr-read.mjs';
 
 // 360 x 640 is the cheap Android phone of the brief.
-test.use({ viewport: { width: 360, height: 640 } });
+test.use({ viewport: { width: 360, height: 640 }, deviceScaleFactor: 3 }); // with 1 pixel per point the reader miscounts
 
 const open = async (page) => {
   await reopen(page, record());
