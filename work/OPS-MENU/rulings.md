@@ -80,3 +80,16 @@ Confirmed by the lead: 30 to 36.
 56. Ruling: **Make payment link** on a closed order of a request sends her to Quote a request, not to typing a new last day. Why: LLD-06 section 4, and the request would keep the old date. Cost: one condition.
 
 **Lead, 26 Dec:** 45 to 56 confirmed, and the patch for LLD-06 is applied. Known and later: a quote cancelled by hand leaves its request at Quoted; the shop's own price of a bag is not shown.
+
+Confirmed by the lead: 45 to 56.
+
+## Part B, fix round 1
+
+57. Ruling: the number in the key is the highest one that can be seen, plus 1. Seen are `key` and `ownerNotes` of every row in Orders, and every cell of each tab that is not one of the ten (an archive, or any tab of hers). The reason of an order holds the number now: "quote 2 for RQ-…". Why: a row that comes back must not meet its twin. What is left: when the row with the highest number is deleted for good, or erased, and no other cell holds that number, it is used again. That does no harm by itself. If she then brings the row back from Version history, two rows have one key, and ruling 59 names both. Cost: one read of each such tab for each new order.
+58. Ruling: a refund counts only when no other order of the request is left that is not `Cancelled`. Then ruling 50 holds. Cost: one condition.
+59. Ruling: two rows with one key, or one reference in two rows, stop the item before the first question, also for an old cancelled order of the request. The text names the rows by number and, when it can be seen, which one is not the copy. Why: a guess could touch the order of another customer. Cost: she repairs a copy she might have left as it was.
+60. Ruling: Mark paid names the other open order before and after, and changes nothing by itself. It also says to set the request to `Accepted` when the request names another order that is closed. Why: only she knows whether both were paid. Cost: two steps for her.
+61. Ruling: when the other order says `Payment claimed`, the window asks for its payment first: Mark paid, then `Cancelled` as a refund. Why: cancelling it at once would lose money that came twice. Cost: one sentence.
+62. Ruling: Erase names what belongs together in both directions (request, orders, older orders of the same request), also the row in Customers that the wrong phone got, before she types the phone a second time and in the last window. It shows no phone. Why: after Erase the keys that join them are gone. Cost: a copied row that kept its key is named too, and she says no.
+63. Ruling: Make payment link sends her to Quote a request only if that request is still in Requests. Otherwise a new last day, as for her own price. Cost: one read.
+64. Ruling: many spaces become one in all windows with the name of a customer, not only in those of the quote. Cost: one function.

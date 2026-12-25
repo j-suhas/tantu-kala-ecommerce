@@ -109,6 +109,9 @@ Branch `task/OPS-MENU-b-quote`. Code: `apps-script/Quote.gs`; small changes in `
 | 6 | Set the second to `Expired`, quote again, Enter, Enter, **Yes** | `Placed` again, the same link |
 | 7 | **Mark paid** on it with `600112345677`, then quote again | The request is `Accepted`; the window refuses and says so. Then **Undo Mark paid**: `Quoted` |
 | 8 | Empty `SITE_URL`, quote again, then put it back | Refused before any price, and nothing is saved |
+| 8a | Quote another request twice with two prices, delete the `Cancelled` row, quote a third price | A new row, and `key` ends in `:3` |
+| 8b | **Mark paid** on a replaced (`Cancelled`) order while the new one is `Placed` | The window names the new one and the request, before and after |
+| 8c | Copy the row of a quote with its `key`, change `ref`, quote again | Refused; both rows are named. Empty `key` in the copy, and it works |
 | 9 | Leave the price window open for seven minutes, then go on | Not known. Nothing may be saved twice |
 
 ## Not checked
@@ -119,5 +122,6 @@ know, so on a phone she needs the browser with the desktop site; that was not tr
 ## Later
 
 - A quote that she cancels by hand leaves its request at `Quoted`, and no list names it.
+- Undo Mark paid on a replaced order does not change its request: set it by hand.
 - Two open orders of one request can still be made by hand (an old one set back to `Placed`). Quoting refuses then; the nightly check does not look for it.
 - Show the shop's price of a bag as a help in the first window.

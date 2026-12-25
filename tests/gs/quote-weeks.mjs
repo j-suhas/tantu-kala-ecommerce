@@ -21,10 +21,9 @@ const random = (seed) => () => {
 const CELLS = { status: 'status', statusAt: 'statusAt', claimedAt: 'claimedAt', paidAt: 'paidAt', paymentRef: 'paymentRef', valid: 'quoteValidUntil', name: 'name', phone: 'phone', address: 'address', pincode: 'pincode', city: 'city', state: 'state', goods: 'itemsSubtotal', discount: 'discount', delivery: 'delivery', wrapFee: 'wrapFee', cell: 'total', channel: 'channel' };
 
 /**
- * `known`: true goes round the faults that quote-faults.test.mjs shows one by one, so that the rest can be compared.
- * Set it to false once they are repaired.
+ * `known`: true goes round the faults that quote-faults.test.mjs shows one by one. They are repaired, so it is false.
  */
-export function runWeeks(seed, { days = 21, perDay = 14, known = true, more = {} } = {}) {
+export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {} } = {}) {
   const rnd = random(seed);
   const int = (a, b) => a + Math.floor(rnd() * (b - a + 1));
   const one = (list) => list[int(0, list.length - 1)];
@@ -270,7 +269,8 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = true, more = {}
     if (r.orderRef !== '' && !mine.some((o) => o.ref === r.orderRef)) {
       return here().some((o) => o.ref === r.orderRef) ? ['other', /was not made with Quote a request.*Otherwise empty orderRef/] : ['gone', /it is not in Orders.*Otherwise empty orderRef/];
     }
-    const alive = mine.filter((o) => o.status !== 'Cancelled' || o.paymentRef !== '');
+    const running = mine.filter((o) => o.status !== 'Cancelled');
+    const alive = running.length ? running : mine.filter((o) => o.paymentRef !== '').slice(-1);
     if (alive.length > 1) return ['two', /more than one order that is not cancelled/];
     const o = alive[0];
     if (o && PAID.includes(o.status)) return ['paid', /so it is paid and its price stays/];
@@ -410,6 +410,17 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = true, more = {}
     const mine = asksHere().filter((x) => x.orderRef === o.ref);
     if (mine.length === 1) Object.assign(mine[0], { status: 'Accepted', why: '' });
     if (mine.length > 1) expect(text).toContain('is in two rows of Requests');
+    if (r?.where === 'here') {
+      const others = ofRequest(r).filter((x) => x !== o && isOpen(x));
+      for (const x of others) expect(text).toMatch(new RegExp(`Now set [^.]*${x.ref}[^.]* to Cancelled`));
+      if (others.length) add('told of the other order');
+      const isApart = r.orderRef !== o.ref && r.status !== 'Accepted';
+      if (isApart) expect(text).toContain(`set ${r.id} in Requests to Accepted`);
+      if (rnd() < 0.8) {
+        for (const x of others) setOrder(x, 'Cancelled', 'told: set to Cancelled');
+        if (isApart) setRequest(r, 'Accepted', 'told: set to Accepted');
+      }
+    }
     add('paid');
   };
   const undo = () => {
@@ -446,9 +457,11 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = true, more = {}
     // An order whose phone she put right, while its request has the old one.
     const isSplit = theirs.some((o) => o.rq && !has(requests.get(o.rq))) || asks.some((x) => [...orders.values()].some((o) => o.rq === x.id && o.where !== 'deleted' && !has(o)));
     if (known && isSplit) { add('known: request and order with two phones'); return; }
-    const secrets = [phone, ...theirs.map((o) => o.name), ...asks.map((x) => x.text)].filter(Boolean);
+    const secrets = [phone, ...(isSplit ? [] : [...theirs.map((o) => o.name), ...asks.map((x) => x.text)])].filter(Boolean);
     const text = start(s, 'eraseCustomer', null, phone, phone, 'YES', 'YES');
     expect(text).toMatch(/^Erased: /);
+    if (isSplit) { expect(text).toMatch(/Left alone, because the phone there is another one: .*(TK|RQ)-/); add('erased a part'); }
+    for (const x of asksHere()) if (theirs.some((o) => o.ref === x.orderRef)) x.why = 'erased';
     for (const o of theirs) {
       if (o.where === 'here' && o.status === 'Placed' && o.paymentRef === '') Object.assign(o, { status: 'Cancelled', statusAt: s.g.now });
       Object.assign(o, { name: '', phone: '', address: '', pincode: '', city: '', state: '', rq: null, wasQuote: o.wasQuote || Boolean(o.rq), item: '', erased: true });
