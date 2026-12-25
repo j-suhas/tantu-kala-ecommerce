@@ -5,7 +5,7 @@ import { existsSync, readFileSync, statSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { redirects } from '../src/config/redirects.mjs';
-import { findMissingUrls } from '../src/lib/redirects.mjs';
+import { findMissingUrls, parseRedirects } from '../src/lib/redirects.mjs';
 
 const root = fileURLToPath(new URL('..', import.meta.url));
 const dist = resolve(process.argv[2] ?? join(root, 'dist'));
@@ -32,10 +32,18 @@ const isBuilt = (p) => {
   return existsSync(file) && statSync(file).isFile();
 };
 
-const missing = findMissingUrls(paths, isBuilt, redirects);
+// Only what the built site holds: a rule that never reached dist/ redirects nobody.
+const rulesFile = join(dist, '_redirects');
+const built = existsSync(rulesFile) ? parseRedirects(readFileSync(rulesFile, 'utf8')) : [];
+const missing = findMissingUrls(paths, isBuilt, built);
 if (missing.length) {
   console.error(`${missing.length} published URL(s) are neither built nor redirected:`);
-  for (const p of missing) console.error(`  ${p}`);
+  for (const p of missing) {
+    console.error(`  ${p}`);
+    if (redirects.some((r) => r.from === p)) {
+      console.error('    src/config/redirects.mjs has a redirect for it, but dist/_redirects does not. Run: npm run build');
+    }
+  }
   process.exit(1);
 }
 console.log(`URL registry OK: ${paths.length} URLs, all built or redirected.`);

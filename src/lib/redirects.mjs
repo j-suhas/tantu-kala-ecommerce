@@ -56,6 +56,20 @@ export function formatRedirects(list) {
 }
 
 /**
+ * The rules of a `_redirects` file, as the built site holds them.
+ * @param {string} text
+ * @returns {Redirect[]}
+ */
+export function parseRedirects(text) {
+  return text
+    .split('\n')
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith('#'))
+    .map((line) => line.split(/\s+/))
+    .map(([from, to, status]) => ({ from, to, status: Number(status) }));
+}
+
+/**
  * Registry paths that are neither a built page nor the `from` of a redirect.
  * @param {string[]} paths
  * @param {(path: string) => boolean} isBuilt
