@@ -3,6 +3,27 @@
 Suhas's review list before launch (D-135). Each row is a choice made without asking. Rows are
 grouped into must-answer, fine as is and cosmetic at the release PR.
 
+## In three groups
+
+The numbers are the rows below.
+
+**You must answer before the launch**
+
+| Row | Question |
+| --- | --- |
+| 14, 22 | Which UPI ID and payee name does a customer see: embox, or a person? |
+| 15, 28 | Seller name, address, person for complaints, where you do not ship, when an order can still be cancelled |
+| 36 | How long do making and delivery take? |
+| 17 | Every piece is on a 10% sale, so nobody can get the 20% offer. Drop the sale or the offer? |
+| 8, 9 | Is ₹89 for delivery right, and free from ₹599? |
+| 16 | How long do you keep customer data? Ask a professional |
+
+**Fine as it is; change it when you like:** 6, 10 to 13, 18 to 21, 24 to 27, 29, 32 to 35, 37.
+
+**Cosmetic, or settled:** 1 to 5, 7, 23, 30, 31.
+
+## All rows
+
 | # | Area | Default chosen | Why (source) | Where used (file/setting) | To change |
 | --- | --- | --- | --- | --- | --- |
 | 1 | Promo bar | Kept | D-139 | site layout, `src/config/site.mjs` | edit the config value |
