@@ -21,3 +21,9 @@ Found by the browser tests and not by the testers: a name used twice in `Checkou
 Not checked: Google with the new script, Cloudflare, real phones, a real UPI app.
 
 Result: PASS
+
+# A tap that began before the pay screen, 26 Dec 2026
+
+The sharpened test fails without the repair with the same words as at GitHub, and passes with it. `l3-3-tabs` and `l3-1-press` on android-small: 29 of 33 passed beside a second run that used the same results folder; the 4 others stopped on missing files of that folder and passed alone. iPhone: 8 of 8 (the press tests, 4 times each). 5346 unit and 49 order tests, every `check:*`. The full browser suite runs at GitHub on #125.
+
+Result: PASS
