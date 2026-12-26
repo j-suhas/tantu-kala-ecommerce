@@ -56,7 +56,7 @@ describe('what the real headers file allows', () => {
       "style-src 'self' 'unsafe-inline'",
       "font-src 'self'",
       "img-src 'self' data:",
-      "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in",
+      "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in https://cloudflareinsights.com",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

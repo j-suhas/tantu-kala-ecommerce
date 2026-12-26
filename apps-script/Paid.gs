@@ -12,11 +12,12 @@ function markPaid_(ui) {
   if (!order) return '';
   if (isMarkedPaid_(order)) {
     checkUnused_(openTab_('Orders'), order, order.paymentRef);
-    return alreadyPaid_(order) + shippedWords_(order, 'set the status back to Shipped or Delivered now.') + settlePaid_(order);
+    return alreadyPaid_(order) + shippedWords_(order, 'set the status back to Shipped or Delivered now.') + settlePaid_(order) + siblingWords_(order).after;
   }
   checkPayable_(order);
 
-  const number = askPayment_(ui, order);
+  const sibling = siblingWords_(order);
+  const number = askPayment_(ui, order, sibling.before);
   if (number === null) return '';
   let isPaidBefore = false;
   const paid = changeOrder_(order.ref, function (row, tab) {
@@ -33,8 +34,12 @@ function markPaid_(ui) {
     const now = new Date();
     return cellsBetween_(row, 'status', 'paymentRef', { status: 'Paid', statusAt: now, paidAt: now, paymentRef: number });
   });
+  // Looked at again: the windows can have been open for long. When that fails, what was known before.
+  const siblingNow = soft_(function () {
+    return siblingWords_(paid).after;
+  }, sibling.after);
   const text = isPaidBefore ? ' has its payment number now. Its status is still "' + paid.status + '".' : ' is Paid.';
-  return order.ref + text + shippedWords_(paid, 'set the status back to Shipped or Delivered now.') + settlePaid_(paid);
+  return order.ref + text + shippedWords_(paid, 'set the status back to Shipped or Delivered now.') + settlePaid_(paid) + siblingNow;
 }
 
 /** Went through Mark paid before. */
@@ -126,7 +131,7 @@ function checkUndo_(row) {
 
 /* ------------------------------ The payment number ------------------------------ */
 
-function askPayment_(ui, order) {
+function askPayment_(ui, order, note) {
   const text =
     orderWords_(order) + '\n\nLook in your own bank or UPI app, not at a screenshot. Did exactly \u20b9' + order.total +
     ' arrive?\nDid you send it back? Then go on only for a refund: right after this, set the status to Cancelled.\nThen type the UPI transaction number, 12 digits (also called UTR).\n' +
@@ -134,7 +139,8 @@ function askPayment_(ui, order) {
     (order.paymentRef === ''
       ? ''
       : '\n\nThis order already has the payment "' + order.paymentRef + '", and only the same one goes through. ' +
-        'If you sent it back, the order is not paid: close this window.');
+        'If you sent it back, the order is not paid: close this window.') +
+    note;
   let problem = '';
   for (;;) {
     const typed = ask_(ui, 'Mark paid', problem + text);

@@ -1,5 +1,7 @@
 # Setup: order email notifications (+ the Google Sheet)
 
+> For the old shop only. In the new one the addresses stand in the Script Property `OWNER_EMAIL`: see `docs/v2/guides/GO-LIVE-SHEET.md`, step 4.
+
 Orders are recorded by the Google Apps Script in **`apps-script/Code.gs`** → it writes a
 row to your **Orders** sheet and emails you. Full deploy steps are in
 **`apps-script/README.md`**; this file is just _which values go where_.

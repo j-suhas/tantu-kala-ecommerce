@@ -27,6 +27,7 @@ const jsonLd = [
   description={`${label} from Tantu Kala, handmade to order. ${main.length} ${main.length === 1 ? 'piece' : 'pieces'} to browse.`}
   crumbs={crumbs}
   jsonLd={jsonLd}
+  robots={main.length === 0 ? 'noindex' : undefined /* nothing to find here yet */}
 >
   <ShopList heading={label} base={base} main={main} />
 </StoreLayout>

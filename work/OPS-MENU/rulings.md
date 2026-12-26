@@ -63,3 +63,44 @@ Confirmed by the lead: 30 to 36.
 42. Ruling: Mark paid asks "Did you send it back? Then go on only for a refund: right after this, set the status to Cancelled", not a plain "not sent back". Why: the night and the README send her to Mark paid for a refund whose number is missing, and a plain no would stop that road. Cost: one sentence.
 43. Ruling: money sent back without Mark paid (paid twice, wrong amount) is noted in `ownerNotes`, and the script does not check it. Why: the row has one place for a payment, and that is for the right one. Cost: only the README keeps her from using that number again.
 44. Ruling: the customers of refunds are put right ten for each hold of the lock, until 4 minutes after the start (expiry until 3), then `CUSTOMERS_NOT_ALL` and the next morning. Why: customers wait 10 seconds at most, and the email needs the rest. Cost: two numbers.
+
+# Part B: Quote a request
+
+45. Ruling: `key` of such an order is `quote:RQ-…:n`, not empty as LLD-06 said. Why: without it nobody can tell, after a run that stopped half way, that the order is there, and the request would get a second one. A stranger cannot send such a key: its form is refused. Cost if wrong: one column value. **Lead: please confirm, `patches/lld-06-quote.patch`.**
+46. Ruling: `channel` is `website` for a request that came through the site (it has a `key`); for one she wrote down herself the window asks. A second quote keeps the first one's. Why: METRICS sets it automatically for the site. Cost: one line. **Lead: please confirm.**
+47. Ruling: quotes do not count for the 300 orders of a day, also not in the digest. Why: that limit is for strangers (ruling 11 of L6-1). Cost: one condition.
+48. Ruling: the old order is closed first, then the new one is saved, then the request changes, all in one hold of the lock. Why: a stop in between leaves at most one open order. Cost: for that moment the old link is closed and there is no new one; the window says to choose the item once more.
+49. Ruling: an order she cancelled by hand, without a payment, gets a new order and link, also at the same price. Why: the customer may know that the old one is over. Cost: one condition.
+50. Ruling: a cancelled order with a payment noted (a refund) is not quoted again: Log off-site order. Why: the row must stay used (ruling 33). Cost: she types the order once more.
+51. Ruling: for a second price, name, phone and address come from the old order. Why: the README sends her there to correct them. Cost: a correction made in Requests after the first quote is not seen.
+52. Ruling: an order in `orderRef` that was not made by this item stops it. Why: a slip in that cell could otherwise cancel the order of another customer. Cost: she empties a cell.
+53. Ruling: the same price renews the order only if its row still adds up; otherwise it is cancelled and a new one is made (R-08). Cost: a new link.
+54. Ruling: no price of the shop is shown for a bag. Why: LLD-06 asks for her price only, and the site may be down. Cost: she looks it up in the shop. In the list "Later".
+55. Ruling: another order of this phone from the last 24 hours is named in the last window and stops nothing. Cost: one line.
+56. Ruling: **Make payment link** on a closed order of a request sends her to Quote a request, not to typing a new last day. Why: LLD-06 section 4, and the request would keep the old date. Cost: one condition.
+
+**Lead, 26 Dec:** 45 to 56 confirmed, and the patch for LLD-06 is applied. Known and later: a quote cancelled by hand leaves its request at Quoted; the shop's own price of a bag is not shown.
+
+Confirmed by the lead: 45 to 56.
+
+## Part B, fix round 1
+
+57. Ruling: the number in the key is the highest one that can be seen, plus 1. Seen are `key` and `ownerNotes` of every row in Orders, and every cell of each tab that is not one of the ten (an archive, or any tab of hers). The reason of an order holds the number now: "quote 2 for RQ-…". Why: a row that comes back must not meet its twin. What is left: when the row with the highest number is deleted for good, or erased, and no other cell holds that number, it is used again. That does no harm by itself. If she then brings the row back from Version history, two rows have one key, and ruling 59 names both. Cost: one read of each such tab for each new order.
+58. Ruling: a refund counts only when no other order of the request is left that is not `Cancelled`. Then ruling 50 holds. Cost: one condition.
+59. Ruling: two rows with one key, or one reference in two rows, stop the item before the first question, also for an old cancelled order of the request. The text names the rows by number and, when it can be seen, which one is not the copy. Why: a guess could touch the order of another customer. Cost: she repairs a copy she might have left as it was.
+60. Ruling: Mark paid names the other open order before and after, and changes nothing by itself. It also says to set the request to `Accepted` when the request names another order that is closed. Why: only she knows whether both were paid. Cost: two steps for her.
+61. Ruling: when the other order says `Payment claimed`, the window asks for its payment first: Mark paid, then `Cancelled` as a refund. Why: cancelling it at once would lose money that came twice. Cost: one sentence.
+62. Ruling: Erase names what belongs together in both directions (request, orders, older orders of the same request), also the row in Customers that the wrong phone got, before she types the phone a second time and in the last window. It shows no phone. Why: after Erase the keys that join them are gone. Cost: a copied row that kept its key is named too, and she says no.
+63. Ruling: Make payment link sends her to Quote a request only if that request is still in Requests. Otherwise a new last day, as for her own price. Cost: one read.
+64. Ruling: many spaces become one in all windows with the name of a customer, not only in those of the quote. Cost: one function.
+
+**Lead, 26 Dec:** 57 to 64 confirmed, and the second patch for LLD-06 is applied. Known and later: Undo Mark paid on a replaced order leaves its request as it is.
+
+## Part B, fix round 2
+
+65. Ruling: when two rows of one request have the same key, Mark paid saves the payment and says only that: which two, that one is a copy, and to empty its key. It says nothing about cancelling until that is done (R-08). When the first row is gone and only the phones differ, it asks her to compare first. Cost: Mark paid once more to see the rest.
+66. Ruling: a number in a key has at most six digits; a longer one is a slip and is not read. After 999999 the first free number is taken. Cost: one number, `LAST_NUMBER_`.
+67. Ruling: an order that only the number of the request leads to, with another phone, is refused: she types the order in `orderRef`, or gives the request a number of its own. After a run that stopped half way the phones are the same, so it goes on. Cost: one step when she corrected a phone in only one row and emptied `orderRef`.
+68. Ruling: a tab that cannot be read is left out when the number is looked for. Cost: ruling 57, what is left.
+
+**Lead, 26 Dec:** 65 to 68 confirmed. Later: Erase and the backup read all tabs too; whether a chart on its own sheet stops them is not checked.

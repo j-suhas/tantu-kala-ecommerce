@@ -16,7 +16,7 @@ describe('the headers of the site', () => {
   it('allows only the hosts we know, and no frame', () =>
     expect(policy.slice('Content-Security-Policy: '.length).split('; ').sort()).toEqual([
       "base-uri 'self'",
-      "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in",
+      "connect-src 'self' https://script.google.com https://script.googleusercontent.com https://api.postalpincode.in https://cloudflareinsights.com",
       "default-src 'self'",
       "font-src 'self'",
       "form-action 'self'",

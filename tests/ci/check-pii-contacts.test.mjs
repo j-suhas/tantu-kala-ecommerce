@@ -102,3 +102,21 @@ describe('the script itself', () => {
     }
   });
 });
+
+// A built page is one long line, read in pieces. Where a cut fell into the shop's own address, the build stopped.
+describe('an address where a long line is cut', () => {
+  const line = (before, value) => `${'x '.repeat(before / 2)}<a>${value}</a>${' y'.repeat(4000)}`;
+  const places = Array.from({ length: 60 }, (_, i) => 3940 + 2 * i);
+  const emails = (value, allowed) => places.map((n) => scanText(line(n, value), allowed).filter((h) => h.rule === 'email').length);
+
+  it('of the shop is never a find', () => {
+    expect(emails(SHOP.email, new Set([`email|${SHOP.email}`]))).toEqual(places.map(() => 0));
+  });
+  it('of anybody else is one find, wherever it stands', () => {
+    expect(emails(mail('stranger'), new Set())).toEqual(places.map(() => 1));
+  });
+  it('that starts like the one of the shop is a find too', () => {
+    const short = `hello${at}example-shop.co`;
+    expect(emails(`${short}.test`, new Set([`email|${short}`]))).toEqual(places.map(() => 1));
+  });
+});
