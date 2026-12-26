@@ -48,6 +48,9 @@ test('W1: a returning customer, another phone, a piece in the bag that is gone; 
   await page.goto('/cart/');
   // The unpaid order comes first, and says that the bag is not part of it.
   await expect(id(page, 'still-in-bag')).toBeVisible();
+  // The way back to it stands above the order, not under the whole pay screen (J-3).
+  const top = async (name) => (await id(page, name).boundingBox()).y;
+  expect(await top('leave-order')).toBeLessThan(await top('order-ref'));
   await expect(id(page, 'order-total')).toContainText(String(first));
   await settled(page);
   await id(page, 'leave-order').click();
