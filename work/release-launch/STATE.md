@@ -1,4 +1,4 @@
-# Launch sprint state (updated 26 Dec 2026, 03:25)
+# Launch sprint state (updated 26 Dec 2026, 06:55)
 Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -34,11 +34,7 @@ Release branch: release/launch   Wave: 7
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (26 Dec, 03:25).** 4 agents until 08:00, then 3. No agent runs now. In this order:
-  1. **#122** `task/NFR-PASS-measure` (SEC-REL, DES-REL, ROB-1 B, NFR-PASS; worktree agent-a441ab3cbb05380a5): CI runs, merge when green
-  2. **#123** `task/OPS-MENU-b-quote` ("Quote a request" and the launch guides; worktree agent-ab98380d9cee05eb2; contains #122): CI runs, merge when green
-  3. **`task/REL-repairs`** (worktree agent-a5afd4599819af7c8, contains #123): repairs of the release test. Reports `work/REL/tests/journey.md` (0 Blocker, 1 Major) and `breaker.md` on `task/REL-breaker` (0 Blocker, 0 Major, 4 Minor). Then records, PR, merge
-  4. `work/release-launch/verify.md`, finish `UAT.md`, release PR into `v2`, CodeQL on it, message to Suhas with the five points
+- **Restart here (26 Dec, 06:55).** Everything of the launch scope is merged (#120 to #124). Next: the release PR into `v2`, its CI, CodeQL and comments, then the message to Suhas with the five points. After that only what Suhas finds in his test, one task each. No agent runs
 
 ## Next
 - After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
@@ -55,14 +51,11 @@ Release branch: release/launch   Wave: 7
 - nothing
 
 ## Needs Suhas
+- **The release PR: test it with `UAT.md`, then approve or write what is wrong**
 - First, 5 minutes with me at the laptop: the test script needs one new Google permission (Drive, only for files it makes itself). I push the script, then you open the TEST Sheet, choose Tantu Kala → Take orders on the site and agree with every box ticked. Between the two the test script may stop, so I do not push it alone. Until then no script change since OPS-MENU (@5) is on the test copy
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
-- F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
-- After the F-6 setup: the 15-minute steps of `work/OPS-MENU/handoff.md` (Mark paid, Undo, Mark shipped, daily jobs). Google asks for one new permission: the script runs its own daily timers
-- After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
-- Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
-
-- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (so far 83 to 117)
+- The order of all other steps: `LAUNCH-CHECKLIST.md`
+- After the release PR is merged: close task PRs that GitHub still shows as open, because the lead merges locally (83 to 124)
 - Optional, `.github/` is yours: cache the Playwright browsers in the CI browser job. The download took 12 of 20 minutes on #96, and the job is stopped at 20
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 

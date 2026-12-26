@@ -1,8 +1,6 @@
 # Try release launch: the new checkout, festival pages and your Sheet tools
 
-DRAFT by the lead, 26 Dec. The release test fills in the open lines marked `…`.
-
-Tested by agents: `…` (`work/release-launch/verify.md`).
+Tested by agents: 5334 unit tests, 49 order tests and the whole browser suite on three devices, all green (`work/release-launch/verify.md`).
 
 ## Start
 
