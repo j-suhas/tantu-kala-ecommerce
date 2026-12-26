@@ -1,5 +1,5 @@
-# Launch sprint state (updated 26 Dec 2026, 00:41)
-Release branch: release/launch   Wave: 5 to 7
+# Launch sprint state (updated 26 Dec 2026, 03:25)
+Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
 - Launch scope first: L3-1 B, L3-3, OPS-MENU, L4-1, L4-2, L6-1, L5-1, PB-2, then wave 7. After that, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
@@ -30,29 +30,18 @@ Release branch: release/launch   Wave: 5 to 7
 - L2-1 part B (#100, 9e20c93): a festival in `campaigns.mjs` shows by itself while a piece on sale has its tag; offer bar only when a customer can get the offer. The bag warning is in L3-1 part B
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
+- L3-1, L3-2, L3-3, L4-1, L4-2, L5-1, L6-1, PB-1, PB-2, OPS-MENU A, MIG-1, ROB-1 A, SEASON-1 A, L1-4 A, VIDEO-1 and the repairs of the final review (#101 to #121): one line each in `merges.md`. The shop orders through the new checkout now (#120), the old order path is closed (#121)
+
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (26 Dec, 00:41).** 4 agents until 08:00, then 3. L6-1 part B is merged (#119; closed by `PAYLINK_OPEN`, what opening needs: `work/L6-1/review.md`). L3-3 part B (`task/L3-3-b-switch` 6ca8e88, worktree agent-a48e8be42700d7c2c): review approves, testers found 0 Blockers and 3 Majors; the lead repaired the shared code, the builder a48e8be42700d7c2c repairs the pages (9 points). Then: full browser runs by the lead, a short second look by tk-security at the repairs, `work/L3-3/{verify,review}.md` part B sections, PR. At the same time tk-apps-script Opus a3dc45a830e978514 takes the old order path out (`task/FIX-old-order-path`, starts from L3-3 B, merge after it). A local `npm run build` needs `PUBLIC_API_URL=http://localhost:8787/exec` now, but vitest must not have it. Merged: repairs of review areas 3 and 4 (#118, 18bf98b). SEC-REL first pass is done on `task/SEC-REL-review` (d6f429c: SECURITY.md 0.2, THREATS and a corrected LAUNCH-CHECKLIST); it is merged after its second pass, so read the checklist there. After L3-3 part B: old order path out of `Code.gs`, points 3.5 and 3.6 of `FINAL-REVIEW.md`, one test over every form (`method="post"`), scan tests for `set:html` and `astro:assets`, ROB-1 part B, review area 2, then NFR-PASS (with `npm audit` against `work/DEP-1/handoff.md`), DES-REL, LAUNCH-CHK, REL
-  2. F-6: on the test copy since 08:36 (deployment @3). Smoke test 08:48: an order of today's checkout (TK-2412-3967, ₹162) saved and claimed, `site.export` without the secret refused. The new checkout's part (28 steps in `work/F-6/handoff.md`) waits for the setup under Needs Suhas
-  3. PB-1: merged (#102, 83c6686). The checkout and policy pages of L3-1 part B then read `settings` from `src/data/site-data` (`work/PB-1/handoff.md`)
-  4. SEASON-1 part A: merged (#103, 43efb1f). Part B (pages, `work/SEASON-1/handoff.md`) after L3-1 part B is merged
-  9. L1-4 part A (collections, data and check; `task/L1-4-a-data`): merged (#105, 2c93a49). Part B (pages, home tiles) after SEASON-1 part B, both change the home page
-  10. L4-1 part A (custom order page, closed by a switch): merged (#111, f5173b4). What opening needs: `work/L4-1/review.md`
-  13. L4-2 (bulk and corporate request, `task/L4-2-a-page`, closed by a switch): review says approve while closed; fix round 1 runs, device test runs. The branch also has the fix for `npm run uat` in the main folder (2c3fdf0: 12 s instead of no answer)
-      L4-1 part B (script): merged (#108, 6f8f982). NOT on the test copy yet, see Needs Suhas. LAUNCH-CHK: Script Property `REQUESTS_OPEN` = true opens requests; one photo from an iPhone on the test copy first
-  11. PB-2 (publish from the Sheet): merged (#109, 48e55b7). LAUNCH-CHK: choose Publish once on the live Sheet before the first live build, and after a rollback at Cloudflare
-  7. VIDEO-1: merged (#104, 446da6c). When the new checkout is switched on (L3-3 part B), the guide's "What you will see with an order" must change: the new email has no source line, the source stands in the Orders tab
-  8. OPS-MENU part A (Sheet menu and daily jobs): merged (#107, 17a582d). On the test copy since @5; the steps for Suhas are in `work/OPS-MENU/handoff.md`. Part B (quote a request, ask for a review) after L4-1, L4-2, L6-1 and L5-2
-  5. L3-1 part B (checkout pages): merged (#106, 02ed11c), still switched off. L3-3 part A (payment screens): merged (#113, 1e467a1), closed by the switch. Part B: `work/L3-3/handoff-a.md`, and first the four iphone tests of `work/L3-3/verify.md`
-  12. L5-1 page half: merged (#114, 5cc1480), closed by a switch. L6-1 part A: merged (#112, aaf8433); not on the test copy yet. Part B (`/pay/`) after L3-3 part A
-  14. ROB-1 part A and MIG-1: merged (#115, 0034041). ROB-1 part B (network pass over all forms) after L3-3 part B
-  6. L3-2 (`order.claimPaid`, owner email): merged (#101, 29dbfa6), on the test copy since 14:14 (deployment @4). Smoke test 14:17: an order of today's checkout (TK-2412-63C9, ₹162) sent and claimed. The 14 steps of `work/L3-2/handoff.md` wait for the setup under Needs Suhas
-- R2-TESTISO follow-up: done. android-small and desktop, one command, one worker: 451 as expected (known `test.fail` bugs included), 0 unexpected, 147 skipped, 34 minutes, on ab2168d plus `release/launch` of 18:35. One clean run, not two; CI-E2E repeats it in CI
+- **Restart here (26 Dec, 03:25).** 4 agents until 08:00, then 3. No agent runs now. In this order:
+  1. **#122** `task/NFR-PASS-measure` (SEC-REL, DES-REL, ROB-1 B, NFR-PASS; worktree agent-a441ab3cbb05380a5): CI runs, merge when green
+  2. **#123** `task/OPS-MENU-b-quote` ("Quote a request" and the launch guides; worktree agent-ab98380d9cee05eb2; contains #122): CI runs, merge when green
+  3. **`task/REL-repairs`** (worktree agent-a5afd4599819af7c8, contains #123): repairs of the release test. Reports `work/REL/tests/journey.md` (0 Blocker, 1 Major) and `breaker.md` on `task/REL-breaker` (0 Blocker, 0 Major, 4 Minor). Then records, PR, merge
+  4. `work/release-launch/verify.md`, finish `UAT.md`, release PR into `v2`, CodeQL on it, message to Suhas with the five points
 
 ## Next
-- L3-3 (after L3-1 part B and L3-2): brief and plan approved on `task/L3-3-a-pay` (0d6e640). Part A the screens, part B the switch and the removal of the old cart
-- L3-3 part B also: `ProductCard` shows stock 0 as sold out, `promo.ts` and `CutoffBanner` take the offer from the settings (L3-1 part B handoff, patches 2 and 3)
-- L1-4 (after SEASON-1)
+- After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
 
 ## Blocked
 - 24 Dec, 08:35 and 08:39: a hook refused two listings (deploy tool folder, settings file names). Dropped
@@ -70,7 +59,6 @@ Release branch: release/launch   Wave: 5 to 7
 - For information: Sourcery has used its 10,000 free lines for this month (seen on PR 99, 24 Dec). The final review with draft PRs for it (D-142) cannot run before January. Default: the Opus whole-code review per area, CodeQL and the triage run without it; no paid plan (₹0 rule)
 - F-6, about 10 minutes in the TEST Sheet, no hurry before L3-3: Script Properties of `apps-script/README.md` (`ENV`, `TEST_SHEET_ID`, `SITE_URL`, two secrets he makes himself), reload the Sheet, menu Tantu Kala → make missing tabs, agree to Google's permissions. `SITE_URL` must be a preview of `release/launch`, whose `/pricing.json` has `settings`
 - After the F-6 setup: the 15-minute steps of `work/OPS-MENU/handoff.md` (Mark paid, Undo, Mark shipped, daily jobs). Google asks for one new permission: the script runs its own daily timers
-- Before anyone orders on a Cloudflare preview: nothing found in the repo stops a preview build from sending orders to the PRODUCTION script (R-43). Set `PUBLIC_ORDER_WEBHOOK_URL` for preview builds to the test script in Cloudflare. PB-1 adds a build check. Until then, browse previews but do not place orders there
 - After PB-1, before you test a preview: in Cloudflare set `PREVIEW_API_URL` (address of the test script) and `PREVIEW_BUILD_TOKEN` (22 letters or more, the same as `BUILD_TOKEN` in the test script). Without them today's cart shows its pay step on a preview, but saves no order
 - Before the release PR is merged into `main`: the address of the live script must be in the committed production settings for the new cart too (`PUBLIC_API_URL`), or the live build stops (the old site stays up). Goes into LAUNCH-CHK
 
@@ -103,7 +91,6 @@ Release branch: release/launch   Wave: 5 to 7
 - L3-1: one shared helper for the form checks of LLD-05 §4a first, so the three forms do not each write their own (API-1 review)
 - LAUNCH-CHK: set the time zone of the live Sheet to India by hand (F-6, data test)
 - MIG-1: old orders into Orders BEFORE the daily jobs run on the live Sheet, else old customers lose their totals. bring old orders into Orders, not only totals into Customers: Mark paid works a customer's total out again from Orders (OPS-MENU ruling 1). "I've paid" for an old order placed before the new tabs were made. PB-2: a column for an offer code that gave nothing (F-6, D4 and D5)
-- LAUNCH-CHK: `NOTIFY_EMAIL` must be set on the new production script: the code has no default address any more (F-6)
 - LAUNCH-CHK: `OWNER_EMAIL` too: when it is empty no order email goes out and nothing warns (L3-2)
 - PB-1 or LAUNCH-CHK: `PUBLIC_API_URL` and `PUBLIC_BUILD_ID` must be set in the build (env files are Suhas's). The build should stop when the address is missing, else every order gives WhatsApp only
 - L3-1: feed `DeliveryTerms` on the policy page from the new settings. L5-1: the shipping page then names the order status page
