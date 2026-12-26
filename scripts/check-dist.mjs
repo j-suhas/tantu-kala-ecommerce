@@ -1,13 +1,14 @@
 // Last step of `npm run build`: looks at what would go online. It fails when dist/ holds the build token, the
 // address of an order script this build may not use, a phone number or email that is not one of the shop's
-// public contacts, or sample data (THREATS R-43, R-47, R-49). It says what and where, never the value.
+// public contacts, a UPI ID that is not the shop's, or sample data (THREATS R-43, R-47, R-49). It says what and where, never the value.
 // Usage: node scripts/check-dist.mjs [distDir=dist]
 import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BuildStop, buildIdOf, commitOf, onCloudflare, orderAddresses, sameScript, scriptOf, settingsOnDisk } from './build-target.mjs';
-import { publicContacts, scanText } from './ci/check-pii.mjs';
+import { CONTACT_FIELDS, publicContacts, scanText } from './ci/check-pii.mjs';
 import { runStep } from './pull-site-data.mjs';
+import { normal } from './site-export.mjs';
 
 /** Stands in every text of src/data/fixtures/site-data.sample.json. */
 export const SAMPLE_MARKER = 'tksampledata';
@@ -18,12 +19,14 @@ const GOOGLE_SCRIPT = /script\.google(?:usercontent)?\.com\.?(?::\d+)?\/+(?:macr
 function decoded(text) {
   const sign = (whole, hex, dec) => {
     const code = hex ? parseInt(hex, 16) : Number(dec);
-    return code > 0x20 && code < 0x7f ? String.fromCharCode(code) : whole;
+    return code >= 0x20 && code < 0x7f ? String.fromCharCode(code) : whole;
   };
   let now = text;
   for (let i = 0; i < 3; i++) {
     const next = now
       .replaceAll('\\/', '/')
+      .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
+      .replace(/&commat;/gi, '@')
       .replace(/(?:%|\\u00|\\x)([2-7][0-9a-f])/gi, sign)
       .replace(/&#(?:x0*([2-7][0-9a-f])|0*(\d{2,3}));/gi, sign);
     if (next === now) break;
@@ -41,7 +44,33 @@ function withoutCommit(text, commit) {
   return text.replace(new RegExp(`(?<![\\w+])(?:${commit}|${buildIdOf({}, commit)})(?!\\w)`, 'gi'), '');
 }
 
-export function distProblems({ dist, env, files, commit = '', contacts = publicContacts() }) {
+/** The words on a page, piece by piece. A number in a script or in the address of a picture is not a phone. */
+const wordsOf = (html) => html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').split(/<[^>]*>/);
+
+/** A mobile number as people write it on a page: 5 and 5 digits, or 3, 3 and 4. A list of sizes is none. */
+const PAGE_PHONE = /(?<!\d)(?:(?:\+|00)?91[ .-]?|0)?([6-9]\d{4}[ .-]?\d{5}|[6-9]\d{2}[ .-]?\d{3}[ .-]?\d{4})(?!\d)/g;
+const pagePhones = (words) => [...normal(words).matchAll(PAGE_PHONE)].map((m) => `phone|${m[1].replace(/\D/g, '')}`);
+
+/** The shop's own phones, emails and UPI ID, read from its settings, in any way of writing them. */
+export function ownContacts(read = (f) => readFileSync(f, 'utf8')) {
+  const own = publicContacts(read);
+  for (const [file, fields] of Object.entries({ ...CONTACT_FIELDS, 'src/config/site.mjs': [...CONTACT_FIELDS['src/config/site.mjs'], 'vpa'] })) {
+    let text;
+    try {
+      text = read(file);
+    } catch {
+      continue;
+    }
+    for (const m of text.matchAll(new RegExp(`^[ \\t]*(${fields.join('|')})[ \\t]*:[ \\t]*(['"\`])(.*?)\\2`, 'gm'))) {
+      for (const phone of pagePhones(m[3])) own.add(phone);
+      if (m[1] === 'vpa') own.add(`upi-id|${m[3].toLowerCase()}`);
+    }
+  }
+  return own;
+}
+
+export function distProblems({ dist, env, files, commit = '', contacts = ownContacts() }) {
+  const isPhone = (words) => pagePhones(words).some((phone) => !contacts.has(phone));
   const names = existsSync(dist)
     ? readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
     : [];
@@ -69,9 +98,12 @@ export function distProblems({ dist, env, files, commit = '', contacts = publicC
     if (wrong.some((id) => lower.includes(id)) || (plain.match(GOOGLE_SCRIPT) ?? []).some(isStranger)) {
       bad('holds the address of an order script this build may not use');
     }
-    const personal = new Set(scanText(withoutCommit(text, commit), contacts).map((hit) => hit.rule));
+    const found = [text, plain].flatMap((t) => scanText(withoutCommit(t, commit), contacts));
+    const personal = new Set(found.map((hit) => hit.rule));
+    if (/\.html$/i.test(name) && wordsOf(withoutCommit(text, commit)).some((words) => isPhone(decoded(words)))) personal.add('phone');
     if (personal.has('phone')) bad('holds a phone number that is not a public contact of the shop');
     if (personal.has('email')) bad('holds an email address that is not a public contact of the shop');
+    if (personal.has('upi-id')) bad('holds a UPI ID that is not the one of the shop');
     if (!isSample && lower.includes(SAMPLE_MARKER)) bad('holds sample data');
   }
   return problems;

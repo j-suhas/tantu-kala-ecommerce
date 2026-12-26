@@ -79,6 +79,8 @@ if (phone && backend !== 'local') {
 
 let fake = null;
 const env = { ...process.env, PUBLIC_SITE_URL: siteUrl };
+// The UPI ID on the pay screen is the real one: every page of a test run by hand says that nothing here is real.
+if (!ci) env.PUBLIC_PREVIEW = '1';
 if (backend === 'local') {
   fake = createFake({ root, siteUrl, slot });
   await fake.listen(fakePort, listenOn);
@@ -139,7 +141,9 @@ const latestUat = () => {
   const files = readdirSync(work)
     .filter((d) => d.startsWith('release-') && existsSync(join(work, d, 'UAT.md')))
     .map((d) => join('work', d, 'UAT.md'))
-    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs);
+    .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
+    // A fresh checkout gives all files the same time, so the current release stands here by name: change it with the next one.
+    .sort((a, b) => Number(b.includes('release-launch')) - Number(a.includes('release-launch')));
   return files[0] ?? null;
 };
 if (!ci) {

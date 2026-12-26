@@ -164,6 +164,8 @@ test('three tabs with one bag, one after the other', async ({ page, context, req
   const tabs = [page, await context.newPage(), await context.newPage()];
   for (const t of tabs.slice(1)) await closeNetwork(t);
   for (const t of tabs) await open(t);
+  // Slow enough that all three are pressed before the first answer comes: after it the other tabs show the order.
+  await request.get(`${FAKE}/__delay?ms=2000`);
   await Promise.all(tabs.map((t) => id(t, 'place-order').click()));
   for (const t of tabs) await expect(id(t, 'order-screen')).toBeVisible({ timeout: 20_000 });
   const rows = await orders(request);

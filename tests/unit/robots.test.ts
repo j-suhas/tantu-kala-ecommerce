@@ -1,4 +1,4 @@
-import { describe, expect, test } from 'vitest';
+import { describe, expect, test, vi } from 'vitest';
 import { SITE } from '../../src/config/site.mjs';
 import { GET } from '../../src/pages/robots.txt.ts';
 
@@ -39,4 +39,12 @@ describe('robots.txt (D-57)', () => {
     const lines = text.match(/^[ \t]*sitemap:.*$/gim);
     expect(lines).toEqual([`Sitemap: ${new URL('/sitemap-index.xml', SITE.url).href}`]);
   });
+});
+
+test('a preview asks every search engine to stay away (REL-E)', async () => {
+  vi.stubEnv('PUBLIC_PREVIEW', '1');
+  const preview = await ((await (GET as any)({})) as Response).text();
+  vi.unstubAllEnvs();
+  expect(preview).toContain('User-agent: *\nDisallow: /');
+  expect(text).toContain('User-agent: *\nAllow: /');
 });

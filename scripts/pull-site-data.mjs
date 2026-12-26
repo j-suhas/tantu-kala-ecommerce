@@ -115,6 +115,7 @@ export async function pullSiteData({ root, env, files, tryMs = TRY_MS, waitsMs =
   if (note) log(`WARNING: ${note}`);
   if (!token) {
     if (place === 'main') await checkNeverFromSheet({ site: files.PUBLIC_SITE_URL, tryMs, retry: 'BUILD_TOKEN is not set at Cloudflare' });
+    if (place === 'main') log('WARNING: BUILD_TOKEN is not set at Cloudflare, so the order script was not asked. Nobody looked whether PUBLIC_API_URL is the new script.');
     log(`Site data: defaults (no build token${place === 'preview' ? ' for the test script' : ''}). The committed settings count, without reviews.`);
     return 'defaults';
   }

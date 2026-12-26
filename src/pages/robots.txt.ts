@@ -27,7 +27,7 @@ export const GET: APIRoute = () => {
     'Disallow: /',
     '',
     'User-agent: *',
-    'Allow: /',
+    import.meta.env.PUBLIC_PREVIEW === '1' ? 'Disallow: /' : 'Allow: /', // a preview is not for search engines
     '',
     `Sitemap: ${new URL('/sitemap-index.xml', SITE.url).href}`,
     '',

@@ -11,7 +11,7 @@ const isText = (v, rule, max) => typeof v === 'string' && v.length <= max && rul
 const isClean = (v, max) => isText(v, /[\p{L}\p{N}\p{P}\p{S}]/u, max) && unhide(v) === v && v.trim() === v && !/[\t\r]/.test(v);
 
 /** Digits of every script as 0 to 9, wide and round signs as normal ones, invisible signs out. */
-const normal = (v) =>
+export const normal = (v) =>
   unhide(v.normalize('NFKC'))
     .replace(/[\p{Cf}\p{M}]/gu, '')
     .replace(/\p{Nd}/gu, (digit) => {
@@ -30,9 +30,9 @@ function holdsPhone(text) {
     const groups = run.match(/\d+/g);
     for (let from = 0; from < groups.length; from++) {
       let digits = '';
-      for (let to = from; to < groups.length && digits.length < 12; to++) {
+      for (let to = from; to < groups.length && digits.length < 14; to++) {
         digits += groups[to];
-        if (/^(?:91|0)?[6-9]\d{9}$/.test(digits)) return true;
+        if (/^(?:(?:00)?91|0)?[6-9]\d{9}$/.test(digits)) return true;
       }
     }
   }
