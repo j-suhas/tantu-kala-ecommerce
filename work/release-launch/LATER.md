@@ -18,3 +18,24 @@
 - Rules written twice in the page code: order reference pattern, phone rule, 7 days, `MAX_LINES` (review area 2, point 11)
 - "I've paid" with a weak connection: the button is off for 7.5 seconds without a word (L5-1 N2)
 - `minDays` and `rakhiDateISO` are read by nothing; the box about an order of the old shop can go some days after go-live
+- About ten tests compare dates loosely; a test of the bulk page that comes back from memory is skipped
+- Photos: a JPEG that ends before its picture data does is taken in (R-37)
+- Checkout: the link to the terms opens in the same tab (the bag and details stay)
+- Page code shares little: `clean` twice, the styles `rq-` and `co-`, the height of the header as a number
+- Off-site orders: the look for a twin happens outside the lock. A quote cancelled by hand leaves its request at Quoted
+- Receipts and labels (L6-2) must be deleted by Erase too
+- The order script no longer asks India Post: show the owner a hint for a place without delivery
+- The check for an old `Code.gs` could also run in the daily job
+- "Add to cart" does nothing when the main script file itself did not load
+- Retire the old order address (`PUBLIC_ORDER_WEBHOOK_URL`) and `f5-data-parity.test.ts` together with the old script
+- "Filter and sort (1)" counts the topic of the page itself; contact and 404 stand left on a wide screen (DES-REL)
+- Screenshots compared in CI: Windows and Linux draw fonts differently (NFR-9)
+- The browser tests take 15 of their 20 minutes at GitHub: split the job in two (`.github/` is owner-only)
+- Order status page: when its script does not load, the button is dead without a word; only WhatsApp is there (ROB-1 B2)
+- The QR code library loads on phones before somebody asks for the code, 9.6 KB (NFR-PASS)
+- No script checks the TypeScript types; by hand it names 10 errors, 3 of them in `src/` (NFR-PASS)
+- The browser tests of the closed pages (requests, status, payment link) run only by hand: into `e2e/` before a switch opens
+- Cart with an unpaid order: remember "Back to your cart" for this visit, so a reload does not show the order again (REL-D)
+- Checkout: tell somebody who sends a gift whose phone number to give (REL J-4, the owner's wording)
+- "Add to cart" tapped twice fast adds two (REL)
+- The backup and "Erase a customer" read every tab: try them once with a chart on a sheet of its own (OPS-MENU B)

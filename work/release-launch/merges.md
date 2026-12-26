@@ -41,3 +41,5 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | FIX, script | #117 | af54820 | none | Final review area 1. With L4-2: build, 5061 unit tests, 88 order tests, every `check:*`; CI all green |
 | FIX, content | #118 | 18bf98b | none | Final review areas 3 and 4. Build, 5110 unit tests, 88 order tests, every `check:*`; CI all green |
 | L6-1 part B | #119 | 86e0db3 | none | Build, 5175 unit tests, 88 order tests, every `check:*`, the page's browser tests on three devices; CI all green |
+| L3-3 B | #120 | 07a8971 | none | Build, unit tests, 48 order tests, every `check:*`; the browser suite is green at GitHub on #121, which contains all of #120. On #120 itself one test failed that depends on speed (three tabs), repaired in REL |
+| FIX, old order path | #121 | a765c63 | three files changed twice, taken from the branch | Same tree as the branch; CI all green, browser suite too |
