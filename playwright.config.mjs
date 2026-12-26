@@ -66,7 +66,7 @@ export const CI_SPECS = {
   // wildcard rounds.
   iphone: [
     'core-order', '*-device*', '*-data*', '*-journey*', '*-wild*', 'l1-2-product', 'l7-1-seo', 'r1-parity',
-    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs',
+    'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs', 'rob-1-network',
   ],
   // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the pay
   // screen (the QR code comes first), the device specs, the wildcard rounds and the shop filter panel.
@@ -77,6 +77,7 @@ export const CI_SPECS = {
 // Specs that use the cart, storage, a form or the order sheet and have nothing to run on iPhone.
 export const NOT_ON_IPHONE = {
   '00-slots': 'sends its orders straight to the fake sheet, no browser',
+  'nfr-pass': 'reads the accessibility tree of Chromium and skips itself outside android-small',
   'f3-look': 'its tests skip themselves outside android-small',
   'l3-1-hostile': 'nonsense in the data and the fields; l3-1-bag and l3-1-journey type into every field on iphone',
   'l3-1-look': 'measures at its own widths; l3-1-device and l3-3-device look on iphone',

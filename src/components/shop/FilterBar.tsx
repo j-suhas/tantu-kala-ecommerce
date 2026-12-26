@@ -203,11 +203,11 @@ export default function FilterBar(props: Props) {
       </p>
       {empty && (
         <section class="sh-empty" aria-labelledby="fb-empty-h" data-testid="empty-state">
-          <h2 id="fb-empty-h">Nothing matches {chosenAnd} yet</h2>
-          <p>Take one filter off to see pieces, or ask us to make something new.</p>
+          <h2 id="fb-empty-h">{active > 1 ? `Nothing matches ${chosenAnd} yet` : `Nothing for ${chosen} yet`}</h2>
+          <p>{active > 1 ? 'Take one filter off to see pieces' : 'See what we have now'}, or ask us to make something new.</p>
           <div class="sh-btns">
             {empty.suggestions
-              .filter((s) => s.count > 0 && active > 1) /* one filter: "Clear all" already says the same */
+              .filter((s) => s.count > 0 && active > 1) /* one filter: the button below already says the same */
               .map((s) => (
                 <a
                   key={`${s.kind}-${s.slug}`}
@@ -231,7 +231,7 @@ export default function FilterBar(props: Props) {
                 go(empty.clearAll.state);
               }}
             >
-              Clear all: {plural(empty.clearAll.count)}
+              {active > 1 ? 'Clear all' : 'See all pieces'}: {plural(empty.clearAll.count)}
             </a>
           </div>
           <a class="sh-link" href={customHref}>Start a custom order</a>

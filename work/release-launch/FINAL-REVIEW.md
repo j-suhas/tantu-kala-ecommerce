@@ -23,6 +23,6 @@ Without Sourcery (its limit is used up). One Opus reviewer for each area, the le
 | 3.2 | Medium | The list of published addresses does not grow, so a removed product is not noticed | fixed (#118) | Same promise in the guide |
 | 3.3 | Medium | A discount under a wrong name (`discount`, `salePrice`) only warns, and the shop sells at full price | fixed (#118) | A slip must not change a price in silence |
 | 3.4 | Medium | An empty or repeated `shortDescription` is called harmless and then blocks the change with a message for programmers | fixed (#118) | The shop team will meet it first |
-| 3.5 | Low | With the emergency switch to WhatsApp, three texts still promise ordering on the site | fix, after L3-3 part B | It changes the same files |
-| 3.6 | Low | If Cloudflare analytics is switched on, the security header may block it | fix, after L3-3 part B | One word in a header; to try on a preview |
+| 3.5 | Low | With the emergency switch to WhatsApp, three texts still promise ordering on the site | done | contact page in L3-3 B, the unused "How ordering works" block removed; the short description in `site.mjs` stays, for an emergency only |
+| 3.6 | Low | If Cloudflare analytics is switched on, the security header may block it | done | `task/SEC-REL-review`; owner looks at the first preview |
 | 3.7 | Low | The status page could be opened together with the old checkout | fixed (#118) | One test |
