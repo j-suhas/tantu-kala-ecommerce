@@ -43,3 +43,6 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L6-1 part B | #119 | 86e0db3 | none | Build, 5175 unit tests, 88 order tests, every `check:*`, the page's browser tests on three devices; CI all green |
 | L3-3 B | #120 | 07a8971 | none | Build, unit tests, 48 order tests, every `check:*`; the browser suite is green at GitHub on #121, which contains all of #120. On #120 itself one test failed that depends on speed (three tabs), repaired in REL |
 | FIX, old order path | #121 | a765c63 | three files changed twice, taken from the branch | Same tree as the branch; CI all green, browser suite too |
+| SEC-REL, DES-REL, ROB-1 B, NFR-PASS | #122 | 629968f | release merged into the branch first | CI all green, browser suite too |
+| OPS-MENU B, LAUNCH-CHK guides | #123 | db240b0 | none | Build, 5308 unit and 48 order tests, every `check:*`; CI all green |
+| REL, repairs of the release test | #124 | 85e3c0a | none | Same tree as the branch. Build, 5334 unit and 49 order tests, every `check:*`; CI all green |
