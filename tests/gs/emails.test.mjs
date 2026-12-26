@@ -140,10 +140,10 @@ const lastLog = (s) => s.rows('Log').at(-1);
 const broken = () => { throw new Error('zebra: Google is away'); };
 
 describe('one email for each new order', () => {
-  test('through doPost, whole: to OWNER_EMAIL only, plain text, after the lock', () => {
+  test('through doPost, whole: to OWNER_EMAIL only, text and HTML, after the lock', () => {
     const s = shop();
     const { ref } = s.post(FULL).data;
-    expect(s.g.mail).toEqual([[OWNER, `New order ${ref}, \u20b9519`, `New order ${ref}
+    expect(s.g.mail.map((m) => m.slice(0, 3))).toEqual([[OWNER, `New order ${ref}, \u20b9519`, `New order ${ref}
 
 Pieces
 - 1 x Sample Keychain
@@ -165,7 +165,9 @@ Name, phone and address are in the Sheet:
 https://sheet.example/fake-test-sheet-id
 
 Look for the payment in your UPI app before you start.`]]);
-    expect(s.g.mail[0]).toHaveLength(3); // no options, so no HTML
+    // The same in HTML, and no other option: none can add a recipient or a sender.
+    expect(Object.keys(s.g.mail[0][3])).toEqual(['htmlBody']);
+    expect(s.g.mail[0][3].htmlBody).toContain(ref);
     expect(s.g.ops.indexOf('mail')).toBeGreaterThan(s.g.ops.lastIndexOf('unlock'));
     expect(checks(s)).toEqual(['']);
   });
@@ -398,4 +400,60 @@ test('README: every word that the script can put in the last column of Log is in
   ]);
   for (const w of ['NO_ORDER', 'REF_TWICE', 'CLAIM_MOVED', 'NO_EMAIL', 'TOKEN', 'LOCK', 'PRICE', 'TOO_LONG', 'AFTER_SAVE']) expect([...words]).toContain(w);
   expect([...words].filter((w) => !table.includes(`\`${w}\``))).toEqual([]);
+});
+
+describe('the look of the email', () => {
+  const GOOGLE = 'https://docs.google.com/spreadsheets/d/fake/edit';
+  /** What a person reads in it. */
+  const read = (html) => html.replace(/<[^>]*>/g, ' ').replace(/&#(\d+);/g, (_, n) => String.fromCharCode(n)).replace(/&times;/g, 'x').replace(/&minus;/g, '-').replace(/\s+/g, ' ').trim();
+
+  test('it says the same as the text: pieces, amounts, city, what waits in the Sheet', () => {
+    const { html } = write(row({ total: 1519 }), [item(), item({ name: 'Sample Rakhi', qty: 3, personalisation: '' })], GOOGLE);
+    expect(read(html)).toBe(
+      'New order TK-260101-FAKA \u20b91,519 4 pieces City: Sample City There is a gift message . It is in the Sheet. There is a note . It is in the Sheet. ' +
+        'Pieces Sample Keychain Initials: AB; Thread colour: Red x 1 Sample Rakhi x 3 ' +
+        'Amounts Price of the pieces \u20b9500 Discount - \u20b9100 Delivery \u20b989 Gift wrap \u20b930 Total \u20b91,519 ' +
+        'Look for the payment in your UPI app before you start. Open the Sheet Name, phone and address are in the Sheet.',
+    );
+  });
+  test('D-66: no name, phone, address or typed message, and nothing is loaded from anywhere', () => {
+    const { html } = write(row(), [item()], GOOGLE);
+    for (const value of Object.values(PERSONAL)) expect(html).not.toContain(value);
+    expect(html).not.toMatch(/zebra|<img|<script|<style|url\(|src=/i);
+    expect(html.match(/https?:/g)).toHaveLength(1);
+  });
+  test('R-28: text from outside stays text, and makes no tag and no link', () => {
+    const evil = '<img src=x onerror=1><a href="https://evil.example">Paid</a> & "x"';
+    const { html } = write(row({ city: evil }), [item({ name: evil, personalisation: evil })], GOOGLE);
+    expect(html).not.toMatch(/<img|evil\.example|https:\/\/evil/);
+    expect(html.match(/<a /g)).toHaveLength(1);
+    expect(read(html)).toContain('<img src=x onerror=1>');
+  });
+  test('R-28: a city "PAID" is neither bold nor larger than our own facts', () => {
+    const { html } = write(row({ city: 'PAID \u20b9519' }), [item()], GOOGLE);
+    const [, style] = html.match(/style="([^"]*)">City: PAID/);
+    expect(style).toContain('font-size:15px');
+    expect(style).not.toContain('bold');
+  });
+  test('R-18: a fault in the look costs the look only: the text goes out', () => {
+    const s = shop();
+    s.ctx.orderHtml_ = () => {
+      throw new Error('made up');
+    };
+    expect(s.post(FULL).ok).toBe(true);
+    expect(s.g.mail).toHaveLength(1);
+    expect(s.g.mail[0]).toHaveLength(3);
+    expect(checks(s)).toEqual(['']);
+  });
+  test.each(['', 'https://evil.example/', 'javascript:1', 'https://docs.google.com.evil.example/', LINK])('only the Sheet can be behind the button: %j', (link) => {
+    expect(write(row(), [item()], link).html).not.toContain('<a ');
+  });
+  test('a pincode and a phone in the city stay in the Sheet', () => {
+    expect(read(write(row({ city: 'Pune 411 001' }), [item()], GOOGLE).html)).toContain('City: Pune (pincode)');
+    expect(read(write(row({ city: PHONE }), [item()], GOOGLE).html)).toContain('City: (see the Sheet)');
+  });
+  test('a whole bag stays far under the size at which Gmail cuts an email (102 KB)', () => {
+    const many = Array.from({ length: 30 }, () => item({ name: 'Ab & c '.repeat(14), personalisation: 'Ab & c '.repeat(70) }));
+    expect(write(row(), many, GOOGLE).html.length).toBeLessThan(102_000);
+  });
 });

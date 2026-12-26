@@ -26,7 +26,12 @@ function mailText_(value, max) {
     .replace(/[.\u3002\uFF0E\uFF61](?=\p{L}[\p{L}\p{M}])/gu, '[.]');
 }
 
-/** Subject and body for one order. `row` and `items` are what was written in Orders and OrderItems. */
+/** Some people type the pincode behind the city; it stays in the Sheet like the rest of the address. */
+function mailCity_(city) {
+  return mailText_(city, 60).replace(/(?<!\p{Nd})\p{Nd}{3}[\s-]?\p{Nd}{3}(?!\p{Nd})/gu, '(pincode)') || 'not given';
+}
+
+/** Subject, text and HTML for one order. `row` and `items` are what was written in Orders and OrderItems. */
 function orderEmail_(row, items, link) {
   const money = function (amount) {
     return '\u20b9' + Number(amount);
@@ -46,8 +51,7 @@ function orderEmail_(row, items, link) {
     'Gift wrap: ' + money(row.wrapFee),
     'Total: ' + money(row.total),
     '',
-    // Some people type the pincode behind the city; it stays in the Sheet like the rest of the address.
-    'City: ' + (mailText_(row.city, 60).replace(/(?<!\p{Nd})\p{Nd}{3}[\s-]?\p{Nd}{3}(?!\p{Nd})/gu, '(pincode)') || 'not given'),
+    'City: ' + mailCity_(row.city),
   );
   if (row.giftMessage) lines.push('There is a gift message.');
   if (row.note) lines.push('There is a note.');
@@ -55,7 +59,89 @@ function orderEmail_(row, items, link) {
   if (words) lines.push('Please check: ' + words);
   lines.push('', 'Name, phone and address are in the Sheet' + (link ? ':\n' + link : '.'), '');
   lines.push('Look for the payment in your UPI app before you start.');
-  return { subject: title + ', ' + money(row.total), body: lines.join('\n') };
+  return { subject: title + ', ' + money(row.total), body: lines.join('\n'), html: soft_(function () {
+    return orderHtml_(row, items, link, words); // a fault here costs the look, never the email
+  }, '') };
+}
+
+/* ------------------------------ The look of it ------------------------------ */
+
+/** Any text for HTML. Text from outside goes through mailText_ first. */
+function html_(value) {
+  return String(value).replace(/[&<>"']/g, function (sign) {
+    return '&#' + sign.charCodeAt(0) + ';';
+  });
+}
+
+/**
+ * The same email to look at: the same data as the text above and nothing more (D-66). Tables and styles in the tags,
+ * because mail apps know little else; no picture, and nothing is loaded from anywhere. Who sees no HTML gets the text.
+ */
+function orderHtml_(row, items, link, words) {
+  const money = function (amount) {
+    return '&#8377;' + Number(amount).toLocaleString('en-IN');
+  };
+  const small = 'font-size:13px;line-height:18px;color:#6f6053;';
+  const line = 'border-top:1px solid #ede1cc;';
+  const heading = function (text) {
+    return '<tr><td colspan="2" style="padding:20px 20px 6px;font-size:13px;line-height:18px;font-weight:bold;color:#9a4d2c;">' + text + '</td></tr>';
+  };
+  const pair = function (name, value, style) {
+    return '<tr><td style="padding:6px 8px 6px 20px;' + style + '">' + name + '</td><td align="right" style="padding:6px 20px 6px 8px;white-space:nowrap;' + style + '">' + value + '</td></tr>';
+  };
+  const box = function (text, back, edge) {
+    return '<tr><td colspan="2" style="padding:12px 20px 0;"><div style="padding:10px 12px;background:' + back + ';border-left:4px solid ' + edge + ';font-size:15px;line-height:21px;">' + text + '</div></td></tr>';
+  };
+  const count = items.reduce(function (sum, item) {
+    return sum + Number(item.qty);
+  }, 0);
+  const pieces = count + (count === 1 ? ' piece' : ' pieces');
+
+  // What a customer typed is never bold or large: it must not look like a word of ours, such as "PAID" (R-28).
+  const rows = [
+    '<tr><td colspan="2" style="padding:18px 20px;background:#4d3126;color:#faf3e7;">' +
+      '<div style="font-size:14px;line-height:20px;">New order</div>' +
+      '<div style="font-size:22px;line-height:30px;font-weight:bold;">' + html_(row.ref) + '</div></td></tr>',
+    '<tr><td style="padding:16px 8px 16px 20px;background:#ede1cc;"><div style="font-size:30px;line-height:36px;font-weight:bold;">' + money(row.total) + '</div>' +
+      '<div style="' + small + '">' + pieces + '</div></td>' +
+      '<td align="right" style="padding:16px 20px 16px 8px;background:#ede1cc;"><div style="font-size:15px;line-height:21px;word-break:break-word;">City: ' + html_(mailCity_(row.city)) + '</div></td></tr>',
+  ];
+  if (words) rows.push(box('<b>Please check:</b> ' + html_(words), '#fbe9dc', '#b5603a'));
+  if (row.giftMessage) rows.push(box('There is a <b>gift message</b>. It is in the Sheet.', '#faf3e7', '#c99a44'));
+  if (row.note) rows.push(box('There is a <b>note</b>. It is in the Sheet.', '#faf3e7', '#c99a44'));
+
+  rows.push(heading('Pieces'));
+  items.forEach(function (item, i) {
+    const choices = mailText_(item.personalisation, 500);
+    const edge = i > 0 ? line : '';
+    rows.push(
+      '<tr><td valign="top" style="padding:10px 8px 10px 20px;' + edge + 'font-size:16px;line-height:22px;word-break:break-word;">' + html_(mailText_(item.name || item.slug, 100)) +
+        (choices ? '<div style="' + small + '">' + html_(choices) + '</div>' : '') +
+        '</td><td valign="top" align="right" style="padding:10px 20px 10px 8px;' + edge + 'font-size:16px;line-height:22px;font-weight:bold;white-space:nowrap;">&times; ' + Number(item.qty) + '</td></tr>',
+    );
+  });
+
+  rows.push(
+    heading('Amounts'),
+    pair('Price of the pieces', money(row.itemsSubtotal), ''),
+    pair('Discount', (Number(row.discount) > 0 ? '&minus; ' : '') + money(row.discount), ''),
+    pair('Delivery', money(row.delivery), ''),
+    pair('Gift wrap', money(row.wrapFee), ''),
+    pair('Total', money(row.total), line + 'font-size:18px;line-height:26px;font-weight:bold;'),
+    box('Look for the payment in your UPI app before you start.', '#eef0e8', '#6b7a5e'),
+    '<tr><td colspan="2" style="padding:16px 20px 22px;">' +
+      // Only an address of Google can be behind the button.
+      (/^https:\/\/docs\.google\.com\//.test(link || '')
+        ? '<a href="' + html_(link) + '" style="display:block;padding:13px 16px;background:#4d3126;color:#faf3e7;text-align:center;text-decoration:none;font-size:16px;line-height:22px;font-weight:bold;border-radius:6px;">Open the Sheet</a>'
+        : '') +
+      '<div style="padding-top:10px;' + small + '">Name, phone and address are in the Sheet.</div></td></tr>',
+  );
+  return (
+    '<div style="margin:0;padding:16px 8px;background:#faf3e7;">' +
+    '<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="max-width:520px;margin:0 auto;background:#ffffff;border:1px solid #ede1cc;border-collapse:collapse;font-family:Arial,Helvetica,sans-serif;font-size:15px;line-height:21px;color:#33241e;">' +
+    rows.join('') +
+    '</table></div>'
+  );
 }
 
 /* ------------------------------ Sending ------------------------------ */
@@ -78,7 +164,8 @@ function emailOwner_(work, row, run) {
       return SpreadsheetApp.getActiveSpreadsheet().getUrl();
     }, '');
     const mail = work.mail(row, link);
-    MailApp.sendEmail(to, mail.subject, mail.body);
+    if (mail.html) MailApp.sendEmail(to, mail.subject, mail.body, { htmlBody: mail.html });
+    else MailApp.sendEmail(to, mail.subject, mail.body);
     return true;
   }, false);
   if (isSent) return;
