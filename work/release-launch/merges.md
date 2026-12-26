@@ -48,3 +48,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | REL, repairs of the release test | #124 | 85e3c0a | none | Same tree as the branch. Build, 5334 unit and 49 order tests, every `check:*`; CI all green |
 | REL, test repair | #124 | 8f445cf | none | Only a test file. `test:uat` 49 passed, three times; the quick checks at GitHub green |
 | L3-2, look of the order email | in #125 | c9e162f | none | Asked for by Suhas on 26 Dec, straight into the release. Build, 5346 unit and 49 order tests, every `check:*`; tk-security approve |
+| REL, early tap on the pay screen | in #125 | 1fdb5c8 | none | Found by the browser tests of #125. 5346 unit and 49 order tests, every `check:*`; tk-reviewer approve |
