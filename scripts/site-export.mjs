@@ -25,7 +25,7 @@ export const normal = (v) =>
  * Groups of digits side by side that make an Indian mobile number together: "98 765-43210". A comma counts only
  * before three digits or more, or a list of sizes (6, 7, 8, 9, 10, 11, 12) would be a number.
  */
-export function holdsPhone(text) {
+function holdsPhone(text) {
   for (const [run] of text.matchAll(/\d+(?:(?:[\s.()/_+~*|·•\p{Pd}]{1,3}|,\s?(?=\d{3}))\d+)*/gu)) {
     const groups = run.match(/\d+/g);
     for (let from = 0; from < groups.length; from++) {

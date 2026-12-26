@@ -5,7 +5,7 @@ import { createServer, type Server } from 'node:http';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { distProblems } from '../../scripts/check-dist.mjs';
+import { distProblems, ownContacts } from '../../scripts/check-dist.mjs';
 import { pullSiteData } from '../../scripts/pull-site-data.mjs';
 import { EMAIL } from '../contracts/load.mjs';
 
@@ -58,5 +58,25 @@ describe('REL-B: the two addresses of the live site are swapped', () => {
     let stopped = '';
     await pullSiteData({ root: dist, env: { WORKERS_CI: '1', WORKERS_CI_BRANCH: 'main' }, files, log: (t: string) => said.push(t) }).catch((e: Error) => (stopped = e.message));
     expect(stopped + said.filter((t) => t.includes('WARNING')).join()).not.toBe('');
+  });
+});
+
+describe('REL-A: what must not stop a good build', () => {
+  const none = new Set<string>();
+  const problems = (text: string, contacts = none) => {
+    writeFileSync(join(dist, 'index.html'), `<p>${text}</p>`);
+    return distProblems({ dist, env: {}, files: {}, contacts });
+  };
+  it.each(['Sizes 6 7 8 9 10 11 12', '80/90/100/110 cm', '₹699 ₹899 ₹1,099', '26.12.2026, 10.30', 'Order TK-2612-9876', '6-7 days, 8 to 10 pieces', '700 800 900'])('%s', (text) =>
+    expect(problems(text)).toEqual([]),
+  );
+  it.each([`${a} ${b} ${c}`, `${ten.slice(0, 5)}.${ten.slice(5)}`, `+91 ${a}-${b}-${c}`, ten])('a number of the shop, in any way of writing it (%#)', (written) => {
+    const own = ownContacts((file: string) => (file === 'src/config/legal.mjs' ? `  carePhone: '${written}',\n` : ''));
+    for (const shown of [written, ten, `${a} ${b} ${c}`]) expect(problems(shown, own)).toEqual([]);
+  });
+  it('a UPI ID made of a mobile number', () => {
+    const own = ownContacts((file: string) => (file === 'src/config/site.mjs' ? `    vpa: "${ten}@ybl",\n` : ''));
+    expect(problems(`Pay to ${ten}@ybl`, own)).toEqual([]);
+    expect(problems(upi, own)).not.toEqual([]);
   });
 });

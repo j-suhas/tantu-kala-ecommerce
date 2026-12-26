@@ -142,7 +142,7 @@ const latestUat = () => {
     .filter((d) => d.startsWith('release-') && existsSync(join(work, d, 'UAT.md')))
     .map((d) => join('work', d, 'UAT.md'))
     .sort((a, b) => statSync(b).mtimeMs - statSync(a).mtimeMs)
-    // A fresh checkout gives all files the same time, so the current release stands here by name.
+    // A fresh checkout gives all files the same time, so the current release stands here by name: change it with the next one.
     .sort((a, b) => Number(b.includes('release-launch')) - Number(a.includes('release-launch')));
   return files[0] ?? null;
 };

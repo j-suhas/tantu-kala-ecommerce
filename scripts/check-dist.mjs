@@ -6,9 +6,9 @@ import { existsSync, readFileSync, readdirSync, realpathSync } from 'node:fs';
 import { join, relative, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { BuildStop, buildIdOf, commitOf, onCloudflare, orderAddresses, sameScript, scriptOf, settingsOnDisk } from './build-target.mjs';
-import { publicContacts, scanText } from './ci/check-pii.mjs';
+import { CONTACT_FIELDS, publicContacts, scanText } from './ci/check-pii.mjs';
 import { runStep } from './pull-site-data.mjs';
-import { holdsPhone, normal } from './site-export.mjs';
+import { normal } from './site-export.mjs';
 
 /** Stands in every text of src/data/fixtures/site-data.sample.json. */
 export const SAMPLE_MARKER = 'tksampledata';
@@ -47,21 +47,30 @@ function withoutCommit(text, commit) {
 /** The words on a page, piece by piece. A number in a script or in the address of a picture is not a phone. */
 const wordsOf = (html) => html.replace(/<(script|style|svg)\b[\s\S]*?<\/\1>/gi, ' ').split(/<[^>]*>/);
 
-/** The shop's own phones, emails and UPI ID. Read from the settings, so a new UPI ID needs no change here. */
-function ownContacts() {
-  const own = publicContacts();
-  const vpa = /^\s*vpa:\s*['"]([^'"]+)['"]/m.exec(readFileSync('src/config/site.mjs', 'utf8'))?.[1];
-  return vpa ? own.add(`upi-id|${vpa.toLowerCase()}`) : own;
+/** A mobile number as people write it on a page: 5 and 5 digits, or 3, 3 and 4. A list of sizes is none. */
+const PAGE_PHONE = /(?<!\d)(?:(?:\+|00)?91[ .-]?|0)?([6-9]\d{4}[ .-]?\d{5}|[6-9]\d{2}[ .-]?\d{3}[ .-]?\d{4})(?!\d)/g;
+const pagePhones = (words) => [...normal(words).matchAll(PAGE_PHONE)].map((m) => `phone|${m[1].replace(/\D/g, '')}`);
+
+/** The shop's own phones, emails and UPI ID, read from its settings, in any way of writing them. */
+export function ownContacts(read = (f) => readFileSync(f, 'utf8')) {
+  const own = publicContacts(read);
+  for (const [file, fields] of Object.entries({ ...CONTACT_FIELDS, 'src/config/site.mjs': [...CONTACT_FIELDS['src/config/site.mjs'], 'vpa'] })) {
+    let text;
+    try {
+      text = read(file);
+    } catch {
+      continue;
+    }
+    for (const m of text.matchAll(new RegExp(`^[ \\t]*(${fields.join('|')})[ \\t]*:[ \\t]*(['"\`])(.*?)\\2`, 'gm'))) {
+      for (const phone of pagePhones(m[3])) own.add(phone);
+      if (m[1] === 'vpa') own.add(`upi-id|${m[3].toLowerCase()}`);
+    }
+  }
+  return own;
 }
 
 export function distProblems({ dist, env, files, commit = '', contacts = ownContacts() }) {
-  const phones = [...contacts].filter((c) => c.startsWith('phone|')).map((c) => c.slice(6));
-  // Without the shop's own numbers, also when they are written in groups.
-  const isPhone = (words) => {
-    let line = normal(words);
-    for (const p of phones) line = line.replace(new RegExp(`(?:\\+?91[\\s-]*)?${[...p].join('[\\s-]*')}(?!\\d)`, 'g'), ' ');
-    return holdsPhone(line);
-  };
+  const isPhone = (words) => pagePhones(words).some((phone) => !contacts.has(phone));
   const names = existsSync(dist)
     ? readdirSync(dist, { recursive: true, withFileTypes: true }).filter((f) => f.isFile()).map((f) => join(f.parentPath, f.name))
     : [];

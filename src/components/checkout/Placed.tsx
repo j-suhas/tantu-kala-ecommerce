@@ -174,7 +174,7 @@ export default function Placed(props: Props) {
   );
 
   // An order of an earlier visit, and new pieces in the bag: then the way to the bag comes first (REL journey J-3).
-  const bagFirst = !own && inBag > 0 && view !== 'claiming';
+  const bagFirst = !own && inBag > 0 && (paying || closed); // not where she has just said that she paid
   const bag = (
     <>
       {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
