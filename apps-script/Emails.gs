@@ -59,7 +59,9 @@ function orderEmail_(row, items, link) {
   if (words) lines.push('Please check: ' + words);
   lines.push('', 'Name, phone and address are in the Sheet' + (link ? ':\n' + link : '.'), '');
   lines.push('Look for the payment in your UPI app before you start.');
-  return { subject: title + ', ' + money(row.total), body: lines.join('\n'), html: orderHtml_(row, items, link, words) };
+  return { subject: title + ', ' + money(row.total), body: lines.join('\n'), html: soft_(function () {
+    return orderHtml_(row, items, link, words); // a fault here costs the look, never the email
+  }, '') };
 }
 
 /* ------------------------------ The look of it ------------------------------ */
@@ -95,14 +97,14 @@ function orderHtml_(row, items, link, words) {
   }, 0);
   const pieces = count + (count === 1 ? ' piece' : ' pieces');
 
+  // What a customer typed is never bold or large: it must not look like a word of ours, such as "PAID" (R-28).
   const rows = [
     '<tr><td colspan="2" style="padding:18px 20px;background:#4d3126;color:#faf3e7;">' +
       '<div style="font-size:14px;line-height:20px;">New order</div>' +
       '<div style="font-size:22px;line-height:30px;font-weight:bold;">' + html_(row.ref) + '</div></td></tr>',
     '<tr><td style="padding:16px 8px 16px 20px;background:#ede1cc;"><div style="font-size:30px;line-height:36px;font-weight:bold;">' + money(row.total) + '</div>' +
       '<div style="' + small + '">' + pieces + '</div></td>' +
-      '<td align="right" style="padding:16px 20px 16px 8px;background:#ede1cc;"><div style="' + small + '">City</div>' +
-      '<div style="font-size:17px;line-height:24px;font-weight:bold;">' + html_(mailCity_(row.city)) + '</div></td></tr>',
+      '<td align="right" style="padding:16px 20px 16px 8px;background:#ede1cc;"><div style="font-size:15px;line-height:21px;word-break:break-word;">City: ' + html_(mailCity_(row.city)) + '</div></td></tr>',
   ];
   if (words) rows.push(box('<b>Please check:</b> ' + html_(words), '#fbe9dc', '#b5603a'));
   if (row.giftMessage) rows.push(box('There is a <b>gift message</b>. It is in the Sheet.', '#faf3e7', '#c99a44'));
@@ -113,7 +115,7 @@ function orderHtml_(row, items, link, words) {
     const choices = mailText_(item.personalisation, 500);
     const edge = i > 0 ? line : '';
     rows.push(
-      '<tr><td valign="top" style="padding:10px 8px 10px 20px;' + edge + 'font-size:16px;line-height:22px;">' + html_(mailText_(item.name || item.slug, 100)) +
+      '<tr><td valign="top" style="padding:10px 8px 10px 20px;' + edge + 'font-size:16px;line-height:22px;word-break:break-word;">' + html_(mailText_(item.name || item.slug, 100)) +
         (choices ? '<div style="' + small + '">' + html_(choices) + '</div>' : '') +
         '</td><td valign="top" align="right" style="padding:10px 20px 10px 8px;' + edge + 'font-size:16px;line-height:22px;font-weight:bold;white-space:nowrap;">&times; ' + Number(item.qty) + '</td></tr>',
     );

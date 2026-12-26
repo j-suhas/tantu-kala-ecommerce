@@ -410,7 +410,7 @@ describe('the look of the email', () => {
   test('it says the same as the text: pieces, amounts, city, what waits in the Sheet', () => {
     const { html } = write(row({ total: 1519 }), [item(), item({ name: 'Sample Rakhi', qty: 3, personalisation: '' })], GOOGLE);
     expect(read(html)).toBe(
-      'New order TK-260101-FAKA \u20b91,519 4 pieces City Sample City There is a gift message . It is in the Sheet. There is a note . It is in the Sheet. ' +
+      'New order TK-260101-FAKA \u20b91,519 4 pieces City: Sample City There is a gift message . It is in the Sheet. There is a note . It is in the Sheet. ' +
         'Pieces Sample Keychain Initials: AB; Thread colour: Red x 1 Sample Rakhi x 3 ' +
         'Amounts Price of the pieces \u20b9500 Discount - \u20b9100 Delivery \u20b989 Gift wrap \u20b930 Total \u20b91,519 ' +
         'Look for the payment in your UPI app before you start. Open the Sheet Name, phone and address are in the Sheet.',
@@ -429,12 +429,28 @@ describe('the look of the email', () => {
     expect(html.match(/<a /g)).toHaveLength(1);
     expect(read(html)).toContain('<img src=x onerror=1>');
   });
+  test('R-28: a city "PAID" is neither bold nor larger than our own facts', () => {
+    const { html } = write(row({ city: 'PAID \u20b9519' }), [item()], GOOGLE);
+    const [, style] = html.match(/style="([^"]*)">City: PAID/);
+    expect(style).toContain('font-size:15px');
+    expect(style).not.toContain('bold');
+  });
+  test('R-18: a fault in the look costs the look only: the text goes out', () => {
+    const s = shop();
+    s.ctx.orderHtml_ = () => {
+      throw new Error('made up');
+    };
+    expect(s.post(FULL).ok).toBe(true);
+    expect(s.g.mail).toHaveLength(1);
+    expect(s.g.mail[0]).toHaveLength(3);
+    expect(checks(s)).toEqual(['']);
+  });
   test.each(['', 'https://evil.example/', 'javascript:1', 'https://docs.google.com.evil.example/', LINK])('only the Sheet can be behind the button: %j', (link) => {
     expect(write(row(), [item()], link).html).not.toContain('<a ');
   });
   test('a pincode and a phone in the city stay in the Sheet', () => {
-    expect(read(write(row({ city: 'Pune 411 001' }), [item()], GOOGLE).html)).toContain('City Pune (pincode)');
-    expect(read(write(row({ city: PHONE }), [item()], GOOGLE).html)).toContain('City (see the Sheet)');
+    expect(read(write(row({ city: 'Pune 411 001' }), [item()], GOOGLE).html)).toContain('City: Pune (pincode)');
+    expect(read(write(row({ city: PHONE }), [item()], GOOGLE).html)).toContain('City: (see the Sheet)');
   });
   test('a whole bag stays far under the size at which Gmail cuts an email (102 KB)', () => {
     const many = Array.from({ length: 30 }, () => item({ name: 'Ab & c '.repeat(14), personalisation: 'Ab & c '.repeat(70) }));
