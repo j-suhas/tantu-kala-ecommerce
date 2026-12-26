@@ -34,7 +34,7 @@ The order status page and the payment link page open only after orders go to the
 
 | # | Step | It worked when |
 | --- | --- | --- |
-| 16 | Approve and merge the release PR into `v2`. Then open a pull request from `v2` into `main` and wait for the check named CodeQL: the lead looks at what it says. Then merge it | No High in CodeQL, and Cloudflare shows a green build |
+| 16 | Approve and merge the release PR into `v2`. Then open a pull request from `v2` into `main` and wait for the check named CodeQL: the lead looks at what it says. No such check there? Tell the lead before you merge. Then merge it | No High in CodeQL, and Cloudflare shows a green build |
 | 17 | Choose Publish once in the live Sheet | Is it live? says yes after the build |
 | 18 | On the live address: one real order of a cheap piece, scan the QR code with a UPI app, read the payee and amount, pay it | Order in the new Sheet, email there, amount right |
 | 19 | Mark paid, then the refund steps of the README for this test order | Status page follows, once it is open |
