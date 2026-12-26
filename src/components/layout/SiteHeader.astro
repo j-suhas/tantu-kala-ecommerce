@@ -85,17 +85,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 </style>
 
 <script>
-  import { itemCount, CART_EVENT } from '../../lib/cart';
-  const badge = document.getElementById('cart-count');
-  const link = document.getElementById('cart-link');
-  function render() {
-    if (!badge) return;
-    const n = itemCount();
-    badge.textContent = String(n);
-    badge.hidden = n === 0;
-    // A label replaces the link's text for screen readers, so it has to carry the count.
-    link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
-  }
+  import '../../scripts/bag-count';
   // Escape closes the open menu and puts focus back on the Menu button.
   const menu = document.querySelector<HTMLDetailsElement>('details.menu');
   menu?.addEventListener('keydown', (e) => {
@@ -103,7 +93,4 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     menu.open = false;
     menu.querySelector<HTMLElement>('summary')?.focus();
   });
-  render();
-  window.addEventListener(CART_EVENT, render);
-  window.addEventListener('pageshow', render);
 </script>

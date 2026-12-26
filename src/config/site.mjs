@@ -32,6 +32,19 @@ export const SITE = {
     payeeName: "Sushama Jaybhaye",
   },
 
+  // ---- HOW ORDERS ARE TAKEN ----
+  // 'site': the customer places the order and pays on the site.
+  // 'whatsapp': the cart and the totals work, and the customer sends the order on WhatsApp.
+  // To take orders on WhatsApp only, for example while the order script is down, change this one word.
+  // Every page follows it, also contact and privacy.
+  /** @type {'site' | 'whatsapp'} */
+  ordering: 'site',
+
+  // ---- VERSION 1 ONLY ----
+  // `shipping` and `coupons` below change nothing on the site any more: delivery and offers come from settings.mjs.
+  // They are still sent in /pricing.json, because the order script of version 1 checks orders from pages that were
+  // left open. Do not change them (R-59).
+
   // ---- SHIPPING ----
   // flat: rupees added to every order (0 = free / you confirm separately).
   // freeAbove: subtotal at/above which shipping is free (0 = never auto-free).
@@ -44,7 +57,7 @@ export const SITE = {
   shipping: { flat: 0, freeAbove: 0, strikethroughFrom: 79 },
 
   // ---- DELIVERY ESTIMATE (location-independent) ----
-  // Shown as "Delivery in ~(dispatch+min)–(dispatch+max) days".
+  // Not shown. While a festival runs, the cart warns when a parcel of dispatch + max days may come too late.
   delivery: { dispatchDays: 2, transitDaysMin: 3, transitDaysMax: 7 },
 
   // ---- AUTO-APPLIED COUPONS ----

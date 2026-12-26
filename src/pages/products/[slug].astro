@@ -9,7 +9,9 @@ import {
 } from '../../data/products';
 import raw from '../../data/products.json';
 import { payablePrice } from '../../lib/pricing';
-import { typePage } from '../../lib/urls';
+import { product as productPath, typePage } from '../../lib/urls';
+import { whatsappLink } from '../../lib/whatsapp';
+import { breadcrumbLd, productLd } from '../../lib/seo-jsonld';
 import { taxonomy } from '../../config/taxonomy.mjs';
 import PriceTag from '../../components/PriceTag.astro';
 import RelatedProducts from '../../components/RelatedProducts.astro';
@@ -17,6 +19,7 @@ import Gallery from '../../components/product/Gallery.astro';
 import ProductChips from '../../components/product/ProductChips.astro';
 import TweakOrCustom from '../../components/product/TweakOrCustom.astro';
 import ProductFacts from '../../components/product/ProductFacts.astro';
+import ProductChoices from '../../components/product/ProductChoices.astro';
 import NotifyMe from '../../components/product/NotifyMe.astro';
 import { SITE } from '../../config/site.mjs';
 
@@ -25,7 +28,8 @@ export function getStaticPaths() {
 }
 
 interface Props { product: Product; }
-const { product } = Astro.props;
+// A stock of 0 is sold out, in the cart too.
+const product: Product = Astro.props.product.stock === 0 ? { ...Astro.props.product, status: 'sold_out' } : Astro.props.product;
 const buyable = isBuyable(product);
 
 // Fields the typed catalog does not carry: extra photos (`images`, optional) and set size (`pieces`).
@@ -34,6 +38,7 @@ const images: string[] = [
   product.image,
   ...(Array.isArray(extra.images) ? extra.images.filter((f: unknown) => typeof f === 'string' && f && f !== product.image) : []),
 ];
+const choices = Array.isArray(extra.personalisation) ? extra.personalisation : [];
 const pieces = typeof extra.pieces === 'number' && extra.pieces > 1 ? extra.pieces : 0;
 
 const typeSlug = (product.tags ?? []).find((t) => t.startsWith('type:'))?.slice(5);
@@ -44,48 +49,20 @@ const crumbs = [
   { label: product.name },
 ];
 
-const availability =
-  product.status === 'sold_out'
-    ? 'https://schema.org/OutOfStock'
-    : product.status === 'made_to_order'
-    ? 'https://schema.org/PreOrder'
-    : 'https://schema.org/InStock';
-
-const productLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Product',
-  name: product.name,
-  description: product.shortDescription,
-  image: new URL(productOgImage(product), SITE.url).href,
-  brand: { '@type': 'Brand', name: SITE.name },
-  offers: {
-    '@type': 'Offer',
-    priceCurrency: SITE.currency,
-    price: payablePrice(product),
-    availability,
-    url: new URL(`/products/${product.slug}/`, SITE.url).href,
-  },
-};
-
-const breadcrumbLd = {
-  '@context': 'https://schema.org',
-  '@type': 'BreadcrumbList',
+const payable = payablePrice(product);
+const jsonLd = [
+  productLd(product, { siteUrl: SITE.url, brand: SITE.name, currency: SITE.currency, image: productOgImage(product) }),
   // Same trail the visitor sees: Home, the type page, the product.
-  itemListElement: crumbs.map((c, i) => ({
-    '@type': 'ListItem',
-    position: i + 1,
-    name: c.label,
-    item: new URL(c.href ?? `/products/${product.slug}/`, SITE.url).href,
-  })),
-};
-
-const jsonLd = [productLd, breadcrumbLd];
+  breadcrumbLd({ siteUrl: SITE.url, crumbs, path: productPath(product.slug) }),
+].filter((block) => block !== null);
 ---
 <StoreLayout
   title={product.name}
   description={product.shortDescription}
   ogImage={productOgImage(product)}
   jsonLd={jsonLd}
+  ogType="product"
+  price={payable > 0 ? payable : undefined}
   crumbs={crumbs}
 >
   <div class="wrap">
@@ -101,7 +78,7 @@ const jsonLd = [productLd, breadcrumbLd];
         <ProductFacts size={typeof extra.size === 'string' ? extra.size.trim() : ''} buyable={buyable} />
 
         {buyable ? (
-          <div class="buy" data-testid="buy">
+          <div class="buy" data-testid="buy">{choices.length > 0 && <ProductChoices slug={product.slug} fields={choices} />}
             <div>
               <label class="lbl" for="qty">Quantity</label>
               <div class="stepper">
@@ -119,9 +96,10 @@ const jsonLd = [productLd, breadcrumbLd];
               class="btn add-to-cart"
               data-slug={product.slug}
               data-name={product.name}
-              data-price={payablePrice(product)}
               data-qty="1"
+              disabled
             >Add to cart</button>
+            <noscript><p class="note">Adding to the cart needs JavaScript. <a class="cart-link" href={whatsappLink(`Hello, I would like to order ${product.name}.`)}>Message us on WhatsApp to order.</a></p></noscript>
             <p class="note">You see the final total before you place the order.</p>
             <a href="/cart/" class="cart-link">Go to cart and checkout</a>
           </div>
@@ -141,7 +119,7 @@ const jsonLd = [productLd, breadcrumbLd];
           <p>{product.description}</p>
         </section>
 
-        <div class="switch-wrap"><TweakOrCustom /></div>
+        <div class="switch-wrap"><TweakOrCustom name={product.name} /></div>
       </div>
     </article>
   </div>
@@ -183,6 +161,8 @@ const jsonLd = [productLd, breadcrumbLd];
     background: var(--umber); border: 2px solid var(--umber); border-radius: var(--radius); cursor: pointer;
   }
   .btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+  /* Until site.ts can add the piece. */
+  .btn:disabled { opacity: 1; color: var(--muted); background: var(--sand); border-style: dashed; border-color: var(--muted); cursor: not-allowed; }
   .note { margin: 0; font-size: var(--text-small); color: var(--muted); }
   .cart-link {
     display: inline-flex; align-items: center; min-height: var(--tap); width: fit-content; padding: 0 var(--s2);

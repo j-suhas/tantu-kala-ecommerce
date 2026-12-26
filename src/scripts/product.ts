@@ -1,10 +1,10 @@
 /**
  * Product-page interactions (CSP-safe module): quantity box, the plus and minus buttons
  * (shown only when this script runs). Loaded once from products/[slug].astro.
- * The Add to cart click itself is handled by the shared cart script (V1 behaviour unchanged).
+ * The Add to cart click itself is handled by the shared cart script.
  */
 
-import { MAX_QTY } from '../lib/cart';
+import { MAX_QTY } from '../lib/bag';
 
 const qty = document.getElementById('qty') as HTMLInputElement | null;
 const addBtn = document.getElementById('add-btn') as HTMLElement | null;

@@ -1,12 +1,12 @@
-// Content check (F-2; CAT-1, CAT-4, NFR-6). Reads products (and collections if the config exists),
-// runs the pure checks in src/lib/content.ts, prints the audit report and saves it to
+// Content check (F-2; CAT-1, CAT-4, NFR-6). Reads the products and the config files,
+// runs the pure checks in src/lib/, prints the audit report and saves it to
 // node_modules/.cache/tantu-kala/content-audit.md (never into dist/, which is public).
 //
 //   node scripts/validate-content.mjs            legacy (untagged) products are WARNINGS, exit 0
-//   node scripts/validate-content.mjs --strict   every error fails, exit 1 (wired into build by C-1)
+//   node scripts/validate-content.mjs --strict   every error fails, exit 1 (the build and check:content use this)
 //
 // Needs a Node that runs .ts files directly (Node 22.18+ / 23.6+).
-import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 
@@ -21,11 +21,20 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), '..');
 const strict = process.argv.includes('--strict');
 
 const { taxonomy } = await import(pathToFileURL(resolve(root, 'src/config/taxonomy.mjs')).href);
-const { auditProducts, validateCollections, validateProducts } = await import(
+const { auditProducts, validateProducts } = await import(
   pathToFileURL(resolve(root, 'src/lib/content.ts')).href
 );
+const { findJsonProblem } = await import(pathToFileURL(resolve(root, 'src/lib/content-json.ts')).href);
 
-const products = JSON.parse(readFileSync(resolve(root, 'src/data/products.json'), 'utf8'));
+const text = readFileSync(resolve(root, 'src/data/products.json'), 'utf8');
+const broken = findJsonProblem(text);
+if (broken) {
+  console.error(`Content check FAILED. Fix this first:\n${broken}`);
+  process.exit(1);
+}
+const products = JSON.parse(text);
+// Entries that are not products are reported by validateProducts and skipped by everything else.
+const list = (Array.isArray(products) ? products : []).filter((p) => p && typeof p === 'object');
 const imageDir = resolve(root, 'public/images/products');
 // Exact, case-sensitive file names (Linux hosting is case-sensitive; Windows existsSync is not).
 const imageFiles = new Set(
@@ -37,26 +46,50 @@ const imageExists = (file) => imageFiles.has(file);
 
 let errors = validateProducts(products, taxonomy, imageExists);
 
-const collectionsFile = resolve(root, 'src/config/collections.mjs');
-if (existsSync(collectionsFile)) {
-  const mod = await import(pathToFileURL(collectionsFile).href);
-  const noTypesYet = !products.some(
-    (p) => Array.isArray(p.tags) && p.tags.some((t) => typeof t === 'string' && t.startsWith('type:')),
-  );
-  // Before C-1 tags the products, every collection would "match nothing": treat as legacy warnings.
-  const found = validateCollections(mod.collections ?? mod.default ?? [], products).map((e) => ({
-    ...e,
-    legacy: noTypesYet,
-  }));
-  errors = errors.concat(found);
+const campaignFile = resolve(root, 'src/config/campaigns.mjs');
+const { campaignProblems } = await import(pathToFileURL(resolve(root, 'src/lib/campaign.ts')).href);
+const { hiddenFestivalNotices } = await import(pathToFileURL(resolve(root, 'src/components/campaign/pieces.ts')).href);
+// Not errors: the site simply leaves such a festival out, and the owner should know why.
+let notices = [];
+try {
+  const { CAMPAIGNS } = await import(pathToFileURL(campaignFile).href);
+  notices = hiddenFestivalNotices(CAMPAIGNS, list, Date.now());
+  errors = errors.concat(campaignProblems(CAMPAIGNS, { occasions: taxonomy.occasions }).map((message) => ({ message })));
+} catch (error) {
+  errors.push({
+    message: `src/config/campaigns.mjs cannot be read. Look for a missing comma, a bracket that is not closed, or an apostrophe inside '...' text (write "Mother's Day" in double quotes). Details: ${error.message}`,
+  });
+}
+// The whole file, comments too: it sits in a public repository (THREATS R-21).
+if (/revenue[\s_-]*target/i.test(readFileSync(campaignFile, 'utf8'))) {
+  errors.push({ message: 'src/config/campaigns.mjs mentions a revenue target. This file is public: take it out.' });
+}
+
+const { seasonErrors } = await import('./check-season.mjs');
+errors = errors.concat(await seasonErrors(root, list, taxonomy.occasions));
+
+const { checkCollections } = await import('./check-collections.mjs');
+const collections = await checkCollections(root, list, taxonomy);
+errors = errors.concat(collections.errors);
+notices = notices.concat(collections.notices);
+
+const settingsFile = 'src/config/settings.mjs';
+const { checkSettings } = await import(pathToFileURL(resolve(root, 'src/lib/settings-schema.ts')).href);
+try {
+  const { SETTINGS } = await import(pathToFileURL(resolve(root, settingsFile)).href);
+  const checked = checkSettings(SETTINGS);
+  if (!checked.ok) errors = errors.concat(checked.problems.map((message) => ({ message: `${settingsFile}: ${message}` })));
+} catch (error) {
+  errors.push({
+    message: `${settingsFile} cannot be read. Look for a missing comma, a bracket that is not closed, or an apostrophe inside '...' text. Details: ${error.message}`,
+  });
 }
 
 const failures = strict ? errors : errors.filter((e) => !e.legacy);
 const legacy = strict ? [] : errors.filter((e) => e.legacy);
 const warnings = auditProducts(products, taxonomy);
 
-const lines = ['# Content audit', '', `Products: ${products.length}. Mode: ${strict ? 'strict' : 'default'}.`, ''];
-lines.push(`## Errors (${failures.length})`, '', ...(failures.length ? failures.map((e) => `- ${e.message}`) : ['None.']), '');
+const lines = ['# Content audit', '', `Products: ${list.length}. Mode: ${strict ? 'strict' : 'default'}.`, ''];
 if (legacy.length) {
   lines.push(`## Legacy products, not yet tagged (${legacy.length}, warnings in default mode)`, '');
   lines.push(...legacy.map((e) => `- ${e.message}`), '');
@@ -67,19 +100,22 @@ lines.push(`## Audit warnings (${warnings.length})`, '');
 for (const [rule, list] of Object.entries(byRule)) {
   lines.push(`### ${rule} (${list.length})`, ...list.map((w) => `- ${w.message}`), '');
 }
+// Errors go last, so the reason for a stopped build is the last thing on the screen.
+lines.push(`## Errors (${failures.length})`, '', ...(failures.length ? failures.map((e) => `- ${e.message}`) : ['None.']), '');
 const report = lines.join('\n');
 
 const out = resolve(root, 'node_modules/.cache/tantu-kala/content-audit.md');
 mkdirSync(dirname(out), { recursive: true });
 writeFileSync(out, report);
 
-console.log(report);
 console.log(`Report saved to ${out}`);
+console.log(report);
+for (const notice of notices) console.log(`NOTICE: ${notice}`);
 if (failures.length) {
   const untagged = failures.some((e) => e.legacy);
   console.error(
-    `\nContent check FAILED: ${failures.length} error(s).` +
-      (untagged ? ' Products without type: tags need tagging: run task C-1.' : ''),
+    `Content check FAILED: ${failures.length} error(s), listed just above.` +
+      (untagged ? ' Every product needs a type: tag, such as "type:rakhis".' : ''),
   );
   process.exit(1);
 }

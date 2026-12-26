@@ -1,5 +1,7 @@
 ---
 import { SITE } from '../config/site.mjs';
+import { inr } from '../lib/format';
+import { jsonLdText } from '../lib/seo-jsonld';
 
 interface Props {
   title?: string;
@@ -7,7 +9,11 @@ interface Props {
   /** Absolute or root-relative path to a JPG/PNG OG image. */
   ogImage?: string;
   /** JSON-LD object, or an array of objects (e.g. Product + BreadcrumbList). */
-  jsonLd?: Record<string, unknown> | Array<Record<string, unknown>>;
+  jsonLd?: object | object[];
+  /** Open Graph type: "product" on product pages. */
+  ogType?: string;
+  /** What the customer pays, in rupees. Left out for a piece with no price. */
+  price?: number;
 }
 
 const {
@@ -15,12 +21,17 @@ const {
   description = SITE.description,
   ogImage = '/og/default.jpg',
   jsonLd,
+  ogType = 'website',
+  price,
 } = Astro.props;
 
 const fullTitle = title ? `${title} · ${SITE.name}` : `${SITE.name}: ${SITE.tagline}`;
 const canonical = new URL(Astro.url.pathname, SITE.url).href;
 // OG images MUST be absolute URLs for WhatsApp/Facebook to render them.
 const ogAbs = new URL(ogImage, SITE.url).href;
+// WhatsApp and Instagram show title, description and image only, so the price leads the share text (RCH-3).
+const priced = typeof price === 'number' && price > 0;
+const shareDescription = priced ? `${inr(price)}. ${description}` : description;
 ---
 
 <title>{fullTitle}</title>
@@ -28,23 +39,27 @@ const ogAbs = new URL(ogImage, SITE.url).href;
 <link rel="canonical" href={canonical} />
 
 <!-- Open Graph (IG / WhatsApp / Facebook link previews) -->
-<meta property="og:type" content="website" />
+<meta property="og:type" content={ogType} />
 <meta property="og:site_name" content={SITE.name} />
 <meta property="og:title" content={fullTitle} />
-<meta property="og:description" content={description} />
+<meta property="og:description" content={shareDescription} />
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogAbs} />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
+{priced && <meta property="og:price:amount" content={String(price)} />}
+{priced && <meta property="og:price:currency" content={SITE.currency} />}
+{priced && <meta property="product:price:amount" content={String(price)} />}
+{priced && <meta property="product:price:currency" content={SITE.currency} />}
 
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />
-<meta name="twitter:description" content={description} />
+<meta name="twitter:description" content={shareDescription} />
 <meta name="twitter:image" content={ogAbs} />
 
 {jsonLd && (
   <script
     type="application/ld+json"
-    set:html={JSON.stringify(jsonLd).replace(/</g, '\\u003c')}
+    set:html={jsonLdText(jsonLd)}
   />
 )}

@@ -1,0 +1,13 @@
+---
+// /pay/ (LLD-01). A page with a parameter, because only such a page can be left out of the build.
+import { PAYLINK_OPEN } from '../../components/paylink/open';
+// Not used here. Without it the build cuts the one stylesheet of every other page in two, and this page has no script.
+import '../../layouts/StoreLayout.astro';
+
+export function getStaticPaths() {
+  return PAYLINK_OPEN ? [{ params: { page: undefined } }] : [];
+}
+// Not an import at the top: that leaves the page's stylesheet in the build while the page is closed.
+const PayLinkPage = PAYLINK_OPEN ? (await import('../../components/paylink/PayLinkPage.astro')).default : null;
+---
+{PayLinkPage && <PayLinkPage />}

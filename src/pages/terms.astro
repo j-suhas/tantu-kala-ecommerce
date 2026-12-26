@@ -1,0 +1,35 @@
+---
+// Terms (PG-2, CX-10, D-08, D-107). The payee line shows only once legal.mjs confirms the payee.
+import PolicyPage from '../components/policy/PolicyPage.astro';
+import LegalFact from '../components/policy/LegalFact.astro';
+import OwnerNote from '../components/policy/OwnerNote.astro';
+import { LEGAL } from '../config/legal.mjs';
+import { SITE } from '../config/site.mjs';
+---
+<PolicyPage
+  heading="Terms"
+  path="/terms/"
+  description="The terms of an order from Tantu Kala: price, UPI payment, custom orders, handmade pieces and cancelling."
+>
+  <h2>Orders and price</h2>
+  <p>The total shown before you place an order is what you pay. It does not change after the order is recorded.</p>
+
+  <h2>Payment</h2>
+  <p>You pay the full amount in advance by UPI. We check the payment against your order number before we send your parcel.</p>
+  {LEGAL.confirmPayee
+    ? <p>Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.</p>
+    : SITE.showOwnerMarkers && <p><OwnerNote>[OWNER: which name the customer's UPI app shows, and the UPI ID]</OwnerNote></p>}
+
+  <h2>Custom and bulk orders</h2>
+  <p>A request is not an order. We send a quote that holds for 10 days. An order starts when you accept and pay.</p>
+
+  <h2>Handmade pieces</h2>
+  <p>Each piece is made by hand, so colour, size, shape and finish can differ slightly from the photo. These differences are not defects.</p>
+  <p>The backgrounds and lighting in our product photos are made with AI. The piece itself is real and not changed.</p>
+
+  <h2>Cancelling</h2>
+  <p>
+    There is no refund once we start making your order. The exception: if your parcel arrives damaged or wrong, message us on WhatsApp within 48 hours of delivery with a photo, and we will replace it or refund you in full.
+    <LegalFact value={LEGAL.cancelBeforeMaking} marker="[OWNER: how to cancel before we start making, and whether the refund is full or part]" />
+  </p>
+</PolicyPage>

@@ -1,0 +1,34 @@
+{
+  "settingsVersion": "TKSAMPLEDATA-1",
+  "settings": {
+    "shipping": { "standard": 91, "freeAbove": 777 },
+    "giftWrap": { "fee": 33 },
+    "giftMessage": { "maxLength": 200 },
+    "cart": { "bulkPitchQty": 8, "quoteAboveQty": 20 },
+    "offers": {
+      "auto": [
+        { "minGoods": 400, "percentOff": 5, "label": "TKSAMPLEDATA 5% off from ₹400" },
+        { "minGoods": 900, "percentOff": 15, "label": "TKSAMPLEDATA 15% off from ₹900" }
+      ],
+      "codes": [
+        { "code": "TKSAMPLEDATA10", "percentOff": 10 },
+        { "code": "TKSAMPLEDATASHIP", "freeDelivery": true, "minGoods": 300 }
+      ]
+    }
+  },
+  "reviews": [
+    {
+      "productSlug": "tksampledata-rakhi",
+      "rating": 5,
+      "text": "TKSAMPLEDATA A made-up review.\nIt has two lines.",
+      "displayName": "TKSAMPLEDATA Reviewer",
+      "date": "2026-01-01"
+    },
+    {
+      "productSlug": "tksampledata-keychain",
+      "rating": 3,
+      "text": "TKSAMPLEDATA </script><script>alert(1)</script> must show as text.",
+      "date": "2026-01-02"
+    }
+  ]
+}

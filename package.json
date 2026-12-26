@@ -7,8 +7,8 @@
     "node": ">=26"
   },
   "scripts": {
-    "dev": "astro dev",
-    "build": "node scripts/validate-content.mjs && astro build && node scripts/csp-hashes.mjs",
+    "dev": "node scripts/pull-site-data.mjs --no-sheet && astro dev",
+    "build": "node scripts/pull-site-data.mjs && node scripts/validate-content.mjs --strict && node scripts/build-site.mjs && node scripts/csp-hashes.mjs && node scripts/check-csp.mjs && node scripts/check-dist.mjs",
     "preview": "astro preview",
     "optimize": "node scripts/optimize-images.mjs",
     "astro": "astro",
@@ -23,10 +23,10 @@
     "check:scope": "node scripts/ci/check-scope.mjs",
     "check:deps": "node scripts/ci/check-deps.mjs",
     "check:pii": "node scripts/ci/check-pii.mjs",
-    "check:seo": "node scripts/ci/seo-lint.mjs",
+    "check:seo": "node scripts/ci/seo-lint.mjs && vitest run tests/unit/built-seo.test.ts tests/unit/policy-pages.test.ts tests/unit/video-links.test.ts",
     "check:urls": "node scripts/check-url-registry.mjs",
     "check:csp": "node scripts/check-csp.mjs",
-    "check:content": "node scripts/validate-content.mjs",
+    "check:content": "node scripts/validate-content.mjs --strict",
     "gen:redirects": "node scripts/gen-redirects.mjs",
     "check:ui": "ui-ux-suite . --fail-under 1"
   },
@@ -37,11 +37,11 @@
     "astro": "^4.16.18",
     "preact": "10.29.8",
     "qrcode": "^1.5.4",
+    "sharp": "0.35.6",
     "tailwindcss": "3.4.19"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.0",
-    "sharp": "^0.33.5",
     "ui-ux-suite": "^0.7.4",
     "vitest": "^2.1.9"
   }

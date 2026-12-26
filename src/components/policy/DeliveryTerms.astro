@@ -1,0 +1,7 @@
+---
+// Delivery and gift wrap amounts, from settings and never typed into a page.
+import { deliveryLines, type DeliveryAmounts } from './policy';
+
+type Props = DeliveryAmounts;
+---
+{deliveryLines(Astro.props).map((line) => <p>{line}</p>)}

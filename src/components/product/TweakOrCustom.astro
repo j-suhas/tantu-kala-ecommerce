@@ -1,13 +1,17 @@
 ---
-// CAT-6: a small change to this piece (an order note at checkout) versus a new custom piece
-// (a request, not an order, no price yet). Two separate blocks, never nested.
+import { whatsappLink } from '../../lib/whatsapp';
+import { REQUESTS_OPEN, customOrderHref } from '../request/open';
+// CAT-6: a small change to this piece (a message before the order) versus a new custom piece
+// (not an order, no price yet). Two separate blocks, never nested.
+interface Props { name: string }
+const { name } = Astro.props;
 ---
 <div class="switch" data-testid="tweak-or-custom">
-  <p class="tweak">Want a small change? <a class="link-btn" href="/cart/">Write it in the order note at checkout</a></p>
+  <p class="tweak">Want a small change? <a class="link-btn" href={whatsappLink(`Hello, I would like a small change to ${name}.`)}>Tell us on WhatsApp before you order.</a></p>
   <div class="custom">
     <h2>Want something made new?</h2>
-    <p>Tell us your idea. This sends a request, not an order, and there is no price on it yet.</p>
-    <a class="btn btn--secondary" href="/contact/#custom">Start a custom order</a>
+    <p>{REQUESTS_OPEN ? 'Send us your idea, with photos if you have some.' : 'Tell us your idea on WhatsApp.'} It is a conversation, not an order, and there is no price until we have talked it through.</p>
+    <a class="btn btn--secondary" href={customOrderHref}>Start a custom order</a>
   </div>
 </div>
 

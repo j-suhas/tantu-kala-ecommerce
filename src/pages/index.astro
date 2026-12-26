@@ -5,18 +5,17 @@ import CollectionTiles from '../components/home/CollectionTiles.astro';
 import FeaturedGrid from '../components/home/FeaturedGrid.astro';
 import StoryBand from '../components/home/StoryBand.astro';
 import { SITE } from '../config/site.mjs';
+import { organizationLd } from '../lib/seo-jsonld';
 
 // D-114: defaults until the owner confirms. Each shows as a visible [OWNER] marker; SITE.showOwnerMarkers hides them all.
 const note = (text: string) => (SITE.showOwnerMarkers ? text : undefined);
 
-const orgLd = {
-  '@context': 'https://schema.org',
-  '@type': 'Organization',
+const orgLd = organizationLd({
+  siteUrl: SITE.url,
   name: SITE.name,
-  url: SITE.url,
   description: SITE.description,
-  sameAs: [SITE.instagram, SITE.facebook].filter(Boolean),
-};
+  sameAs: [SITE.instagram, SITE.facebook],
+});
 const featured = ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', 'evil-eye-flower-rakhi-blue', 'butterfly-rakhi-sky-blue'];
 ---
 <StoreLayout jsonLd={orgLd}>
@@ -25,7 +24,7 @@ const featured = ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', '
     alt="A pair of hand-crocheted rakhis: a yellow tilak rakhi and a maroon crescent rakhi from the Vitthal Rakhumai set"
     ownerNote={note('[OWNER: confirm the homepage shape (IN-34): 3 collections, one hero button, products second. Confirm the tagline wording.]')}
   />
-  <CollectionTiles ownerNote={note('[OWNER: confirm collection names and which lead. Jewellery and home decor show once they have photos.]')} />
+  <CollectionTiles ownerNote={note('[OWNER: confirm collection names and which lead.]')} />
   <FeaturedGrid slugs={featured} ownerNote={note('[OWNER: which four lead the page]')} />
   <StoryBand
     photoSlug="pearl-shell-rakhi"
