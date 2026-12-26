@@ -7,7 +7,7 @@ Without Sourcery (its limit is used up). One Opus reviewer for each area, the le
 | 1. The whole order script | reviewed 25 Dec: 0 High, 4 Medium, 4 Low |
 | 2. Checkout, payment and status pages, `src/lib` | reviewed 25 Dec with L3-3 part B (tk-security): 0 High; its points are in `work/L3-3/review.md` |
 | 3 and 4. Request forms and photos; shop pages, content, search, build and checks | reviewed 25 Dec by reading: 0 High, 4 Medium, 3 Low |
-| 5. CodeQL alerts | on the release pull request: it scans only `main` until then |
+| 5. CodeQL alerts | it scans only `main` and pull requests into `main`, so it has not looked at this code. It will on the pull request from `v2` into `main`: look at it there before the merge |
 | 6. Release test, 26 Dec | 0 Blocker, 1 Major, 7 Minor, 4 Nit |
 
 | # | Level | Finding | Decision | Reason |

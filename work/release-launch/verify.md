@@ -20,6 +20,6 @@ By the lead, 26 Dec 2026, on `release/launch` after #124.
 | Design (DES-REL) | Floor gates pass | `work/DES-REL/` |
 | Customer journeys and attack on the whole site | 0 Blocker; 1 Major repaired | `work/REL/tests/` |
 
-**Not checked by anybody yet:** the new order script at Google, orders from a preview into the test Sheet, real phones, a real UPI app, a screen reader. The first two are `UAT.md` section 5, with Suhas at the laptop. CodeQL looks at this code for the first time on the release pull request.
+**Not checked by anybody yet:** the new order script at Google, orders from a preview into the test Sheet, real phones, a real UPI app, a screen reader. The first two are `UAT.md` section 5, with Suhas at the laptop. CodeQL did not run on the release pull request: it scans only `main` and pull requests into `main`, so it has not looked at this code. It will on the pull request from `v2` into `main`: look at it there before the merge.
 
 Result: PASS
