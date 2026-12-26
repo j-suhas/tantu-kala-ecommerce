@@ -1,7 +1,7 @@
 // L4-2: the way from the bag to the bulk form. For the checkout with patches/checkout.patch in it, built with
 // TK_ORDERING=site. While an order is on its way nothing leads away from the page.
 import { test, expect } from '@playwright/test';
-import { closeNetwork, fill, putBag, useFixture } from '../../L3-1/e2e-proposed/bag-shop.mjs';
+import { closeNetwork, fill, putBag, useFixture } from '../../../e2e/bag-shop.mjs';
 import { FAKE } from './playwright.config.mjs';
 import { id } from './help.mjs';
 

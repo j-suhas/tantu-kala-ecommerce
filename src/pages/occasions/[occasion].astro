@@ -33,6 +33,7 @@ const jsonLd = [
   description={total > 0 ? `Handmade pieces from Tantu Kala for ${label}. ${total} ${total === 1 ? 'piece' : 'pieces'} to browse.` : `Handmade pieces from Tantu Kala for ${label}.`}
   crumbs={crumbs}
   jsonLd={jsonLd}
+  robots={total === 0 ? 'noindex' : undefined /* nothing to find here yet */}
 >
   {fests.map((f) => <CampaignHero campaign={f.campaign} phase={f.phase} label={label} />)}
   <ShopList heading={heading} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />
