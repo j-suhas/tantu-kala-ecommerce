@@ -201,3 +201,36 @@ test('uat.mjs refuses --phone with the Google Sheet backend: a build would use t
   assert.equal(run.status, 1);
   assert.match(run.stderr, /--phone works with the local fake sheet only/);
 });
+
+// In this file and not in one of its own: test files run side by side, and two test runs that start in one folder at the
+// same moment can take the same ports.
+test('REL J-1: a test run by hand says "Test shop" at the top of the cart, because its UPI ID is the real one', { timeout: 600_000 }, async () => {
+  const slot = await freeSlot(shuffled());
+  const child = spawn(process.execPath, ['scripts/uat/uat.mjs', '--phone', '--offline'], {
+    cwd: repo,
+    env: { ...process.env, TK_UAT_SLOT: String(slot), TK_UAT_LAN: '127.0.0.1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  let said = '';
+  for (const out of [child.stdout, child.stderr]) out.on('data', (d) => (said += d));
+  try {
+    let html;
+    while (!html) {
+      assert.equal(child.exitCode, null, `the test run stopped: ${said.slice(-1500)}`);
+      await new Promise((r) => setTimeout(r, 1000));
+      html = await fetch(`http://127.0.0.1:${4321 + slot * 10}/cart/`).then((r) => (r.ok ? r.text() : undefined)).catch(() => undefined);
+    }
+    assert.match(html, /data-testid="test-shop"/);
+    for (let i = 0; i < 50 && !said.includes('UAT.md'); i++) await new Promise((r) => setTimeout(r, 100)); // printed after the site answers
+    assert.match(said, /release-launch.UAT\.md/, 'it names the checklist of this release');
+  } finally {
+    const gone = new Promise((r) => child.once('close', r));
+    if (child.exitCode === null) {
+      if (process.platform === 'win32') spawnSync('taskkill', ['/T', '/F', '/PID', String(child.pid)], { stdio: 'ignore' });
+      else child.kill();
+      await gone;
+    }
+    rmSync(join(repo, 'uat', `site-${slot}`), { recursive: true, force: true });
+    rmSync(join(repo, 'uat', `local-${slot}`), { recursive: true, force: true });
+  }
+});
