@@ -46,3 +46,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | SEC-REL, DES-REL, ROB-1 B, NFR-PASS | #122 | 629968f | release merged into the branch first | CI all green, browser suite too |
 | OPS-MENU B, LAUNCH-CHK guides | #123 | db240b0 | none | Build, 5308 unit and 48 order tests, every `check:*`; CI all green |
 | REL, repairs of the release test | #124 | 85e3c0a | none | Same tree as the branch. Build, 5334 unit and 49 order tests, every `check:*`; CI all green |
+| REL, test repair | #124 | 8f445cf | none | Only a test file. `test:uat` 49 passed, three times; the quick checks at GitHub green |
