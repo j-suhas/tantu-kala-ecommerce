@@ -39,3 +39,4 @@
 - Checkout: tell somebody who sends a gift whose phone number to give (REL J-4, the owner's wording)
 - "Add to cart" tapped twice fast adds two (REL)
 - The backup and "Erase a customer" read every tab: try them once with a chart on a sheet of its own (OPS-MENU B)
+- "Your cart is saved on this phone" also shows on a computer: say "on this device" (`CheckoutApp.tsx:625`, also `Placed.tsx:206`, `bulk-form.tsx:111`) (Suhas, 26 Dec)
