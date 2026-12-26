@@ -244,7 +244,11 @@ test('a press that began before the order screen came does nothing on it, howeve
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
   await page.waitForTimeout(750);
   await id(page, 'place-order').click();
-  await page.evaluate(() => document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true })));
+  // The page still deals with the press before it when this finger goes down. It must not forget the finger for that.
+  await page.evaluate(() => {
+    document.body.dispatchEvent(new MouseEvent('click', { bubbles: true }));
+    document.body.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerType: 'touch', isPrimary: true }));
+  });
   await expect(id(page, 'ive-paid')).toBeVisible();
   await page.waitForTimeout(1200); // longer than the 0.7 seconds
   const press = () => id(page, 'ive-paid').evaluate((b) => b.dispatchEvent(new MouseEvent('click', { bubbles: true, cancelable: true, detail: 1 })));

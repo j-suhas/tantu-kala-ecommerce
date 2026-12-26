@@ -8,7 +8,11 @@ let at = -TOO_SOON;
 let down = 0;
 
 document.addEventListener('pointerdown', () => void (down = now()), true);
-for (const end of ['click', 'pointercancel']) document.addEventListener(end, () => setTimeout(() => void (down = 0)), true); // after everybody has asked
+for (const end of ['click', 'pointercancel'])
+  document.addEventListener(end, () => {
+    const ended = down;
+    setTimeout(() => void (down === ended && (down = 0))); // after everybody has asked, and never a press that began since
+  }, true);
 
 /** Something else stands on the screen now, or in another place. */
 export const moved = () => void (at = now());
