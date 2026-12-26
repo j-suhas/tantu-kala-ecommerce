@@ -5,3 +5,9 @@ tk-reviewer (Sonnet) at 78a0ab7: changes needed. 1 Major (the shop's own phone n
 Lesson: a stricter check needs tests for what must pass, not only for what must fail.
 
 Verdict: approve
+
+# A tap that began before the pay screen, 26 Dec 2026
+
+tk-reviewer (Opus) at a8581e4: approve, no Blocker, no Major. 2 Minor, both older than the repair (two fingers; a key pressed while a finger is held): in `LATER.md`.
+
+Verdict: approve
