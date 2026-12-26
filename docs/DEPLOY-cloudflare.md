@@ -1,5 +1,7 @@
 # Deploy — Cloudflare (Workers Static Assets)
 
+> For the old shop. The steps of the new one, in their order: `work/release-launch/LAUNCH-CHECKLIST.md`.
+
 This site deploys as a **Cloudflare Worker serving static assets** (Cloudflare's
 recommended path for new projects; Pages also works). Static Astro → no adapter needed.
 

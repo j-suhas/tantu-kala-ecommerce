@@ -59,9 +59,11 @@ function findProblems_() {
   const items = groupItems_();
   const refs = {};
   const payments = {};
+  const keys = {};
   const siteTimes = {}; // createdAt of the orders from the site: no two are the same to the millisecond
   orders.forEach(function (row) {
     refs[row.ref] = (own_(refs, row.ref) || 0) + 1;
+    if (row.key !== '') keys[row.key] = (own_(keys, row.key) || 0) + 1;
     if (row.key !== '' && isDate_(row.createdAt)) siteTimes[row.createdAt.getTime()] = true;
     paymentKeys_(row.paymentRef).forEach(function (key) {
       payments[key] = (own_(payments, key) || 0) + 1;
@@ -144,6 +146,9 @@ function findProblems_() {
     list('A copied row that still has the times of the other order. Type createdAt, empty the status, then choose it again', function (row) {
       const isOpen = row.status === 'Placed' || row.status === 'Payment claimed';
       return isOpen && row.key === '' && isDate_(row.createdAt) && own_(siteTimes, row.createdAt.getTime()) === true;
+    }),
+    list('One "key" in two rows of Orders. One is a copied row: empty "key" in the copy', function (row) {
+      return row.key !== '' && keys[row.key] > 1;
     }),
     { title: 'A request with a status that is not on the list. Choose the right one', lines: badRequests_() },
     { title: 'A photo that was not saved. Ask the customer to send it on WhatsApp', lines: lostPhotos_(now) },

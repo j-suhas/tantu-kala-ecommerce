@@ -50,9 +50,14 @@ function chosenOrder_(ui, title) {
   return typed === null ? null : findOrder_(tab, typed.toUpperCase(), '');
 }
 
+/** Text of a customer for a window: many spaces in a row could push the next words out of sight. */
+function oneLine_(text) {
+  return clean_(text, 'line').replace(/\s+/g, ' ');
+}
+
 /** Reference, customer and total, at the top of each dialog. */
 function orderWords_(row) {
-  const name = clean_(String(row.name), 'line').slice(0, 60);
+  const name = oneLine_(String(row.name)).slice(0, 60);
   return ['Order: ' + row.ref, 'Customer: ' + (name || 'no name'), 'Total: \u20b9' + row.total, 'Status: ' + row.status].join('\n');
 }
 

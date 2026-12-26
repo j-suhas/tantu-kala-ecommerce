@@ -47,7 +47,8 @@ The order status page and the payment link page open only after orders go to the
 | --- | --- |
 | 22 | Look at the **old** Sheet every day. Bring its new orders over with a second run. Turn the old script off only after 7 days live and 2 days without an order there |
 | 23 | After a rollback at Cloudflare choose Publish once |
-| 24 | Close the task pull requests that GitHub still shows as open (`STATE.md` has the numbers) |
+| 24 | Somebody had the old shop open in a second tab during the switch? "Place order" there does nothing until they load the page again. Their pieces are safe. It can only happen in the first days |
+| 25 | Close the task pull requests that GitHub still shows as open (`STATE.md` has the numbers) |
 
 ## If something goes wrong
 

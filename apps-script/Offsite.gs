@@ -62,10 +62,10 @@ function isStopping_(ui, draft) {
 }
 
 /** Asks until `read` gives { value }. It gives { problem } for what cannot be right. null: she closed the window. */
-function askUntil_(ui, text, read) {
+function askUntil_(ui, text, read, title) {
   let problem = '';
   for (;;) {
-    const typed = ask_(ui, OFFSITE_, problem + text);
+    const typed = ask_(ui, title || OFFSITE_, problem + text);
     if (typed === null) return null;
     const got = read(typed);
     if (!got.problem) return got;
@@ -82,14 +82,25 @@ function askField_(ui, text, field, problem) {
 }
 
 /** A number from a list. */
-function askNumber_(ui, text, names) {
+function askNumber_(ui, text, names, title) {
   const lines = names.map(function (name, i) {
     return i + 1 + '  ' + name;
   });
   return askUntil_(ui, text + '\n\n' + lines.join('\n'), function (typed) {
     const place = typed === '' ? 1 : Number(typed);
     return isWhole_(place, 1, names.length) ? { value: place - 1 } : { problem: 'Type a number from 1 to ' + names.length + '.' };
-  });
+  }, title);
+}
+
+/** Whole rupees. `usual`: what an empty answer means, if there is such an amount. */
+function askMoney_(ui, title, text, min, most, usual) {
+  const hint = usual === undefined ? '' : ' Empty means \u20b9' + usual + '.';
+  return askUntil_(ui, text + hint, function (typed) {
+    if (typed === '' && usual !== undefined) return { value: usual };
+    const plain = typed.replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
+    const amount = /^[0-9]{1,9}$/.test(plain) ? Number(plain) : null;
+    return isWhole_(amount, min, most) ? { value: amount } : { problem: 'Type whole rupees from ' + min + ' to ' + most + '.' };
+  }, title);
 }
 
 function askChannel_(ui, draft) {
@@ -387,20 +398,11 @@ function orderOf_(draft, amounts) {
 /** The owner's own price, with a reason. False: she closed a window, and nothing is changed. */
 function askOwnPrice_(ui, draft, listed) {
   const max = ACTIONS_['order.create'].fields['clientTotals.total'].max;
-  const askMoney = function (text, min, most, usual) {
-    const hint = usual === undefined ? '' : ' Empty means \u20b9' + usual + '.';
-    return askUntil_(ui, text + hint, function (typed) {
-      if (typed === '' && usual !== undefined) return { value: usual };
-      const plain = typed.replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
-      const amount = /^[0-9]{1,9}$/.test(plain) ? Number(plain) : null;
-      return isWhole_(amount, min, most) ? { value: amount } : { problem: 'Type whole rupees from ' + min + ' to ' + most + '.' };
-    });
-  };
   const isTaken = draft.address === '';
   const usual = listed ? listed.itemsSubtotal - listed.discount + listed.wrapFee : undefined;
-  const goods = askMoney('Price of all pieces together in \u20b9, without delivery.', 1, max - 1, usual);
+  const goods = askMoney_(ui, OFFSITE_, 'Price of all pieces together in \u20b9, without delivery.', 1, max - 1, usual);
   if (!goods) return false;
-  const delivery = askMoney('Delivery in \u20b9.', 0, max - goods.value, isTaken ? 0 : listed ? listed.delivery : undefined);
+  const delivery = askMoney_(ui, OFFSITE_, 'Delivery in \u20b9.', 0, max - goods.value, isTaken ? 0 : listed ? listed.delivery : undefined);
   if (!delivery) return false;
   const reason = askUntil_(ui, 'Why is this not the price of the shop? Only you see it.' + (isTaken ? ' Empty means: taken along.' : ''), function (typed) {
     const value = typed === '' && isTaken ? 'taken along' : cleanValue_(typed, { rule: 'line', min: 3, max: 200 });
