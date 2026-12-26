@@ -5,7 +5,7 @@ By the lead, 26 Dec 2026, on `release/launch` after #124.
 | Check | Result |
 | --- | --- |
 | `npm run build` | pass |
-| `npx vitest run` | 5334 passed, 1 todo |
+| `npx vitest run` | 5346 passed, 1 todo |
 | `npm run test:uat` | 49 passed |
 | `check:seo deps pii urls csp content ui scope` | all pass |
 | Browser suite at GitHub: small Android, iPhone, desktop | 32 skipped, 1087 passed (#124, the same files) |

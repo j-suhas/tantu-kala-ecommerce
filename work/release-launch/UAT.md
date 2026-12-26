@@ -1,6 +1,6 @@
 # Try release launch: the new checkout, festival pages and your Sheet tools
 
-Tested by agents: 5334 unit tests, 49 order tests and the whole browser suite on three devices, all green (`work/release-launch/verify.md`).
+Tested by agents: 5346 unit tests, 49 order tests and the whole browser suite on three devices, all green (`work/release-launch/verify.md`).
 
 ## Start
 

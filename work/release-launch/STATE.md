@@ -1,4 +1,4 @@
-# Launch sprint state (updated 26 Dec 2026, 17:32)
+# Launch sprint state (updated 26 Dec 2026, 18:42)
 Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -60,6 +60,7 @@ Release branch: release/launch   Wave: 7
 - GitHub opens on `main`. A quick edit saved there goes live without a check unless `main` is protected. The guide warns about it; protecting `main` in the repository settings would be safer
 
 ## Test Apps Script
+- @6 on 26 Dec 17:32: the whole release. @7: with the new order email, 26 Dec evening. Since 26 Dec evening at most 5 agents at once (Suhas)
 - @3 on 24 Dec 08:36 (F-6), @4 on 24 Dec 14:14 (L3-2), @5 on 25 Dec 00:07 (OPS-MENU part A; smoke test: one order and "I've paid" from the old cart, both answered 200, `TK-2512-A050`). Before a smoke test in a worktree, give `npm run uat:sheet` the test address: without it the old cart shows its pay step and sends nothing
 
 ## Carry into later briefs
