@@ -5,6 +5,7 @@ import { campaignProblems } from '../../src/lib/campaign.ts';
 import { collectionProblems } from '../../src/lib/collections.ts';
 import { auditProducts, validateProducts } from '../../src/lib/content.ts';
 import { findJsonProblem } from '../../src/lib/content-json.ts';
+import { seasonProblems } from '../../src/lib/season.ts';
 import { taxonomy } from '../../src/config/taxonomy.mjs';
 
 const guide = readFileSync('docs/v2/guides/ADD-CONTENT.md', 'utf8').replace(/\r\n/g, '\n');
@@ -36,6 +37,15 @@ describe('the examples in the owner guide', () => {
     expect(others).toEqual([]);
     const entry = new Function(`return (${festival.text})`)();
     expect(campaignProblems([entry], { occasions: taxonomy.occasions })).toEqual([]);
+  });
+
+  test('the two examples for the big picture pass the season check once their web copies are there', () => {
+    const examples = blocks('js example scene').map((b) => b.text);
+    expect(examples).toHaveLength(2);
+    const config = new Function(`${examples.join('\n').replace(/^export /gm, '')}\nreturn { activeSeason: 'diwali', HOME_SCENE, SEASON_HOMES };`)();
+    const names = [...guide.matchAll(/npm run scene -- "[^"]+" ([a-z-]+)/g)].map(([, name]) => name);
+    const images = names.flatMap((name) => [`${name}-480.webp`, `${name}-480.jpg`]);
+    expect(seasonProblems(config, { occasions: taxonomy.occasions, products: [], images })).toEqual([]);
   });
 
   test('the collection example passes the collection check when a piece has its tag', () => {

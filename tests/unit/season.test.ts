@@ -1,6 +1,6 @@
 // SEASON-1: one value switches the season. Every product here is made up.
 import { describe, expect, test } from 'vitest';
-import { homeChoices, seasonNote, seasonOrder, seasonProblems, seasonStanding, withSeasonRank } from '../../src/lib/season';
+import { featuredChoices, homeScene, sceneWidths, seasonNote, seasonOrder, seasonProblems, seasonStanding, withSeasonRank } from '../../src/lib/season';
 import { sortProducts } from '../../src/lib/filters';
 import type { ProductSummary } from '../../src/lib/catalog';
 
@@ -86,14 +86,33 @@ describe('the "Featured" order of a season', () => {
   });
 });
 
-describe('home page choices', () => {
-  test('an entry for the season is used exactly as written', () => {
+const SCENE = { image: 'fair', phoneImage: 'fair-phone', alt: 'A made-up fair' };
+const DEFAULT_SCENE = { image: 'threads', phoneImage: 'threads-phone', alt: 'Made-up threads' };
+
+describe('the big picture on the home page', () => {
+  test('the default scene, for a season without its own', () => {
+    expect(homeScene('lamp-week', { 'spring-fair': { scene: SCENE } }, DEFAULT_SCENE)).toEqual(DEFAULT_SCENE);
+    expect(homeScene('spring-fair', { 'spring-fair': { featured: ['a'] } }, DEFAULT_SCENE)).toEqual(DEFAULT_SCENE);
+    expect(homeScene('spring-fair', undefined, DEFAULT_SCENE)).toEqual(DEFAULT_SCENE);
+  });
+  test('the scene of the season replaces the default as a whole', () => {
+    expect(homeScene('spring-fair', { 'spring-fair': { scene: SCENE } }, DEFAULT_SCENE)).toEqual(SCENE);
+  });
+  test('widths: smallest first, only of that name, other files ignored', () => {
+    const files = ['fair-1200.webp', 'fair-1200.jpg', 'fair-480.jpg', 'fair-480.webp', 'fair-phone-300.webp', 'fair-phone-300.jpg', 'fair.jpg', 'my-fair-99.jpg'];
+    expect(sceneWidths(files, 'fair')).toEqual([480, 1200]);
+    expect(sceneWidths(files, 'fair-phone')).toEqual([300]);
+    expect(sceneWidths(files, 'fai.')).toEqual([]);
+  });
+});
+
+describe('featured pieces', () => {
+  test('a list for the season is used exactly as written', () => {
     const catalog = [spring('a'), spring('b', { status: 'sold-out' }), lamp('c')];
-    const homes = { 'spring-fair': { hero: 'c', heroAlt: 'Words for the photo', featured: ['b', 'a'] } };
-    expect(homeChoices(catalog, 'spring-fair', homes)).toEqual({
-      hero: { slug: 'c', alt: 'Words for the photo' },
-      featured: ['b', 'a'],
-    });
+    expect(featuredChoices(catalog, 'spring-fair', { 'spring-fair': { featured: ['b', 'a'] } })).toEqual(['b', 'a']);
+  });
+  test('an entry with only a scene picks its pieces like a season without an entry', () => {
+    expect(featuredChoices([spring('a'), lamp('b')], 'spring-fair', { 'spring-fair': { scene: SCENE } })).toEqual(['a']);
   });
   test('without an entry: orderable pieces with a photo, in season first, four at most', () => {
     const catalog = [
@@ -106,25 +125,22 @@ describe('home page choices', () => {
       spring('s2'),
       piece('plain-3'),
     ];
-    expect(homeChoices(catalog, 'spring-fair', {})).toEqual({
-      hero: { slug: 's1', alt: 'Name of s1' },
-      featured: ['s1', 's2', 'plain-1', 'plain-2'],
-    });
+    expect(featuredChoices(catalog, 'spring-fair', {})).toEqual(['s1', 's2', 'plain-1', 'plain-2']);
   });
   test('takes only the first four in-season pieces', () => {
     const catalog = ['a', 'b', 'c', 'd', 'e'].map((s) => spring(s));
-    expect(homeChoices(catalog, 'spring-fair', undefined).featured).toEqual(['a', 'b', 'c', 'd']);
+    expect(featuredChoices(catalog, 'spring-fair', undefined)).toEqual(['a', 'b', 'c', 'd']);
   });
   test('a season with no pieces shows everyday ones, and no piece of another season beside them', () => {
     const catalog = [spring('a'), piece('plain')];
-    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: { slug: 'plain', alt: 'Name of plain' }, featured: ['plain'] });
+    expect(featuredChoices(catalog, 'lamp-week', {})).toEqual(['plain']);
   });
   test('only pieces of another season: they fill the home page', () => {
-    expect(homeChoices([spring('a'), spring('b')], 'lamp-week', {})).toEqual({ hero: { slug: 'a', alt: 'Name of a' }, featured: ['a', 'b'] });
+    expect(featuredChoices([spring('a'), spring('b')], 'lamp-week', {})).toEqual(['a', 'b']);
   });
-  test('nothing that can be ordered: no hero and an empty list', () => {
+  test('nothing that can be ordered: an empty list', () => {
     const catalog = [spring('a', { status: 'sold-out' }), piece('b', { image: '' })];
-    expect(homeChoices(catalog, 'lamp-week', {})).toEqual({ hero: null, featured: [] });
+    expect(featuredChoices(catalog, 'lamp-week', {})).toEqual([]);
   });
 });
 
@@ -144,12 +160,16 @@ describe('the build check', () => {
     { slug: 'red-thing', status: 'sold-out' },
     { slug: 'gone-thing', status: 'hidden' },
   ];
-  const good = { hero: 'blue-thing', heroAlt: 'A blue thing', featured: ['blue-thing', 'red-thing'] };
-  const check = (season: unknown, homes: unknown) => seasonProblems(season, homes, { occasions, products });
+  const good = { scene: SCENE, featured: ['blue-thing', 'red-thing'] };
+  const images = ['threads', 'threads-phone', 'fair', 'fair-phone'].flatMap((name) => [`${name}-480.webp`, `${name}-480.jpg`]);
+  const check = (season: unknown, homes: unknown, scene: unknown = DEFAULT_SCENE, files = images) =>
+    seasonProblems({ activeSeason: season, HOME_SCENE: scene, SEASON_HOMES: homes }, { occasions, products, images: files });
   const one = (over: Record<string, unknown>) => check('spring-fair', { 'spring-fair': { ...good, ...over } });
 
   test('passes a good file, with or without home choices', () => {
     expect(check('spring-fair', { 'spring-fair': good })).toEqual([]);
+    expect(check('spring-fair', { 'spring-fair': { scene: SCENE } })).toEqual([]);
+    expect(check('spring-fair', { 'spring-fair': { featured: ['blue-thing'] } })).toEqual([]);
     expect(check('lamp-week', {})).toEqual([]);
     expect(check('lamp-week', undefined)).toEqual([]);
   });
@@ -176,11 +196,12 @@ describe('the build check', () => {
   });
 
   test.each([
-    [{ hero: 'blue-thig' }, 'hero "blue-thig" is not a product'],
-    [{ hero: 'gone-thing' }, 'hero "gone-thing" is hidden'],
-    [{ hero: undefined }, 'hero is missing'],
-    [{ heroAlt: '  ' }, 'heroAlt is missing'],
-    [{ featured: undefined }, 'featured must be a list'],
+    [{ scene: 'fair' }, 'write the scene as { image: ..., phoneImage: ..., alt: ... }'],
+    [{ scene: { ...SCENE, alt: '  ' } }, 'alt is missing'],
+    [{ scene: { ...SCENE, image: 'fairr' } }, 'image "fairr" has no files in public/images/home/'],
+    [{ scene: { ...SCENE, phoneImage: undefined } }, 'phoneImage is missing'],
+    [{ scene: { ...SCENE, photo: 'x' } }, 'remove "photo"'],
+    [{ hero: 'blue-thing' }, 'remove "hero"'],
     [{ featured: 'blue-thing' }, 'featured must be a list'],
     [{ featured: [] }, 'featured must be a list'],
     [{ featured: ['blue-thing', 'nothing'] }, 'featured "nothing" is not a product'],
@@ -195,13 +216,27 @@ describe('the build check', () => {
     expect(problems[0]).toContain(words);
   });
 
+  test('the default scene: missing altogether, missing file, missing text', () => {
+    const one = (scene: unknown, files = images) => {
+      const problems = check('spring-fair', {}, scene, files);
+      expect(problems).toHaveLength(1);
+      return problems[0];
+    };
+    expect(check('spring-fair', {}, null).join('\n')).toContain('src/config/seasons.mjs: HOME_SCENE: write the scene as');
+    expect(one({ ...DEFAULT_SCENE, alt: '' })).toContain('src/config/seasons.mjs: HOME_SCENE: alt is missing. Write one sentence that says what the picture shows.');
+    expect(one({ ...DEFAULT_SCENE, phoneImage: 'thread-phone' })).toContain('phoneImage "thread-phone" has no files in public/images/home/. Check the spelling');
+    expect(one({ ...DEFAULT_SCENE, image: 'threads-480.jpg' })).toContain('Write "threads", without the width and the ending');
+    expect(one(DEFAULT_SCENE, images.filter((f) => f !== 'threads-480.webp'))).toContain('threads-480.webp is missing in public/images/home/');
+  });
+
   test('checks the seasons that are not active too, so a later switch cannot surprise', () => {
-    expect(check('spring-fair', { 'lamp-week': { ...good, hero: 'gone-thing' } })).toHaveLength(1);
+    expect(check('spring-fair', { 'lamp-week': { ...good, featured: ['gone-thing'] } })).toHaveLength(1);
   });
 
   test('a status written in capitals still counts as hidden', () => {
-    const problems = seasonProblems('spring-fair', { 'spring-fair': good }, {
+    const problems = seasonProblems({ activeSeason: 'spring-fair', HOME_SCENE: DEFAULT_SCENE, SEASON_HOMES: { 'spring-fair': good } }, {
       occasions,
+      images,
       products: [{ slug: 'blue-thing', status: ' Hidden ' }, { slug: 'red-thing' }],
     });
     expect(problems.join('\n')).toContain('"blue-thing" is hidden');

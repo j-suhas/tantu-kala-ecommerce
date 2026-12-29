@@ -4,7 +4,9 @@ import Hero from '../components/home/Hero.astro';
 import CollectionTiles from '../components/home/CollectionTiles.astro';
 import FeaturedGrid from '../components/home/FeaturedGrid.astro';
 import StoryBand from '../components/home/StoryBand.astro';
+import { HOME_SCENE, SEASON_HOMES, activeSeason } from '../config/seasons.mjs';
 import { SITE } from '../config/site.mjs';
+import { homeScene } from '../lib/season';
 import { organizationLd } from '../lib/seo-jsonld';
 
 // D-114: defaults until the owner confirms. Each shows as a visible [OWNER] marker; SITE.showOwnerMarkers hides them all.
@@ -19,11 +21,7 @@ const orgLd = organizationLd({
 const featured = ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', 'evil-eye-flower-rakhi-blue', 'butterfly-rakhi-sky-blue'];
 ---
 <StoreLayout jsonLd={orgLd}>
-  <Hero
-    photoSlug="vitthal-rakhumai-rakhi-set"
-    alt="A pair of hand-crocheted rakhis: a yellow tilak rakhi and a maroon crescent rakhi from the Vitthal Rakhumai set"
-    ownerNote={note('[OWNER: confirm the homepage shape (IN-34): 3 collections, one hero button, products second. Confirm the tagline wording.]')}
-  />
+  <Hero scene={homeScene(activeSeason, SEASON_HOMES, HOME_SCENE)} />
   <CollectionTiles ownerNote={note('[OWNER: confirm collection names and which lead.]')} />
   <FeaturedGrid slugs={featured} ownerNote={note('[OWNER: which four lead the page]')} />
   <StoryBand

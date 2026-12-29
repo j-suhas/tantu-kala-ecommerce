@@ -84,6 +84,7 @@ describe.skipIf(!built)('built policy pages', () => {
 
   it('terms say how the photos are made (D-107)', () => {
     expect(text('terms')).toMatch(/backgrounds and lighting .* made with AI/);
+    expect(text('terms'), 'D-143').toContain('home page can be a scene made with AI, and then it does not show a piece we sell');
   });
 
   it('privacy says how long backups last (R-57)', () => {
