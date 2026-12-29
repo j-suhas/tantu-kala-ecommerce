@@ -312,7 +312,7 @@ export const SEASON_HOMES = {
 };
 ```
 
-**3. Check and look** before you merge. Run `npm run check:content` on the laptop: it names a missing file or a missing `alt`. Then run `npm run uat`, or open the preview link on the pull request, and try phone, tablet and computer width. The checks on the pull request also fail when the left side of the picture is too dark for the headline: use a lighter picture.
+**3. Check and look** before you merge. Run `npm run check:content` on the laptop: it names a missing file or a missing `alt`. Then run `npm run uat`, or open the preview link on the pull request, and try phone, tablet and computer width. A picture for one season shows only while that season is the active one. The checks on the pull request also fail when the left side of the picture is too dark for the headline: use a lighter picture.
 
 ## Small settings
 
