@@ -1,6 +1,6 @@
 # Try release launch: the new checkout, festival pages and your Sheet tools
 
-Tested by agents: 5346 unit tests, 49 order tests and the whole browser suite on three devices, all green (`work/release-launch/verify.md`).
+Tested by agents: 5362 unit tests, 49 order tests and the whole browser suite on three devices, all green (`work/release-launch/verify.md`).
 
 ## Start
 
@@ -28,6 +28,12 @@ The preview link on this pull request shows the same pages. It takes real test o
 run says "Test shop" at the top.
 
 ## What to try
+
+### 0. The new home page picture
+- [ ] Phone, upright: the three balls of thread and the hook fill the width. Headline, text and button stand below.
+- [ ] Tablet upright, or a narrow window: the wide photo on top, the text below.
+- [ ] Computer: the photo runs from edge to edge, with the text on its empty left side. Make the window wider and narrower: the text never touches the yarn.
+- [ ] Terms page, "Handmade pieces": the new sentence about the large picture is true and clear.
 
 ### 1. Shop
 - [ ] Open the home page, the shop and a festival page on your phone. Pictures come fast, and nothing sticks out sideways. No link leads

@@ -1,4 +1,4 @@
-# Launch sprint state (updated 26 Dec 2026, 18:42)
+# Launch sprint state (updated 29 Dec 2026)
 Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -31,6 +31,8 @@ Release branch: release/launch   Wave: 7
 - SEO-A: `docs//v2/reports/seo/SEARCH-INTENT-MAP.md`, with the lead's rulings
 
 - L3-1, L3-2, L3-3, L4-1, L4-2, L5-1, L6-1, PB-1, PB-2, OPS-MENU A, MIG-1, ROB-1 A, SEASON-1 A, L1-4 A, VIDEO-1 and the repairs of the final review (#101 to #121): one line each in `merges.md`. The shop orders through the new checkout now (#120), the old order path is closed (#121)
+
+- HOME-HERO (#126): the new home page picture. Suhas asked on 29 Dec to put it into #125 instead of a release of its own
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
