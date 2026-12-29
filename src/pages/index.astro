@@ -4,7 +4,7 @@ import Hero from '../components/home/Hero.astro';
 import CollectionTiles from '../components/home/CollectionTiles.astro';
 import FeaturedGrid from '../components/home/FeaturedGrid.astro';
 import StoryBand from '../components/home/StoryBand.astro';
-import { HOME_SCENE, SEASON_HOMES, activeSeason } from '../config/seasons.mjs';
+import * as seasons from '../config/seasons.mjs'; // as a whole: SEASON_HOMES may be left out
 import { SITE } from '../config/site.mjs';
 import { homeScene } from '../lib/season';
 import { organizationLd } from '../lib/seo-jsonld';
@@ -21,7 +21,7 @@ const orgLd = organizationLd({
 const featured = ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', 'evil-eye-flower-rakhi-blue', 'butterfly-rakhi-sky-blue'];
 ---
 <StoreLayout jsonLd={orgLd}>
-  <Hero scene={homeScene(activeSeason, SEASON_HOMES, HOME_SCENE)} />
+  <Hero scene={homeScene(seasons.activeSeason, seasons.SEASON_HOMES, seasons.HOME_SCENE)} />
   <CollectionTiles ownerNote={note('[OWNER: confirm collection names and which lead.]')} />
   <FeaturedGrid slugs={featured} ownerNote={note('[OWNER: which four lead the page]')} />
   <StoryBand

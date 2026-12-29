@@ -40,4 +40,4 @@ Real Android phone, Instagram and WhatsApp in-app browsers, Lighthouse, fallback
 
 ## Lead
 
-Approved: lead, 29 Dec 2026, with two changes. The picture stays centred (`object-position: 50% 50%`), as Suhas wrote; tk-design proposed 65%, which changes nothing at normal text size. The numbers at 200% in the table were measured with 65%: at 1024 px the centred picture also loses about 94 px of the cream ball. The paragraph uses `balance` like the headline, because more browsers know it.
+Approved: lead, 29 Dec 2026, with two changes. The picture stays centred (`object-position: 50% 50%`), as Suhas wrote; tk-design proposed 65%, which changes nothing at normal text size. The numbers at 200% in the table were measured with 65%: at 1024 px the centred picture loses about 206 px on the right: most of the hook, two petals and 94 px of the cream ball. The paragraph uses `balance` like the headline, because more browsers know it.

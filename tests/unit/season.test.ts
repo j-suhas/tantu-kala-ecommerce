@@ -200,6 +200,7 @@ describe('the build check', () => {
     [{ scene: { ...SCENE, alt: '  ' } }, 'alt is missing'],
     [{ scene: { ...SCENE, image: 'fairr' } }, 'image "fairr" has no files in public/images/home/'],
     [{ scene: { ...SCENE, phoneImage: undefined } }, 'phoneImage is missing'],
+    [{ scene: { ...SCENE, image: 'Spring fair' } }, 'may only have small letters, digits and single hyphens'],
     [{ scene: { ...SCENE, photo: 'x' } }, 'remove "photo"'],
     [{ hero: 'blue-thing' }, 'remove "hero"'],
     [{ featured: 'blue-thing' }, 'featured must be a list'],

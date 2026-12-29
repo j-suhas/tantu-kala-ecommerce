@@ -1,12 +1,12 @@
 // HOME-HERO (D-143): the big picture on the home page at every width, with the text on or under it.
 // Run: TK_UAT_SLOT=3 npx playwright test e2e/home-hero.spec.mjs --project=android-small
 import { test, expect } from '@playwright/test';
-import { HOME_SCENE, SEASON_HOMES, activeSeason } from '../src/config/seasons.mjs';
+import * as seasons from '../src/config/seasons.mjs';
 
 test.use({ isMobile: false, hasTouch: false, deviceScaleFactor: 1 });
 
 const WIDTHS = [320, 390, 768, 1024, 1440, 1920, 2560];
-const scene = SEASON_HOMES[activeSeason]?.scene ?? HOME_SCENE;
+const scene = seasons.SEASON_HOMES?.[seasons.activeSeason]?.scene ?? seasons.HOME_SCENE;
 /** Edges of the things in the yarn picture, as parts of the whole picture: left, right, top, bottom. */
 const YARN = { left: 890 / 1672, right: 1540 / 1672, top: 165 / 941, bottom: 772 / 941 };
 /** The balls and the hook alone, without petals and loose thread ends. */

@@ -6,14 +6,13 @@
  *
  * Writes public/images/home/<name>-<width>.webp and .jpg in several widths, never wider than the
  * picture itself or 2560 pixels. The four numbers cut out a part first: left, right, top and bottom edge, each
- * between 0 and 1. Colours are not touched and the picture is never enlarged.
+ * between 0 and 1. Older copies with the same name are replaced. Colours are not touched and the picture is never enlarged.
  */
 import { mkdir, readdir, rm } from 'node:fs/promises';
 import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
-const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'images', 'home');
+const OUT = path.resolve('public/images/home'); // npm runs this in the project folder
 const WIDTHS = [480, 768, 1200, 1920];
 const WIDEST = 2560;
 
@@ -33,8 +32,8 @@ if (cut.length && (cut.length !== 4 || !cut.every((n) => n >= 0 && n <= 1) || cu
 
 let picture;
 try {
-  // Turn a phone photo upright first, so that the edges mean what the eye sees.
-  picture = await sharp(source).rotate().toBuffer({ resolveWithObject: true });
+  // Turn a phone photo upright first, so that the edges mean what the eye sees. PNG loses nothing in between.
+  picture = await sharp(source).rotate().png().toBuffer({ resolveWithObject: true });
 } catch (error) {
   stop(`Cannot open "${source}". Check the path, and save the picture as JPG, PNG or WebP. Details: ${error.message}`);
 }

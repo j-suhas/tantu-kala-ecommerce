@@ -29,7 +29,7 @@ interface Occasion {
 
 type Tagged = Pick<ProductSummary, 'occasions' | 'anyOccasion'>;
 
-/** How many pieces the home page features when the season has no entry of its own. */
+/** How many pieces to feature when the season has no list of its own. */
 const FEATURED = 4;
 const RANK: Record<SeasonStanding, number> = { 'in-season': 0, 'year-round': 1, 'out-of-season': 2 };
 
@@ -68,7 +68,7 @@ export function sceneWidths(files: readonly string[], name: string): number[] {
 /**
  * The season's own list, exactly as written. Without one: the first four orderable pieces with a
  * photo, in-season ones before year-round ones. Only when there is none of either, pieces of other
- * seasons, so that the home page is never empty.
+ * seasons. No page calls this yet (SEASON-1 B).
  */
 export function featuredChoices(
   catalog: readonly ProductSummary[],
@@ -115,6 +115,10 @@ function sceneProblems(scene: unknown, images: readonly string[]): string[] {
     const plain = name.replace(/(-\d+)?\.(webp|jpe?g|png)$/i, '');
     if (plain !== name) {
       problems.push(`${field} "${name}" is a file name. Write "${plain}", without the width and the ending.`);
+      continue;
+    }
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
+      problems.push(`${field} "${name}" may only have small letters, digits and single hyphens, such as yarn-trio. Rename the files too.`);
       continue;
     }
     const widths = sceneWidths(images, name);

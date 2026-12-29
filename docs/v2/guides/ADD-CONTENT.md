@@ -285,7 +285,7 @@ npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps
 npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps-phone 0.485 0.994 0.16 0.84
 ```
 
-The four numbers are the part that phones show: left, right, top and bottom edge, each from 0 to 1. These four fit a picture with its objects on the right. If you have a separate phone picture, use that file and leave the numbers out. The copies are written to `public/images/home/`: add all of them to your branch, in that folder, together with step 2.
+The four numbers are the part that phones show: left, right, top and bottom edge, each from 0 to 1. These four fit a picture with its objects on the right. If you have a separate phone picture, use that file and leave the numbers out. The copies are written to `public/images/home/`: add all of them to your branch, in that folder, together with step 2. Give a new picture a new name: with a name that exists, the copies replace the old picture.
 
 **2. Write the names** in `src/config/seasons.mjs`, without a width or ending. To change the usual picture, edit `HOME_SCENE`:
 
@@ -312,7 +312,7 @@ export const SEASON_HOMES = {
 };
 ```
 
-**3. Look at the page** before you merge: run `npm run uat` on the laptop, or open the preview link on the pull request. Try it at phone, tablet and computer width. The checks find a missing file or a missing `alt`. They cannot see whether the headline is easy to read on the picture.
+**3. Check and look** before you merge. Run `npm run check:content` on the laptop: it names a missing file or a missing `alt`. Then run `npm run uat`, or open the preview link on the pull request, and try phone, tablet and computer width. The checks on the pull request also fail when the left side of the picture is too dark for the headline: use a lighter picture.
 
 ## Small settings
 
