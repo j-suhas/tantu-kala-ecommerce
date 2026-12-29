@@ -262,7 +262,7 @@ The season is one word in `src/config/seasons.mjs`. Today it decides one thing: 
 | `HOME_SCENE` | yes | The big picture for every season without its own: `image`, `phoneImage` and `alt`. See "The big picture on the home page". | See the file |
 | `SEASON_HOMES` | no | One entry for each season you want to arrange yourself. `scene` is the big picture of that season. `featured` is a list of pieces that the page does not use yet. | See below |
 
-**The shop will show:** the picture of the season you wrote. The order of the pieces does not follow the season yet, and the four pieces under the collections are written in `src/pages/index.astro`.
+**The shop will show:** the picture of that season, or the usual one (`HOME_SCENE`) if the season has none. The order of the pieces does not follow the season yet, and the four pieces under the collections are written in `src/pages/index.astro`.
 
 **Watch out:**
 
@@ -271,7 +271,7 @@ The season is one word in `src/config/seasons.mjs`. Today it decides one thing: 
 
 ## The big picture on the home page
 
-You need one wide picture (16:9, best 2560 pixels wide or more) and a closer cut of it for phones (4:3). On a computer the headline stands on the left side of the picture, so keep the left 45% empty and light. Keep objects away from the top and bottom edges.
+You need one wide picture (16:9, best 2560 pixels wide or more) and a closer cut of it for phones (4:3). On a computer the headline stands on the left side of the picture, so keep the left 45% empty and light. Keep everything that matters in the middle half of the height: computers cut off up to a quarter at the top and at the bottom.
 
 A picture made with AI may show materials, tools or a mood. It must never show a finished piece or a person making one.
 
@@ -285,9 +285,9 @@ npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps
 npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps-phone 0.485 0.994 0.16 0.84
 ```
 
-The four numbers are the part that phones show: left, right, top and bottom edge, each from 0 to 1. These four fit a picture with its objects on the right. If you have a separate phone picture, use that file and leave the numbers out. The copies are written to `public/images/home/`.
+The four numbers are the part that phones show: left, right, top and bottom edge, each from 0 to 1. These four fit a picture with its objects on the right. If you have a separate phone picture, use that file and leave the numbers out. The copies are written to `public/images/home/`: add all of them to your branch, in that folder, together with step 2.
 
-**2. Write the names** in `src/config/seasons.mjs`, without a width or ending. For every season, change `HOME_SCENE`:
+**2. Write the names** in `src/config/seasons.mjs`, without a width or ending. To change the usual picture, edit `HOME_SCENE`:
 
 ```js example scene
 export const HOME_SCENE = {
@@ -297,7 +297,7 @@ export const HOME_SCENE = {
 };
 ```
 
-For one season only, leave `HOME_SCENE` as it is and add a `scene` under `SEASON_HOMES`. It shows while `activeSeason` is `'diwali'`:
+For one season only, leave `HOME_SCENE` as it is and add a `scene` under `SEASON_HOMES`. It shows while `activeSeason` is `'diwali'`. If the season already has an entry, as `'raksha-bandhan'` does, put `scene: { ... },` inside that entry. Never write the same season twice:
 
 ```js example scene
 export const SEASON_HOMES = {
@@ -312,7 +312,7 @@ export const SEASON_HOMES = {
 };
 ```
 
-**3. Look at the page** at phone, tablet and computer width before you merge. The checks find a missing file or a missing `alt`. They cannot see whether the headline is easy to read on the picture.
+**3. Look at the page** before you merge: run `npm run uat` on the laptop, or open the preview link on the pull request. Try it at phone, tablet and computer width. The checks find a missing file or a missing `alt`. They cannot see whether the headline is easy to read on the picture.
 
 ## Small settings
 

@@ -5,7 +5,7 @@
  *   npm run scene -- "path/to/picture.png" yarn-trio-phone 0.485 0.994 0.16 0.84
  *
  * Writes public/images/home/<name>-<width>.webp and .jpg in several widths, never wider than the
- * picture itself. The four numbers cut out a part first: left, right, top and bottom edge, each
+ * picture itself or 2560 pixels. The four numbers cut out a part first: left, right, top and bottom edge, each
  * between 0 and 1. Colours are not touched and the picture is never enlarged.
  */
 import { mkdir, readdir, rm } from 'node:fs/promises';
@@ -14,7 +14,8 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', 'public', 'images', 'home');
-const WIDTHS = [480, 768, 1200, 1920, 2560];
+const WIDTHS = [480, 768, 1200, 1920];
+const WIDEST = 2560;
 
 function stop(message) {
   console.error(message);
@@ -49,7 +50,8 @@ await mkdir(OUT, { recursive: true });
 for (const file of await readdir(OUT)) {
   if (new RegExp(`^${name}-\\d+\\.(webp|jpg)$`).test(file)) await rm(path.join(OUT, file));
 }
-for (const width of [...WIDTHS.filter((n) => n < area.width), area.width]) {
+const largest = Math.min(area.width, WIDEST);
+for (const width of [...WIDTHS.filter((n) => n < largest), largest]) {
   const copy = sharp(picture.data).extract(area).resize({ width, withoutEnlargement: true });
   const file = path.join(OUT, `${name}-${width}`);
   const webp = await copy.clone().webp({ quality: 80 }).toFile(`${file}.webp`);
