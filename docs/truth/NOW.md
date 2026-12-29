@@ -61,6 +61,7 @@ tests on its Cloudflare preview link. Safe, secure, robust, well designed. Nothi
 - CTR-1 API contracts and shared types
 - CI-E2E browser tests fit the CI time limit
 - OPS-MENU owner Sheet menu actions and scheduled jobs
+- HOME-HERO new home page hero, its own small release `release/hero` (D-143)
 
 Lead work without a task ID goes on `task/lead-<slug>` branches.
 
@@ -81,3 +82,4 @@ fixtures. See LAUNCH-SPRINT "Build the frameworks, not the content".
 - 23 Dec 2026: kit v5 version by Cowork (waiting for Suhas's approval line).
 - 23 Dec 2026: frameworks-not-content rule and CONTENT-FW added (Suhas's request).
 - 23 Dec 2026: DEP-1 (Suhas's request), CTR-1, CI-E2E and OPS-MENU added by the lead after the gap review; reasons in `work/release-launch/STATE.md`.
+- 29 Dec 2026: HOME-HERO added. Task, image and layout approved by Suhas in chat (D-143).
