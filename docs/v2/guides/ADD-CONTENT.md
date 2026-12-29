@@ -254,24 +254,65 @@ If two festivals run at the same time, the banner shows the one with the nearest
 
 ## A season
 
-The season decides which pieces come first on the home page and in the shop. It is one word in `src/config/seasons.mjs`.
+The season is one word in `src/config/seasons.mjs`. Today it decides one thing: which big picture stands at the top of the home page, and only when that season has a picture of its own.
 
 | Field | Needed? | What to write | Example |
 |---|---|---|---|
 | `activeSeason` | yes | One of `raksha-bandhan`, `ganesh-chaturthi`, `navratri`, `diwali`. Keep the quotes. | `'raksha-bandhan'` |
-| `SEASON_HOMES` | no | Your own choice for the home page of a season: `hero` (the piece in the big photo), `heroAlt` (one sentence that says what the photo shows) and `featured` (the pieces under it). | See the Rakhi entry in the file |
+| `HOME_SCENE` | yes | The big picture for every season without its own: `image`, `phoneImage` and `alt`. See "The big picture on the home page". | See the file |
+| `SEASON_HOMES` | no | One entry for each season you want to arrange yourself. `scene` is the big picture of that season. `featured` is a list of pieces that the page does not use yet. | See below |
 
-A season without its own entry picks by itself: pieces of that festival first, then everyday pieces. If there are none of either, the home page shows other pieces, so it is never empty.
-
-**The shop will show:** pieces of that season first, sold-out pieces last. A "Made for ..." note marks pieces that belong to another occasion.
+**The shop will show:** the picture of that season, or the usual one (`HOME_SCENE`) if the season has none. The order of the pieces does not follow the season yet, and the four pieces under the collections are written in `src/pages/index.astro`.
 
 **Watch out:**
 
-- An entry in `SEASON_HOMES` is used exactly as you write it. A piece that sells out stays there, also as the big photo, until you change the entry.
-- Before you hide a product, take it out of `SEASON_HOMES`. Otherwise the check stops and names it.
 - The season does not follow the festival dates. When a festival starts, change both: the festival in `campaigns.mjs` and the season here.
+- Before you hide a product, take it out of `featured`. Otherwise the check stops and names it.
 
-The pages that follow the season: Arrives with SEASON-1
+## The big picture on the home page
+
+You need one wide picture (16:9, best 2560 pixels wide or more) and a closer cut of it for phones (4:3). On a computer the headline stands on the left side of the picture, so keep the left 45% empty and light. Keep everything that matters in the middle half of the height: computers cut off up to a quarter at the top and at the bottom.
+
+A picture made with AI may show materials, tools or a mood. It must never show a finished piece or a person making one.
+
+**1. Make the web copies** on the laptop. The first name is for the wide picture, the second for phones:
+
+```powershell
+npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps
+```
+
+```powershell
+npm run scene -- "C:\Pictures\diwali-lamps.png" diwali-lamps-phone 0.485 0.994 0.16 0.84
+```
+
+The four numbers are the part that phones show: left, right, top and bottom edge, each from 0 to 1. These four fit a picture with its objects on the right. If you have a separate phone picture, use that file and leave the numbers out. The copies are written to `public/images/home/`: add all of them to your branch, in that folder, together with step 2. Give a new picture a new name: with a name that exists, the copies replace the old picture.
+
+**2. Write the names** in `src/config/seasons.mjs`, without a width or ending. To change the usual picture, edit `HOME_SCENE`:
+
+```js example scene
+export const HOME_SCENE = {
+  image: 'diwali-lamps',
+  phoneImage: 'diwali-lamps-phone',
+  alt: 'Three clay lamps and orange thread on a dark cloth',
+};
+```
+
+For one season only, leave `HOME_SCENE` as it is and add a `scene` under `SEASON_HOMES`. It shows while `activeSeason` is `'diwali'`. If the season already has an entry, as `'raksha-bandhan'` does, put `scene: { ... },` inside that entry. Never write the same season twice:
+
+```js example scene
+export const SEASON_HOMES = {
+  // keep the entries that are already here
+  diwali: {
+    scene: {
+      image: 'diwali-lamps',
+      phoneImage: 'diwali-lamps-phone',
+      alt: 'Three clay lamps and orange thread on a dark cloth',
+    },
+  },
+};
+```
+
+**3. Check and look** before you merge. Run `npm run check:content` on the laptop: it names a missing file or a missing `alt`. Then run `npm run uat`, or open the preview link on the pull request, and try phone, tablet and computer width. A picture for one season shows only while that season is the active one. The checks on the pull request also fail when the left side of the picture is too dark for the headline: use a lighter picture.
 
 ## Small settings
 
@@ -398,6 +439,9 @@ If it is hard to see, undo your change, copy the example from this guide again a
 | `file "red.jpg" not found in public/images/products/` | Check the spelling and capitals. Put the original in `image-masters/` and run `npm run optimize`. |
 | `.webp" is missing beside` | The photo was copied by hand. Do the photo steps above. |
 | `must be a plain file name, without any folder` | Write only the file name. |
+| `has no files in public/images/home/` | The big picture: check the spelling of its name in `seasons.mjs`, or make the web copies with `npm run scene`. |
+| `is missing in public/images/home/` | One web copy was not added. Add the file the message names, or run `npm run scene` again. |
+| `alt is missing. Write one sentence that says what the picture shows` | Write that sentence for the big picture in `seasons.mjs`. |
 
 ### Warnings (the change still goes through)
 

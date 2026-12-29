@@ -24,7 +24,8 @@ function checkContent(collections: string) {
     cpSync(folder, join(root, folder), { recursive: true });
   }
   write('src/config/collections.mjs', collections);
-  write('src/config/seasons.mjs', "export const activeSeason = 'diwali';\nexport const SEASON_HOMES = {};");
+  write('src/config/seasons.mjs', "export const activeSeason = 'diwali';\nexport const HOME_SCENE = { image: 'threads', phoneImage: 'threads', alt: 'Threads' };");
+  for (const ending of ['webp', 'jpg']) write(`public/images/home/threads-480.${ending}`, '');
   write('src/config/campaigns.mjs', 'export const CAMPAIGNS = [];');
   write('package.json', '{"type":"module"}');
   write('src/data/products.json', JSON.stringify([PRODUCT, { ...PRODUCT, slug: 'fixture-other', name: 'Fixture other', shortDescription: 'Line two.', tags: ['type:rakhis', 'other-tag'] }]));

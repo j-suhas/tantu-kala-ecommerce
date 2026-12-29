@@ -53,6 +53,8 @@
 
   /* type scale: mobile values; desktop values below */
   --text-display: 2.5rem;
+  --text-hero: 3.25rem; /* home hero from 1024 px, over the photo (D-143) */
+  --text-lead: 1.125rem;
   --text-h1: 2rem;
   --text-h2: 1.625rem;
   --text-h3: 1.125rem;
