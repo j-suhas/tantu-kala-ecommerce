@@ -1,6 +1,6 @@
 /**
- * The season customers land on (SEASON-1, D-120). Pure: no file access, no DOM. The one value that
- * switches it is `activeSeason` in `src/config/seasons.mjs`.
+ * The season customers land on (SEASON-1, D-120) and the big picture of the home page (HOME-HERO,
+ * D-143). Pure: no file access, no DOM. The choices are written in `src/config/seasons.mjs`.
  *
  * Only types are imported from catalog.ts, so this file also runs in the content check of the build.
  */
@@ -9,18 +9,17 @@ import { sortProducts } from './filters.ts';
 
 export type SeasonStanding = 'in-season' | 'year-round' | 'out-of-season';
 
-/** Home page choices for one season, as written in the config. */
-export interface SeasonHome {
-  hero: string;
-  heroAlt: string;
-  featured: string[];
+/** A big picture for the home page. The names stand for files in public/images/home/, without width and ending. */
+export interface HomeScene {
+  image: string;
+  phoneImage: string;
+  alt: string;
 }
 
-export interface HomeChoices {
-  /** Null when nothing in the shop can be ordered: the page then has no hero photo. */
-  hero: { slug: string; alt: string } | null;
-  /** Slugs in page order. Empty: leave the featured section out. */
-  featured: string[];
+/** Home page choices for one season, as written in the config. */
+export interface SeasonHome {
+  scene?: HomeScene;
+  featured?: string[];
 }
 
 interface Occasion {
@@ -30,7 +29,7 @@ interface Occasion {
 
 type Tagged = Pick<ProductSummary, 'occasions' | 'anyOccasion'>;
 
-/** How many pieces the home page features when the season has no entry of its own. */
+/** How many pieces to feature when the season has no list of its own. */
 const FEATURED = 4;
 const RANK: Record<SeasonStanding, number> = { 'in-season': 0, 'year-round': 1, 'out-of-season': 2 };
 
@@ -52,26 +51,36 @@ export function seasonOrder(list: readonly ProductSummary[], season: string): Pr
   return sortProducts(withSeasonRank(list, season), 'featured');
 }
 
+/** The season's own scene, otherwise the default one. */
+export function homeScene(season: string, homes: Record<string, SeasonHome> | undefined, fallback: HomeScene): HomeScene {
+  return homes?.[season]?.scene ?? fallback;
+}
+
+/** The widths a picture of public/images/home/ comes in, smallest first, read from its file names. */
+export function sceneWidths(files: readonly string[], name: string): number[] {
+  const widths = files.flatMap((file) => {
+    const [, base, width] = /^(.+)-(\d+)\.(?:webp|jpg)$/.exec(file) ?? [];
+    return base === name ? [Number(width)] : [];
+  });
+  return [...new Set(widths)].sort((a, b) => a - b);
+}
+
 /**
- * The season's own entry, exactly as written. Without one: the first four orderable pieces with a
+ * The season's own list, exactly as written. Without one: the first four orderable pieces with a
  * photo, in-season ones before year-round ones. Only when there is none of either, pieces of other
- * seasons, so that the home page is never empty. The first of them is the hero.
+ * seasons. No page calls this yet (SEASON-1 B).
  */
-export function homeChoices(
+export function featuredChoices(
   catalog: readonly ProductSummary[],
   season: string,
   homes: Record<string, SeasonHome> | undefined,
-): HomeChoices {
-  const own = homes?.[season];
-  if (own) return { hero: { slug: own.hero, alt: own.heroAlt }, featured: [...own.featured] };
+): string[] {
+  const own = homes?.[season]?.featured;
+  if (own) return [...own];
 
   const showable = catalog.filter((p) => p.status !== 'sold-out' && p.image);
   const fitting = (['in-season', 'year-round'] as const).flatMap((standing) => showable.filter((p) => seasonStanding(p, season) === standing));
-  const picked = (fitting.length ? fitting : showable).slice(0, FEATURED);
-  return {
-    hero: picked.length ? { slug: picked[0].slug, alt: picked[0].name } : null,
-    featured: picked.map((p) => p.slug),
-  };
+  return (fitting.length ? fitting : showable).slice(0, FEATURED).map((p) => p.slug);
 }
 
 /** "Made for <occasion>" on a piece that is out of season, otherwise null. */
@@ -84,17 +93,59 @@ export function seasonNote(product: Tagged, season: string, occasions: readonly 
 /* ------------------------------- Build check ------------------------------- */
 
 const FILE = 'src/config/seasons.mjs';
-const FIELDS = ['hero', 'heroAlt', 'featured'];
+const FIELDS = ['scene', 'featured'];
+const SCENE_FIELDS = ['image', 'phoneImage', 'alt'];
+const SCENE_FOLDER = 'public/images/home/';
 
 const isGroup = (value: unknown): value is Record<string, unknown> =>
   typeof value === 'object' && value !== null && !Array.isArray(value);
 
+function sceneProblems(scene: unknown, images: readonly string[]): string[] {
+  if (!isGroup(scene)) return ['write the scene as { image: ..., phoneImage: ..., alt: ... }.'];
+  const problems = Object.keys(scene)
+    .filter((key) => !SCENE_FIELDS.includes(key))
+    .map((key) => `remove "${key}". A scene has only ${SCENE_FIELDS.join(', ')}.`);
+
+  for (const field of ['image', 'phoneImage']) {
+    const name = scene[field];
+    if (typeof name !== 'string' || !name.trim()) {
+      problems.push(`${field} is missing. Write the name of a picture in ${SCENE_FOLDER}, such as 'yarn-trio'.`);
+      continue;
+    }
+    const plain = name.replace(/(-\d+)?\.(webp|jpe?g|png)$/i, '');
+    if (plain !== name) {
+      problems.push(`${field} "${name}" is a file name. Write "${plain}", without the width and the ending.`);
+      continue;
+    }
+    if (!/^[a-z0-9]+(-[a-z0-9]+)*$/.test(name)) {
+      problems.push(`${field} "${name}" may only have small letters, digits and single hyphens, such as yarn-trio. Rename the files too.`);
+      continue;
+    }
+    const widths = sceneWidths(images, name);
+    if (!widths.length) {
+      problems.push(`${field} "${name}" has no files in ${SCENE_FOLDER}. Check the spelling, or make them with: npm run scene -- "path/to/picture.png" ${name}`);
+    }
+    for (const file of widths.flatMap((w) => [`${name}-${w}.webp`, `${name}-${w}.jpg`])) {
+      if (!images.includes(file)) problems.push(`${file} is missing in ${SCENE_FOLDER}. Each width needs a .webp and a .jpg file.`);
+    }
+  }
+  if (typeof scene.alt !== 'string' || !scene.alt.trim()) {
+    problems.push('alt is missing. Write one sentence that says what the picture shows.');
+  }
+  return problems;
+}
+
 /** Everything wrong with the season file, in plain words; `[]` when the build may go on. */
 export function seasonProblems(
-  activeSeason: unknown,
-  homes: unknown,
-  { occasions, products }: { occasions: readonly Occasion[]; products: readonly { slug?: unknown; status?: unknown }[] },
+  config: { activeSeason?: unknown; HOME_SCENE?: unknown; SEASON_HOMES?: unknown },
+  { occasions, products, images }: {
+    occasions: readonly Occasion[];
+    products: readonly { slug?: unknown; status?: unknown }[];
+    /** File names in public/images/home/. */
+    images: readonly string[];
+  },
 ): string[] {
+  const { activeSeason, SEASON_HOMES: homes } = config;
   const problems: string[] = [];
   const bad = (text: string) => problems.push(`${FILE}: ${text}`);
   const known = occasions.map((o) => o.slug);
@@ -105,6 +156,7 @@ export function seasonProblems(
     const found = typeof activeSeason === 'string' ? `is "${activeSeason}"` : 'is missing';
     bad(`activeSeason ${found}. Write one of ${choices} (the list is in src/config/taxonomy.mjs).`);
   }
+  for (const text of sceneProblems(config.HOME_SCENE, images)) bad(`HOME_SCENE: ${text}`);
   if (homes === undefined) return problems;
   if (!isGroup(homes)) {
     bad('SEASON_HOMES must be written between { and }. Write {} for no choices of your own.');
@@ -119,7 +171,7 @@ export function seasonProblems(
     }
     const say = (text: string) => bad(`home choices for "${season}": ${text}`);
     if (!isGroup(entry)) {
-      say('write them as { hero: ..., heroAlt: ..., featured: [...] }, or remove the entry.');
+      say('write them as { scene: { ... }, featured: [...] }, or remove the entry.');
       continue;
     }
     for (const key of Object.keys(entry)) {
@@ -130,12 +182,9 @@ export function seasonProblems(
       if (!status.has(slug)) say(`${field} "${slug}" is not a product. Write the "slug" of a product, exactly as in the product file.`);
       else if (status.get(slug) === 'hidden') say(`${field} "${slug}" is hidden. Write the slug of a product the shop shows.`);
     };
-    const { hero, heroAlt, featured } = entry;
-    if (typeof hero !== 'string' || !hero.trim()) say('hero is missing. Write the slug of the product for the big photo.');
-    else piece('hero', hero);
-    if (typeof heroAlt !== 'string' || !heroAlt.trim()) {
-      say('heroAlt is missing. Write one sentence that says what the big photo shows.');
-    }
+    const { scene, featured } = entry;
+    if (scene !== undefined) sceneProblems(scene, images).forEach((text) => say(`scene: ${text}`));
+    if (featured === undefined) continue;
     if (!Array.isArray(featured) || featured.length === 0) {
       say(`featured must be a list of product slugs between [ and ], such as ['first-slug', 'second-slug'].`);
       continue;

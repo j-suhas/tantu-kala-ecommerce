@@ -1,33 +1,42 @@
 /**
- * The season customers land on. To switch it, change activeSeason below and nothing else. Keep the quotes.
+ * The season of the shop. Write one of raksha-bandhan, ganesh-chaturthi, navratri, diwali (the list
+ * lives in taxonomy.mjs) and keep the quotes.
  *
- * Write one of: raksha-bandhan, ganesh-chaturthi, navratri, diwali (the list lives in
- * taxonomy.mjs). Pieces tagged for that occasion come first on the home page and in the shop, then
- * pieces for every occasion or without one, then the rest. Sold-out pieces stay last.
- *
+ * Today this word decides one thing: which big picture stands at the top of the home page, and only
+ * when that season has its own under SEASON_HOMES. The order of the pieces does not follow it yet.
  * Festival dates and banners are a separate thing: they are in campaigns.mjs.
  */
 export const activeSeason = 'raksha-bandhan';
 
 /**
- * Your own choices for the home page, one entry for each season you want to arrange yourself:
- *   hero      the slug of the product in the big photo at the top
- *   heroAlt   one sentence that says what that photo shows
- *   featured  the slugs of the products under it, in the order to show them
+ * The big picture at the top of the home page, for every season without one of its own.
+ *   image       the wide picture, for tablets and computers
+ *   phoneImage  a closer cut of it, for phones
+ *   alt         one sentence that says what the picture shows, for people who cannot see it
  *
- * A season without an entry picks by itself: the first four pieces of that occasion that can be
- * ordered and have a photo, then pieces for every occasion. Only if there are none of
- * those, pieces of other seasons.
+ * image and phoneImage are names of files in public/images/home/, without the width and the ending:
+ * 'yarn-trio' stands for yarn-trio-480.webp, yarn-trio-480.jpg and so on. How to make those files is
+ * in docs/v2/guides/ADD-CONTENT.md, "The big picture on the home page".
  *
- * An entry is used exactly as you write it. When a piece in it sells out, it keeps its place, also as
- * the big photo, until you change the entry.
+ * A scene made with AI is for atmosphere only: never a finished piece, never a maker (D-143).
+ */
+export const HOME_SCENE = {
+  image: 'yarn-trio',
+  phoneImage: 'yarn-trio-phone',
+  alt: 'Marigold, red and cream balls of thread with a crochet hook on linen, in soft window light',
+};
+
+/**
+ * Your own choices for a season, one entry for each season you want to arrange yourself:
+ *   scene     the big picture while that season is the active one, written like HOME_SCENE:
+ *             { image: ..., phoneImage: ..., alt: ... }. Without it the page shows HOME_SCENE.
+ *   featured  the slugs of the pieces to feature. The home page does not read this list yet: its
+ *             four pieces are written in src/pages/index.astro.
  *
  * @type {Record<string, import('../lib/season').SeasonHome>}
  */
 export const SEASON_HOMES = {
   'raksha-bandhan': {
-    hero: 'vitthal-rakhumai-rakhi-set',
-    heroAlt: 'A pair of hand-crocheted rakhis: a yellow tilak rakhi and a maroon crescent rakhi from the Vitthal Rakhumai set',
     featured: ['pastel-rainbow-rakhi-set', 'ocean-waves-shankh-rakhi-blue', 'evil-eye-flower-rakhi-blue', 'butterfly-rakhi-sky-blue'],
   },
 };

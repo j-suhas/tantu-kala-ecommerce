@@ -11,6 +11,7 @@
     "build": "node scripts/pull-site-data.mjs && node scripts/validate-content.mjs --strict && node scripts/build-site.mjs && node scripts/csp-hashes.mjs && node scripts/check-csp.mjs && node scripts/check-dist.mjs",
     "preview": "astro preview",
     "optimize": "node scripts/optimize-images.mjs",
+    "scene": "node scripts/optimize-scene.mjs",
     "astro": "astro",
     "uat": "node scripts/uat/uat.mjs",
     "uat:phone": "node scripts/uat/uat.mjs --phone",
