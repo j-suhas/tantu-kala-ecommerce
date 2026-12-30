@@ -31,10 +31,10 @@ const shop: PayShop = {
       </div>
     </div>
   </noscript>
-  <div class="wrap co-page" id="paylink" data-shop={JSON.stringify(shop)}><Opening /></div>
-  <NotLoaded app="paylink" page="pl-page" hasKey>
+  <div class="wrap co-page co-waits" id="paylink" data-shop={JSON.stringify(shop)}><Opening /></div>
+  <NotLoaded app="paylink" page="pl-page">
     <h1>This page did not load</h1>
-    <p>Check your connection, then open the link in our WhatsApp message again. If you have already paid, or your app says pending, do not pay again. Message us.</p>
+    <p>Check your connection, then load the page again, or open the link in our WhatsApp message once more. If you have already paid, or your app says pending, do not pay again. Message us.</p>
     <a class="co-btn" href={whatsappLink(question('none'))} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
   </NotLoaded>
 </TransactionalLayout>

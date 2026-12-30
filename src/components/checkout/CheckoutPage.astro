@@ -38,7 +38,7 @@ const ask = whatsappLink('Hello, I would like to order from your shop.');
       <a class="co-link" href={ask}>Message us about this order on WhatsApp</a>
     </div>
   </div>
-  <div class="wrap co-page" id="checkout" data-shop={JSON.stringify(shop)}>
+  <div class="wrap co-page co-waits" id="checkout" data-shop={JSON.stringify(shop)}>
     <noscript>
       <style>.co-wait { display: none; }</style>
       <div class="co-narrow">
@@ -63,7 +63,7 @@ const ask = whatsappLink('Hello, I would like to order from your shop.');
   <script>
     import '../../scripts/entry'; // this page has the short layout, without site.ts
     import './old-order';
-    import('./mount');
+    import('./mount').catch(() => (document.getElementById('checkout')!.hidden = true)); // NotLoaded.astro takes its place
   </script>
 </TransactionalLayout>
 

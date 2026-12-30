@@ -326,8 +326,8 @@ test('after an order with engraved text: Back, a load and storage show none of i
   await leave(page);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-500","qty":1}]'));
   await page.reload();
-  // The order that waits for its payment comes first; from there back to the new bag.
-  await leave(page);
+  // She left the order for the bag before, so the bag stays (PAY-DEVICE).
+  await expect(id(page, 'last-order')).toBeVisible();
   for (const f of [...Object.keys(WHO), 'city', 'state']) await expect(id(page, `field-${f}`), f).toHaveValue('');
   const kept = await storage(page);
   for (const v of [...Object.values(WHO), 'QZX', 'Sample City']) expect(kept).not.toContain(v);

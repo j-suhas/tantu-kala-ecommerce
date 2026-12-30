@@ -148,7 +148,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
       {onPaid && (
         <p class="co-head">
           <span>Already paid? Don't pay again.</span>
-          <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Press I've paid</button>
+          <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Use I've paid</button>
         </p>
       )}
       {import.meta.env.PUBLIC_PREVIEW === '1' && <Notice title={TEST_SHOP}>{NOT_REAL}</Notice>}

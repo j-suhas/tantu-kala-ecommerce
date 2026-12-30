@@ -1,0 +1,22 @@
+import * as k from './kit.mjs';
+const one = [{ slug: 'full-500', qty: 1 }, { slug: 'full-1000', qty: 1 }];
+const shot = async (name, shape, size, f, big) => {
+  const p = await k.ctx(shape, size && { viewport: size }); await k.closeNetwork(p); await k.server(p, { create: [k.saved()], claim: [k.claimed()] });
+  if (big) await p.addInitScript(() => addEventListener('DOMContentLoaded', () => (document.documentElement.style.fontSize = '200%')));
+  await k.openBag(p, one); await p.waitForTimeout(900); await f?.(p); await p.waitForTimeout(700);
+  const wide = await p.evaluate(() => [document.documentElement.scrollWidth, innerWidth, Math.round(document.querySelector('.co-side')?.getBoundingClientRect().height ?? 0)]);
+  console.log(name, JSON.stringify(wide)); await p.screenshot({ path: `${k.OUT}e-${name}.png` }); await p.context().close();
+};
+const wrong = async (p) => { await k.id(p, 'place-order').click(); };
+const pay = async (p) => { await k.fill(p); await p.waitForTimeout(900); await k.id(p, 'place-order').click(); await k.id(p, 'order-screen').waitFor(); };
+await shot('cart-768', 'ipad-820', { width: 768, height: 1024 });
+await shot('cart-820', 'ipad-820');
+await shot('cart-1366-low', 'desktop-1366', { width: 1366, height: 620 }, (p) => p.evaluate(() => scrollTo({ top: 500, behavior: 'instant' })));
+await shot('cart-768-errors', 'ipad-820', { width: 768, height: 1024 }, wrong);
+await shot('cart-1366-errors', 'desktop-1366', null, wrong);
+await shot('cart-768-big', 'ipad-820', { width: 768, height: 1024 }, null, true);
+await shot('pay-820', 'ipad-820', null, pay);
+await shot('pay-768-desk', 'desktop-1366', { width: 768, height: 1024 }, pay);
+await shot('pay-360', 'android-360', null, pay);
+await shot('pay-320', 'android-360', { width: 320, height: 640 }, pay);
+await k.end();

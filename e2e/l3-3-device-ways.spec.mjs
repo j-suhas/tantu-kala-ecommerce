@@ -159,12 +159,20 @@ test('a new visit shows the unpaid order again, and so does the next order of th
 });
 
 // ---- The page cannot do its work ----
+/** The clock of the stylesheet: as if the page stood there for so many seconds. */
+const stoodFor = (page, s) => page.evaluate((ms) => document.getAnimations().forEach((a) => (a.currentTime = ms)), s * 1000);
 for (const file of ['hoisted', 'mount'])
   test(`a script of the cart is lost (${file}): the page says so, with a way on`, async ({ page }) => {
     await page.route(`**/_astro/${file}.*.js`, (r) => r.abort());
     await useFixture(page);
     await putBag(page, ONE);
     await page.goto('/cart/');
+    if (file === 'hoisted') { // then only the stylesheet can say it
+      await stoodFor(page, 14);
+      await expect(page.getByTestId('loading')).toBeVisible();
+      await expect(page.locator('#checkout-failed')).toBeHidden();
+      await stoodFor(page, 15.1);
+    }
     await expect(page.locator('#checkout-failed')).toBeVisible();
     await expect(page.getByTestId('loading')).toBeHidden();
     await expect(page.getByRole('link', { name: 'Order on WhatsApp' })).toBeVisible();
@@ -202,3 +210,12 @@ for (const [width, height, beside] of [[768, 1024, true], [820, 1180, true], [98
     }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   });
+
+test('on a phone of 360 px "Already paid?" and its link stay on one line, so the pay button stays where it was', async ({ page }, info) => {
+  test.skip(info.project.name === 'desktop', 'phones');
+  await page.setViewportSize({ width: 360, height: 800 });
+  await reopen(page, record());
+  const line = id(page, 'already-paid').locator('xpath=..');
+  await expect(line).toBeVisible();
+  expect((await line.boundingBox()).height).toBeLessThan(50);
+});

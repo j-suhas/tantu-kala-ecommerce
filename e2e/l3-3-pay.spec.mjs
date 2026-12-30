@@ -488,7 +488,7 @@ for (const [name, reply] of [['refused', NO({ code: 'SERVER', message: 'x', retr
       await expect(id(page, 'order-screen')).toContainText('If you just tried to place another order, that one is not confirmed.');
     }
   });
-test('Enter held on "Press I\'ve paid" goes to the button and does not press it', async ({ page }) => {
+test('Enter held on "Use I\'ve paid" goes to the button and does not press it', async ({ page }) => {
   const sent = await server(page, { claim: [claimed()] });
   await reopen(page, record());
   await expect(id(page, 'ive-paid')).toBeVisible();
@@ -593,7 +593,7 @@ test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid
   await reopen(page, record());
   await expect(id(page, 'ive-paid')).toBeVisible();
   await settled(page);
-  await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again.Press I've paid");
+  await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again.Use I've paid");
   const y = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
   const first = (await id(page, 'show-qr').count()) > 0 ? 'pay-app' : 'qr';
   await expect(id(page, first)).toBeVisible();

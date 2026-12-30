@@ -17,10 +17,9 @@ let n = 0;
 const show = (link: Read) => render(<PayLinkApp key={n++} link={link} shop={shop} />, root);
 /** `first`: what stood in the address. site.ts has cleaned it already. A link tapped since then counts more. */
 export function start(first: { hash: string; search: string }): void {
-  root.dispatchEvent(new Event('ready')); // for NotLoaded.astro, which keeps the link when this file comes too late
-  const { address } = root as HTMLElement & { address?: typeof first };
+  root.classList.remove('co-waits'); // see NotLoaded.astro
   const later = take();
-  show(later === 'none' ? readLink(address ?? first) : later);
+  show(later === 'none' ? readLink(first) : later);
   // Another link tapped while this page is open changes only what stands behind the "#", and loads nothing.
   window.addEventListener('hashchange', () => {
     const link = take();

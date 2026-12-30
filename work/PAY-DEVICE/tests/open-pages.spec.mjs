@@ -19,41 +19,65 @@ async function hold(page) {
   return go;
 }
 
+/** The clock of the stylesheet: as if the page stood there for so many seconds. */
+const stoodFor = (page, s) => page.evaluate((ms) => document.getAnimations().forEach((a) => (a.currentTime = ms)), s * 1000);
+
 for (const [name, path, app] of [['the payment link', LINK, 'paylink'], ['the order status', '/order-status/', 'status']]) {
   for (const [what, files] of [['every script', FILES], ['only the second file', /_astro\/mount.*\.js$/]])
-    test(`${name}: ${what} is lost: a next step at once, and a clean address`, async ({ page }) => {
+    test(`${name}: ${what} is lost: after 15 seconds a next step`, async ({ page }) => {
       await page.route(files, (r) => r.abort());
       await page.goto(path);
       const box = page.locator(`#${app}-failed`);
-      await expect(box).toBeVisible({ timeout: 3000 });
+      // The script of the site itself knows at once that the page behind the link is lost.
+      if (app === 'status' || files === FILES) {
+        await stoodFor(page, 14);
+        await expect(box).toBeHidden();
+        await expect(page.locator(`#${app}`)).toBeVisible();
+        await stoodFor(page, 15.1);
+      } else expect(new URL(page.url()).hash).toBe('');
+      await expect(box).toBeVisible();
       await expect(box.getByRole('link', { name: /WhatsApp/ })).toBeVisible();
       await expect(page.locator(`#${app}`)).toBeHidden();
-      expect(new URL(page.url()).hash).toBe('');
     });
-  test(`${name}: the scripts never answer: said after 15 seconds; when they come after all, the page goes on`, async ({ page }) => {
-    await page.clock.install();
+  test(`${name}: the scripts come after the message: the page goes on`, async ({ page }) => {
     const go = await hold(page);
     await page.goto(path, { waitUntil: 'commit' });
     await expect(page.locator(`#${app}`)).toBeVisible();
-    await page.clock.runFor(14_000);
-    await expect(page.locator(`#${app}-failed`)).toBeHidden();
-    await page.clock.runFor(1500);
+    await stoodFor(page, 15.1);
     await expect(page.locator(`#${app}-failed`)).toBeVisible();
-    expect(new URL(page.url()).hash).toBe('');
     go();
     await expect(page.locator(`#${app}`)).toBeVisible();
     await expect(page.locator(`#${app}-failed`)).toBeHidden();
-    if (app === 'paylink') await expect(id(page, 'pay-total')).toHaveText('₹489'); // the link was kept for the late script
+    if (app === 'paylink') await expect(id(page, 'pay-total')).toHaveText('₹489');
     else await expect(id(page, 'check')).toBeEnabled();
+    expect(new URL(page.url()).hash).toBe('');
     expect(await page.evaluate(() => JSON.stringify([{ ...localStorage }, { ...sessionStorage }]))).not.toContain('FAKE-pay');
   });
 }
+test('in real time: nothing after 13 seconds, the message after 17', async ({ page }) => {
+  await page.route(FILES, (r) => r.abort());
+  await page.goto('/order-status/');
+  await page.waitForTimeout(13_000);
+  await expect(page.locator('#status-failed')).toBeHidden();
+  await page.waitForTimeout(4000);
+  await expect(page.locator('#status-failed')).toBeVisible();
+});
+test('without JavaScript the message never comes beside the one that is there', async ({ browser, baseURL }) => {
+  const page = await (await browser.newContext({ baseURL, javaScriptEnabled: false })).newPage();
+  for (const path of ['/pay/', '/order-status/', '/cart/']) {
+    await page.goto(path);
+    await expect(page.locator('main h1:visible')).toHaveCount(1);
+  }
+  await page.waitForTimeout(16_000); // the last one, /cart/, whose words stand inside the part that waits
+  await expect(page.locator('main h1:visible')).toHaveText('Your cart needs JavaScript');
+});
 
 test('the same link opened again in the tab that failed loads the page anew', async ({ page }) => {
-  await page.route(FILES, (r) => r.abort());
+  const second = /_astro\/mount.*\.js$/;
+  await page.route(second, (r) => r.abort());
   await page.goto(LINK);
   await expect(page.locator('#paylink-failed')).toBeVisible();
-  await page.unroute(FILES);
+  await page.unroute(second);
   await page.evaluate((l) => void (location.href = l), LINK);
   await expect(id(page, 'pay-total')).toHaveText('₹489');
 });

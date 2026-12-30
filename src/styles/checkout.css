@@ -39,6 +39,14 @@
   @keyframes co-spin { to { transform: rotate(360deg); } }
 }
 
+/* NotLoaded.astro: after 15 s without a script the message takes the place of the page. At once when the page was hidden for it. */
+:global(.co-lost) { display: none; }
+:global(.co-waits + .co-lost) { display: block; animation: co-lost 0s linear 15s backwards; }
+:global(.co-waits) { animation: co-gone 0s linear 15s forwards; }
+:global(.co-waits[hidden] + .co-lost) { animation: none; }
+@keyframes co-lost { from, to { visibility: hidden; max-height: 0; padding-block: 0; overflow: hidden; } }
+@keyframes co-gone { to { visibility: hidden; max-height: 0; padding-block: 0; overflow: hidden; } }
+
 :global(.co-notice) { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--sand); border: 1.5px solid var(--umber); border-radius: var(--radius); }
 :global(.co-notice > div) { min-width: 0; }
 :global(.co-notice strong) { display: block; color: var(--umber); }
