@@ -8,16 +8,34 @@ import { STATUS_OPEN } from '../components/status/open';
 import { REQUESTS_OPEN } from '../components/request/open';
 
 const bag = import('./add-to-bag');
+const adders = () => document.querySelectorAll<HTMLButtonElement>('.add-to-cart');
+// The way to order without the button (products/[slug].astro). It shows by itself when nothing of this file runs.
+const help = document.getElementById('add-help');
 // The button is off in the page until a tap can do something. Also after a failure: then a tap says so.
-const ready = () => document.querySelectorAll<HTMLButtonElement>('.add-to-cart').forEach((b) => (b.disabled = false));
-bag.then(ready, ready);
+bag.then(
+  () => {
+    adders().forEach((b) => (b.disabled = false));
+    // Already on the screen: it stays, nothing moves away under a finger.
+    if (help && getComputedStyle(help).visibility === 'hidden') help.dataset.state = 'off';
+  },
+  () => {
+    adders().forEach((b) => (b.disabled = false));
+    if (help) help.dataset.state = 'on';
+  },
+);
 
 const toast = document.getElementById('toast');
 let t: ReturnType<typeof setTimeout>;
 
-function showToast(msg: string) {
+/** `name` is cut to one line when it is long; the words after it always show. */
+function showToast(msg: string, name = '') {
   if (!toast) return;
-  toast.textContent = msg;
+  const parts = [name, msg].filter(Boolean).map((text) => Object.assign(document.createElement('span'), { textContent: text }));
+  if (name) {
+    parts[0].className = 'min-w-0 truncate';
+    parts[1].className = 'flex-none';
+  }
+  toast.replaceChildren(...parts.flatMap((part) => [part, ' ']).slice(0, -1));
   toast.classList.remove('opacity-0', 'translate-y-3');
   clearTimeout(t);
   t = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), 1600);
@@ -26,10 +44,32 @@ function showToast(msg: string) {
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('.add-to-cart') as HTMLElement | null;
   if (!btn) return;
+  // Pressed again while it says "Added" (a double press, or Enter held down): still the same press.
+  if (btn.dataset.added) return again(btn);
   bag
-    .then(({ addToBag }) => addToBag(btn) && showToast(`${btn.dataset.name} added to cart`))
+    .then(({ addToBag, isKept }) => {
+      if (!addToBag(btn)) return;
+      if (!isKept()) {
+        if (help) help.dataset.state = 'on';
+        return showToast('This browser cannot keep a cart.');
+      }
+      showToast('added to cart', btn.dataset.name);
+      btn.dataset.added = btn.textContent!;
+      btn.textContent = 'Added';
+      again(btn);
+    })
     .catch(() => showToast('That did not work. Please load the page again.'));
 });
+
+let calm: ReturnType<typeof setTimeout>;
+/** The button is itself again when nobody has pressed it for this long. */
+function again(btn: HTMLElement) {
+  clearTimeout(calm);
+  calm = setTimeout(() => {
+    btn.textContent = btn.dataset.added!;
+    delete btn.dataset.added;
+  }, 600);
+}
 
 // Fade product images in as they load (subtle skeleton feel). No-JS-safe: if this
 // never runs, images are simply visible. Respects the reduce-motion setting.

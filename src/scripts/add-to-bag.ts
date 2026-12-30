@@ -1,7 +1,10 @@
 /** "Add to cart", with the choices of the piece. */
-import { addLine } from '../lib/bag';
+import { addLine, slot } from '../lib/bag';
 import { checkPersonalisation } from '../lib/form-checks';
 import type { PersonalisationField } from '../lib/types';
+
+/** A browser that blocks storage holds the cart only as long as this page is open. */
+export const isKept = (): boolean => !!slot('localStorage', 'tk_cart_v2').get()?.length;
 
 /** Adds the piece of this button. False when a choice is missing: the message is then next to it. */
 export function addToBag(button: HTMLElement): boolean {
