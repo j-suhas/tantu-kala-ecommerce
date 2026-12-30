@@ -62,22 +62,20 @@ describe('what is saved', () => {
     expect(reply.data.ref).toMatch(/^TK-260101-/);
     const [row] = s.rows('Orders');
     expect(row).toEqual({
-      ref: reply.data.ref, key: FULL.key, payloadHash: expect.stringMatching(/^[\w-]{43}$/), createdAt: expect.anything(),
+      ref: reply.data.ref, key: FULL.key, payloadHash: expect.stringMatching(/^[\w-]{43}$/), createdAt: new Date(NOON),
       channel: 'website', campaign: '',
       source: 'utmSource=instagram; utmMedium=post; utmCampaign=sample-festival; referrerHost=www.instagram.com; landingPath=/products/sample-keychain/',
       name: 'Sample Customer', phone: `+91${PHONE}`, address: '1 Sample Street, Sample Area', pincode: '110001', city: 'Sample City', state: 'Sample State',
       note: 'Sample note.', giftMessage: 'Sample gift message.\nSecond line.', giftWrap: true,
       itemsSubtotal: 500, offerLabel: '20% off full-price pieces, on orders of \u20b9500 or more', discount: 100, delivery: 89, wrapFee: 30, total: 519,
-      status: 'Placed', statusAt: expect.anything(), claimedAt: '', paidAt: '', paymentRef: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
+      status: 'Placed', statusAt: new Date(NOON), claimedAt: '', paidAt: '', paymentRef: '', shippedAt: '', deliveredAt: '', quoteValidUntil: '',
       courier: '', consignment: '', receiptUrl: '', labelUrl: '', ownerNotes: '', check: '',
     });
-    expect(row.createdAt.getTime()).toBe(NOON);
-    expect(row.statusAt.getTime()).toBe(NOON);
     expect(s.rows('OrderItems')).toEqual(['AB', 'CD'].map((initials) => ({
       ref: row.ref, slug: 'sample-keychain', name: 'Sample Keychain', type: 'rakhis', occasion: 'any', qty: 1, pieces: 1, units: 1, unitPrice: 250, lineTotal: 250,
       personalisation: `Initials: ${initials}; Thread colour: Sample colour 1`,
     })));
-    expect(s.rows('Customers')).toEqual([{ phone: `+91${PHONE}`, name: 'Sample Customer', firstOrderAt: expect.anything(), paidOrders: 0, netRevenue: 0, lastOrderAt: '', channelFirst: 'website' }]);
+    expect(s.rows('Customers')).toEqual([{ phone: `+91${PHONE}`, name: 'Sample Customer', firstOrderAt: new Date(NOON), paidOrders: 0, netRevenue: 0, lastOrderAt: '', channelFirst: 'website' }]);
   });
   test('units of a combo: quantity times pieces', () => {
     const s = readyScript();

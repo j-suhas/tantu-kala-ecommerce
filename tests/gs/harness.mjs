@@ -557,6 +557,13 @@ export const example = (file, id) => {
   return found;
 };
 
+// toMatchObject takes any two dates of the script's own realm as equal, because they are no `Date` of this one and have no keys.
+// So every date is compared here by its time, also deep inside. Not under plain node, where nothing is expected.
+if (process.env.VITEST) {
+  const { expect } = await import('vitest');
+  expect.addEqualityTesters([(a, b) => (isDate(a) && isDate(b) ? Object.is(a.getTime(), b.getTime()) : undefined)]);
+}
+
 /**
  * A whole JPEG of 16 by 16 as base64, another one for each n up to 2,097,151. The photo in the examples of the contract is
  * only the start of one, and the script refuses that (R-37).
