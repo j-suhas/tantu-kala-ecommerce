@@ -1,0 +1,8 @@
+# SCRIPT-FIX: rulings
+
+- Ruling: a request whose order was set to `Cancelled` by hand becomes `Declined` the next morning, unless another order of that request still counts. Why: LLD-06 keeps `Expired` for a quote past its last day, and Erase a customer already does the same. Mark paid still makes it `Accepted`. Cost if wrong: she sets the request to `New` before she quotes again; one word in `expireRequests_` changes it to `Expired`.
+- Ruling: an old `Code.gs` makes the daily job end as failed (`OLD_CODE`), next to the line in the email. Why: with an empty `OWNER_EMAIL` the email of Google is the only sign. Cost if wrong: one more email from Google each morning until the file is replaced.
+- Ruling: the off-site window looks for a twin a second time inside the lock and asks again, also when the first look found another twin that she said Yes to. Why: she has not seen the new one. Cost if wrong: one question more in a very rare moment.
+- Ruling: the photo in the examples of the contract (`tests/contracts/request.uploadPhoto.json`) is only the first 16 bytes of a JPEG, which the script now refuses. The contract stays as it is (plan, step 3); the script's tests put a whole little picture in its place (`wholePhoto`). Cost if wrong: somebody reads the example as a photo that passes. Handed back as a `later` item.
+- Ruling: the record test of Quote a request uses seeds 10 and 14 instead of 3 and 19. Why: with the new rule the random path of the old seeds no longer opens an expired quote again. All 24 seeds agree with the script. Cost if wrong: none seen.
+- Ruling: only tabs of the type GRID are read. A connected sheet (DATASOURCE) is passed over too: it holds no cells of the shop. Cost if wrong: its text is not in the backup.

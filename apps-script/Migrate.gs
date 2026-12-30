@@ -112,8 +112,7 @@ function isOldHead_(cells) {
 
 /** Google calls a second copy "Copy of Orders", in the language of the account. "Orders v1" can still be on the test Sheet. */
 function otherOldTabs_() {
-  return SpreadsheetApp.getActiveSpreadsheet()
-    .getSheets()
+  return tabsWithCells_()
     .filter(function (sheet) {
       const name = sheet.getName();
       if (name === OLD_TAB_ || /^Orders(?: v1| archive .*)?$/.test(name) || sheet.getLastRow() < 1) return false;
@@ -209,7 +208,8 @@ function tryOldOrders() {
   ownerTask_('Old orders: a trial', function () {
     checkNotOldSheet_();
     checkIndiaTime_();
-    return 'This is a trial. Nothing was changed.\n\n' + otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(sortOldOrders_(readOldTab_()));
+    const sorted = sortOldOrders_(readOldTab_()); // first: it says which tab is missing
+    return 'This is a trial. Nothing was changed.\n\n' + otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(sorted);
   });
 }
 

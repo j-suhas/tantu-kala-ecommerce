@@ -3,12 +3,12 @@ import { beforeAll, describe, expect, test } from 'vitest';
 import { readdirSync, readFileSync } from 'node:fs';
 import sharp from 'sharp';
 import { contract, load } from '../contracts/load.mjs';
-import { comparable, during, example, gsFiles, gsSource, HOUR, MINUTE, NOON, probe, problemsOf, readyScript, SETUP } from './harness.mjs';
+import { comparable, during, example, gsFiles, gsSource, HOUR, MINUTE, NOON, probe, problemsOf, readyScript, SETUP, tinyPhoto, wholePhoto } from './harness.mjs';
 import { OWNER, shop } from './owner-kit.mjs';
 
 const ASK = example('request.create', 'custom piece with two photos').request;
 const { cases } = load('request.uploadPhoto');
-const FIRST = cases[0].request.payload.base64;
+const FIRST = tinyPhoto(1);
 const DAY_LIMIT = contract.limits['photo.day'].count;
 const MAX = 409_600; // LLD-05 section 4a
 const code = (r) => (r.ok ? 'OK' : r.error.code);
@@ -30,8 +30,6 @@ const upload = (r, index = 0, text = FIRST, over = {}) => ({
   v: 1, action: 'request.uploadPhoto', buildId: 'b1', hp: '',
   payload: { requestId: r.id, uploadToken: r.tokens[index], index, mime: 'image/jpeg', base64: text, ...over },
 });
-/** Another small picture for each n. */
-const small = (n) => { const b = Buffer.from(FIRST, 'base64'); b[b.length - 1] = n & 255; b[b.length - 2] = n >> 8; return base64(b); };
 
 const part = (marker, body) => Buffer.concat([Buffer.from([0xff, marker, (body.length + 2) >> 8, (body.length + 2) & 255]), Buffer.from(body, 'latin1')]);
 const START = Buffer.from([0xff, 0xd8]);
@@ -53,6 +51,7 @@ describe('every example of the contract', () => {
       const mine = saved(s);
       const other = saved(s, 2, 1);
       const request = structuredClone(c.request);
+      request.payload.base64 = wholePhoto(request.payload.base64);
       // The made-up number and token stand for those of the saved request.
       if (request.payload.requestId.startsWith('RV')) {
         const id = 'RV-260101-FAKA';
@@ -204,7 +203,7 @@ describe('R-37: what is let in', () => {
   test('409,600 bytes pass, one more does not, and a longer text is refused before it is decoded', () => {
     const s = readyScript();
     const r = saved(s);
-    const big = (n) => { const b = Buffer.alloc(n, 1); START.copy(b); part(0xc0, '\x08\0\x10\0\x10\x01').copy(b, 2); Buffer.from([0xff, 0xda, 0, 2]).copy(b, 12); return b; };
+    const big = (n) => { const b = Buffer.alloc(n, 1); START.copy(b); part(0xc0, '\x08\0\x10\0\x10\x01').copy(b, 2); Buffer.from([0xff, 0xda, 0, 2]).copy(b, 12); b.set([0xff, 0xd9], n - 2); return b; };
     refused(s, r, base64(big(MAX + 1)));
     refused(s, r, base64(big(MAX + 2)));
     const decode = s.ctx.Utilities.base64Decode;
@@ -271,16 +270,16 @@ describe('R-38: one token, one photo', () => {
     expect(code(s.post(upload(wishes[99], 4)))).toBe('SERVER'); // has its row, no file yet
     s.g.fail = {};
     const all = wishes.flatMap((r) => [0, 1, 2, 3].map((i) => [r, i]));
-    const codes = all.map(([r, i], n) => code(s.post(upload(r, i, small(n)))));
+    const codes = all.map(([r, i], n) => code(s.post(upload(r, i, tinyPhoto(n)))));
     expect(codes.filter((c) => c === 'OK')).toHaveLength(DAY_LIMIT - 1);
     expect(new Set(codes.slice(DAY_LIMIT - 1))).toEqual(new Set(['RATE_LIMITED']));
     expect(lastLog(s).error).toBe('PHOTO_DAY');
     expect(s.rows('Uploads')).toHaveLength(DAY_LIMIT);
-    expect(code(s.post(upload(wishes[0], 0, small(0))))).toBe('OK');
+    expect(code(s.post(upload(wishes[0], 0, tinyPhoto(0))))).toBe('OK');
     expect(code(s.post(upload(wishes[99], 4)))).toBe('OK');
     expect(files(s)).toHaveLength(DAY_LIMIT);
     s.clearCache(); // the total is counted in the Sheet
-    expect(code(s.post(upload(wishes[80], 0, small(9000))))).toBe('RATE_LIMITED');
+    expect(code(s.post(upload(wishes[80], 0, tinyPhoto(9000))))).toBe('RATE_LIMITED');
   });
 });
 

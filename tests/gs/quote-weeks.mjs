@@ -491,6 +491,10 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
       if (o.valid !== '' ? dayOf(t) > o.valid : t - o.statusAt > 72 * HOUR) { Object.assign(o, { status: 'Expired', statusAt: t }); closed.push(o); add('expired'); }
     }
     for (const r of asksHere()) if (r.status === 'Quoted' && orders.get(r.orderRef)?.where === 'here' && orders.get(r.orderRef).status === 'Expired') Object.assign(r, { status: 'Expired', why: '' });
+    for (const r of asksHere()) {
+      const o = r.status === 'Quoted' ? orders.get(r.orderRef) : null;
+      if (o?.where === 'here' && o.status === 'Cancelled' && !here().some((x) => x.rq === r.id && x.status !== 'Cancelled')) Object.assign(r, { status: 'Declined', why: '' });
+    }
     const mails = s.g.mail.length;
     const isFlaky = rnd() < 0.2;
     const { failed } = run(() => { try { s.ctx.dailyJob(); return ''; } catch (err) { return err.message; } }, isFlaky);

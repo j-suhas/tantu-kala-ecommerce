@@ -40,11 +40,19 @@ const dropped = (when) => {
 // Parallel slots must not share a state.json, or one fake overwrites another's test orders.
 const dataFolder = (root, slot) => join(root, 'uat', slot ? `local-${slot}` : 'local');
 
+/** JSON turns the times in the cells into text. The script needs them back as times, or it finds no order after a restart. */
+function withDates(state) {
+  const isTime = (v) => typeof v === 'string' && /^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z$/.test(v);
+  for (const rows of Object.values(state.sheets ?? {}))
+    for (const row of rows) row.forEach((v, i) => { if (isTime(v)) row[i] = new Date(v); });
+  return state;
+}
+
 export function createFake({ root = process.cwd(), siteUrl = 'http://localhost:4321', dataDir, slot = 0, notifyEmail = 'owner (local fake outbox)' } = {}) {
   const dir = dataDir ?? dataFolder(root, slot);
   const file = join(dir, 'state.json');
   const blank = () => ({ sheets: {}, outbox: [], logs: [], requests: [] });
-  let state = existsSync(file) ? JSON.parse(readFileSync(file, 'utf8')) : blank();
+  let state = existsSync(file) ? withDates(JSON.parse(readFileSync(file, 'utf8'))) : blank();
   let delayMs = 0;
   let generation = 0;
   const cache = new Map(); // CacheService: name -> { value, until }
