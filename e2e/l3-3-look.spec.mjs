@@ -78,7 +78,7 @@ const STATES = {
     await pay(true)(p);
     await p.evaluate((r) => localStorage.setItem('tk_last_order_v2', JSON.stringify(r)), record({ ref: 'TK-000000-FAKB' }));
     await p.evaluate(() => window.dispatchEvent(new Event('focus')));
-    await expect(p.getByText('There is another order from this phone')).toBeVisible();
+    await expect(p.getByText('There is another order from this device')).toBeVisible();
   },
   '19-no-upi-id': async (p) => {
     await p.route('**/_astro/*.js', async (route) => {

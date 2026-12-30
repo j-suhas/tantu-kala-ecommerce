@@ -259,7 +259,7 @@ for (const [name, hours, view] of [
     await expect(id(page, 'order-ref')).toHaveText(REF);
     if (view === 'pay') {
       await expect(page.locator('h1')).toHaveText('Your last order');
-      await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid. If you have, don't pay again: tap I've paid.");
+      await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid. If you have, don't pay again: press I've paid.");
       await expect(page.locator('#checkout')).not.toContainText('another order');
       await expect(id(page, 'order-total')).toHaveText(`₹${TOTAL}`);
       await expect(id(page, 'ive-paid')).toBeVisible();
@@ -488,7 +488,7 @@ for (const [name, reply] of [['refused', NO({ code: 'SERVER', message: 'x', retr
       await expect(id(page, 'order-screen')).toContainText('If you just tried to place another order, that one is not confirmed.');
     }
   });
-test('Enter held on "Tap I\'ve paid" goes to the button and does not press it', async ({ page }) => {
+test('Enter held on "Press I\'ve paid" goes to the button and does not press it', async ({ page }) => {
   const sent = await server(page, { claim: [claimed()] });
   await reopen(page, record());
   await expect(id(page, 'ive-paid')).toBeVisible();
@@ -593,7 +593,7 @@ test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid
   await reopen(page, record());
   await expect(id(page, 'ive-paid')).toBeVisible();
   await settled(page);
-  await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again. Tap I've paid".replace('. Tap', '.Tap'));
+  await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again.Press I've paid");
   const y = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
   const first = (await id(page, 'show-qr').count()) > 0 ? 'pay-app' : 'qr';
   await expect(id(page, first)).toBeVisible();
@@ -604,18 +604,26 @@ test('"Already paid?" stands above the first way to pay and leads to "I\'ve paid
   expect(sent.claim).toEqual([]);
 });
 test('both ways to pay can be reached, whatever the page thinks of the device', async ({ browser }) => {
-  for (const [userAgent, first, second] of [
-    ['Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15', 'qr', 'pay-app'], // also an iPad
-    ['Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Instagram 300.0', 'pay-app', 'qr'],
+  // An iPad gives the same name as a Mac. Issue 127: with a touch screen and no mouse the button of the app comes first.
+  const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
+  for (const [userAgent, first, second, touch] of [
+    [mac, 'qr', 'pay-app', {}],
+    [mac, 'pay-app', 'qr', { hasTouch: true, isMobile: true }],
+    ['Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Instagram 300.0', 'pay-app', 'qr', {}],
   ]) {
-    const context = await browser.newContext({ userAgent, viewport: { width: 390, height: 800 }, baseURL: test.info().project.use.baseURL });
+    const context = await browser.newContext({ userAgent, ...touch, viewport: { width: 390, height: 800 }, baseURL: test.info().project.use.baseURL });
     const page = await context.newPage();
     await closeNetwork(page);
     await reopen(page, record());
     await expect(id(page, first)).toBeVisible();
     await expect(id(page, second)).toBeHidden();
     await settled(page);
-    await id(page, first === 'qr' ? 'show-app' : 'show-qr').click();
+    // Both ways stand above "I've paid".
+    const other = first === 'qr' ? 'show-app' : 'show-qr';
+    const y = (name) => id(page, name).evaluate((e) => e.getBoundingClientRect().top);
+    expect(await y(first)).toBeLessThan(await y(other));
+    expect(await y(other)).toBeLessThan(await y('ive-paid'));
+    await id(page, other).click();
     await expect(id(page, second)).toBeVisible();
     await context.close();
   }
@@ -636,7 +644,14 @@ test('the pay screen and the QR maker come only with an order, and nothing goes 
   files.length = 0;
   await id(page, 'place-order').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
-  await expect(id(page, 'qr')).toBeAttached();
+  // On a phone the QR maker comes only when she asks for the code.
+  if (await id(page, 'show-qr').count()) {
+    await settled(page);
+    expect(files.filter((f) => /\/browser\./.test(f))).toEqual([]);
+    await id(page, 'show-qr').click();
+  }
+  await expect(id(page, 'qr')).toBeVisible();
+  expect(files.filter((f) => /\/browser\./.test(f))).toHaveLength(1);
   expect(files.filter((f) => /\/Placed\./.test(f))).toHaveLength(1);
   expect(files.filter((f) => !f.startsWith('http://localhost:'))).toEqual([]);
 });

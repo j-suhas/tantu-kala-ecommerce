@@ -38,7 +38,7 @@ test('another tab places an order: this one keeps its order, says so, and "I\'ve
   await expect(other.locator('h1')).toHaveText('Your order is placed');
   // The first tab.
   await front(page, other);
-  await expect(page.getByText('There is another order from this phone')).toBeVisible();
+  await expect(page.getByText('There is another order from this device')).toBeVisible();
   await expect(id(page, 'order-screen')).toContainText(B);
   await expect(id(page, 'order-ref')).toHaveText(REF);
   await expect(id(page, 'order-total')).toHaveText(`₹${TOTAL}`);
@@ -114,7 +114,7 @@ for (const [name, rec, view, newer] of [
     await expect(id(page, 'order-screen')).toHaveAttribute('data-view', view);
     await expect(id(page, 'order-ref')).toHaveText(REF);
     await expect(id(page, 'order-screen')).not.toContainText('999');
-    await expect(page.getByText('There is another order from this phone')).toHaveCount(newer ? 1 : 0);
+    await expect(page.getByText('There is another order from this device')).toHaveCount(newer ? 1 : 0);
   });
 
 test('a new order after the first one, in the same tab: its own number and amount, and the first is not shown', async ({ page }) => {
@@ -310,7 +310,7 @@ test('a notice about another order pushes the page down: a tap in that moment do
     localStorage.setItem('tk_last_order_v2', JSON.stringify(b));
     window.dispatchEvent(new StorageEvent('storage', { key: 'tk_last_order_v2', newValue: JSON.stringify(b), storageArea: localStorage }));
   }, record({ ref: B }));
-  await tapWhen(page, 'ive-paid', 'There is another order from this phone');
+  await tapWhen(page, 'ive-paid', 'There is another order from this device');
   await page.waitForTimeout(200);
   await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'pay');
   await settled(page);
