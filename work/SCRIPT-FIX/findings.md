@@ -14,6 +14,7 @@ script as of 82982f1. Levels: Blocker, Major, Minor, Note. "Known" = already in 
 | F7 (known) | Minor | Leave the old `Code.gs` in the project | Only the menu check sees it | The morning email says so | By reading: `dailyJob` does not call `hasOldCode_` |
 | F8 (known) | Minor (tests) | `toMatchObject` with two dates of the script's own realm | Passes when the dates differ | Fails | Small test in vitest 2.1.9 |
 | F9 (new) | Major (local test shop only) | Order in the local test shop, restart it, look the order up | `SERVER` / `BAD_ROW`: the state file turns dates into text, and the start does not turn them back | The order is found | Two fakes on one folder. Google itself is not touched by this |
+| F10 (new) | Major (privacy) | Erase a customer; while it runs, somebody presses Mark paid for an order of the same phone | "Erased: 1 order and 1 request", yet name and phone stand in Customers again, and the last window does not say so. 12 of 710 places | The window says what is left, and a second run takes it away | Mark paid started at each call of the erase |
 
 ## Attacked and found right
 
@@ -25,7 +26,5 @@ script as of 82982f1. Levels: Blocker, Major, Minor, Note. "Known" = already in 
 - Midnight in India: the day in the reference and `createdAt` are of the same moment at 23:59:59.999 and 00:00:00.
 - Formula text in choice, gift message, note, courier: kept as text.
 
-## Still being looked at
-
-Pairs of actions running into each other (12,978 runs): F1 is the only pair that made a wrong order so far.
-`paid` / `erase` / `offsite` with another action between show end states that are neither order of the two; each has to be read.
+- Pairs of actions running into each other (12,978 runs of 15 actions): only F1 and F10 leave something wrong. In every other pair the end is that of one after the other, or the second one refuses with "Nothing was changed", or Erase says that something came in meanwhile. A cancel by hand in the middle of Mark paid leaves the customer uncounted until the next morning, when the daily job counts again.
+- A site order in the very first second of a new shop, while the price list is saved for the first time, gets `SERVER` with "try again" (`NO_PRICE_LIST`). Nothing is saved, the second press works. With a list in the tab PriceList it cannot happen.
