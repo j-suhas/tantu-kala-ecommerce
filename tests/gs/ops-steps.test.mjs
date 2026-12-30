@@ -68,15 +68,15 @@ test('the steps for the test Sheet, on a Sheet with old tabs', () => {
 
 describe('the README', () => {
   test('another order written down as a copy: its own times, three days, and nothing for the night to name', () => {
-    for (const words of ['give it another `ref`, empty `key` and `check`, empty everything from `status` to `consignment`', 'type the time of the new order in `createdAt`', '**Last, choose the status**', 'Copy its rows in **OrderItems** too'])
+    for (const words of ['Give it another `ref`.', 'Empty `key`, `payloadHash`', 'empty everything from `status` to `check` in one go', 'Type the time of the new order in `createdAt`', '**Last, choose the status.**', 'Copy its rows in **OrderItems** too'])
       expect(advice(words), words).toBe(true);
     for (const old of [{ status: 'Placed' }, { status: 'Delivered', paymentRef: UTR, paidAt: at(-59 * HOUR), shippedAt: at(-30 * HOUR), deliveredAt: at(-HOUR), courier: 'X', consignment: 'EM1111' }]) {
       const s = put(shop(), ME, { createdAt: at(-60 * HOUR), statusAt: at(-60 * HOUR), ...old });
       const { rows } = s.sheet('Orders');
       const copy = [...rows[1]];
-      const [from, to] = ['status', 'consignment'].map((c) => rows[0].indexOf(c));
+      const [from, to] = ['status', 'check'].map((c) => rows[0].indexOf(c));
       for (let c = from; c <= to; c++) copy[c] = '';
-      for (const [c, v] of Object.entries({ ref: 'WA-1', key: '', check: '', createdAt: at(0), channel: 'whatsapp', phone: OTHER })) copy[rows[0].indexOf(c)] = v;
+      for (const [c, v] of Object.entries({ ref: 'WA-1', key: '', createdAt: at(0), channel: 'whatsapp', phone: OTHER })) copy[rows[0].indexOf(c)] = v;
       rows.push(copy);
       s.sheet('OrderItems').rows.push(['WA-1', ...s.sheet('OrderItems').rows[1].slice(1)]);
       s.edit('Orders', 3, 'status', [['Placed']]);

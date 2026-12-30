@@ -320,7 +320,7 @@ status back. If you correct the phone first, the old phone keeps counting this o
 3. That is all. The next morning the order leaves the totals in **Customers**: a cancelled order is never counted. The
    nightly check names it only when the number is missing.
 
-- The customer pays again later: write that down as a new order (at the end: a copied row).
+- The customer pays again later: write that down as a new order with **Log off-site order**.
 - Cancelled by mistake, and no money went back: choose Mark paid and type the same number, then set the old status back.
 - **Sent back without Mark paid**, because the customer paid twice or paid a wrong amount: note number, amount and date in
   `ownerNotes` of that order, and do not choose Mark paid with that number. The script does not read `ownerNotes`, so look there
@@ -467,11 +467,23 @@ What to know when you work in these tabs:
 - Do not move, rename or insert columns, and keep the column names in row 1: no title above them.
 - Own columns go on the right, as plain cells you type in. No tick boxes and no formulas filled down the
   whole tab: Google counts those rows as used, so new orders land below them, out of sight.
-- To write down another order you can copy a row. In the copy: give it another `ref`, empty `key` and `check`, empty
-  everything from `status` to `consignment` in one go (this takes `paymentRef` and `deliveredAt` along), and type the time of the new order in `createdAt`,
-  like 2026-01-31 09:30. Correct `channel`, name, phone, address and amounts. **Last, choose the status**: that fills in `statusAt`, and an unpaid order
-  closes 72 hours after it. Choosing the status it already has does nothing, so it has to be empty or another status first.
-  Copy its rows in **OrderItems** too, with the new `ref`.
+- **Orders stay in the tab Orders**, also old ones. Do not move them to another tab. The script looks for payment numbers in **Orders** only,
+  so it would accept a number of a moved order once more. **Customers** would not count the moved orders, and with some tab names no email
+  tells you. For a shorter list use **Data → Create filter view**.
+- To write down another order you can copy a row. **Log off-site order** is safer: a copy still has everything of the first customer. So do
+  all of this in the copy:
+  1. Give it another `ref`.
+  2. Empty `key`, `payloadHash`, `source`, `campaign`, `note` and `giftMessage`. Then empty everything from `status` to `check` in one go. This
+     takes `paymentRef`, `deliveredAt`, the parcel and your notes along.
+  3. Type the time of the new order in `createdAt`, like 2026-01-31 09:30.
+  4. Put in what is right for the new customer: `channel`, `name`, `phone`, `address`, `pincode`, `city`, `state`, and `giftWrap` (TRUE or FALSE).
+     Has the new customer a note or a gift message? Type it now.
+  5. Correct the amounts from `itemsSubtotal` to `total`.
+  6. **Last, choose the status.** That fills in `statusAt`, and an unpaid order closes 72 hours after it. Choosing the status it already has
+     does nothing, so it has to be empty or another status first.
+
+  Copy its rows in **OrderItems** too, with the new `ref`. Correct pieces and prices there. `personalisation` is what the first customer chose,
+  such as a name: type the new choice, or empty it.
 - **OrderItems** can have rows whose `ref` is not in **Orders**. An order broke off while it was saved, and
   the customer was asked to try again. Nothing counts these rows. The nightly email names them until you delete them.
 
@@ -500,6 +512,11 @@ the shop changes.
 shop's Sheet click column A of an empty row at the end of the same tab and paste with **Ctrl+Shift+V** (values only: the lists and colours of the tab stay). For an order do the same with its rows in **OrderItems**. The first rows of both tabs
 must be the same.
 
+The row is now as it was on the day of the backup. What came later is missing, so do this for an order:
+
+- Look in **File → Version history** and your UPI app: did the customer press "I've paid" or pay after that day? Was it sent, or paid back? Correct the row.
+- Is it `Paid`, `In making`, `Shipped` or `Delivered`? Choose **Mark paid** for it once more. Only then **Customers** counts it again.
+
 **Bring back everything** (the Sheet was damaged):
 
 1. **Tantu Kala → Stop orders on the site**. Set `REQUESTS_OPEN` to `false` (setup list).
@@ -508,9 +525,24 @@ must be the same.
 4. Choose **Back up now**, so that the orders since the last backup are kept too. If it refuses, go on.
 5. For each tab of the backup from step 3: click cell A1, press Ctrl+A until everything is selected, copy, click cell A1 of the same
    tab in the shop's Sheet, and paste with **Ctrl+Shift+V** (values only). Rows below the pasted ones are from the damaged state: compare them, then delete them.
-6. Add the orders that came after that backup: they are in the file of step 4 and in your emails.
-7. Did you erase a customer since then? In **Log** look for `erase`: it has their references. Erase them again.
-8. Look at one order: its total stands at the right like a number, `createdAt` is a time. Then open the shop again.
+6. Add the orders and requests that came after that backup: they are in the file of step 4 and in your emails. Take the rows in
+   **OrderItems** too.
+7. **Compare the orders that were in the backup already.** They have their old status again: a paid order can say `Placed`, and one you sent
+   can say `Paid`. Then it could be sent twice, or its payment number used twice, and no email warns you.
+   - Open the file of step 4 too. Look for each order in both, and compare the cells from `status` to `consignment`. `paymentRef`, the
+     payment number, is one of them.
+   - Are they different? In the file of step 4 select these cells of the order, from `status` to `consignment`, and copy. In the shop's Sheet
+     click `status` of the same order and paste with **Ctrl+Shift+V**. Always the whole piece in one go, or the times change.
+   - Compare `ownerNotes` too, and a name, phone or address you corrected.
+   - Are these cells damaged in the file of step 4, or was there no such file? Then use your UPI app, your emails and your parcel receipts.
+   - In **Requests** compare `status` to `orderRef` in the same way.
+8. Choose **Mark paid** once more for each order that was paid after the backup, and is not `Cancelled`. Then **Customers** counts it.
+9. Did you erase a customer since then? In **Log** look for `erase`: it has their references. Erase them again.
+10. The tab **Settings** is from the backup too. Are the delivery price and the offers right? Then choose **Publish**. Until you do, the old
+    **Publish log** from the backup stops every new build of the site (`PUBLISH_LOG`). The site itself stays as it is.
+11. Look at one order: its total stands at the right like a number, `createdAt` is a time. Then open the shop again.
+
+Do steps 5 to 8 on one day, before the next morning. The morning job closes unpaid orders, also one that only looks unpaid.
 
 **No backup was made:** is your Google storage full ([one.google.com/storage](https://one.google.com/storage))? Otherwise the same steps as for `DRIVE` for every photo,
 under "Custom and bulk requests". With very many orders the run can take longer than the six minutes that Google allows: tell Suhas.

@@ -515,7 +515,7 @@ function saveDraft_(ui, draft, priced, run, approved) {
     // The Sheet was read just now: what a try before this one did is known.
     draft.isTried = false;
     if (twin && !twin.isMine && twin.ref !== known && !isOneMore_(ui, twin)) {
-      return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twin.ref + '.' };
+      return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twinName_(twin) + '.' };
     }
     const work = draftWork_(draft, priced, run, new Date());
     if (twin && twin.isMine && twin.payloadHash === work.hash) return { text: savedWords_(twin) };
@@ -548,9 +548,15 @@ function saveDraft_(ui, draft, priced, run, approved) {
   }
 }
 
+/** The reference, or where to look when somebody emptied it. */
+function twinName_(twin) {
+  return String(twin.ref).trim() || 'the order without a reference in row ' + twin.row + ' of ' + timeWords_(twin.createdAt) + ', \u20b9' + twin.total;
+}
+
 function isOneMore_(ui, twin) {
+  const name = twinName_(twin);
   const text =
-    twin.ref + ', from the same phone with the same total, was saved at ' + timeWords_(twin.createdAt) + '. Its status is "' + twin.status +
+    name.charAt(0).toUpperCase() + name.slice(1) + ', from the same phone with the same total, was saved at ' + timeWords_(twin.createdAt) + '. Its status is "' + twin.status +
     '".\n\nIs this one more order?';
   return ui.alert(OFFSITE_, text, ui.ButtonSet.YES_NO) === ui.Button.YES;
 }

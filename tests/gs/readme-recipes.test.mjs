@@ -1,6 +1,5 @@
 // SCRIPT-FIX, tk-test-data: recipes of apps-script/README.md followed word for word by an owner, on the made-up shop.
-// The plain tests show what a recipe does to the record. The ones with test.fails are what the README does not say yet:
-// they turn red as soon as it does, and then lose the ".fails".
+// They show what a recipe does to the record when a step is left out, and that the README names that step.
 import { readFileSync } from 'node:fs';
 import { describe, expect, test } from 'vitest';
 import { OTHER_PHONE, PHONE } from '../contracts/load.mjs';
@@ -47,7 +46,22 @@ describe('"Bring back everything", steps 4 to 6', () => {
     expect(start(s, 'markShipped', ME, '', 'EM999999999IN')).toMatch(/is Shipped/);
     expect(start(s, 'markPaid', THIRD, '600199999999')).toMatch(/is Paid/);
   });
-  test.fails('the README says to compare status, payment and parcel of the orders with the file of step 4', () => {
+  test('steps 7 and 8: with the cells of the file of step 4 and Mark paid once more, everything is as it was', () => {
+    const s = broughtBack();
+    const file = backupRows(s, lastBackup(s), 'Orders');
+    const [from, to] = ['status', 'consignment'].map((c) => file[0].indexOf(c));
+    s.sheet('Orders').rows.slice(1).forEach((line, i) => {
+      const theirs = file.find((r) => r[0] === line[0]);
+      s.edit('Orders', i + 2, 'status', [Array.from({ length: to - from + 1 }, (_, n) => theirs[from + n] ?? '')], { paste: true });
+    });
+    expect(start(s, 'markPaid', NEXT)).not.toMatch(/Nothing was changed: /);
+    expect(row(s, ME)).toMatchObject({ status: 'Shipped', consignment: 'EM123456789IN', shippedAt: at(DAY), paymentRef: UTR });
+    expect(row(s, NEXT)).toMatchObject({ status: 'Paid', paymentRef: '600199999999', paidAt: at(DAY), statusAt: at(DAY) });
+    expect(s.rows('Customers').find((c) => c.phone === `+91${OTHER_PHONE}`)).toMatchObject({ paidOrders: 1, netRevenue: 400 });
+    expect(start(s, 'markPaid', THIRD, '600199999999')).toContain(NEXT); // the number is used
+    expect(row(s, THIRD).status).toBe('Placed');
+  });
+  test('the README says to compare status, payment and parcel of the orders with the file of step 4', () => {
     expect(part('**Bring back everything**', '**No backup was made:**')).toMatch(/status.*(?:paymentRef|payment number)|(?:paymentRef|payment number).*status/i);
   });
   test('a Publish log from before the last publish stops the builds, until Publish is chosen again', () => {
@@ -115,9 +129,11 @@ describe('"To write down another order you can copy a row"', () => {
     expect(row(s, ME)).toMatchObject({ giftMessage: '', note: '' });
     expect(row(s, 'WA-7')).toMatchObject({ name: 'Other Person', giftMessage: 'Dear Meera, love Asha', note: 'Leave it with Ravi' });
   });
-  test.fails('the README names note and giftMessage', () => {
+  test('the README names note and giftMessage', () => {
     expect(COPY).toMatch(/note/);
     expect(COPY).toMatch(/gift/i);
+    for (const c of ['payloadHash', 'giftWrap', 'pincode', 'city', 'state']) expect(COPY).toContain(`\`${c}\``);
+    expect(README.split('Copy its rows in **OrderItems** too')[1].slice(0, 200)).toContain('`personalisation`');
   });
 });
 

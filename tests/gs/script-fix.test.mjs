@@ -67,6 +67,9 @@ test('an order without a reference is a twin too: the window asks, and No saves 
   put(s, '', { phone: `+91${PHONE}`, createdAt: at(-HOUR), statusAt: at(-HOUR), itemsSubtotal: 180, discount: 0, delivery: 89, wrapFee: 0, total: 269 });
   const window = (...last) => start(s, 'logOffsiteOrder', null, '', '1 sample rakhi red', 'Sample Customer', PHONE, '1 Sample Street, Pune 411038', '', ...last);
   window('NO');
+  const name = /the order without a reference in row 2 of 2026-01-01 11:00, ₹269/i;
+  expect(texts(s).find((t) => /Is this one more order\?/.test(t))).toMatch(name);
+  expect(texts(s).some((t) => /Nothing was saved\..*it is there as/.test(t) && name.test(t))).toBe(true);
   expect(texts(s).filter((t) => /Is this one more order\?/.test(t))).toHaveLength(1);
   expect(s.rows('Orders')).toHaveLength(1);
   expect(window('YES')).toMatch(/is saved, ₹269/);

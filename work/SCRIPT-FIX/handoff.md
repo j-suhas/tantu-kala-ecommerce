@@ -18,6 +18,10 @@ Branch `task/SCRIPT-FIX-orders`, not pushed. Findings with proof: `findings.md`.
 After the review: an order whose `ref` is empty counts as a twin too, so the window asks. And when the script does not see the tab Orders
 among the tabs, Back up now and Erase say so and do nothing, and the morning email has a line about it (`ORDERS_NOT_COUNTED` in Log).
 
+README after the data test (D1 to D5): "Bring back everything" compares the orders that were in the backup and ends with Publish, "Get one row back"
+says what is missing, a copied row lists every cell to empty or change, and orders stay in the tab Orders. A twin without a reference is
+named by its row, time and total.
+
 No column, route, reply or contract file changed. README: the words of the jobs, and "No order after all?" under Quote a request.
 
 ## Not repaired
@@ -46,6 +50,7 @@ Delete the chart sheet and the made-up rows afterwards.
 
 ## Later (not done, outside this task)
 
+- D6 of `tests/data.md` (nit): a request stays `Quoted` when a run broke off between the new order and `orderRef`, she does not quote again, and the new order expires. `expireRequests_` takes the expired order as one that still counts.
 - The example photo in `tests/contracts/request.uploadPhoto.json` is only the first 16 bytes of a JPEG and says "ok". The script now refuses such a photo. Put a whole little picture there; `tinyPhoto` in `tests/gs/harness.mjs` makes one.
 - `npm run build` stops without `PUBLIC_API_URL`, because `ordering` is "site". `.github/workflows/ci.yml` has no such address in it, so look whether the build there passes.
 - The outbox of the local fake keeps only the plain text of an email, not the designed one.
