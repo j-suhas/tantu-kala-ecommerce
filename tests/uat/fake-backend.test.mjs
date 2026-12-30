@@ -330,6 +330,34 @@ test('a save that fails during a reset is printed to stderr', async (t) => {
   }
 });
 
+test('after a restart the orders are still there, and their times are still times', async () => {
+  const folder = mkdtempSync(join(tmpdir(), 'tk-fake-again-'));
+  const siteUrl = `http://127.0.0.1:${site.address().port}`;
+  const run = async (body) => {
+    const one = createFake({ siteUrl, dataDir: folder });
+    await one.listen(0);
+    try {
+      const r = await fetch(`http://127.0.0.1:${one.server.address().port}/exec`, { method: 'POST', body: JSON.stringify(body) });
+      return await r.json();
+    } finally {
+      await one.close();
+    }
+  };
+  try {
+    const m = order({ note: '2026-01-01' });
+    const { data } = await run(m);
+    const look = { v: 1, action: 'order.status', buildId: 'b1', hp: '', payload: { ref: data.ref, phone: m.payload.customer.phone } };
+    const again = await run(look);
+    assert.equal(again.ok, true, JSON.stringify(again));
+    assert.equal(again.data.status, 'Placed');
+    const paid = await run({ v: 1, action: 'order.claimPaid', buildId: 'b1', hp: '', payload: { ref: data.ref, claimToken: data.claimToken } });
+    assert.equal(paid.data.status, 'Payment claimed');
+    assert.equal((await run(m)).data.ref, data.ref); // the same message again is the same order
+  } finally {
+    rmSync(folder, { recursive: true, force: true });
+  }
+});
+
 test('each parallel slot keeps its own data folder, and clearing one leaves the others', async () => {
   const root = mkdtempSync(join(tmpdir(), 'tk-fake-slots-'));
   cpSync(new URL('../../apps-script/', import.meta.url), join(root, 'apps-script'), { recursive: true });

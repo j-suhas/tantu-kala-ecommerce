@@ -14,6 +14,7 @@ function dailyJob() {
   const startedAt = Date.now();
   const words = [];
   const notes = [];
+  let gone = []; // lines about orders that a backup has and the Sheet not
   runSteps_(words, {
     EXPIRE_FAILED: function () {
       expireOrders_(startedAt, words, notes);
@@ -24,8 +25,21 @@ function dailyJob() {
     CUSTOMERS_FAILED: function () {
       uncountOrders_(startedAt, words, notes);
     },
+    OLD_CODE_FAILED: function () {
+      if (!hasOldCode_()) return;
+      words.push('OLD_CODE');
+      notes.push('This copy has an old Code.gs again, which can take orders of the old shop too. ' + NEW_CODE_);
+    },
+    ORDERS_NOT_COUNTED: function () {
+      try {
+        gone = fewerOrdersLines_();
+      } catch (err) {
+        notes.push('It could not be seen whether orders are gone. ' + ((err && err.tell) || 'Google did not answer. The next morning looks again.'));
+        throw err;
+      }
+    },
     DIGEST_FAILED: function () {
-      sendDigest_(notes);
+      sendDigest_(notes, gone);
     },
   });
   endJob_('dailyJob', startedAt, words);
@@ -139,24 +153,32 @@ function expireSome_(tab, tried, words, notes) {
 }
 
 /**
- * The request of each expired quote, also of one that was closed on another day: then a fault came in between.
+ * The request of each quote that is over, also of one that was closed on another day: then a fault came in between.
+ * Expired: nobody paid in time. Cancelled by hand: Declined, unless another order of this request still counts.
  * A request that is not Quoted any more stays as it is.
  */
 function expireRequests_(words, notes) {
-  const expired = {};
+  const next = {};
   const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-    const quoted = readRows_(openTab_('Requests'), ['status', 'orderRef']).filter(function (row) {
+    const quoted = readRows_(openTab_('Requests'), ['id', 'status', 'orderRef']).filter(function (row) {
       return row.status === 'Quoted' && row.orderRef !== '';
     });
     if (quoted.length === 0) return true;
-    readRows_(openTab_('Orders'), ['ref', 'status']).forEach(function (row) {
-      if (row.status === 'Expired') expired[row.ref] = true;
+    const orders = readRows_(openTab_('Orders'), ['ref', 'key', 'status']);
+    orders.forEach(function (row) {
+      if (row.status === 'Expired') next[row.ref] = 'Expired';
+      if (row.status === 'Cancelled') next[row.ref] = 'Declined';
     });
     quoted.forEach(function (row) {
-      if (!own_(expired, row.orderRef)) return;
-      expired[row.orderRef] = false; // once
+      const to = own_(next, row.orderRef);
+      // A new price cancels the old order. When that run broke off, the request still has the old reference.
+      const isAlive = to === 'Declined' && ordersOf_(orders, row.id).some(function (order) {
+        return order.status !== 'Cancelled';
+      });
+      if (!to || isAlive) return;
+      next[row.orderRef] = ''; // once
       const name = safeRef_({ ref: row.orderRef, row: row.row }).replace('the order in row', 'the order in Requests, row');
-      const text = setRequest_(row.orderRef, ['Quoted'], 'Expired', name);
+      const text = setRequest_(row.orderRef, ['Quoted'], to, name);
       if (!text) return;
       words.push('REQUEST_NOT_SET');
       notes.push(text);
@@ -172,7 +194,7 @@ function expireRequests_(words, notes) {
  * One email a day, only when there is something in it. LAST_DIGEST moves after the email went out, so a day
  * without a run and an email that failed lose nothing: the next one starts where the last one ended.
  */
-function sendDigest_(notes) {
+function sendDigest_(notes, gone) {
   const to = prop_('OWNER_EMAIL').trim();
   if (to === '') return;
   const now = Date.now();
@@ -199,7 +221,7 @@ function sendDigest_(notes) {
     fullDays_(fromSite, 'request.day', 'requests', last.at, now),
     fullDays_(uploads, 'photo.day', 'photos', last.at, now),
   );
-  const lists = digestLists_(orders, requests, fullDays, readSkipped_(), notes, last, now).filter(function (list) {
+  const lists = digestLists_(orders, requests, fullDays, readSkipped_(), notes, gone, last, now).filter(function (list) {
     return list.lines.length > 0;
   });
   if (lists.length === 0) return;
@@ -248,7 +270,7 @@ function fullDays_(rows, limit, word, since, now) {
     });
 }
 
-function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
+function digestLists_(orders, requests, fullDays, skipped, notes, gone, last, now) {
   const hour = 60 * 60 * 1000;
   const today = indiaDay_(now);
   const soon = indiaDay_(now + NUMBERS_.remindQuoteDays * 24 * hour);
@@ -365,7 +387,7 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
         }),
     },
     { title: 'No good backup of the Sheet in the last 8 days. Choose Back up now in the menu; if that fails, see Backup in the README', lines: backupLines_(now) },
-    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: fewerOrdersLines_() },
+    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: gone },
     { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];

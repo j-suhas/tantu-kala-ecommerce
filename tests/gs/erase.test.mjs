@@ -2,12 +2,11 @@
 // broke off is finished by the next one.
 import { describe, expect, test } from 'vitest';
 import { load, OTHER_PHONE, PHONE } from '../contracts/load.mjs';
-import { example, HOUR, MINUTE } from './harness.mjs';
+import { example, HOUR, MINUTE, tinyPhoto } from './harness.mjs';
 import { asKeeper, choose, probeAll as probe, withDrive } from './drive-kit.mjs';
 import { all, at, customer, DAY, flip, ME, NEXT, OTHER, put, row, shop, start, UTR } from './owner-kit.mjs';
 
 const MINE = `+91${PHONE}`;
-const PHOTO = load('request.uploadPhoto').cases[0].request.payload.base64;
 const ASK = example('request.create', 'custom piece with two photos').request;
 const OLD = 'TK-0101-AAAA';
 const V1 = { 'Order Ref': OLD, Items: '1x Sample @500', 'To Pay (client)': 500, Name: 'Zebra Person', Phone: PHONE, Address: '9 Zebra Lane', Pincode: '411999', Note: 'zebra note', Status: 'DELIVERED' };
@@ -37,9 +36,7 @@ function book(props) {
     m.payload.description = n === 1 ? 'a zebra please' : 'a red bag';
     const { requestId, uploadTokens } = s.post(m).data;
     const photos = uploadTokens.map((uploadToken, index) => {
-      const b = Buffer.from(PHOTO, 'base64');
-      b[b.length - 1] = n * 10 + index;
-      return { v: 1, action: 'request.uploadPhoto', buildId: 'b1', hp: '', payload: { requestId, uploadToken, index, mime: 'image/jpeg', base64: b.toString('base64') } };
+      return { v: 1, action: 'request.uploadPhoto', buildId: 'b1', hp: '', payload: { requestId, uploadToken, index, mime: 'image/jpeg', base64: tinyPhoto(n * 10 + index) } };
     });
     for (const p of photos) expect(s.post(p).ok).toBe(true);
     return { id: requestId, message: m, photos };
