@@ -533,7 +533,10 @@ function saveDraft_(ui, draft, priced, run, approved) {
     draft.isTried = false;
     return { text: savedWords_(row) };
   } catch (err) {
-    if (isNews) return saveDraft_(ui, draft, priced, run, known); // nothing is written yet: look and ask again
+    if (isNews) {
+      draft.isTried = false; // nothing is written yet: look and ask again
+      return saveDraft_(ui, draft, priced, run, known);
+    }
     if (err && err.reply) {
       draft.isTried = false; // every refusal comes before the row is written
       if (err.name === 'PRICE') return { notice: 'Nothing was saved: the price in the shop changed just now. Look at the new total.' };
