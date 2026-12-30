@@ -15,13 +15,13 @@ const src = async (p, path) => { const r = await p.request.get(path); return [..
 for (const path of [LINK, '/order-status/']) {
   await run('no-first-script ' + path.slice(0, 6), 'android-360', async (p, say) => {
     say('scripts', await src(p, path)); await p.route(/_astro\/.*\.js$/, (r) => r.abort());
-    await p.goto(path); await p.waitForTimeout(12000); say(p.url(), await text(p)); await p.screenshot({ path: `${k.OUT}d-lost${path.slice(1, 4)}.png` });
+    await p.goto(path); await p.waitForTimeout(17000); say(p.url(), await text(p)); await p.screenshot({ path: `${k.OUT}d-lost${path.slice(1, 4)}.png` });
   });
   await run('second-lost ' + path.slice(0, 6), 'android-360', async (p, say) => {
     await p.route(/_astro\/mount.*\.js$/, (r) => r.abort()); await p.goto(path); await p.waitForTimeout(2000); say(p.url(), await text(p));
   });
   await run('hangs ' + path.slice(0, 6), 'android-360', async (p, say) => {
-    await p.route(/_astro\/.*\.js$/, () => {}); await p.goto(path, { waitUntil: 'commit' }); await p.waitForTimeout(12000); say(p.url(), await text(p));
+    await p.route(/_astro\/.*\.js$/, () => {}); await p.goto(path, { waitUntil: 'commit' }); await p.waitForTimeout(17000); say(p.url(), await text(p));
   });
 }
 await run('status ok', 'android-360', async (p, say) => { await p.goto('/order-status/'); await p.waitForTimeout(900); say(await text(p)); });
