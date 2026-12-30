@@ -49,24 +49,53 @@ export default function FilterBar(props: Props) {
   const [why, setWhy] = useState('');
   const scope = useRef<Set<string>>(new Set());
   const nodes = useRef<Map<string, HTMLElement>>(new Map());
+  const now = useRef(base);
+  const bar = useRef<HTMLElement>(null);
 
   const label = (slug: string) => [...types, ...occasions].find((o) => o.slug === slug)?.label ?? slug;
   const results = applyFilters(catalog, state);
   const counts = chipCounts(catalog, state, { types: types.map((t) => t.slug), occasions: occasions.map((o) => o.slug) });
 
-  /** Change the filters. A choice the page has no cards for goes to the right URL instead (LLD-03 4.5). */
-  function go(next: ShopState) {
-    if (applyFilters(catalog, next).some((p) => !scope.current.has(p.slug))) {
-      window.location.assign(shop(next, index));
-      return;
-    }
-    window.history.pushState({ tkShop: next }, '', shop(next, index));
+  const topic = [...base.types, ...base.occasions];
+  /** Does this page show that choice? Not without cards for it, and not without its own topic, which is its heading. */
+  const holds = (next: ShopState) =>
+    topic.every((slug) => [...next.types, ...next.occasions].includes(slug)) && applyFilters(catalog, next).every((p) => scope.current.has(p.slug));
+
+  /** A step for Back and Forward: the choice, and the page that made it. */
+  const page = shop(base, index);
+  const step = (choice: ShopState) => ({ tkShop: choice, page });
+
+  function put(next: ShopState) {
+    now.current = next;
     setWhy('');
     setState(next);
   }
 
+  /** Change the filters. A choice this page does not hold goes to the right URL instead (LLD-03 4.5). */
+  function go(next: ShopState) {
+    if (!holds(next)) {
+      window.location.assign(shop(next, index));
+      return;
+    }
+    window.history.pushState(step(next), '', shop(next, index));
+    put(next);
+  }
+  /** The same, for a button that goes away with the press: the focus stays at the filter. */
+  function goFrom(e: MouseEvent, next: ShopState) {
+    if (!ready || !plainClick(e)) return;
+    e.preventDefault();
+    go(next);
+    bar.current?.focus({ preventScroll: true });
+  }
+
   // Once: find the cards, read the URL, listen for Back and Forward.
   useEffect(() => {
+    // Back was pressed before this ran: the address has moved on, the page has not. After the load they are the same.
+    const loaded = performance.getEntriesByType('navigation')[0]?.name;
+    if (loaded && new URL(loaded).pathname !== window.location.pathname) {
+      window.location.reload();
+      return;
+    }
     const found = document.querySelectorAll<HTMLElement>('[data-shop-grid] [data-slug]');
     found.forEach((el) => {
       nodes.current.set(el.dataset.slug!, el);
@@ -76,12 +105,18 @@ export default function FilterBar(props: Props) {
     // A landing page keeps its own filters; a stray query string there may only change the sort.
     const fromQuery = window.location.search ? parseShopQuery(window.location.search, index).state : null;
     const start = !fromQuery ? base : pageIsShopRoot ? fromQuery : { ...base, sort: fromQuery.sort };
-    window.history.replaceState({ tkShop: start }, '');
-    setState(start);
+    if (start.sort === 'new' && !canNew) start.sort = 'featured'; // an old link, and no piece has a date any more
+    window.history.replaceState(step(start), '');
+    put(start);
     setReady(true);
     const onPop = (e: PopStateEvent) => {
-      setWhy('');
-      setState((e.state && e.state.tkShop) || base);
+      const next = e.state?.tkShop;
+      // A link inside the page ("Skip to content") makes a step without a choice of its own.
+      if (!next) window.history.replaceState(step(now.current), '');
+      // The step was made on another page than this one, which was loaded since then. The load writes the step anew, so
+      // it happens once.
+      else if (e.state.page !== page) window.location.reload();
+      else put(next);
     };
     window.addEventListener('popstate', onPop);
     return () => window.removeEventListener('popstate', onPop);
@@ -107,6 +142,8 @@ export default function FilterBar(props: Props) {
   }, [state, ready]);
 
   const active = state.types.length + state.occasions.length;
+  // What the customer chose. The topic of the page itself is not a filter.
+  const picked = [...state.types, ...state.occasions].filter((slug) => !topic.includes(slug)).length;
   const chosen = [...state.types, ...state.occasions].map(label).join(', ');
   const chosenAnd = [...state.types, ...state.occasions].map(label).join(' and ');
   const empty = results.length === 0 ? emptyState(state, catalog) : null;
@@ -116,7 +153,8 @@ export default function FilterBar(props: Props) {
     const selected = (kind === 'type' ? state.types : state.occasions).includes(o.slug);
     const off = isChipDisabled(counts, kind, o.slug, state);
     const n = (kind === 'type' ? counts.types : counts.occasions)[o.slug] ?? 0;
-    const next = toggled(state, kind, o.slug);
+    // Without JavaScript only the pages of one topic exist, so the chip leads to its own.
+    const next = ready || selected ? toggled(state, kind, o.slug) : toggled({ types: [], occasions: [], sort: state.sort }, kind, o.slug);
     return (
       <li key={o.slug}>
         <a
@@ -149,10 +187,25 @@ export default function FilterBar(props: Props) {
     );
   }
 
+  // The page of a topic without pieces. Nobody chose a filter, and there is nothing to filter.
+  if (empty && !picked && topic.length)
+    return (
+      <div class="sh-bar" data-testid="filter-bar">
+        <section class="sh-empty" aria-labelledby="fb-empty-h" data-testid="empty-state">
+          <h2 id="fb-empty-h">No pieces for {chosen} yet</h2>
+          <p>See what we have now, or ask us to make something new.</p>
+          <div class="sh-btns">
+            <a class="sh-btn" href={shop(undefined, index)}>See all pieces</a>
+          </div>
+          <a class="sh-link" href={customHref}>Start a custom order</a>
+        </section>
+      </div>
+    );
+
   return (
     <div class="sh-bar" data-testid="filter-bar">
       <details class="sh-filters">
-        <summary data-testid="filter-toggle">{active ? `Filter and sort (${active})` : 'Filter and sort'}</summary>
+        <summary ref={bar} data-testid="filter-toggle">{picked ? `Filter and sort (${picked})` : 'Filter and sort'}</summary>
         <div class="sh-panel">
           <div class="sh-group">
             <p class="sh-label" id="fb-type">Type</p>
@@ -181,16 +234,12 @@ export default function FilterBar(props: Props) {
               ))}
             </select>
           </div>
-          {active > 0 && (
+          {picked > 0 && (
             <a
               class="sh-link"
-              href={shop({ types: [], occasions: [], sort: state.sort }, index)}
+              href={shop({ ...base, sort: state.sort }, index)}
               data-testid="clear-all"
-              onClick={(e) => {
-                if (!ready || !plainClick(e)) return;
-                e.preventDefault();
-                go({ types: [], occasions: [], sort: state.sort });
-              }}
+              onClick={(e) => goFrom(e, { ...base, sort: state.sort })}
             >
               Clear all
             </a>
@@ -213,11 +262,7 @@ export default function FilterBar(props: Props) {
                   key={`${s.kind}-${s.slug}`}
                   class="sh-btn secondary"
                   href={shop(s.state, index)}
-                  onClick={(e) => {
-                    if (!ready || !plainClick(e)) return;
-                    e.preventDefault();
-                    go(s.state);
-                  }}
+                  onClick={(e) => goFrom(e, s.state)}
                 >
                   Remove {label(s.slug)}: {plural(s.count)}
                 </a>
@@ -225,13 +270,9 @@ export default function FilterBar(props: Props) {
             <a
               class="sh-btn"
               href={shop(empty.clearAll.state, index)}
-              onClick={(e) => {
-                if (!ready || !plainClick(e)) return;
-                e.preventDefault();
-                go(empty.clearAll.state);
-              }}
+              onClick={(e) => goFrom(e, empty.clearAll.state)}
             >
-              {active > 1 ? 'Clear all' : 'See all pieces'}: {plural(empty.clearAll.count)}
+              See all pieces
             </a>
           </div>
           <a class="sh-link" href={customHref}>Start a custom order</a>

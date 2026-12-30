@@ -33,14 +33,4 @@ test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the
   }
 });
 
-// Carried (ticket 67): needs two-filter pages that exist without JavaScript.
-test.fixme('R1P-LOOK-3 (Minor) with JavaScript off, a chip that adds a second filter still lands on a filtered list', async ({ browser }) => {
-  const ctx = await browser.newContext({ javaScriptEnabled: false });
-  const page = await ctx.newPage();
-  await page.goto('/shop/jewellery/');
-  const href = await page.locator('[data-testid="chip-occasion-raksha-bandhan"]').getAttribute('href');
-  await page.goto(href);
-  const shown = await page.locator('[data-testid="product-card"]:not([hidden])').count();
-  expect(shown, `${href} shows every piece instead of the 6 jewellery pieces`).toBe(6);
-  await ctx.close();
-});
+// R1P-LOOK-3 (JavaScript off, a chip that adds a second filter) is repaired and tested in shop-fix-device.spec.mjs, N4.

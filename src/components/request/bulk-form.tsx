@@ -108,7 +108,7 @@ const show = start({
   failed: (message) => failedMessage(message, pieces),
   send: 'Ask for a quote',
   sent: 'Quote request sent',
-  note: () => (bagNow().length ? 'Your cart is still saved on this phone.' : ''),
+  note: () => (bagNow().length ? 'Your cart is still saved on this device.' : ''),
   Fields: (field, app) => {
     const { form } = app.s;
     const full = asked(form, pieces).length > 0;

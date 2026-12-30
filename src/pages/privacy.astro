@@ -34,7 +34,7 @@ const onSite = SITE.ordering === 'site';
 
   <h2>Where it goes</h2>
   <p>{onSite ? 'Your order is kept in a private Google Sheet and emailed to us. Your pincode is sent to a public pincode service to fill in and check your city and state.' : 'We keep your order in a private Google Sheet.'} The courier gets your name, address and phone number.</p>
-  {REQUESTS_OPEN && <p>A custom or bulk request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your phone before it is sent. This removes the location and camera details in it.</p>}
+  {REQUESTS_OPEN && <p>A custom or bulk request is kept in our private Google Sheet, and its photos in our private Google Drive. Each photo is made smaller on your device before it is sent. This removes the location and camera details in it.</p>}
   {STATUS_OPEN && <p>When you check an order here, its reference and your phone number are sent to us to find it. The status page does not save them in your browser. We count wrong tries for 10 minutes, to make guessing harder.</p>}
   {PAYLINK_OPEN && <p>When you open a payment link from us, its order reference and key are sent to us to look up the amount. The payment page does not save them in your browser.</p>}
   <p>We never ask for your UPI PIN, card number or bank password.</p>
@@ -44,8 +44,8 @@ const onSite = SITE.ordering === 'site';
 
   <h2>On your device</h2>
   <p>Your cart is saved in your browser, with what you chose for a piece. The site and link that brought you here are kept while the tab is open.</p>
-  {onSite && <p>When you place an order, they also stay on your phone until that order is saved. If it is not saved, they stay until your next order. What you type in the order form is kept in this tab until your order is saved or you close the tab. We also keep a number that stops two tabs from placing the same order twice. It does not hold your details.</p>}
-  <p>After an order on this site, your browser keeps its number, amount, status and times, and whether you told us that you paid. It also keeps a code, so that you can tell us about your payment from this phone. Your name, phone number and address are not kept with it. Anyone who uses this browser can open that order. It is removed the next time you open the cart after 7 days. If you do not come back, it stays until you clear your browser.</p>
+  {onSite && <p>When you place an order, they also stay on your device until that order is saved. If it is not saved, they stay until your next order. What you type in the order form is kept in this tab until your order is saved or you close the tab. We also keep a number that stops two tabs from placing the same order twice. It does not hold your details.</p>}
+  <p>After an order on this site, your browser keeps its number, amount, status and times, and whether you told us that you paid. It also keeps a code, so that you can tell us about your payment from this device. Your name, phone number and address are not kept with it. Anyone who uses this browser can open that order. It is removed the next time you open the cart after 7 days. If you do not come back, it stays until you clear your browser.</p>
 
   {REQUESTS_OPEN && <p>The bulk form is filled with the pieces in your cart, and does not change your cart. What you send in a custom or bulk request is kept in this tab until the request is saved, you clear the page or close the tab. If you open the page again after more than 24 hours, it is removed. After the request is saved, the tab keeps only its number and how many photos arrived, until you finish. Your photos are never kept in the browser.</p>}
 

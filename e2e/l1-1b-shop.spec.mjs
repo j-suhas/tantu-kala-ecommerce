@@ -208,7 +208,7 @@ test.describe('the filter island', () => {
     const removeType = empty.getByRole('link', { name: `Remove ${t.label}: ${plural(nOcc(o))}`, exact: true });
     await expect(removeType).toHaveCount(nOcc(o) > 0 ? 1 : 0);
     if (nOcc(o) === 0) await expect(empty.getByRole('link', { name: `Remove ${t.label}` })).toHaveCount(0);
-    await expect(empty.getByRole('link', { name: `Clear all: ${plural(ALL)}`, exact: true })).toBeVisible();
+    await expect(empty.getByRole('link', { name: 'See all pieces', exact: true })).toBeVisible();
     await empty.getByRole('link', { name: `Remove ${o.label}: ${plural(nType(t))}`, exact: true }).click();
     await expect(visibleCards(page)).toHaveCount(nType(t));
     await expect(empty).toHaveCount(0);
@@ -248,7 +248,7 @@ test.describe('the filter island', () => {
 });
 
 test.describe('layout', () => {
-  for (const path of ['/shop/', `/shop/${NARROW.slug}/`, `/occasions/${(QUIET ?? BUSY).slug}/`]) {
+  for (const path of ['/shop/', `/shop/${NARROW.slug}/`, `/occasions/${BUSY.slug}/`]) {
     test(`L11B-LAYOUT ${path}: no sideways scroll at 320, 360, 412, 768; ids unique; heading order; tap targets`, async ({ page }) => {
       const report = {};
       for (const w of [320, 360, 412, 768]) {

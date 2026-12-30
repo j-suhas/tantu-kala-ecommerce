@@ -28,7 +28,7 @@ export default function PhotoField({ app, label }: { app: App; label: string }) 
         {large > 0 && <Bad>{large === 1 ? 'One photo is' : `${count(large)} are`} too large even after shrinking. Choose another, or send it on WhatsApp.</Bad>}
       </div>
       <p class="rq-small" id="rq-photos-hint">
-        Up to {MAX_PHOTOS} photos. We use them only to quote and make your order, keep them in a private folder and never publish them. Each photo is made smaller on your phone first, which also removes the location saved in it.
+        Up to {MAX_PHOTOS} photos. We use them only to quote and make your order, keep them in a private folder and never publish them. Each photo is made smaller on this device first, which also removes the location saved in it.
       </p>
     </div>
   );

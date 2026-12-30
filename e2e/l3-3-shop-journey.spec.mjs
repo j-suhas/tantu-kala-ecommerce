@@ -426,7 +426,7 @@ test.describe('the switch', () => {
       expect(site.privacy).toContain(said);
       expect(wa.privacy).not.toContain(said);
     }
-    for (const page of [site, wa]) expect(page.privacy).toContain('It also keeps a code, so that you can tell us about your payment from this phone.');
+    for (const page of [site, wa]) expect(page.privacy).toContain('It also keeps a code, so that you can tell us about your payment from this device.');
   });
   test('no page of the shop says "bag" where the site says "cart"', async ({ request }) => {
     const pages = [...(await (await request.get('/sitemap-0.xml')).text()).matchAll(/<loc>https?:\/\/[^/]+(\/[^<]*)</g)].map((m) => m[1]);
