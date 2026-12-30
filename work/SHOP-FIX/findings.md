@@ -19,7 +19,7 @@ No page error, broken link, broken picture, sideways scroll, control under 44 px
 | 7 | No sign of an unpaid order on the cart icon. |
 | 8 | The words "phone", "tap" as listed in the brief. |
 | 9 | `tsc` names `UpiPay.tsx` (2), `products.ts`, `site-data.ts`, `api-send.ts` (2), `content.ts` (2), `build.json.ts`. |
-| 10 | The test of the kept page skips itself in 1 of 6 runs on android-small ("masked"), and passes in the others. |
+| 10 | The test of the kept page skips itself in 2 of 6 runs on android-small ("masked"), and passes in the others. |
 | 11 | `make-placeholders.mjs` writes a .jpg only. |
 
 ## New faults
@@ -32,10 +32,18 @@ No page error, broken link, broken picture, sideways scroll, control under 44 px
 | N4 | Minor | JavaScript off, `/shop/rakhis/`, chip "Raksha Bandhan" | `/shop/?type=...&occasion=...` shows every piece | a page that holds what the chip says |
 | N5 | Minor | `/contact/`, "Copy", the browser refuses | Nothing happens | she is told, and can copy by hand |
 | N6 | Major | Storage blocked, "Add to cart" | "added to cart", number 1; the cart is empty | she is told, with a way to order |
-| N7 | Minor | A piece's topic chip taken off on its own page | Heading and address no longer agree (read in the code, to be tested) | the page of that address |
-| N8 | Minor | A filter chosen, then "Skip to content" | The choice may be lost (read in the code, to be tested) | it stays |
+| N7 | Minor | `/occasions/raksha-bandhan/` (it holds every piece), the chip "Raksha Bandhan" taken off | The address is `/shop/`, heading and title still say "Raksha Bandhan" | the page of that address |
+| N8 | Major | A filter chosen, then "Skip to content" (or any link inside the page) | All pieces come back while the address still names the filter | the choice stays |
+| N9 | Minor | A piece with 4 photos, three small photos pressed, Back | Back goes photo by photo, 3 presses before she leaves | Back leaves the page |
+| N10 | Minor | Keyboard: Menu open, Tab past the last link | The menu stays open over the page | it closes |
+| N11 | Minor | `/contact/`, "Copy" on iPhone | "Copied" is drawn across the edge of the button; screen readers find the word before anything was copied | the button itself says it |
 
 ## For the drawings
 
 - The message "added to cart" lies over the text at the bottom of the page.
 - "See all pieces: 26 pieces" says pieces twice.
+- iPhone, only when the page is loaded anew on Back: with the filter panel open before, the list comes back about one panel higher.
+
+Fine in all three browsers: odd addresses (`?type=` empty, twice, capitals, broken signs, `utm_`), 404, quantity 0, -3, 2.7, 1e3, 99999 and empty,
+a piece with stock 3, a piece with choices (missing, too long, right), the festival page with a running festival, menu at 844x390 with
+large text, Back to a sorted list. The custom and bulk forms were tested in a throwaway build with the switch on: 50 and 71 tests on android-small.
