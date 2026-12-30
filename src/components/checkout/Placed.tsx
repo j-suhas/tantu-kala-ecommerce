@@ -190,7 +190,7 @@ export default function Placed(props: Props) {
         <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
         {paying && (own ? <p>Your order is saved.</p> : (
           <p>
-            We can't tell from this page if you have paid. If you have, don't pay again: {view === 'pay' ? "tap I've paid" : 'message us'}.
+            We can't tell from this page if you have paid. If you have, don't pay again: {view === 'pay' ? "press I've paid" : 'message us'}.
             {tried && ' If you just tried to place another order, that one is not confirmed.'}
           </p>
         ))}
@@ -198,12 +198,12 @@ export default function Placed(props: Props) {
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
           <Notice title={failed.current?.unsure === false ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
-            {!failed.current && `You tapped “I've paid” for this order${waits ? ', and we have no answer yet' : ''}. `}
+            {!failed.current && `You pressed “I've paid” for this order${waits ? ', and we have no answer yet' : ''}. `}
             {whole(`If you have paid, please don't pay again. Try again, or message us on WhatsApp with order ${ref}.`)}
           </Notice>
         )}
         {newer && (
-          <Notice title="There is another order from this phone">
+          <Notice title="There is another order from this device">
             {whole(`Its number is ${newer}. This page is about order ${ref}. If you have already paid for ${ref}, please don't pay again.`)}
           </Notice>
         )}
@@ -245,7 +245,7 @@ export function Unreadable({ onLeave }: { onLeave: () => void }) {
   return (
     <div class="co-narrow" data-testid="order-unreadable">
       <h1 id={HEADING} tabIndex={-1}>We can't read your last order</h1>
-      <p>This phone kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
+      <p>This device kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
       <WhatsApp href={whatsappLink('Hello, I placed an order on your site, but the page can no longer show it. Can you check it for me?')} testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
       <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your cart</button>
     </div>

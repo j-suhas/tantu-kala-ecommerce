@@ -6,6 +6,7 @@ import { LEGAL } from '../../config/legal.mjs';
 import { SITE } from '../../config/site.mjs';
 import { whatsappLink } from '../../lib/whatsapp';
 import { canPay, payeeText } from '../checkout/pay';
+import NotLoaded from '../checkout/NotLoaded.astro';
 import Opening from './Opening';
 import type { PayShop } from './PayLinkApp';
 import { WORDS, question } from './view';
@@ -26,18 +27,16 @@ const shop: PayShop = {
       <div class="pl-page co-narrow">
         <h1>{WORDS.pay[0]}</h1>
         <p>This page needs JavaScript to show your amount. Message us on WhatsApp and we will help you pay.</p>
-        <a class="co-btn" href={whatsappLink('Hello, I have a payment link, but the page does not work on my phone. Can you help me pay?')} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+        <a class="co-btn" href={whatsappLink('Hello, I have a payment link, but the page does not work for me. Can you help me pay?')} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
       </div>
     </div>
   </noscript>
   <div class="wrap co-page" id="paylink" data-shop={JSON.stringify(shop)}><Opening /></div>
-  <div class="wrap co-page" id="paylink-failed" hidden>
-    <div class="pl-page co-narrow" role="alert">
-      <h1>This page did not load</h1>
-      <p>Check your connection, then tap the link in our WhatsApp message again. If you have already paid, or your app says pending, do not pay again. Message us.</p>
-      <a class="co-btn" href={whatsappLink(question('none'))} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
-    </div>
-  </div>
+  <NotLoaded app="paylink" page="pl-page" hasKey>
+    <h1>This page did not load</h1>
+    <p>Check your connection, then open the link in our WhatsApp message again. If you have already paid, or your app says pending, do not pay again. Message us.</p>
+    <a class="co-btn" href={whatsappLink(question('none'))} target="_blank" rel="noopener noreferrer">Message us on WhatsApp</a>
+  </NotLoaded>
 </TransactionalLayout>
 
 <style>

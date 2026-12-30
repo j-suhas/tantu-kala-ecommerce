@@ -1,0 +1,38 @@
+---
+/**
+ * Stands in place of `#<app>` when the script of that page is lost or does not come: only something in the page itself can say
+ * so. If the script comes after all, it sends `ready` to `#<app>` and the page goes on. `hasKey`: the address holds a key
+ * (R-24). It then goes out of the address, stays in the memory of the page for a late script, and goes when she leaves.
+ */
+interface Props { app: string; hasKey?: boolean; page?: string; }
+const { app, hasKey, page } = Astro.props;
+---
+<div class="wrap co-page" id={`${app}-failed`} data-app={app} data-key={hasKey} hidden>
+  <div class:list={[page, 'co-narrow']} role="alert"><slot /></div>
+</div>
+<script is:inline>
+  (() => {
+    const box = document.currentScript.previousElementSibling;
+    const app = document.getElementById(box.dataset.app);
+    let ready = false;
+    const lost = () => {
+      if (ready || app.hidden) return;
+      app.hidden = true;
+      box.hidden = false;
+      if (box.dataset.key === undefined) return;
+      if (location.hash) app.address = { hash: location.hash, search: location.search };
+      history.replaceState(null, '', location.pathname);
+      window.onhashchange = () => location.reload();
+    };
+    app.addEventListener('ready', () => {
+      ready = true;
+      app.hidden = false;
+      box.hidden = true;
+      window.onhashchange = null;
+    });
+    addEventListener('error', (e) => e.target.tagName === 'SCRIPT' && lost(), true);
+    addEventListener('unhandledrejection', lost);
+    addEventListener('pagehide', () => delete app.address);
+    setTimeout(lost, 15000);
+  })();
+</script>

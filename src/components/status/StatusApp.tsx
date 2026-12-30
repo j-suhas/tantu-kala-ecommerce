@@ -263,7 +263,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
           {field('phone', 'Phone (WhatsApp)', 'The number you ordered with. We use it only to match it with this order.', {
             type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', enterkeyhint: 'go',
           })}
-          <button class="co-btn" type="submit" data-testid="check" disabled={!ready} {...state}>{button('Check status')}</button>
+          <button class="co-btn" type="submit" data-testid="check" disabled={!ready} {...state}>{ready ? button('Check status') : 'Loading the form'}</button>
         </form>
         <Ask about={problem && asked.ref} />
         <p class="co-unseen" role="status" data-testid="said">{s.said && <span key={s.answers}>{s.said}</span>}</p>

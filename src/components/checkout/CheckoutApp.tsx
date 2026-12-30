@@ -36,7 +36,7 @@ import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
 import type { Order } from './record';
 import { dropSource, orderSource } from './source';
 import { SAVED_KEY, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
-import { moved, tooSoon } from './taps';
+import { fingerOf, moved, tooSoon } from './taps';
 import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
 
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
@@ -53,6 +53,13 @@ let orderScreens: typeof import('./Placed') | undefined;
 let loading: Promise<void> | undefined;
 const loadOrderScreens = () =>
   (loading ??= import('./Placed').then((m) => void (orderScreens = m)).catch(() => void (loading = undefined)));
+/** The number of the unpaid order she left for the cart. In this tab the cart then stays, also after a load; the cart links to the order. */
+const wentBack = slot('sessionStorage', 'tk_left_order_v2');
+const probe = slot('localStorage', 'tk_probe');
+/** A browser that stores nothing: what she put into the cart on another page is not here. */
+const storesNothing = () => !probe.set(1) || probe.clear();
+/** The press of a key, beside the presses of fingers. */
+const KEY = -1;
 /** Which of city and state came from the pincode: `{ city: true }`. Beside the draft in this tab, nothing personal. */
 const looked = slot('sessionStorage', 'tk_checkout_looked_v2');
 
@@ -147,7 +154,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       focus.current = PROBLEM;
     }
     return {
-      screen: result === 'other' ? next('empty', bag) : first.state,
+      screen: result === 'other' || (first.state === 'placed' && wentBack.get() === first.order?.ref) ? next('empty', bag) : first.state,
       own: result === 'same' && first.order ? { ref: first.order.ref, items: [] } : null, newer: null, stuck: false,
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !first.order && !!lastRecord.get(),
       order: first.order, lines, form, typedCode: form.offerCode ?? '',
@@ -165,8 +172,10 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   /** The total on the page, and the one that stood there when the press on "Place order" began. */
   const shown = useRef<number | null>(null);
   const pressed = useRef<{ total: number | null; early: boolean }>();
+  /** The same for each finger that is down: another one, or a key, says nothing about it. */
+  const presses = useRef(new Map<number, typeof pressed.current>()).current;
   const view = useRef<string>();
-  const press = (early: boolean) => void (pressed.current = { total: shown.current, early });
+  const press = (by: number, early: boolean) => void presses.set(by, { total: shown.current, early });
   const set = (patch: Partial<Now>) => {
     ref.current = { ...ref.current!, ...patch };
     draw(0);
@@ -431,7 +440,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
     const typed = now.typedCode.trim();
     if (typed.toUpperCase() !== (now.form.offerCode ?? '').toUpperCase()) {
-      return showProblem({ fields: ['offerCode'] }, { errors: { offerCode: 'Tap Apply to use this code, or clear the field.' } });
+      return showProblem({ fields: ['offerCode'] }, { errors: { offerCode: 'Press Apply to use this code, or clear the field.' } });
     }
     enter();
     const built = buildOrder({ lines, products, form: ref.current!.form, totals: fresh, giftMessageMax: settings.giftMessage.maxLength });
@@ -465,6 +474,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   /** From the screens of an order to the bag. The order stays on this phone, and the bag links to it. */
   function leaveOrder() {
+    wentBack.set(s.order?.ref);
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
@@ -550,6 +560,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       type="button"
       data-testid="last-order"
       onClick={() => {
+        wentBack.clear();
         focus.current = HEADING;
         set({ screen: 'placed' }); // that screen looks at the time itself
       }}
@@ -588,6 +599,12 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       <div class="co-narrow" data-testid="bag-empty">
         <h1 id={HEADING} tabIndex={-1}>Your cart is empty</h1>
         {problem}
+        {storesNothing() && (
+          <>
+            <Notice title="This browser does not keep a cart">If you added pieces, they are not here. Open the shop in another browser, or tell us on WhatsApp what you would like.</Notice>
+            <WhatsApp href={whatsappLink('Hello, I would like to order, but my browser does not keep the cart.')} testid="no-storage">Order on WhatsApp</WhatsApp>
+          </>
+        )}
         <p>Each piece is made to order. Pick one, or tell us what you have in mind.</p>
         <a class="co-btn" href="/shop/">See all pieces</a>
         <a class="co-btn co-btn-second" href="/contact/#custom">Start a custom order</a>
@@ -622,7 +639,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     <form method="post" noValidate onSubmit={place} onKeyDown={onKeyDown} data-testid="checkout">
       <h1 id={HEADING} tabIndex={-1}>Your cart</h1>
       {oldOrder}
-      {!onSite && <Notice title="Ordering on the site is paused">Your cart is saved on this phone. Send it to us on WhatsApp to order.</Notice>}
+      {!onSite && <Notice title="Ordering on the site is paused">Your cart is saved on this device. Send it to us on WhatsApp to order.</Notice>}
       <div class="co-grid">
         <fieldset disabled={placing}>
           <legend class="co-unseen">Your cart and details</legend>
@@ -667,10 +684,15 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                   disabled={!placing && (blocked || !totals.ok)}
                   aria-disabled={placing || undefined}
                   aria-busy={placing || undefined}
-                  onPointerDown={() => press(tooSoon())}
-                  onPointerCancel={() => void (pressed.current = undefined)} // it became a scroll
-                  onKeyDown={(e) => !e.repeat && press(false)}
-                  onClick={(e) => e.detail > 1 && e.preventDefault()} // the second half of a double tap is not a new press
+                  onPointerDown={(e) => press(e.pointerId, tooSoon())}
+                  onPointerCancel={(e) => presses.delete(e.pointerId)} // it became a scroll
+                  onKeyDown={(e) => !e.repeat && press(KEY, false)}
+                  onClick={(e) => {
+                    if (e.detail > 1) return e.preventDefault(); // the second half of a double tap is not a new press
+                    const by = e.detail ? fingerOf(e) : KEY;
+                    pressed.current = presses.get(by);
+                    presses.delete(by);
+                  }}
                 >
                   {placing ? <><span class="co-spin" aria-hidden="true" /> Placing your order</> : totals.ok && !blocked ? `Place order for ${inr(totals.total!)}` : 'Place order'}
                 </button>

@@ -8,6 +8,7 @@ import { SITE } from '../../config/site.mjs';
 import { deliveryEstimate } from '../../lib/delivery';
 import { whatsappLink } from '../../lib/whatsapp';
 import { festivals } from '../campaign/view';
+import NotLoaded from './NotLoaded.astro';
 import { payeeText } from './pay';
 import { checkoutProducts } from './shop-data';
 import type { Shop } from './view';
@@ -53,6 +54,12 @@ const ask = whatsappLink('Hello, I would like to order from your shop.');
       <a class="co-link" href={ask}>Not loading? Order on WhatsApp</a>
     </form>
   </div>
+  <NotLoaded app="checkout">
+    <h1>Your cart did not load</h1>
+    <p>Check your connection, then load the page again. Or message us on WhatsApp and we will take your order there.</p>
+    <a class="co-btn" href="/cart/">Load the page again</a>
+    <a class="co-btn co-btn-second" href={ask}>Order on WhatsApp</a>
+  </NotLoaded>
   <script>
     import '../../scripts/entry'; // this page has the short layout, without site.ts
     import './old-order';

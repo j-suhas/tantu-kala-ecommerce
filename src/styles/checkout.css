@@ -147,10 +147,15 @@
   :global(.co-page h1) { font-size: min(var(--text-h1), 15vw); } /* large text: no word breaks in the middle */
 }
 @media (min-width: 1024px) {
+  :global(.co-page h2) { font-size: 1.5rem; }
+}
+/* Tablets and computers, not a phone on its side. */
+@media (min-width: 1024px), (min-width: 768px) and (min-height: 500px) {
   :global(.co-desk) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s5); align-items: start; }
   :global(.co-desk > * + *) { margin-top: 0; }
-  :global(.co-page h2) { font-size: 1.5rem; }
-  :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s7); align-items: start; }
+  :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 36vw, 360px); gap: clamp(var(--s5), 4.6875vw, var(--s7)); align-items: start; }
+  /* The total and "Place order" stay beside the form. On a low screen the top of the box goes out of view, not the button. */
+  :global(.co-side) { position: sticky; top: min(var(--s4), calc(100vh - 42rem)); }
 }
 @media (max-width: 339px) {
   :global(.co-notice .co-link) { margin-left: calc(-1.25rem - var(--s3)); } /* under the icon: room for a long word in large text */

@@ -14,7 +14,7 @@ export function useTapGuard(): void {
   // a double tap must not take the focus away either.
   useLayoutEffect(() => {
     const stop = (e: MouseEvent) => {
-      if (!e.detail || !tooSoon()) return;
+      if (!e.detail || !tooSoon(e)) return;
       e.preventDefault();
       if (e.type === 'click') e.stopPropagation();
     };

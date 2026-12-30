@@ -4,6 +4,7 @@
 // sends no referrer (R-24).
 import TransactionalLayout from '../../layouts/TransactionalLayout.astro';
 import { whatsappLink } from '../../lib/whatsapp';
+import NotLoaded from '../checkout/NotLoaded.astro';
 import StatusApp from './StatusApp';
 ---
 <TransactionalLayout title="Order status" description="See where your order is, with its reference and your phone number.">
@@ -18,6 +19,12 @@ import StatusApp from './StatusApp';
     </div>
   </noscript>
   <div class="wrap co-page" id="status"><StatusApp /></div>
+  <NotLoaded app="status" page="os-page">
+    <h1>Order status</h1>
+    <p>This page did not load completely. Check your connection, then load the page again. Or ask us on WhatsApp, with your order reference.</p>
+    <a class="co-btn" href="/order-status/">Load the page again</a>
+    <a class="co-btn co-btn-second" href={whatsappLink('Hello, I would like to know the status of my order.')} target="_blank" rel="noopener noreferrer">Ask us on WhatsApp</a>
+  </NotLoaded>
 </TransactionalLayout>
 
 <style>
