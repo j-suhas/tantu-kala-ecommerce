@@ -24,3 +24,5 @@ btn?.addEventListener('click', async () => {
     if (address) getSelection()?.selectAllChildren(address);
   }
 });
+
+export {};

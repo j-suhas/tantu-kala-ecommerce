@@ -61,6 +61,10 @@ export default function FilterBar(props: Props) {
   const holds = (next: ShopState) =>
     topic.every((slug) => [...next.types, ...next.occasions].includes(slug)) && applyFilters(catalog, next).every((p) => scope.current.has(p.slug));
 
+  /** A step for Back and Forward: the choice, and the page that made it. */
+  const page = shop(base, index);
+  const step = (choice: ShopState) => ({ tkShop: choice, page });
+
   function put(next: ShopState) {
     now.current = next;
     setWhy('');
@@ -73,7 +77,7 @@ export default function FilterBar(props: Props) {
       window.location.assign(shop(next, index));
       return;
     }
-    window.history.pushState({ tkShop: next }, '', shop(next, index));
+    window.history.pushState(step(next), '', shop(next, index));
     put(next);
   }
   /** The same, for a button that goes away with the press: the focus stays at the filter. */
@@ -96,15 +100,16 @@ export default function FilterBar(props: Props) {
     const fromQuery = window.location.search ? parseShopQuery(window.location.search, index).state : null;
     const start = !fromQuery ? base : pageIsShopRoot ? fromQuery : { ...base, sort: fromQuery.sort };
     if (start.sort === 'new' && !canNew) start.sort = 'featured'; // an old link, and no piece has a date any more
-    window.history.replaceState({ tkShop: start }, '');
+    window.history.replaceState(step(start), '');
     put(start);
     setReady(true);
     const onPop = (e: PopStateEvent) => {
       const next = e.state?.tkShop;
       // A link inside the page ("Skip to content") makes a step without a choice of its own.
-      if (!next) window.history.replaceState({ tkShop: now.current }, '');
-      // Loaded again since then, the page can be another one than that step was made on.
-      else if (!holds(next)) window.location.reload();
+      if (!next) window.history.replaceState(step(now.current), '');
+      // The step was made on another page than this one, which was loaded since then. The load writes the step anew, so
+      // it happens once.
+      else if (e.state.page !== page) window.location.reload();
       else put(next);
     };
     window.addEventListener('popstate', onPop);
@@ -261,7 +266,7 @@ export default function FilterBar(props: Props) {
               href={shop(empty.clearAll.state, index)}
               onClick={(e) => goFrom(e, empty.clearAll.state)}
             >
-              {active > 1 ? 'Clear all' : 'See all pieces'}: {plural(empty.clearAll.count)}
+              See all pieces
             </a>
           </div>
           <a class="sh-link" href={customHref}>Start a custom order</a>

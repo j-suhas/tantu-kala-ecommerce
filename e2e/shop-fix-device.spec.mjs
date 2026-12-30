@@ -111,11 +111,60 @@ test.describe('filter and sort', () => {
     await expect(page.locator('main h1')).toHaveText('Shop');
   });
 
+  test('N1: the same from the page of a topic, and Forward again', async ({ page }) => {
+    const heading = page.locator('main h1');
+    await openShop(page, `/shop/${FEW.slug}/`);
+    const topic = await heading.innerText();
+    await page.getByTestId('sort').selectOption('price-asc');
+    await expect(page).toHaveURL(/\/shop\/\?/);
+    await page.reload();
+    await ready(page);
+    await expect(heading).toHaveText('Shop');
+    let loads = 0;
+    page.on('load', () => loads++);
+    await page.goBack();
+    await expect(page).toHaveURL(new RegExp(`/shop/${FEW.slug}/$`));
+    await expect(heading).toHaveText(topic);
+    await expect(toggle(page)).toHaveText('Filter and sort');
+    await expect(cards(page)).toHaveCount(inType(FEW));
+    await page.waitForTimeout(700);
+    expect(loads, 'loaded once, no loop').toBe(1);
+    await page.goForward();
+    await expect(page).toHaveURL(/sort=price-asc/);
+    await expect(heading).toHaveText('Shop');
+    await expect(cards(page)).toHaveCount(inType(FEW));
+    await page.waitForTimeout(700);
+    expect(loads, 'loaded once more, no loop').toBe(2);
+  });
+
+  test('3: an empty occasion page fits 320 px, also with large text; headings in order; every control 44 px', async ({ page }) => {
+    test.skip(!NONE.length, 'every occasion has pieces');
+    for (const o of NONE)
+      for (const size of [16, 32]) {
+        await page.setViewportSize({ width: 320, height: 700 });
+        await page.goto(`/occasions/${o.slug}/`);
+        await ready(page);
+        await page.addStyleTag({ content: `html { font-size: ${size}px !important; }` });
+        const seen = await page.evaluate(() => ({
+          wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
+          levels: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => Number(h.tagName[1])),
+          small: [...document.querySelectorAll('main a, main button, main summary')]
+            .map((e) => [e.textContent.trim(), e.getBoundingClientRect()])
+            .filter(([, b]) => b.width < 43.5 || b.height < 43.5)
+            .map(([text]) => text),
+        }));
+        expect(seen.wide, `${o.slug}, text ${size}`).toBeLessThanOrEqual(0);
+        expect(seen.small, `${o.slug}, text ${size}`).toEqual([]);
+        expect(seen.levels[0]).toBe(1);
+        seen.levels.forEach((l, i) => i && expect(l - seen.levels[i - 1], `headings ${seen.levels}`).toBeLessThanOrEqual(1));
+      }
+  });
+
   test('N2: after a button of the empty list the focus stays at the filter', async ({ page }) => {
     test.skip(!NONE.length, 'every occasion has pieces');
     await page.goto(`/shop/?type=${FEW.slug}&occasion=${NONE[0].slug}`);
     await ready(page);
-    await page.getByTestId('empty-state').getByRole('link', { name: 'Clear all' }).click();
+    await page.getByTestId('empty-state').getByRole('link', { name: 'See all pieces', exact: true }).click();
     await expect(cards(page)).toHaveCount(ALL);
     await expect(toggle(page)).toBeFocused();
   });
@@ -220,8 +269,34 @@ test.describe('add to cart', () => {
     });
     await page.goto(path(p));
     await add(page).click();
-    await expect(page.locator('#toast')).toHaveText('This browser cannot keep a cart.');
+    await expect(page.locator('#toast')).toHaveText('This browser could not keep this piece.');
     await expect(help(page)).toBeVisible();
+    await expect(count(page)).toBeHidden(); // the cart page would be empty
+    await expect(page.getByTestId('cart-link')).toHaveAttribute('aria-label', 'Cart');
+  });
+
+  test('N6: storage is full: the older cart stays, the new piece is not called "added"', async ({ page }) => {
+    const [p, old] = onSale(2);
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (key, value) {
+        if (window.full && String(value).length > (this.getItem(key) ?? '').length) throw new DOMException('full', 'QuotaExceededError');
+        return set.call(this, key, value);
+      };
+    });
+    await page.goto('/robots.txt');
+    for (const lines of [[{ slug: old.slug, qty: 2 }], [{ slug: old.slug, qty: 2 }, { slug: p.slug, qty: 9 }]]) {
+      await page.evaluate((v) => { window.full = false; localStorage.setItem('tk_cart_v2', JSON.stringify(v)); }, lines);
+      await page.goto(path(p));
+      await expect(add(page)).toBeEnabled();
+      await page.evaluate(() => (window.full = true));
+      await add(page).click();
+      await expect(page.locator('#toast')).toHaveText('This browser could not keep this piece.');
+      await expect(help(page)).toBeVisible();
+      await expect(add(page)).toHaveText('Add to cart');
+      await expect(count(page)).toHaveText(String(lines.reduce((n, l) => n + l.qty, 0)));
+      expect(await stored(page)).toEqual(lines);
+    }
   });
 });
 
@@ -242,11 +317,11 @@ test.describe('7: the cart icon', () => {
   test('an unpaid order: a dot, and the name of the link says it, also next to a number', async ({ page }) => {
     await show(page, order());
     await expect(dot(page)).toBeVisible();
-    await expect(link(page)).toHaveAttribute('aria-label', 'Cart, one order not paid yet');
+    await expect(link(page)).toHaveAttribute('aria-label', 'Cart, one order to finish');
     const [p] = onSale();
     await page.goto(path(p));
     await page.locator('#add-btn').click();
-    await expect(link(page)).toHaveAttribute('aria-label', 'Cart, 1 item, one order not paid yet');
+    await expect(link(page)).toHaveAttribute('aria-label', 'Cart, 1 item, one order to finish');
     await expect(dot(page)).toBeVisible();
     // It leads to the pay screen.
     await link(page).click();

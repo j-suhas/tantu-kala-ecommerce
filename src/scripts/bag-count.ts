@@ -12,8 +12,9 @@ function show() {
   badge.textContent = String(n);
   badge.hidden = n === 0;
   if (dot) dot.hidden = !unpaid;
+  // "To finish": she may have paid and not come back, so it must not ask for a payment.
   // A label replaces the link's text for screen readers, so it has to carry the count and the dot.
-  link?.setAttribute('aria-label', ['Cart', n && `${n} item${n === 1 ? '' : 's'}`, unpaid && 'one order not paid yet'].filter(Boolean).join(', '));
+  link?.setAttribute('aria-label', ['Cart', n && `${n} item${n === 1 ? '' : 's'}`, unpaid && 'one order to finish'].filter(Boolean).join(', '));
 }
 
 /** The code that checks the record is large, so it comes only on a device that has a recent order. */

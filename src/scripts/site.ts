@@ -47,11 +47,12 @@ document.addEventListener('click', (e) => {
   // Pressed again while it says "Added" (a double press, or Enter held down): still the same press.
   if (btn.dataset.added) return again(btn);
   bag
-    .then(({ addToBag, isKept }) => {
-      if (!addToBag(btn)) return;
-      if (!isKept()) {
+    .then(({ addToBag }) => {
+      const result = addToBag(btn);
+      if (result === 'choice') return;
+      if (result === 'lost') {
         if (help) help.dataset.state = 'on';
-        return showToast('This browser cannot keep a cart.');
+        return showToast('This browser could not keep this piece.');
       }
       showToast('added to cart', btn.dataset.name);
       btn.dataset.added = btn.textContent!;
