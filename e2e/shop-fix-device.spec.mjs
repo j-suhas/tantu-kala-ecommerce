@@ -111,6 +111,33 @@ test.describe('filter and sort', () => {
     await expect(page.locator('main h1')).toHaveText('Shop');
   });
 
+  test('N1: Back before the filter is ready, on a slow phone', async ({ page }) => {
+    await openShop(page);
+    await page.getByTestId(`chip-type-${FEW.slug}`).click();
+    await expect(cards(page)).toHaveCount(inType(FEW));
+    let release;
+    const held = new Promise((r) => (release = r));
+    let waiting = 0;
+    await page.route(/FilterBar[^/]*\.js/, async (route) => {
+      waiting++;
+      await held;
+      await route.continue();
+    });
+    await page.reload({ waitUntil: 'commit' });
+    await expect(page.locator('main h1')).not.toHaveText('Shop');
+    await expect.poll(() => waiting).toBeGreaterThan(0);
+    await page.evaluate(() => history.back());
+    await expect(page).toHaveURL(/\/shop\/$/);
+    let loads = 0;
+    release();
+    await expect(page.locator('main h1')).toHaveText('Shop');
+    await expect(cards(page)).toHaveCount(ALL);
+    await ready(page);
+    page.on('load', () => loads++);
+    await page.waitForTimeout(700);
+    expect(loads, 'no loop').toBe(0);
+  });
+
   test('N1: the same from the page of a topic, and Forward again', async ({ page }) => {
     const heading = page.locator('main h1');
     await openShop(page, `/shop/${FEW.slug}/`);

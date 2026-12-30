@@ -90,6 +90,12 @@ export default function FilterBar(props: Props) {
 
   // Once: find the cards, read the URL, listen for Back and Forward.
   useEffect(() => {
+    // Back was pressed before this ran: the address has moved on, the page has not. After the load they are the same.
+    const loaded = performance.getEntriesByType('navigation')[0]?.name;
+    if (loaded && new URL(loaded).pathname !== window.location.pathname) {
+      window.location.reload();
+      return;
+    }
     const found = document.querySelectorAll<HTMLElement>('[data-shop-grid] [data-slug]');
     found.forEach((el) => {
       nodes.current.set(el.dataset.slug!, el);
