@@ -569,8 +569,15 @@ if (process.env.VITEST) {
  * only the start of one, and the script refuses that (R-37).
  */
 export const tinyPhoto = (n = 1) => {
-  const start = 'ffd8' + 'ffe000104a46494600010100000100010000' + 'ffc0000b080010001001011100' + 'ffda0008010100003f00';
-  return Buffer.concat([Buffer.from(start, 'hex'), Buffer.from([1 + ((n >> 14) & 127), (n >> 7) & 127, n & 127]), Buffer.from('ffd9', 'hex')]).toString('base64');
+  const parts = [
+    [0xff, 0xd8],
+    [0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0], // JFIF
+    [0xff, 0xc0, 0, 11, 8, 0, 16, 0, 16, 1, 1, 0x11, 0], // 16 by 16, one colour
+    [0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0], // the picture starts
+    [1 + ((n >> 14) & 127), (n >> 7) & 127, n & 127],
+    [0xff, 0xd9],
+  ];
+  return Buffer.from(parts.flat()).toString('base64');
 };
 /** The photo of an example of the contract, made whole. Anything else stays as it is. */
 export const wholePhoto = (text) => (text.startsWith('/9j/') ? tinyPhoto(Buffer.from(text, 'base64').at(-1)) : text);
