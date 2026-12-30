@@ -24,6 +24,11 @@ function dailyJob() {
     CUSTOMERS_FAILED: function () {
       uncountOrders_(startedAt, words, notes);
     },
+    OLD_CODE_FAILED: function () {
+      if (!hasOldCode_()) return;
+      words.push('OLD_CODE');
+      notes.push('This copy has an old Code.gs again, which can take orders of the old shop too. ' + NEW_CODE_);
+    },
     DIGEST_FAILED: function () {
       sendDigest_(notes);
     },
@@ -139,24 +144,32 @@ function expireSome_(tab, tried, words, notes) {
 }
 
 /**
- * The request of each expired quote, also of one that was closed on another day: then a fault came in between.
+ * The request of each quote that is over, also of one that was closed on another day: then a fault came in between.
+ * Expired: nobody paid in time. Cancelled by hand: Declined, unless another order of this request still counts.
  * A request that is not Quoted any more stays as it is.
  */
 function expireRequests_(words, notes) {
-  const expired = {};
+  const next = {};
   const isDone = inLock_(NUMBERS_.lockWaitSeconds * 1000, function () {
-    const quoted = readRows_(openTab_('Requests'), ['status', 'orderRef']).filter(function (row) {
+    const quoted = readRows_(openTab_('Requests'), ['id', 'status', 'orderRef']).filter(function (row) {
       return row.status === 'Quoted' && row.orderRef !== '';
     });
     if (quoted.length === 0) return true;
-    readRows_(openTab_('Orders'), ['ref', 'status']).forEach(function (row) {
-      if (row.status === 'Expired') expired[row.ref] = true;
+    const orders = readRows_(openTab_('Orders'), ['ref', 'key', 'status']);
+    orders.forEach(function (row) {
+      if (row.status === 'Expired') next[row.ref] = 'Expired';
+      if (row.status === 'Cancelled') next[row.ref] = 'Declined';
     });
     quoted.forEach(function (row) {
-      if (!own_(expired, row.orderRef)) return;
-      expired[row.orderRef] = false; // once
+      const to = own_(next, row.orderRef);
+      // A new price cancels the old order. When that run broke off, the request still has the old reference.
+      const isAlive = to === 'Declined' && ordersOf_(orders, row.id).some(function (order) {
+        return order.status !== 'Cancelled';
+      });
+      if (!to || isAlive) return;
+      next[row.orderRef] = ''; // once
       const name = safeRef_({ ref: row.orderRef, row: row.row }).replace('the order in row', 'the order in Requests, row');
-      const text = setRequest_(row.orderRef, ['Quoted'], 'Expired', name);
+      const text = setRequest_(row.orderRef, ['Quoted'], to, name);
       if (!text) return;
       words.push('REQUEST_NOT_SET');
       notes.push(text);

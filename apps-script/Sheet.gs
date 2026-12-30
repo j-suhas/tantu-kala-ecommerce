@@ -77,6 +77,15 @@ function hasRightColumns_(sheet, name) {
   });
 }
 
+/** Every tab that has cells, also those of the owner. A chart on a sheet of its own has none, and Google refuses to read it. */
+function tabsWithCells_() {
+  return SpreadsheetApp.getActiveSpreadsheet()
+    .getSheets()
+    .filter(function (sheet) {
+      return sheet.getType() === SpreadsheetApp.SheetType.GRID;
+    });
+}
+
 /** A tab that is there and has the right columns. Otherwise the setup is not done: refuse, write nothing. */
 function openTab_(name) {
   const sheet = SpreadsheetApp.getActiveSpreadsheet().getSheetByName(name);

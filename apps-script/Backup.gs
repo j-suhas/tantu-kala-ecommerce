@@ -153,8 +153,7 @@ function goneOrders_(last, refs) {
 function fewerOrdersLines_() {
   const last = backedUpOrders_();
   const before = Math.max(last.count || 0, last.before || 0);
-  const refs = SpreadsheetApp.getActiveSpreadsheet()
-    .getSheets()
+  const refs = tabsWithCells_()
     .reduce(function (all, sheet) {
       const rows = sheet.getLastRow();
       if (!ORDER_TABS_.test(sheet.getName()) || rows < 2) return all;
@@ -251,8 +250,7 @@ function backupFolder_() {
  */
 function tabsToKeep_() {
   SpreadsheetApp.flush();
-  const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
-  return sheets
+  return tabsWithCells_()
     .filter(function (sheet) {
       return !NOT_IN_BACKUP_.test(sheet.getName());
     })

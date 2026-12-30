@@ -172,8 +172,19 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       };
       return api;
     };
+    // A chart on a sheet of its own has a name and no cells.
+    if (s.chart) {
+      const only = { __sheet: s, getName: () => s.name, getType: () => 'OBJECT' };
+      return new Proxy(only, {
+        get: (t, k) => {
+          if (k in t || typeof k === 'symbol') return t[k];
+          throw new Error(`harness: ${String(k)} is not possible on a sheet of the type OBJECT`);
+        },
+      });
+    }
     return {
       __sheet: s,
+      getType: () => 'GRID',
       getName: () => s.name,
       setName: (n) => {
         if (g.sheets.some((x) => x !== s && x.name === n)) throw new Error('harness: tab name is taken');
@@ -264,6 +275,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => book,
+      SheetType: { GRID: 'GRID', OBJECT: 'OBJECT', DATASOURCE: 'DATASOURCE' },
       flush: () => (op('flush'), memory?.clear()),
       newDataValidation: () => {
         const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) };
@@ -544,6 +556,17 @@ export const example = (file, id) => {
   if (!found) throw new Error(`no example "${id}" in ${file}`);
   return found;
 };
+
+/**
+ * A whole JPEG of 16 by 16 as base64, another one for each n up to 2,097,151. The photo in the examples of the contract is
+ * only the start of one, and the script refuses that (R-37).
+ */
+export const tinyPhoto = (n = 1) => {
+  const start = 'ffd8' + 'ffe000104a46494600010100000100010000' + 'ffc0000b080010001001011100' + 'ffda0008010100003f00';
+  return Buffer.concat([Buffer.from(start, 'hex'), Buffer.from([1 + ((n >> 14) & 127), (n >> 7) & 127, n & 127]), Buffer.from('ffd9', 'hex')]).toString('base64');
+};
+/** The photo of an example of the contract, made whole. Anything else stays as it is. */
+export const wholePhoto = (text) => (text.startsWith('/9j/') ? tinyPhoto(Buffer.from(text, 'base64').at(-1)) : text);
 
 /** Shows every call to a Google service to `p.hook`, before and after it. */
 export function probe(s) {

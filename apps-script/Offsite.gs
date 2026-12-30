@@ -502,13 +502,18 @@ function pieceWords_(draft, priced, run) {
 
 /* ------------------------------ Saving ------------------------------ */
 
-/** { text } when the order is in the Sheet, { notice } to show the last window again. A fault never costs what she typed. */
-function saveDraft_(ui, draft, priced, run) {
+/**
+ * { text } when the order is in the Sheet, { notice } to show the last window again. A fault never costs what she typed.
+ * approved: the reference of the twin she knows of, when this is not the first look.
+ */
+function saveDraft_(ui, draft, priced, run, approved) {
+  let known = approved || '';
+  let isNews = false;
   try {
     const twin = findTwin_(draft, priced.amounts.total);
     // The Sheet was read just now: what a try before this one did is known.
     draft.isTried = false;
-    if (twin && !twin.isMine && !isOneMore_(ui, twin)) {
+    if (twin && !twin.isMine && twin.ref !== known && !isOneMore_(ui, twin)) {
       return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twin.ref + '.' };
     }
     const work = draftWork_(draft, priced, run, new Date());
@@ -516,11 +521,19 @@ function saveDraft_(ui, draft, priced, run) {
     if (twin && twin.isMine) {
       return { text: twin.ref + ' was saved at the first try, \u20b9' + twin.total + '. What changed after that is not in it. Correct its row, or for another total set it to Cancelled and log a new order.' };
     }
+    known = twin ? twin.ref : '';
+    // Another window can have saved it since that look, and nobody asked her about that one yet.
+    work.lastLook = function () {
+      const last = findTwin_(draft, priced.amounts.total);
+      isNews = Boolean(last) && last.ref !== known;
+      if (isNews) throw new Error('one more look');
+    };
     draft.isTried = true;
     const row = createOnce_(work, run);
     draft.isTried = false;
     return { text: savedWords_(row) };
   } catch (err) {
+    if (isNews) return saveDraft_(ui, draft, priced, run, known); // nothing is written yet: look and ask again
     if (err && err.reply) {
       draft.isTried = false; // every refusal comes before the row is written
       if (err.name === 'PRICE') return { notice: 'Nothing was saved: the price in the shop changed just now. Look at the new total.' };

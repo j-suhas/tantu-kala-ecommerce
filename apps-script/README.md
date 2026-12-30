@@ -230,6 +230,9 @@ from this order, with no paid orders? Correct `phone` there too. Otherwise **Era
 | the same price and delivery (Enter twice) | the order stays, with the same link and a new last day. An `Expired` one is open again |
 | another price or delivery | the old order becomes `Cancelled` and its link shows no amount. There is a new order with a new link: send that one |
 
+**No order after all?** Set the order to `Cancelled`. The next morning its request is `Declined` too. Does the customer want it later? Set the request
+to `New` and choose **Quote a request** again.
+
 An order that is paid keeps its price, so the window refuses it. For something more, choose **Log off-site order**. If the customer says it is
 paid, look in your UPI app and choose **Mark paid**. No money there? Set the order to `Placed`, then quote again.
 
@@ -448,10 +451,12 @@ If a job fails, Google sends an email about it to the account that set it up, an
 | `EXPIRE_FAILED`, `EXPIRE_NOT_ALL` | not every unpaid order was closed; the next morning goes on |
 | `SETUP` or `LOCK` behind one of these words | the reason. `SETUP`: a first row or a tab was changed, and **the job fails each day until you undo that change** (see the table of Log words above). `LOCK`: the Sheet was busy |
 | `EXPIRE_MOVED` | the tab was sorted, or a row deleted, while an order was closed. Another order may say `Expired`: put back its `status` and `statusAt` from **File → Version history** |
-| `REQUESTS_FAILED` | an expired quote may still say `Quoted` in **Requests**; the next morning goes on |
-| `REQUEST_NOT_SET` | the request of an expired quote could not be set: do what the email says |
+| `REQUESTS_FAILED` | an expired or cancelled quote may still say `Quoted` in **Requests**; the next morning goes on |
+| `REQUEST_NOT_SET` | the request of such a quote could not be set: do what the email says |
 | `CUSTOMERS_FAILED`, `CUSTOMERS_NOT_ALL` | a refunded order may still count in **Customers**; the next morning goes on |
 | `CUSTOMER_NOT_SET` | the same for one customer: do what the email says |
+| `OLD_CODE` | this copy has an old `Code.gs` again, which can take orders of the old shop too. Put the new text in its place and save; the job says so every morning until then |
+| `OLD_CODE_FAILED` | it could not be seen whether there is one; the next morning looks again |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
 | `BACKUP_FAILED` | no backup was made, or an old one could not be removed; the earlier ones are still there, and the next night tries again. See "Backup" below |

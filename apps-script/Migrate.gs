@@ -112,8 +112,7 @@ function isOldHead_(cells) {
 
 /** Google calls a second copy "Copy of Orders", in the language of the account. "Orders v1" can still be on the test Sheet. */
 function otherOldTabs_() {
-  return SpreadsheetApp.getActiveSpreadsheet()
-    .getSheets()
+  return tabsWithCells_()
     .filter(function (sheet) {
       const name = sheet.getName();
       if (name === OLD_TAB_ || /^Orders(?: v1| archive .*)?$/.test(name) || sheet.getLastRow() < 1) return false;

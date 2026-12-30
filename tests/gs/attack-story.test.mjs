@@ -3,7 +3,7 @@
 // what was typed in, with its own status table (copied from the guide) and never with a function of the script.
 import { expect, test } from 'vitest';
 import { load, PHONE } from '../contracts/load.mjs';
-import { example, HOUR } from './harness.mjs';
+import { example, HOUR, tinyPhoto } from './harness.mjs';
 import { formula, HEAD, oldRowOf, oldTab, phoneOf, refOf, run, shopWith } from './old-kit.mjs';
 import { asKeeper, unzipped } from './drive-kit.mjs';
 
@@ -253,7 +253,6 @@ test('150 old orders, the switch, 70 days, 10 customers erased: every order, sum
 
   /* ---- the days ---- */
   let request;
-  const PHOTO = load('request.uploadPhoto').cases[0].request.payload.base64;
   const ask = (p) => {
     const m = structuredClone(example('request.create', 'custom piece with two photos').request);
     m.key = `FAKE-attack-ask-${String(++keyN).padStart(6, '0')}`;
@@ -263,9 +262,7 @@ test('150 old orders, the switch, 70 days, 10 customers erased: every order, sum
     delete m.payload.contact.company;
     const { requestId, uploadTokens } = s.post(m).data;
     const uploads = uploadTokens.map((uploadToken, index) => {
-      const bytes = Buffer.from(PHOTO, 'base64');
-      bytes[bytes.length - 1] = index + 1;
-      return { v: 1, action: 'request.uploadPhoto', buildId: 'b1', hp: '', payload: { requestId, uploadToken, index, mime: 'image/jpeg', base64: bytes.toString('base64') } };
+      return { v: 1, action: 'request.uploadPhoto', buildId: 'b1', hp: '', payload: { requestId, uploadToken, index, mime: 'image/jpeg', base64: tinyPhoto(index + 1) } };
     });
     for (const u of uploads) expect(s.post(u).ok).toBe(true);
     return { requestId, message: m, uploads };
