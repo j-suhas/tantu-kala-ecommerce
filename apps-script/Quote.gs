@@ -157,11 +157,11 @@ function highestNumber_(values, id) {
 /**
  * The number after the highest one that was used and can still be seen: in Orders, or in a tab of the owner where she
  * moved rows, such as an archive. A row that comes back from there must not meet another one with its key. A tab that Google
- * does not let us read, such as a chart on a sheet of its own, is left out.
+ * does not let us read is left out.
  */
 function nextNumber_(seen) {
   let highest = seen.highest;
-  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sheet) {
+  tabsWithCells_().forEach(function (sheet) {
     soft_(function () {
       if (own_(TABS_, sheet.getName())) return;
       allCells_(sheet).forEach(function (row) {

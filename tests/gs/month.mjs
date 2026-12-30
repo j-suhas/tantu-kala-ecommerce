@@ -354,6 +354,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
         if (r && r.status === 'Quoted') r.status = 'Expired';
       }
     }
+    for (const r of requests.values()) if (r.status === 'Quoted' && book.get(r.orderRef)?.status === 'Cancelled') r.status = 'Declined';
     // The owner's words: a cancelled order is never counted.
     for (const o of live()) if (o.status === 'Cancelled' && people.has(o.phone)) countCustomer(o);
     const from = lastDigest ?? t - 7 * DAY;

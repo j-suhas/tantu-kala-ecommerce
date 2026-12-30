@@ -172,8 +172,19 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
       };
       return api;
     };
+    // A chart on a sheet of its own has a name and no cells.
+    if (s.chart) {
+      const only = { __sheet: s, getName: () => s.name, getType: () => 'OBJECT' };
+      return new Proxy(only, {
+        get: (t, k) => {
+          if (k in t || typeof k === 'symbol') return t[k];
+          throw new Error(`harness: ${String(k)} is not possible on a sheet of the type OBJECT`);
+        },
+      });
+    }
     return {
       __sheet: s,
+      getType: () => 'GRID',
       getName: () => s.name,
       setName: (n) => {
         if (g.sheets.some((x) => x !== s && x.name === n)) throw new Error('harness: tab name is taken');
@@ -264,6 +275,7 @@ export function createScript({ props = SETUP, sheetId = TEST_SHEET, now = NOON, 
     },
     SpreadsheetApp: {
       getActiveSpreadsheet: () => book,
+      SheetType: { GRID: 'GRID', OBJECT: 'OBJECT', DATASOURCE: 'DATASOURCE' },
       flush: () => (op('flush'), memory?.clear()),
       newDataValidation: () => {
         const b = { requireValueInList: () => b, setAllowInvalid: () => b, build: () => ({}) };
@@ -544,6 +556,31 @@ export const example = (file, id) => {
   if (!found) throw new Error(`no example "${id}" in ${file}`);
   return found;
 };
+
+// toMatchObject takes any two dates of the script's own realm as equal, because they are no `Date` of this one and have no keys.
+// So every date is compared here by its time, also deep inside. Not under plain node, where nothing is expected.
+if (process.env.VITEST) {
+  const { expect } = await import('vitest');
+  expect.addEqualityTesters([(a, b) => (isDate(a) && isDate(b) ? Object.is(a.getTime(), b.getTime()) : undefined)]);
+}
+
+/**
+ * A whole JPEG of 16 by 16 as base64, another one for each n up to 2,097,151. The photo in the examples of the contract is
+ * only the start of one, and the script refuses that (R-37).
+ */
+export const tinyPhoto = (n = 1) => {
+  const parts = [
+    [0xff, 0xd8],
+    [0xff, 0xe0, 0, 16, 0x4a, 0x46, 0x49, 0x46, 0, 1, 1, 0, 0, 1, 0, 1, 0, 0], // JFIF
+    [0xff, 0xc0, 0, 11, 8, 0, 16, 0, 16, 1, 1, 0x11, 0], // 16 by 16, one colour
+    [0xff, 0xda, 0, 8, 1, 1, 0, 0, 63, 0], // the picture starts
+    [1 + ((n >> 14) & 127), (n >> 7) & 127, n & 127],
+    [0xff, 0xd9],
+  ];
+  return Buffer.from(parts.flat()).toString('base64');
+};
+/** The photo of an example of the contract, made whole. Anything else stays as it is. */
+export const wholePhoto = (text) => (text.startsWith('/9j/') ? tinyPhoto(Buffer.from(text, 'base64').at(-1)) : text);
 
 /** Shows every call to a Google service to `p.hook`, before and after it. */
 export function probe(s) {

@@ -378,7 +378,7 @@ describe('fix round 2', () => {
     askCell(s, 'orderRef', '');
     const book = s.ctx.SpreadsheetApp.getActiveSpreadsheet();
     const { getSheets } = book;
-    book.getSheets = () => getSheets().map((t) => (t.getName() === 'Chart' ? { getName: () => 'Chart', getLastRow: () => { throw new Error('This is a chart'); } } : t));
+    book.getSheets = () => getSheets().map((t) => (t.getName() === 'Chart' ? { getName: () => 'Chart', getType: () => 'GRID', getLastRow: () => { throw new Error('Google is away'); } } : t));
     expect(quote(s, '300', '0', 'YES')).toContain('is saved');
     expect(numbers(s)).toEqual(['3']);
   });

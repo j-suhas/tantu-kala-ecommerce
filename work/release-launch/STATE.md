@@ -1,4 +1,4 @@
-# Launch sprint state (updated 29 Dec 2026)
+# Launch sprint state (updated 31 Dec 2026)
 Release branch: release/launch   Wave: 7
 
 ## Faster (Suhas, 24 Dec evening: too slow, use the limit well)
@@ -36,7 +36,7 @@ Release branch: release/launch   Wave: 7
 
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
-- **Restart here (26 Dec, 06:55).** Everything of the launch scope is merged (#120 to #124). The release PR is #125. Its first run failed on a test set-up (two test sites at once), repaired; the new run must be green before Suhas merges. After that only what Suhas finds in his test, one task each. No agent runs
+- **Restart here (night of 31 Dec, D-144).** All agents Opus 5.6, at most three. Order: (1) PAY-DEVICE, SHOP-FIX, SCRIPT-FIX build side by side, each in its own worktree and branch, briefs in `work/<id>/`; (2) review and merge each into `release/launch`, push the test script once; (3) QA-SCREENS: three fresh testers on the merged shop, repair, again until nothing serious is left; read the order emails in Gmail (read only); (4) DRAW-1: collect the old drawings (`git show 75e8cbc:docs/design/mockups/…`, `docs/design/concepts/`, V1 on `main`), make fresh ones, compare; (5) morning report. Nothing of DRAW-1 is built before Suhas approves it. #125 stays open for him
 
 ## Next
 - After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
