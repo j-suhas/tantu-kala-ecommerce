@@ -6,7 +6,8 @@ import type { Shop } from './view';
 const root = document.getElementById('checkout');
 if (root) {
   const shop: Shop = JSON.parse(root.dataset.shop!);
-  root.classList.remove('co-waits'); // see NotLoaded.astro
+  root.nextElementSibling!.remove(); // NotLoaded.astro
+  root.classList.remove('co-waits');
   root.replaceChildren(); // the "getting ready" part of the page
   render(<CheckoutApp shop={shop} />, root);
 }

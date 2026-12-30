@@ -2,7 +2,7 @@
 /**
  * Stands right after `#<app class="co-waits">` and takes its place when the script of that page does not come (checkout.css).
  * A clock in the stylesheet, because the script that could say so is the one that is missing, and the shop allows no script in
- * the page itself (scripts/check-csp.mjs). The first thing a page's script does is to take `co-waits` away, also after that.
+ * the page itself (scripts/check-csp.mjs). The first thing a page's script does is to take this and `co-waits` away, also after that.
  */
 interface Props { app: string; page?: string; }
 const { app, page } = Astro.props;
