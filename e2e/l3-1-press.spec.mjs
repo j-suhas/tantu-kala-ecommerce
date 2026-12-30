@@ -231,7 +231,7 @@ test('C2 and S5: /privacy/ names what the order carries, and the phone lets go o
   await page.goto('/shop/?utm_source=instagram&utm_content=reel-12'); // the first page of the tab counts
   await page.goto('/privacy/');
   const text = (await page.locator('main').innerText()).replace(/\s+/g, ' ');
-  for (const s of ['the site you came from', 'the page you opened first', 'the names in the link you tapped', 'stay on your phone until that order is saved', 'two tabs from placing the same order twice'])
+  for (const s of ['the site you came from', 'the page you opened first', 'the names in the link you tapped', 'stay on your device until that order is saved', 'two tabs from placing the same order twice'])
     expect(text).toContain(s);
 
   const kept = () => page.evaluate(() => localStorage.getItem('tk_checkout_source_v2'));
