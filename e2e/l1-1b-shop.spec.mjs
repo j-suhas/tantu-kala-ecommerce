@@ -248,7 +248,7 @@ test.describe('the filter island', () => {
 });
 
 test.describe('layout', () => {
-  for (const path of ['/shop/', `/shop/${NARROW.slug}/`, `/occasions/${(QUIET ?? BUSY).slug}/`]) {
+  for (const path of ['/shop/', `/shop/${NARROW.slug}/`, `/occasions/${BUSY.slug}/`]) {
     test(`L11B-LAYOUT ${path}: no sideways scroll at 320, 360, 412, 768; ids unique; heading order; tap targets`, async ({ page }) => {
       const report = {};
       for (const w of [320, 360, 412, 768]) {
