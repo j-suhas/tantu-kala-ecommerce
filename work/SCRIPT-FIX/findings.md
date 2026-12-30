@@ -3,7 +3,7 @@
 All against the local stand-ins (`tests/gs/harness.mjs`, `scripts/uat/fake-apps-script.mjs`), made-up people only,
 script as of 82982f1. Levels: Blocker, Major, Minor, Note. "Known" = already in the brief.
 
-| No. | Level | Steps | Seen | Expected | Proof |
+| No. | Level | Steps | Seen before the repair | Expected | Proof |
 | --- | --- | --- | --- | --- | --- |
 | F1 (known) | Major | Log off-site order in two windows, same customer and pieces; the second is saved between the first one's look for a twin and its lock | Two orders of ₹269, no question asked. 74 of 376 places tried | The window asks "Is this one more order?" | Second window started at each call of the first |
 | F2 (known) | Minor | Quote a request, set the order to Cancelled by hand, let 40 mornings pass | Order Cancelled, request still Quoted | The request is closed too | Daily job run 40 times |
@@ -15,6 +15,11 @@ script as of 82982f1. Levels: Blocker, Major, Minor, Note. "Known" = already in 
 | F8 (known) | Minor (tests) | `toMatchObject` with two dates of the script's own realm | Passes when the dates differ | Fails | Small test in vitest 2.1.9 |
 | F9 (new) | Major (local test shop only) | Order in the local test shop, restart it, look the order up | `SERVER` / `BAD_ROW`: the state file turns dates into text, and the start does not turn them back | The order is found | Two fakes on one folder. Google itself is not touched by this |
 | F10 (new) | Major (privacy) | Erase a customer; while it runs, somebody presses Mark paid for an order of the same phone | "Erased: 1 order and 1 request", yet name and phone stand in Customers again, and the last window does not say so. 12 of 710 places | The window says what is left, and a second run takes it away | Mark paid started at each call of the erase |
+
+**All ten are repaired on this branch.** The tests are in `tests/gs/script-fix.test.mjs` (F1 to F7, F10), `tests/gs/dates.test.mjs`
+(F8, and both sides of midnight) and `tests/uat/fake-backend.test.mjs` (F9). The first attacks were run again after it: two windows
+0 of 392 places with two orders, erase and Mark paid 0 places without a warning, every menu item and both jobs the same with a chart.
+F3 has one limit: a photo that was cut and then got a right end mark still passes. To see that, the script would have to draw it.
 
 ## Attacked and found right
 
