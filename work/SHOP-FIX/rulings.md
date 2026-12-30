@@ -9,3 +9,4 @@
    on one page stay in place, so `/shop/` with a chip chosen still says "Shop".
 6. A piece that storage did not take is taken out of the cart again, so the number and the cart page agree.
 7. The help under "Add to cart" shows after 5 seconds and by style only, because no script can run then.
+8. The page is loaded once more when the address moved on before the filter was ready. Cost if wrong: one extra load, never a loop, because the address and the page are then the same.

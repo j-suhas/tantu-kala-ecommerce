@@ -5,7 +5,7 @@
 ## Done
 
 - Header: the menu closes on a press outside, when the focus goes on, on Escape from anywhere, and when the page comes back from memory.
-  The cart icon has a dot, and "one order not paid yet" in its name, while an order on this device can still be paid.
+  The cart icon has a dot, and "one order to finish" in its name, while an order on this device can still be paid.
 - Shop pages: the topic of a page is no filter any more; empty occasion pages say "No pieces for Diwali yet" with one button; Back after a
   reload, links inside the page, "Clear all", odd addresses and JavaScript off show the right pieces.
 - Product page: a quick second press counts once and the button says "Added"; the message is one line; when the script does not come or the
@@ -57,3 +57,13 @@ The faults with steps and proof: `findings.md`. Decisions: `rulings.md`. Picture
 kind: check-caught
 what happened: the hook that guards product data also refuses a command that only writes a test naming those files.
 what should change: the owner decides; a test about pictures cannot be written through the shell today.
+
+## After the review (31 Dec)
+
+- The six points are repaired or checked: Back in both directions, a true cart number when storage is blocked or full, the older cart kept,
+  one "See all pieces" in the empty list, "one order to finish", and the empty occasion page at 320 px.
+- Two more faults came out of the tests: a long festival name was 17 px too wide on an iPhone at 320 px with text twice as large, and Back
+  pressed before the filter was ready left the old pieces under the new address. Both repaired. The second one looked like a chance failure
+  (1 in 420 tests, then 10 of 10 good); a test that holds the script back shows it every time.
+- Numbers: 8 spec groups on three devices 417 passed, 6 skipped; vitest 5336 passed, 26 skipped, 1 todo; test:uat 49 passed; all 8 `check:*` exit 0.
+- The placeholder script was not tried: the hook refused the trial in a copy outside the repository too.
