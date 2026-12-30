@@ -47,3 +47,14 @@ No page error, broken link, broken picture, sideways scroll, control under 44 px
 Fine in all three browsers: odd addresses (`?type=` empty, twice, capitals, broken signs, `utm_`), 404, quantity 0, -3, 2.7, 1e3, 99999 and empty,
 a piece with stock 3, a piece with choices (missing, too long, right), the festival page with a running festival, menu at 844x390 with
 large text, Back to a sorted list. The custom and bulk forms were tested in a throwaway build with the switch on: 50 and 71 tests on android-small.
+
+## What became of them
+
+| No | Result | Proof |
+| --- | --- | --- |
+| 1, 2, 3, 5, 6, 7, N1 to N11 | repaired | `e2e/shop-fix-device.spec.mjs`: 19 of 22 tests red before (android-small), 66 of 66 green after on android-small, iphone, desktop |
+| 4 | repaired: one line, a long name is cut with "...", "added to cart" always shows | the same file, at 320 px (also with large text) and 360 px |
+| 8 | repaired in the files of this task | "There is another order from this phone" is on the pay screen, not in this task |
+| 9 | nothing to repair here: the 3 errors are in `UpiPay.tsx` (1) and `src/lib/content.ts` (2), both outside the file scope. The others went away once Astro had written its types | `npx tsc --noEmit` |
+| 10 | repaired: the page was always fine, the test left it with the cursor in a filled field, and Chromium then keeps no page (IgnoreEventAndEvict) | 16 of 16 on android-small and desktop, no skip left |
+| 11 | repaired, not tested | see rulings.md, 1 |
