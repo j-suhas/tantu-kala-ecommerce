@@ -219,3 +219,34 @@ test('on a phone of 360 px "Already paid?" and its link stay on one line, so the
   await expect(line).toBeVisible();
   expect((await line.boundingBox()).height).toBeLessThan(50);
 });
+
+// ---- More in the cart than there are ----
+for (const [name, lines, wanted] of [
+  ['5 of a piece of which there are 3', [{ slug: 'three-left', qty: 5 }], '3'],
+  ['2 and 2 of it, with other choices', [{ slug: 'three-left', qty: 2, personalisation: { colour: 'Red' } }, { slug: 'three-left', qty: 2, personalisation: { colour: 'Blue' } }], '1'],
+])
+  test(`${name}: the cart says so beside each, nothing can be sent, and it goes on when the quantity is right`, async ({ page }) => {
+    const sent = await server(page, {});
+    const choice = [{ id: 'colour', label: 'Colour', type: 'choice', options: ['Red', 'Blue'], required: false }];
+    await openBag(page, lines, (shop) => {
+      const piece = shop.products.find((p) => p.slug === 'two-left');
+      return { ...shop, products: [...shop.products, { ...piece, slug: 'three-left', name: 'Sample piece, three left', stock: 3, personalisation: lines.length > 1 ? choice : [] }] };
+    });
+    await fill(page);
+    await expect(id(page, 'bag-line')).toHaveCount(lines.length);
+    for (const line of await id(page, 'bag-line').all()) await expect(line).toContainText('We have only 3 of this piece. Lower the quantity to order.');
+    await expect(id(page, 'fix-bag')).toBeVisible();
+    await settled(page);
+    await expect(id(page, 'place-order')).toBeDisabled();
+    // Also not past the button: a submit that a browser or an add-on makes.
+    await page.locator('form[data-testid="checkout"]').evaluate((f) => f.requestSubmit());
+    await page.waitForTimeout(500);
+    expect(sent.create).toHaveLength(0);
+    await id(page, 'line-qty').first().fill(wanted);
+    await id(page, 'line-qty').first().press('Enter');
+    await expect(id(page, 'fix-bag')).toHaveCount(0);
+    await settled(page);
+    await id(page, 'place-order').click();
+    await expect(id(page, 'order-screen')).toBeVisible();
+    expect(sent.create[0].payload.items.reduce((n, l) => n + l.qty, 0)).toBe(3);
+  });

@@ -607,7 +607,7 @@ test('both ways to pay can be reached, whatever the page thinks of the device', 
   // An iPad gives the same name as a Mac. Issue 127: with a touch screen and no mouse the button of the app comes first.
   const mac = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Safari/605.1.15';
   for (const [userAgent, first, second, touch] of [
-    [mac, 'qr', 'pay-app', {}],
+    [mac, 'qr', 'pay-app', { hasTouch: false, isMobile: false }],
     [mac, 'pay-app', 'qr', { hasTouch: true, isMobile: true }],
     ['Mozilla/5.0 (Linux; Android 14; Pixel 7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0 Mobile Safari/537.36 Instagram 300.0', 'pay-app', 'qr', {}],
   ]) {

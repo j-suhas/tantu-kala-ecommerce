@@ -125,10 +125,8 @@ test('a new order after the first one, in the same tab: its own number and amoun
   await expect(id(page, 'last-order')).toContainText(REF);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
   await page.reload();
-  // The first order is not paid, so it comes first and says that nothing new is confirmed.
-  await expect(page.locator('h1')).toHaveText('Your last order');
-  await settled(page);
-  await id(page, 'leave-order').click();
+  // She left the first order for the cart, so the cart stays, with a way to that order (PAY-DEVICE).
+  await expect(id(page, 'last-order')).toContainText(REF);
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
   await page.waitForTimeout(750);
