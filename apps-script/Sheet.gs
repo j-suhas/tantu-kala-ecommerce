@@ -77,13 +77,26 @@ function hasRightColumns_(sheet, name) {
   });
 }
 
-/** Every tab that has cells, also those of the owner. A chart on a sheet of its own has none, and Google refuses to read it. */
+/**
+ * Every tab that has cells, also those of the owner. A chart on a sheet of its own has none, and Google refuses to read it.
+ * Without Orders among them it stops: a backup of nothing, or "nobody has this phone", would be a false word.
+ */
 function tabsWithCells_() {
-  return SpreadsheetApp.getActiveSpreadsheet()
+  const tabs = SpreadsheetApp.getActiveSpreadsheet()
     .getSheets()
     .filter(function (sheet) {
       return sheet.getType() === SpreadsheetApp.SheetType.GRID;
     });
+  const hasOrders = tabs.some(function (sheet) {
+    return sheet.getName() === 'Orders';
+  });
+  if (!hasOrders) {
+    say_(
+      'The script cannot find the tab Orders in this Sheet, so it stopped here and changed nothing. Was the tab renamed or deleted? ' +
+        'Put it back from File, Version history. Is it there? Then tell a developer, and do not use Back up now or Erase a customer until it is repaired.',
+    );
+  }
+  return tabs;
 }
 
 /** A tab that is there and has the right columns. Otherwise the setup is not done: refuse, write nothing. */

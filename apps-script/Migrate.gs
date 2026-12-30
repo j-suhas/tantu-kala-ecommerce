@@ -208,7 +208,8 @@ function tryOldOrders() {
   ownerTask_('Old orders: a trial', function () {
     checkNotOldSheet_();
     checkIndiaTime_();
-    return 'This is a trial. Nothing was changed.\n\n' + otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(sortOldOrders_(readOldTab_()));
+    const sorted = sortOldOrders_(readOldTab_()); // first: it says which tab is missing
+    return 'This is a trial. Nothing was changed.\n\n' + otherOldTabsWords_(otherOldTabs_()) + oldOrdersInWords_(sorted);
   });
 }
 

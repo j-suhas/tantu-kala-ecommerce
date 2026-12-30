@@ -24,7 +24,9 @@ function backUpNow() {
       text = 'The backup is made and checked. It is in your Google Drive, in the folder "' + backupWord_('backups') + '".\n\nRows: ' + makeBackup_() + '.';
     } catch (err) {
       code = 'STOPPED';
-      text = 'No backup was made: something went wrong at Google. The earlier ones are still there. Try again in a few minutes. If it comes back, see Backup in the README.';
+      text = err && err.tell
+        ? 'No backup was made. The earlier ones are still there. ' + err.tell
+        : 'No backup was made: something went wrong at Google. The earlier ones are still there. Try again in a few minutes. If it comes back, see Backup in the README.';
     }
     soft_(function () {
       appendLogRow_({ time: new Date(), action: 'backup', code: code });

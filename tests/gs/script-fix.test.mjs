@@ -62,6 +62,18 @@ describe('F1: two windows for one off-site order', () => {
   });
 });
 
+test('an order without a reference is a twin too: the window asks, and No saves nothing', () => {
+  const s = shop();
+  put(s, '', { phone: `+91${PHONE}`, createdAt: at(-HOUR), statusAt: at(-HOUR), itemsSubtotal: 180, discount: 0, delivery: 89, wrapFee: 0, total: 269 });
+  const window = (...last) => start(s, 'logOffsiteOrder', null, '', '1 sample rakhi red', 'Sample Customer', PHONE, '1 Sample Street, Pune 411038', '', ...last);
+  window('NO');
+  expect(texts(s).filter((t) => /Is this one more order\?/.test(t))).toHaveLength(1);
+  expect(s.rows('Orders')).toHaveLength(1);
+  expect(window('YES')).toMatch(/is saved, ₹269/);
+  expect(texts(s).filter((t) => /Is this one more order\?/.test(t))).toHaveLength(1);
+  expect(s.rows('Orders')).toHaveLength(2);
+});
+
 describe('F2: a quote that was cancelled by hand', () => {
   const RQ = 'RQ-260101-AAAA';
   const quoted = () => {
@@ -174,6 +186,37 @@ describe('F5 and F6: a chart on a sheet of its own', () => {
     };
     expect(same(run('dailyJob'))).toMatchObject({ fault: '', mail: [expect.stringContaining(ME)] });
     expect(same(run('nightlyJob'))).toMatchObject({ fault: '', files: [expect.stringMatching(/\.xlsx$/)] });
+  });
+});
+
+describe('Google gives another type for every tab than the script knows', () => {
+  const blind = () => {
+    const s = asKeeper(withDrive(shop()));
+    put(s, ME, { status: 'Payment claimed', claimedAt: at(-HOUR), phone: `+91${PHONE}` });
+    s.ctx.SpreadsheetApp.SheetType.GRID = 'SOMETHING NEW';
+    return s;
+  };
+  const CANNOT = /cannot find the tab Orders/;
+  test('Back up now and Erase a customer say so and do nothing', () => {
+    const s = blind();
+    const before = s.rows('Orders');
+    const backup = choose(s, 'backUpNow');
+    expect(backup).toMatch(CANNOT);
+    expect(backup).toMatch(/^No backup was made/);
+    expect(choose(s, 'eraseCustomer', PHONE, PHONE, 'YES')).toMatch(CANNOT);
+    expect(s.rows('Orders')).toEqual(before);
+    expect(s.g.drive.filter((f) => f.bytes)).toEqual([]);
+  });
+  test('the morning email goes out with a line about it, the job ends as failed, and the night makes no backup', () => {
+    const s = blind();
+    s.g.now += DAY;
+    s.g.props.LAST_BACKUP = '';
+    expect(quiet(() => s.ctx.dailyJob())).toMatch(/ORDERS_NOT_COUNTED/);
+    expect(s.g.mail).toHaveLength(1);
+    expect(s.g.mail[0][2]).toMatch(CANNOT);
+    expect(s.g.mail[0][2]).toMatch(/Payment claimed, not checked yet/);
+    expect(quiet(() => s.ctx.nightlyJob())).toMatch(/BACKUP_FAILED/);
+    expect(s.g.drive.filter((f) => f.bytes)).toEqual([]);
   });
 });
 

@@ -14,6 +14,7 @@ function dailyJob() {
   const startedAt = Date.now();
   const words = [];
   const notes = [];
+  let gone = []; // lines about orders that a backup has and the Sheet not
   runSteps_(words, {
     EXPIRE_FAILED: function () {
       expireOrders_(startedAt, words, notes);
@@ -29,8 +30,16 @@ function dailyJob() {
       words.push('OLD_CODE');
       notes.push('This copy has an old Code.gs again, which can take orders of the old shop too. ' + NEW_CODE_);
     },
+    ORDERS_NOT_COUNTED: function () {
+      try {
+        gone = fewerOrdersLines_();
+      } catch (err) {
+        notes.push('It could not be seen whether orders are gone. ' + ((err && err.tell) || 'Google did not answer. The next morning looks again.'));
+        throw err;
+      }
+    },
     DIGEST_FAILED: function () {
-      sendDigest_(notes);
+      sendDigest_(notes, gone);
     },
   });
   endJob_('dailyJob', startedAt, words);
@@ -185,7 +194,7 @@ function expireRequests_(words, notes) {
  * One email a day, only when there is something in it. LAST_DIGEST moves after the email went out, so a day
  * without a run and an email that failed lose nothing: the next one starts where the last one ended.
  */
-function sendDigest_(notes) {
+function sendDigest_(notes, gone) {
   const to = prop_('OWNER_EMAIL').trim();
   if (to === '') return;
   const now = Date.now();
@@ -212,7 +221,7 @@ function sendDigest_(notes) {
     fullDays_(fromSite, 'request.day', 'requests', last.at, now),
     fullDays_(uploads, 'photo.day', 'photos', last.at, now),
   );
-  const lists = digestLists_(orders, requests, fullDays, readSkipped_(), notes, last, now).filter(function (list) {
+  const lists = digestLists_(orders, requests, fullDays, readSkipped_(), notes, gone, last, now).filter(function (list) {
     return list.lines.length > 0;
   });
   if (lists.length === 0) return;
@@ -261,7 +270,7 @@ function fullDays_(rows, limit, word, since, now) {
     });
 }
 
-function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
+function digestLists_(orders, requests, fullDays, skipped, notes, gone, last, now) {
   const hour = 60 * 60 * 1000;
   const today = indiaDay_(now);
   const soon = indiaDay_(now + NUMBERS_.remindQuoteDays * 24 * hour);
@@ -378,7 +387,7 @@ function digestLists_(orders, requests, fullDays, skipped, notes, last, now) {
         }),
     },
     { title: 'No good backup of the Sheet in the last 8 days. Choose Back up now in the menu; if that fails, see Backup in the README', lines: backupLines_(now) },
-    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: fewerOrdersLines_() },
+    { title: 'Orders are gone, or there are fewer orders than a backup of the last days has. Did you delete them yourself? If not, see Backup in the README before you change anything', lines: gone },
     { title: 'The limit of a day was reached. Customers after that were asked to write on WhatsApp, so look there', lines: fullDays, isOnce: true },
     { title: 'Messages that were refused and got no row in Log. Many of them can mean an attack', lines: skippedLines_(skipped) },
   ];

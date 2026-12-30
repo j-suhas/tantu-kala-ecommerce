@@ -504,10 +504,11 @@ function pieceWords_(draft, priced, run) {
 
 /**
  * { text } when the order is in the Sheet, { notice } to show the last window again. A fault never costs what she typed.
- * approved: the reference of the twin she knows of, when this is not the first look.
+ * approved: the reference of the twin she knows of, when this is not the first look. null is no twin, '' one whose
+ * reference is empty.
  */
 function saveDraft_(ui, draft, priced, run, approved) {
-  let known = approved || '';
+  let known = approved === undefined ? null : approved;
   let isNews = false;
   try {
     const twin = findTwin_(draft, priced.amounts.total);
@@ -521,7 +522,7 @@ function saveDraft_(ui, draft, priced, run, approved) {
     if (twin && twin.isMine) {
       return { text: twin.ref + ' was saved at the first try, \u20b9' + twin.total + '. What changed after that is not in it. Correct its row, or for another total set it to Cancelled and log a new order.' };
     }
-    known = twin ? twin.ref : '';
+    known = twin ? twin.ref : null;
     // Another window can have saved it since that look, and nobody asked her about that one yet.
     work.lastLook = function () {
       const last = findTwin_(draft, priced.amounts.total);

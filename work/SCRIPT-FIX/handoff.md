@@ -15,6 +15,9 @@ Branch `task/SCRIPT-FIX-orders`, not pushed. Findings with proof: `findings.md`.
 | F9 local fake Sheet after a restart | the times come back as times, so orders are found again |
 | F10 Mark paid during an erase | the last window names the row in Customers; a second run takes it away |
 
+After the review: an order whose `ref` is empty counts as a twin too, so the window asks. And when the script does not see the tab Orders
+among the tabs, Back up now and Erase say so and do nothing, and the morning email has a line about it (`ORDERS_NOT_COUNTED` in Log).
+
 No column, route, reply or contract file changed. README: the words of the jobs, and "No order after all?" under Quote a request.
 
 ## Not repaired
@@ -30,9 +33,9 @@ what Google answers for a chart sheet, nor how long 1,000 orders take there.
 
 | Step | Expected |
 | --- | --- |
-| 1. Make a chart from some cells, menu of the chart, **Move to own sheet**. Then **Back up now** | "The backup is made and checked" |
+| 1. Make a chart from some cells, menu of the chart, **Move to own sheet**. Then **Back up now** | "The backup is made and checked", and behind "Rows:" stands Orders with the right number: count the rows in Orders without the first one, the titles. The backup must not stop with "cannot find the tab Orders" |
 | 2. Set one order to `Payment claimed`, empty the property `LAST_DIGEST`, run `dailyJob` once in the editor | the email comes; Log: `dailyJob`, `OK` |
-| 3. **Erase a customer** with a made-up phone that is not there | "Nothing was changed: no order, request or customer has this phone" |
+| 3. Log an off-site order for a made-up customer. **Erase a customer** with that phone, while the chart is there | "With this phone there are 1 order and 1 row in Customers", then "Erased: 1 order and 1 row in Customers"; in both rows name and phone are empty |
 | 4. **Log off-site order** in two browser windows, same pieces and phone, both at the last window; OK in one, then in the other | the second asks "Is this one more order?"; after No: one row in Orders, one in OrderItems |
 | 5. **Quote a request**, set that order to `Cancelled`, run `dailyJob` | Requests: `status` is `Declined`; the row in Orders unchanged |
 | 6. Send a request with two photos from a phone | two rows in Uploads with a `fileId`; both pictures open in Drive |
@@ -44,7 +47,6 @@ Delete the chart sheet and the made-up rows afterwards.
 ## Later (not done, outside this task)
 
 - The example photo in `tests/contracts/request.uploadPhoto.json` is only the first 16 bytes of a JPEG and says "ok". The script now refuses such a photo. Put a whole little picture there; `tinyPhoto` in `tests/gs/harness.mjs` makes one.
-- `THREATS.md` R-37 can say: a photo without its end or without picture data is refused.
 - `npm run build` stops without `PUBLIC_API_URL`, because `ordering` is "site". `.github/workflows/ci.yml` has no such address in it, so look whether the build there passes.
 - The outbox of the local fake keeps only the plain text of an email, not the designed one.
 

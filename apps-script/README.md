@@ -457,6 +457,7 @@ If a job fails, Google sends an email about it to the account that set it up, an
 | `CUSTOMER_NOT_SET` | the same for one customer: do what the email says |
 | `OLD_CODE` | this copy has an old `Code.gs` again, which can take orders of the old shop too. Put the new text in its place and save; the job says so every morning until then |
 | `OLD_CODE_FAILED` | it could not be seen whether there is one; the next morning looks again |
+| `ORDERS_NOT_COUNTED` | it could not be seen whether orders are gone: do what the email says |
 | `DIGEST_FAILED` | no email, or it may come twice. The next one has the same lines and the new ones |
 | `COUNTS_FAILED`, `SCAN_FAILED`, `LOG_FAILED` | that part of the nightly job did not run; it runs again the next night |
 | `BACKUP_FAILED` | no backup was made, or an old one could not be removed; the earlier ones are still there, and the next night tries again. See "Backup" below |
