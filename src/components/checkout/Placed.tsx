@@ -11,7 +11,7 @@ import { inr } from '../../lib/format';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
-import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
+import { Notice, PROBLEM, Payee, WhatsApp, show } from './parts';
 import type { Own } from './CheckoutApp';
 import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
 import { keptOrder, onItsWay, record, keep, said, type Order } from './record';
@@ -92,7 +92,7 @@ export default function Placed(props: Props) {
     if (before.current === view) return;
     moved();
     if (before.current) setCopied(null);
-    if (before.current) document.getElementById(view === 'claiming' ? WORKING : view === 'unsaved' ? PROBLEM : HEADING)?.focus();
+    if (before.current) show(view === 'claiming' ? WORKING : view === 'unsaved' ? PROBLEM : HEADING);
     before.current = view;
     if (closed) logEvent('client_error', { action: 'order.claimPaid', code: 'CLOSED' });
   });

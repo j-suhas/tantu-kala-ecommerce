@@ -1,6 +1,6 @@
 // PAY-DEVICE: paying on every kind of device (issue 127), presses with two fingers or a key, and the cart that stays.
 import { expect, test } from '@playwright/test';
-import { closeNetwork, fill, openBag, putBag, useFixture } from './bag-shop.mjs';
+import { closeNetwork, fill, openBag, putBag, saved, useFixture } from './bag-shop.mjs';
 import { claimed, id, order, record, REF, reopen, server, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
@@ -250,3 +250,32 @@ for (const [name, lines, wanted] of [
     await expect(id(page, 'order-screen')).toBeVisible();
     expect(sent.create[0].payload.items.reduce((n, l) => n + l.qty, 0)).toBe(3);
   });
+
+// ---- Where the page stands ----
+// Safari stopped its own smooth scrolling when the next drawing came, and left her at the bottom of the new screen.
+for (const wait of [0, 1500])
+  test(`the order comes after ${wait} ms: its heading, number and amount are on the screen, and later the thanks`, async ({ page }) => {
+    await server(page, { create: [(b) => ({ ...saved()(b), wait })], claim: [{ ...claimed(), wait }] });
+    await openBag(page, [...ONE, { slug: 'full-1000', qty: 1 }]);
+    await fill(page);
+    await expect(id(page, 'field-city')).toHaveValue('Sample City');
+    await id(page, 'field-note').click();
+    await settled(page);
+    await id(page, 'place-order').click();
+    await expect(page.locator('h1')).toHaveText('Your order is placed');
+    await page.waitForTimeout(1500); // whatever still scrolls has stopped
+    await expect(page.locator('h1')).toBeFocused();
+    for (const it of [page.locator('h1'), id(page, 'order-ref'), id(page, 'pay-total')]) await expect(it).toBeInViewport({ ratio: 1 });
+    await id(page, 'ive-paid').click();
+    await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed');
+    await page.waitForTimeout(1500);
+    await expect(page.locator('h1')).toBeInViewport({ ratio: 1 });
+  });
+test('"Place order" with empty fields from the end of the page: what is wrong is on the screen', async ({ page }) => {
+  await openBag(page, ONE);
+  await settled(page);
+  await id(page, 'place-order').click();
+  await page.waitForTimeout(1500);
+  await expect(page.locator('#co-problem')).toBeFocused();
+  await expect(page.locator('#co-problem strong')).toBeInViewport({ ratio: 1 });
+});

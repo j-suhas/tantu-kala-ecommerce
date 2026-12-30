@@ -17,6 +17,20 @@ export const Good = ({ children }: { children: ComponentChildren }) => (
 
 export const PROBLEM = 'co-problem';
 
+/**
+ * Puts the focus on something that has just been drawn, and that onto the screen. At once: the site scrolls smoothly, and on
+ * iPhone the next drawing of the page stops that halfway. Then a new screen stood at its end, without number and amount.
+ */
+export function show(id: string): void {
+  const at = document.getElementById(id);
+  if (!at) return;
+  at.focus({ preventScroll: true });
+  const { top, bottom } = at.getBoundingClientRect();
+  if (top >= 0 && bottom <= innerHeight) return;
+  if (at.tagName === 'H1') scrollTo({ top: 0, behavior: 'instant' });
+  else at.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+}
+
 /** `problem` interrupts: it is read out, and the page puts the focus on it. */
 export function Notice(props: { title: string; problem?: boolean; children?: ComponentChildren }) {
   const { title, problem, children } = props;

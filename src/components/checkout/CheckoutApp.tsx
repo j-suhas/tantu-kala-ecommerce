@@ -32,7 +32,7 @@ import Details, { LABELS, pathOf, pinOf } from './Details';
 import Failure, { SentOrder } from './Failure';
 import Offers from './Offers';
 import Summary from './Summary';
-import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
+import { Notice, PROBLEM, Payee, WhatsApp, show } from './parts';
 import type { Order } from './record';
 import { dropSource, orderSource } from './source';
 import { SAVED_KEY, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
@@ -260,7 +260,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (box) box.hidden = !box.dataset.order || needsOrder || failure || placing;
     shown.current = total;
     if (!focus.current) return;
-    document.getElementById(focus.current)?.focus();
+    show(focus.current);
     focus.current = null;
   });
 
