@@ -9,4 +9,10 @@
 Known and left: a request can stay `Quoted` after a re-quote that broke off (Nit, D6). A cut photo that got a right end mark afterwards still passes.
 Only Google can prove: the type of a chart sheet, the lock between two real windows, run time with many orders (steps in `handoff.md`).
 
+## Round 2 (31 Dec, 09:50)
+
+Lead, on the branch with the three last repairs: vitest 150 files, 5453 passed, 1 todo; `npm run test:uat` 50 of 50; `check:` pii, deps, scope ok.
+Just before those repairs (script and test files only): build with a made-up order address, and all eight `check:*` ok; prose-lint 0 errors on the two guides.
+C3 to C9 and C11 of the deep test are repaired, C10 on the side of the script. To try once at Google: `handoff.md`, round 2.
+
 Result: PASS

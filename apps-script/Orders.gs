@@ -278,7 +278,7 @@ function tagValues_(product, start) {
 
 /** The ten digits of a phone, whether the cell says +91…, 0… or is a number. */
 function phoneDigits_(value) {
-  return String(value).replace(/\D/g, '').slice(-10);
+  return plainDigits_(value).replace(/\D/g, '').slice(-10);
 }
 
 /** A phone that is there is never changed: anyone can order with any name (R-29). */

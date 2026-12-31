@@ -202,7 +202,7 @@ function sendDigest_(notes, gone) {
   if (last.isToday) return; // set up from two Google accounts, or started twice
   SpreadsheetApp.flush();
   const orders = readRows_(openTab_('Orders'), [
-    'ref', 'key', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check',
+    'ref', 'key', 'createdAt', 'channel', 'total', 'status', 'statusAt', 'claimedAt', 'paymentRef', 'quoteValidUntil', 'check', 'address',
   ]).filter(function (row) {
     return row.channel !== 'legacy'; // the old script wrote about them, and the window after bringing them in counts them
   });
@@ -295,6 +295,14 @@ function digestLists_(orders, requests, fullDays, skipped, notes, gone, last, no
   const isOpen = function (row) {
     return row.status === 'Placed' && row.paymentRef === ''; // with a payment, the night names it
   };
+  // The request of an order was declined by hand. Two requests with one number: which one is meant? Then neither.
+  const isDeclined = function (row) {
+    const id = quotedIn_(row);
+    const mine = requests.filter(function (request) {
+      return id !== '' && request.id === id;
+    });
+    return mine.length === 1 && mine[0].status === 'Declined';
+  };
   const fresh = orders
     .filter(function (row) {
       return isDate_(row.createdAt) && row.createdAt > last.at - SAVE_MINUTES_ * 60 * 1000 && last.refs.indexOf(row.ref) === -1;
@@ -321,6 +329,23 @@ function digestLists_(orders, requests, fullDays, skipped, notes, gone, last, no
       lines: pick(function (row) {
         return row.status === 'Payment claimed';
       }, since, newestClaim),
+    },
+    {
+      title: 'Declined, but the customer can still pay. In Orders set the order to Cancelled too, or in Requests set the request back to Quoted',
+      lines: pick(function (row) {
+        return (isOpen(row) || row.status === 'Payment claimed') && isDeclined(row);
+      }, function (row) {
+        return ', made from ' + quotedIn_(row) + (row.status === 'Placed' ? '' : '. The customer says it is paid: look in your UPI app before you cancel');
+      }),
+    },
+    {
+      // Only orders made from a request: the forms of the site let a customer leave it out. In one she wrote down herself it is empty on purpose.
+      title: 'Paid, but there is no address. Ask the customer, and type address and pincode in the row in Orders',
+      lines: pick(function (row) {
+        return SHIPPABLE_.indexOf(row.status) !== -1 && quotedIn_(row) !== '' && noAddress_(row) !== '';
+      }, function () {
+        return '';
+      }),
     },
     {
       title: 'New orders since the last list',
@@ -356,7 +381,7 @@ function digestLists_(orders, requests, fullDays, skipped, notes, gone, last, no
       lines: pick(
         function (row) {
           const lastDay = isOpen(row) && row.quoteValidUntil !== '' ? dayOf_(row.quoteValidUntil) : null;
-          return lastDay !== null && lastDay >= today && lastDay <= soon;
+          return lastDay !== null && lastDay >= today && lastDay <= soon && !isDeclined(row);
         },
         function (row) {
           return dayOf_(row.quoteValidUntil) === today ? ', today is its last day' : ', its last day is ' + dayOf_(row.quoteValidUntil);
