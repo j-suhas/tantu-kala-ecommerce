@@ -191,13 +191,21 @@ test('two tabs that press at the same moment give one order', async ({ page, con
   const { pieces } = await openPieces(request);
   const other = await context.newPage();
   await closeNetwork(other);
+  // The orders wait until both tabs have pressed. On a slow computer the first order was saved before the second press,
+  // and then the second tab rightly has an empty cart and no button (the test above).
+  let bothPressed;
+  const pressed = new Promise((done) => { bothPressed = done; });
+  let held = 0;
   for (const p of [page, other]) {
+    await p.route(/\/exec(\?|$)/, async (route) => { held += 1; await pressed; await route.continue(); });
     await putBag(p, [{ slug: pieces[0].slug, qty: 1 }]);
     await p.goto('/cart/');
     await fill(p);
     await expect(id(p, 'field-city')).toHaveValue('Sample City');
   }
   await Promise.all([place(page), place(other)]);
+  await expect.poll(() => held).toBeGreaterThan(0);
+  bothPressed();
   for (const p of [page, other]) await expect(id(p, 'order-ref')).toBeVisible();
   expect((await sheet(request)).v2.Orders).toHaveLength(1);
 });

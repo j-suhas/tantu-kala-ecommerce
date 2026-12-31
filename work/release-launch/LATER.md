@@ -64,3 +64,7 @@
 - [ ] **Mentions elsewhere:** real reviews, and the same name and one-line description everywhere. Nothing bought or made up
 - [ ] **Google Business Profile:** check first if a shop that sells only online may have one
 - [ ] **Watch, do not build:** shopping by AI agents (Universal Commerce Protocol, Agentic Commerce Protocol, NPCI's planned protocol for agents that pay by UPI). Parked with D-17; look again every six months
+
+## Cart: a press that misses the moving button (Minor, 31 Dec)
+
+- She types a new number of pieces and presses "Place order" at once. When the new total brings an extra line (the offer), the button moves down under her finger and the press hits nothing. Nothing is ordered, the button shows the right new total, but no words say why nothing happened. A press that still hits the button does say "Your total is now ...". Idea: keep the place of the button still until the finger is up, or show the message on such a press too. Seen in `l3-1-money.spec.mjs`, finger, 4 pieces.

@@ -54,3 +54,4 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | SCRIPT-FIX, round 2 | #133 | 34c8015 | none | Findings C3 to C11 of the deep test; test script pushed to Google afterwards (deployment 9) |
 | SHOP-FIX, round 2 | #134 | 7e253c7 | none | Same tree as the branch. 5453 unit and 50 order tests, build, every `check:*`; tk-qa judged the browser tests |
 | PAY-DEVICE | #135 | 55373d2 | none | Same tree as the branch. 5509 unit and 51 order tests, build, every `check:*`; tk-security approve after three readings, tk-qa on the browser tests |
+| REL, four test repairs | in #125 | see git log | none | Only `e2e/`: two tabs, the money test, fast taps (red without the guard), the Tab test on Safari. No shop file |

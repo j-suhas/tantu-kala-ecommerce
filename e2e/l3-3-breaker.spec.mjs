@@ -386,8 +386,14 @@ test('H9: the QR maker does not load: the page says so, the rows and the button 
 test('H10: a stream of fast taps on every place of the screen after "Place order": no app opened, nothing claimed, still on the pay screen', async ({ page }) => {
   const sent = await server(page, { claim: [claimed()] });
   await page.addInitScript(() => {
-    window.hits = [];
-    window.addEventListener('click', (e) => { const a = e.target.closest?.('a,button,summary'); if (a && !e.defaultPrevented) window.hits.push(a.dataset.testid ?? a.href); });
+    // The page ignores a press for 700 ms after a new screen. The clock is the page's own: on a slow computer a tap of this
+    // test comes later than that, and then it may count.
+    Object.assign(window, { hits: [], early: 0 });
+    let shown = Infinity;
+    let down = 0;
+    new MutationObserver(() => { if (shown === Infinity && document.querySelector('[data-testid=order-screen]')) shown = performance.now(); }).observe(document, { childList: true, subtree: true });
+    window.addEventListener('pointerdown', () => { down = performance.now(); if (down > shown && down < shown + 650) window.early += 1; }, true);
+    window.addEventListener('click', (e) => { const a = e.target.closest?.('a,button,summary'); if (a && !e.defaultPrevented && down > shown && down < shown + 650) window.hits.push(a.dataset.testid ?? a.href); });
   });
   await useFixture(page);
   await putBag(page, [{ slug: 'full-500', qty: 1 }]);
@@ -397,10 +403,10 @@ test('H10: a stream of fast taps on every place of the screen after "Place order
   await page.waitForTimeout(750);
   await id(page, 'place-order').click();
   await id(page, 'order-screen').waitFor();
-  await page.evaluate(() => (window.hits = []));
   const { width, height } = page.viewportSize();
   const t = Date.now();
   for (let y = 40; y < height && Date.now() - t < 550; y += 60) await page.mouse.click(width / 2, y);
+  expect(await page.evaluate(() => window.early), 'taps inside the 700 ms').toBeGreaterThan(2);
   expect(await page.evaluate(() => window.hits)).toEqual([]);
   await expect(id(page, 'order-ref')).toHaveText(REF);
   expect(sent.claim).toEqual([]);

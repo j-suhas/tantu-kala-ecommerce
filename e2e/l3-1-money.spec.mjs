@@ -15,14 +15,20 @@ const ready = async (page, lines, change) => {
 test.beforeEach(({ page }) => closeNetwork(page));
 
 for (const [how, width, typed] of [['mouse', 1280, '2'], ['mouse', 1280, '4'], ['mouse', 360, '2'], ['finger', 360, '2'], ['finger', 360, '4']])
-  test(`quantity ${typed} typed and then "Place order" at once (${how}, ${width} px): never an order for a total she has not seen`, async ({ page }) => {
+  test(`quantity ${typed} typed and then "Place order" at once (${how}, ${width} px): never an order for a total she has not seen`, async ({ page, hasTouch }) => {
+    test.skip(how === 'finger' && !hasTouch, 'a finger needs a touch screen');
     await page.setViewportSize({ width, height: 800 });
     const sent = await answer(page, saved());
     await ready(page, [{ slug: 'full-200', qty: 1 }]);
     const button = id(page, 'place-order');
     await id(page, 'line-qty').fill(typed);
-    await button.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
-    await page.waitForTimeout(400);
+    // On a slow computer the page can still move after the first scroll, so it is repeated until the button stays in sight.
+    await expect(async () => {
+      await button.evaluate((b) => b.scrollIntoView({ block: 'center', behavior: 'instant' }));
+      await page.waitForTimeout(400);
+      const at = await button.boundingBox();
+      expect(at.y > 0 && at.y + at.height < 800, 'the button is on the screen').toBe(true);
+    }).toPass({ timeout: 15_000 });
     await page.evaluate(() => {
       window.seenClicks = [];
       for (const t of ['pointerdown', 'click', 'submit']) addEventListener(t, (e) => window.seenClicks.push([t, e.target.dataset?.testid ?? e.target.tagName, document.querySelector('[data-testid=place-order]')?.innerText]), true);
