@@ -214,20 +214,6 @@ test.describe('filter and sort', () => {
     await page.context().close();
   });
 
-  // Without JavaScript there is no page for two topics, so the chip leaves the topic of this page behind (LLD-03 4.3).
-  // Its number still counts both topics: "3" opens a page with many more. Take the mark away when it is repaired.
-  test('N4: without JavaScript the number on a chip is the number of pieces it opens', async ({ browser, baseURL }) => {
-    test.fail();
-    const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
-    await page.goto(`/shop/${FEW.slug}/`);
-    await toggle(page).click();
-    const chip = page.getByTestId(`chip-occasion-${BUSY.slug}`);
-    const said = Number(await chip.locator('.n').innerText());
-    await chip.click();
-    await expect(page).toHaveURL(new RegExp(`/occasions/${BUSY.slug}/$`));
-    expect(await cards(page).count(), 'pieces on the page it opens').toBe(said);
-  });
-
   test('N7: the topic of a page taken off opens the page of the new address', async ({ page }) => {
     await openShop(page, `/occasions/${BUSY.slug}/`);
     await page.getByTestId(`chip-occasion-${BUSY.slug}`).click();
@@ -244,6 +230,22 @@ test.describe('filter and sort', () => {
     await expect(page).toHaveURL(/#main$/);
     await expect(cards(page)).toHaveCount(inType(FEW));
     await expect(toggle(page)).toHaveText('Filter and sort (1)');
+  });
+});
+
+test.describe('without JavaScript', () => {
+  test.use({ javaScriptEnabled: false });
+  // There is no page for two topics then, so the chip leaves the topic of this page behind (LLD-03 4.3). Its number still
+  // counts both topics: "3" opens a page with many more. Take the mark away when it is repaired.
+  test('N4: the number on a chip is the number of pieces it opens', async ({ page }) => {
+    test.fail();
+    await page.goto(`/shop/${FEW.slug}/`);
+    await toggle(page).click();
+    const chip = page.getByTestId(`chip-occasion-${BUSY.slug}`);
+    const said = Number(await chip.locator('.n').innerText());
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`/occasions/${BUSY.slug}/$`));
+    expect(await cards(page).count(), 'pieces on the page it opens').toBe(said);
   });
 });
 
