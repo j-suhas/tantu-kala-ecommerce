@@ -34,8 +34,8 @@ For the drawings (#128): at 2560 px the forms are a narrow column with much empt
 | Script closed | requests off, or a changed first row: WhatsApp, and what she typed stays; one email about the fault |
 | Request to parcel | quote, link, paid, shipped, status page; expired, replaced and cancelled quotes close their link; a sorted tab and a quote while photos arrive |
 | Publish | the real chain: Settings, Check, Publish, `pull-site-data`, build, Is it live. Price up and down, sold out, own discount, delivery, wrap, offer, code taken away, free delivery: never saved at a total she had not seen, and each equals my sum. An open form and an open product page go on working |
-| Broken setting | the window refuses `₹99`; a changed, cut or deleted row in Publish log stops the build; without an answer a preview build takes the committed settings and says so; the finished site stays |
-| Amounts | ten kinds of orders (set, choices, codes, offers, wrap, 25 pieces, Marathi, HTML in the gift message) in both engines: button, UPI link, Sheet, items, both parts of the email equal my sums (`sums.mjs`). Four off-site orders too; the morning email lists each |
+| Broken setting | the window refuses `₹99`; a changed, cut or deleted row in Publish log stops the build; without an answer a build that is not on `main` takes the committed settings and says so. The rule for `main` (it stops) was only read. The finished site stays |
+| Amounts | ten kinds of orders (set, choices, codes, offers, wrap, 25 pieces, Marathi, HTML in the gift message) in both engines: button, UPI link, Sheet, items, both parts of the email equal my sums (`sums.mjs`). Four off-site orders at 360 px: three against my sums (one with wrap), one at a typed price; none of them had an offer. The morning email lists each |
 | Midnight | codes that end or begin at New Year with the cart open, in three time zones: the order counts by India time, and the new total is shown first. Wrong clock: a good code can be refused, but the total shown is the one saved. A request and an order of 23:59:58 whose answers were lost: one each, dated 31 December. Last day of a quote, 72 hours, "Needed by", festival cutoff and end |
 | Guides | product, photos, set and personalised piece work as written; 20 typing slips: 18 stop with a message that helps, 2 are allowed rightly; video links; old orders tried and brought in |
 
@@ -46,6 +46,8 @@ For the drawings (#128): at 2560 px the forms are a narrow column with much empt
   festival that the copy already has. An earlier run had put the guide's festival in, but the check stopped at the collection before it.
 - Seen only by reading: what Cloudflare does with files of the build before. C1 takes it that they are gone, as in this test.
 - Real phones, HEIC, camera and keyboard of a phone, screen readers, Firefox (not installed), WhatsApp's and Facebook's browsers, Samsung Internet.
+- An off-site order with an offer. The case with that name in `c13` got none, by my sum as well.
+- One WebKit crash ("Page crashed") in the bulk form at 200% text, after 2.8 minutes in one browser. The repeat alone passed. Cause not looked for.
 - Bulk walks in WebKit, 130% text in WebKit, the turn of the phone while a photo is being made ready, a slow line in kilobits.
 - Google itself. Cloudflare's hook was a stand-in.
 - `c6` (publish) ran at 360 px only, and its case "code taken away" is covered by `c7`.
