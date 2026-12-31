@@ -164,24 +164,26 @@ test.describe('filter and sort', () => {
     expect(loads, 'loaded once more, no loop').toBe(2);
   });
 
-  test('3: an empty occasion page fits 320 px, also with large text; headings in order; every control 44 px', async ({ page }) => {
+  test('3: an empty occasion page fits 320 to 768 px, also with large text; ids unique; headings in order; every control 44 px', async ({ page }) => {
     test.skip(!NONE.length, 'every occasion has pieces');
     for (const o of NONE)
-      for (const size of [16, 32]) {
-        await page.setViewportSize({ width: 320, height: 700 });
+      for (const [width, size] of [[320, 16], [320, 32], [360, 16], [412, 16], [768, 16]]) {
+        await page.setViewportSize({ width, height: 700 });
         await page.goto(`/occasions/${o.slug}/`);
         await ready(page);
         await page.addStyleTag({ content: `html { font-size: ${size}px !important; }` });
         const seen = await page.evaluate(() => ({
           wide: document.documentElement.scrollWidth - document.documentElement.clientWidth,
           levels: [...document.querySelectorAll('h1,h2,h3,h4,h5,h6')].map((h) => Number(h.tagName[1])),
+          ids: [...document.querySelectorAll('[id]')].map((e) => e.id).filter((id, i, all) => all.indexOf(id) !== i),
           small: [...document.querySelectorAll('main a, main button, main summary')]
             .map((e) => [e.textContent.trim(), e.getBoundingClientRect()])
             .filter(([, b]) => b.width < 43.5 || b.height < 43.5)
             .map(([text]) => text),
         }));
-        expect(seen.wide, `${o.slug}, text ${size}`).toBeLessThanOrEqual(0);
-        expect(seen.small, `${o.slug}, text ${size}`).toEqual([]);
+        expect(seen.ids, `${o.slug}, ${width} px`).toEqual([]);
+        expect(seen.wide, `${o.slug}, ${width} px, text ${size}`).toBeLessThanOrEqual(0);
+        expect(seen.small, `${o.slug}, ${width} px, text ${size}`).toEqual([]);
         expect(seen.levels[0]).toBe(1);
         seen.levels.forEach((l, i) => i && expect(l - seen.levels[i - 1], `headings ${seen.levels}`).toBeLessThanOrEqual(1));
       }
@@ -202,7 +204,7 @@ test.describe('filter and sort', () => {
     await expect(page.getByTestId('sort')).toHaveValue('featured');
   });
 
-  test('N4: without JavaScript a chip opens a page that holds what it says', async ({ browser, baseURL }) => {
+  test('N4: without JavaScript a chip opens the page of its own topic, never the whole shop under a filtered address', async ({ browser, baseURL }) => {
     const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
     await page.goto(`/shop/${FEW.slug}/`);
     await toggle(page).click();
@@ -210,6 +212,20 @@ test.describe('filter and sort', () => {
     await expect(page).toHaveURL(new RegExp(`/occasions/${BUSY.slug}/$`));
     await expect(cards(page)).toHaveCount(inOccasion(BUSY));
     await page.context().close();
+  });
+
+  // Without JavaScript there is no page for two topics, so the chip leaves the topic of this page behind (LLD-03 4.3).
+  // Its number still counts both topics: "3" opens a page with many more. Take the mark away when it is repaired.
+  test('N4: without JavaScript the number on a chip is the number of pieces it opens', async ({ browser, baseURL }) => {
+    test.fail();
+    const page = await (await browser.newContext({ javaScriptEnabled: false, baseURL })).newPage();
+    await page.goto(`/shop/${FEW.slug}/`);
+    await toggle(page).click();
+    const chip = page.getByTestId(`chip-occasion-${BUSY.slug}`);
+    const said = Number(await chip.locator('.n').innerText());
+    await chip.click();
+    await expect(page).toHaveURL(new RegExp(`/occasions/${BUSY.slug}/$`));
+    expect(await cards(page).count(), 'pieces on the page it opens').toBe(said);
   });
 
   test('N7: the topic of a page taken off opens the page of the new address', async ({ page }) => {

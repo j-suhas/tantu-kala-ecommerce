@@ -5,11 +5,8 @@ import { test, expect } from '@playwright/test';
 import { spawnSync } from 'node:child_process';
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
-import { pathToFileURL } from 'node:url';
-
-// From the repository root, so that the file works here and in e2e/.
-const { createStaticServer } = await import(pathToFileURL(resolve('scripts/uat/static-server.mjs')).href);
-const { LISTED } = await import(pathToFileURL(resolve('e2e/shop.mjs')).href);
+import { createStaticServer } from '../scripts/uat/static-server.mjs';
+import { LISTED } from './shop.mjs';
 
 const photo = (i) => LISTED[i % LISTED.length].image;
 const piece = (slug, price, tags, more = {}) => ({
@@ -18,9 +15,9 @@ const piece = (slug, price, tags, more = {}) => ({
 const NAVRATRI = ['type:jewellery', 'occasion:navratri'];
 const products = [
   piece('three', 300, NAVRATRI, { status: 'available', stock: 3 }),
-  piece('plain', 700, NAVRATRI),
+  piece('plain', 700, NAVRATRI, { addedOn: '2026-12-01' }),
   piece('photos', 500, NAVRATRI, { images: [photo(1), photo(2), photo(3)] }),
-  piece('any-cheap', 100, ['type:jewellery', 'occasion:any']),
+  piece('any-cheap', 100, ['type:jewellery', 'occasion:any'], { addedOn: '2026-12-02' }),
   piece('any-middle', 400, ['type:jewellery', 'occasion:any']),
   piece('gone', 200, ['type:rakhis', 'occasion:diwali'], { status: 'sold_out' }),
   piece('letters', 600, ['type:rakhis', 'occasion:diwali'], { status: 'available', stock: 3, personalisation: [{ id: 'colour', label: 'Colour', type: 'choice', options: ['Red', 'Blue'] }] }),
@@ -64,6 +61,8 @@ test('A3: one list by price, also with pieces for any occasion', async ({ page }
   await expect.poll(() => shown(page)).toEqual(['any-cheap', 'three', 'any-middle', 'photos', 'plain']);
   await page.goto(at('&sort=price-desc'));
   await expect.poll(() => shown(page)).toEqual(['plain', 'photos', 'any-middle', 'three', 'any-cheap']);
+  await page.goto(at('&sort=new'));
+  await expect.poll(() => shown(page)).toEqual(['any-cheap', 'plain', 'three', 'photos', 'any-middle']);
   // No price order promised: the pieces of the occasion come first.
   await page.goto(at(''));
   await expect.poll(() => shown(page)).toEqual(['three', 'plain', 'photos', 'any-cheap', 'any-middle']);
@@ -95,7 +94,6 @@ test('A6: at the end of the stock the press says so, and adds nothing', async ({
   await expect(add(page)).toHaveText('Add to cart');
   await add(page).click(); // 2 more, only 1 is left
   await expect(toast(page)).toHaveText('Only 3 of these. 2 are in your cart.');
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}-full.png` });
   await expect(add(page)).toHaveText('Add to cart');
   await expect(number(page)).toHaveText('2');
   await page.locator('#qty').fill('1');
@@ -215,7 +213,6 @@ test('A11: the filter did not load: a plain line says that the address is not ap
   await page.route(/FilterBar[^/]*\.js/, (route) => route.abort());
   await page.goto(`${site}/shop/?type=rakhis`);
   await expect(line).toBeVisible({ timeout: 9000 });
-  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}-line.png` });
   await expect(line).toHaveText('The filter did not load, so you see every piece. Please load the page again.');
   await page.goto(`${site}/shop/`);
   await page.waitForTimeout(6000);
@@ -227,6 +224,7 @@ const textSize = (page, px) =>
 
 test('A4: the room kept above an anchor is the real height of the header, for every width and text size', async ({ page }) => {
   await page.goto(`${site}/contact/`);
+  const slack = [];
   for (const width of [320, 339, 340, 360, 390, 430, 540, 700, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 800 });
     const seen = await page.evaluate(() => {
@@ -240,8 +238,10 @@ test('A4: the room kept above an anchor is the real height of the header, for ev
       return sizes;
     });
     for (const [px, header, room] of seen) expect(room, `${width} px, text ${px}`).toBeGreaterThanOrEqual(header);
+    slack.push(...seen.map(([px, header, room]) => [Math.round(room - header), width, px, header]));
     expect(seen.find(([px]) => px === 16)[2], `${width} px, normal text`).toBe(64);
   }
+  console.log('SLACK', JSON.stringify(slack.sort((a, b) => b[0] - a[0]).slice(0, 12)));
 });
 
 for (const [width, height, px] of [[360, 800, 16], [844, 390, 16], [320, 480, 16], [360, 640, 32]])

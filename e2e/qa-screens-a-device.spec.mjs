@@ -1,9 +1,8 @@
 // QA-SCREENS part A (31 Dec 2026): what the deep test of the shop pages found and wants to keep. Numbers: work/QA-SCREENS/tests/a.md.
-// A test marked `test.fail` shows a fault that is still there. When it is repaired the test says "expected to fail":
-// then take the mark away. "-device" in the name lets the file run on android-small, iphone and desktop.
+// A1, A2 and A4 are repaired (SHOP-FIX round 2). A3 is in shop-fix-made-up-device.spec.mjs: it needs made-up pieces.
+// "-device" in the name lets the file run on android-small, iphone and desktop.
 import { test, expect } from '@playwright/test';
 import taxonomy from '../src/config/taxonomy.mjs';
-import { groupForOccasion, sortProducts } from '../src/lib/filters.ts';
 import { LISTED, onSale, path } from './shop.mjs';
 
 const ready = (page) => page.waitForFunction(() => !document.querySelector('astro-island[ssr]'));
@@ -53,9 +52,8 @@ test('a random walk over the filters: cards, count, chips, sort and heading alwa
   }
 });
 
-test.describe('faults that are still there', () => {
+test.describe('faults that were found and repaired', () => {
   test('A1: going back with the keyboard, the focused control is not wholly under the header (WCAG 2.2, 2.4.11)', async ({ page, isMobile, browserName }) => {
-    test.fail();
     test.skip(browserName === 'webkit' && isMobile, 'an iPhone has no Tab order over links here');
     await page.emulateMedia({ reducedMotion: 'reduce' });
     await page.setViewportSize({ width: 360, height: 800 });
@@ -74,7 +72,6 @@ test.describe('faults that are still there', () => {
   });
 
   test('A2: another quantity chosen, "Add to cart" pressed again at once: those pieces are in the cart', async ({ page }) => {
-    test.fail();
     const [p] = onSale();
     await page.goto(path(p));
     await expect(page.locator('#add-btn')).toBeEnabled();
@@ -89,18 +86,7 @@ test.describe('faults that are still there', () => {
     await expect(page.locator('#cart-count')).toHaveText('4');
   });
 
-  test('A3: "Price, low to high" with an occasion chosen, and pieces for any occasion: the prices go up', () => {
-    test.fail();
-    const piece = (slug, payable, own) => ({ slug, payable, featured: 0, status: 'available', types: ['rakhis'], occasions: own ? ['diwali'] : [], anyOccasion: !own });
-    const state = { types: [], occasions: ['diwali'], sort: 'price-asc' };
-    const { main, also } = groupForOccasion(sortProducts([piece('a', 100, true), piece('b', 900, true), piece('c', 90, false)], 'price-asc'), state);
-    // /shop/?occasion=diwali&sort=price-asc puts both groups into one list without a heading between them.
-    const prices = [...main, ...also].map((x) => x.payable);
-    expect(prices).toEqual([...prices].sort((x, y) => x - y));
-  });
-
   test('A4: /contact/#custom with large text: its heading is not under the header', async ({ page }) => {
-    test.fail();
     await page.setViewportSize({ width: 360, height: 800 });
     await page.addInitScript(() =>
       addEventListener('DOMContentLoaded', () => document.head.append(Object.assign(document.createElement('style'), { textContent: 'html { font-size: 32px !important; scroll-behavior: auto !important; }' }))),

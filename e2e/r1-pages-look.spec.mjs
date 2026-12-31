@@ -33,4 +33,4 @@ test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the
   }
 });
 
-// R1P-LOOK-3 (JavaScript off, a chip that adds a second filter) is repaired and tested in shop-fix-device.spec.mjs, N4.
+// R1P-LOOK-3 (JavaScript off, a chip that adds a second filter): the chip now opens the page of its own topic. See N4 in shop-fix-device.spec.mjs.
