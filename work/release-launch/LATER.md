@@ -47,3 +47,4 @@
 - With JavaScript off, a filter chip on a topic page shows the number for both topics but opens the whole other topic ("3" opens 26). Marked `test.fail` as N4 in `shop-fix-device` (SHOP-FIX round 2)
 - `/shop/` with an occasion, sorted "Featured": a sold-out piece can stand before a buyable piece for any occasion (D-50); only `src/lib/filters.ts`
 - **Before `REQUESTS_OPEN` is switched on:** the custom form test "a day … typed halfway" failed once on desktop (no message after Send) and then passed 8 of 8. Cause unknown (`work/SHOP-FIX/tests/qa.md`)
+- **Translated pages outside the cart:** the filter bar of the shop and the custom and bulk forms (Preact) can keep showing old numbers when the browser translates the page. No money is involved. The cart has `fresh.ts` for it; load it there too before `REQUESTS_OPEN` (PAY-DEVICE, F1)
