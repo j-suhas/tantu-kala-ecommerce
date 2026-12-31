@@ -1,0 +1,204 @@
+// PAY-DEVICE: a second press on "Place order" in every state of that button, on a page as it is and on a translated one.
+// Two things hold in each: never more than one order, and never "nothing has been ordered" while nobody can know that.
+import { expect, test } from '@playwright/test';
+import { answer, closeNetwork, fill, holdAnswer, openBag, saved } from '../../../e2e/bag-shop.mjs';
+import { id, order, settled } from '../../../e2e/pay-shop.mjs';
+
+const ONE = [{ slug: 'full-500', qty: 1 }];
+const NOTHING = /nothing (has been|was) ordered/i;
+const UNSURE = "We don't know yet if your order reached us";
+/** As Chrome does (see l3-3-device-translated), and the amount on the button cannot be read any more. */
+const LOOKS = {
+  'as it is': async () => {},
+  translated: (page) => page.evaluate(() => {
+    const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+    const texts = [];
+    while (walk.nextNode()) if (walk.currentNode.data.trim() && !walk.currentNode.parentElement.closest('script, style, noscript, textarea, font')) texts.push(walk.currentNode);
+    for (const n of texts) {
+      const font = document.createElement('font');
+      font.textContent = n.data;
+      n.replaceWith(font);
+    }
+  }),
+  'no amount to read': (page) => page.evaluate(() => void (document.querySelector('[data-testid="place-order"]').textContent = 'Order now')),
+};
+/** A whole press of a finger on what is the button at this moment, also when it says that it is busy. */
+const press = (page) => page.evaluate(() => {
+  const b = document.querySelector('[data-testid="place-order"]');
+  if (!b) return false;
+  const send = (type) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true, detail: Number(type === 'click') }));
+  send('pointerdown');
+  send('pointerup');
+  send('click');
+  return true;
+});
+const cart = async (page, look) => {
+  await openBag(page, ONE);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await settled(page);
+  await LOOKS[look](page);
+};
+/** The press that sends. A button that nobody can read asks once before it. */
+const sends = async (page, look) => {
+  expect(await press(page)).toBe(true);
+  if (look !== 'no amount to read') return;
+  await expect(page.locator('#co-problem')).toContainText('It is ₹489.');
+  await settled(page);
+  expect(await press(page)).toBe(true);
+};
+/** Again after 1 s and after 5 s, while the page is busy. */
+const pressesOn = async (page) => {
+  await expect(page.getByTestId('placing')).toBeVisible();
+  for (const wait of [1000, 4000]) {
+    await page.waitForTimeout(wait);
+    expect(await press(page)).toBe(true);
+    await page.waitForTimeout(150);
+    await expect(page.locator('#co-problem')).toHaveCount(0);
+    await expect(page.locator('#checkout')).not.toContainText(NOTHING);
+    await expect(id(page, 'whatsapp-bag')).toHaveCount(0);
+    await expect(id(page, 'placing')).toBeVisible();
+  }
+};
+const lost = async (page) => {
+  await expect(id(page, 'place-failed')).toContainText("We did not get a confirmation, so please don't pay yet", { timeout: 40_000 });
+  await expect(page.locator('#checkout')).not.toContainText(NOTHING);
+  await expect(page.locator('#checkout')).not.toContainText('Please check your total');
+};
+const keys = (sent) => new Set(sent.map((b) => b.key)).size;
+
+const errors = [];
+test.beforeEach(({ page }) => {
+  test.setTimeout(90_000);
+  errors.length = 0;
+  page.on('pageerror', (e) => errors.push(e.message));
+  return closeNetwork(page);
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+for (const look of Object.keys(LOOKS)) {
+  test(`${look}: on its way, the answer comes: no message, one order`, async ({ page }) => {
+    const hold = holdAnswer();
+    const sent = await answer(page, (body) => ({ ...saved()(body), until: hold.until }));
+    await cart(page, look);
+    await sends(page, look);
+    await pressesOn(page);
+    hold.release();
+    await expect(id(page, 'order-screen')).toBeVisible();
+    await expect(page.locator('#checkout')).not.toContainText(NOTHING);
+    expect(sent).toHaveLength(1);
+  });
+
+  test(`${look}: on its way, the answer is lost: only "We did not get a confirmation", and so in the cart and after "Try again"`, async ({ page }) => {
+    const hold = holdAnswer();
+    let gone = true;
+    let n = 0;
+    const sent = [];
+    await page.route('**/exec', async (route) => {
+      const body = JSON.parse(route.request().postData());
+      sent.push(body);
+      if (n++ === 0) await hold.until;
+      return gone ? route.abort() : route.fulfill({ json: { serverTime: new Date().toISOString(), ...saved()(body) } });
+    });
+    await cart(page, look);
+    await sends(page, look);
+    await pressesOn(page);
+    hold.release();
+    await lost(page);
+    expect(await press(page), 'no such button on this screen').toBe(false);
+    // Back in the cart nobody knows it either, whatever the button shows.
+    await settled(page);
+    await id(page, 'back-to-details').click();
+    await settled(page);
+    await page.evaluate(() => void (document.querySelector('[data-testid="place-order"]').textContent = 'Order now'));
+    const before = sent.length;
+    await press(page);
+    await expect(page.locator('#co-problem')).toContainText('It is ₹489.');
+    await expect(page.locator('#co-problem')).toContainText(UNSURE);
+    await expect(page.locator('#checkout')).not.toContainText(NOTHING);
+    await expect(id(page, 'whatsapp-bag')).toHaveCount(0);
+    expect(sent).toHaveLength(before);
+    await settled(page);
+    await press(page);
+    await lost(page);
+    gone = false;
+    await settled(page);
+    await id(page, 'retry').dblclick();
+    await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
+    expect(keys(sent), 'every message has the same key: one order').toBe(1);
+  });
+
+  for (const comes of [true, false])
+    test(`${look}: the file of the pay screen is on its way and ${comes ? 'comes: one order' : 'is lost: nothing is sent, and that is said'}`, async ({ page }) => {
+      const hold = holdAnswer();
+      await page.route(/_astro\/Placed\..*\.js/, async (route) => {
+        await hold.until;
+        return comes ? route.continue() : route.abort();
+      });
+      const sent = await answer(page, saved());
+      await cart(page, look);
+      await sends(page, look);
+      await pressesOn(page);
+      expect(sent).toHaveLength(0);
+      hold.release();
+      if (comes) await expect(id(page, 'order-screen')).toBeVisible();
+      else await expect(page.locator('#co-problem')).toContainText('This page did not load completely');
+      await page.waitForTimeout(500);
+      expect(sent).toHaveLength(comes ? 1 : 0);
+    });
+
+  test(`${look}: the total changes, two presses at once: the message, and the order only by a later press`, async ({ page }) => {
+    const sent = await answer(page, saved());
+    await cart(page, look);
+    await id(page, 'line-qty').fill('2');
+    // The press takes the cursor out of the quantity, as on a phone.
+    await press(page);
+    await expect(page.locator('#co-problem')).toContainText('₹');
+    await press(page);
+    await page.waitForTimeout(300);
+    expect(sent).toHaveLength(0);
+    await expect(page.locator('#co-problem')).toContainText(/Nothing has been ordered yet/);
+    await settled(page);
+    await press(page);
+    await expect.poll(async () => sent.length || (await page.locator('#co-problem').innerText())).toBeTruthy();
+    if (!sent.length) {
+      await settled(page);
+      await press(page);
+    }
+    await expect.poll(() => sent.length).toBe(1);
+    const seen = sent[0].payload;
+    expect(seen.items[0].qty).toBe(2);
+  });
+
+  test(`${look}: a cart with a piece that is not there: the button does nothing, twice`, async ({ page }) => {
+    const sent = await answer(page, saved());
+    await openBag(page, [...ONE, { slug: 'no-such-piece', qty: 1 }]);
+    await fill(page);
+    await settled(page);
+    await LOOKS[look](page);
+    await expect(id(page, 'place-order')).toBeDisabled();
+    for (const wait of [0, 1000]) {
+      await page.waitForTimeout(wait);
+      await press(page);
+    }
+    await expect(page.locator('#co-problem')).toHaveCount(0);
+    expect(sent).toHaveLength(0);
+  });
+}
+
+test('a phone: UPI app opened, the order left and opened again: the page says that she can have paid', async ({ page }) => {
+  await answer(page, saved());
+  await order(page, ONE);
+  const app = id(page, 'pay-app');
+  if (!(await app.isVisible())) await id(page, 'show-app').click();
+  await app.evaluate((a) => {
+    a.addEventListener('click', (e) => e.preventDefault()); // no such app here
+    a.click();
+  });
+  await settled(page);
+  await id(page, 'leave-order').click();
+  await settled(page);
+  await id(page, 'last-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid");
+});

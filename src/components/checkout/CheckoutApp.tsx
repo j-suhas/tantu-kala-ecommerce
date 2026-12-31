@@ -355,7 +355,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   const showProblem = (problem: Now['problem'], more: Partial<Now> = {}) => {
     focus.current = PROBLEM;
-    set({ problem, ...more });
+    set({ ...more, problem });
   };
 
   /** After a publish the page cannot get the screen that shows how to pay. She hears that now, not when the order is saved. */
@@ -369,7 +369,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (toPay) return send();
     showProblem({
       title: 'This page did not load completely',
-      text: loadAgainText(!!resent, !storesNothing()),
+      text: loadAgainText(!!resent || waits(), !storesNothing()),
       load: true,
     });
   }
@@ -413,7 +413,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     }
     const lines = getBag();
     const to = next(go(step.event), bagEvent(totalsOf(lines, now.form)));
-    const patch: Partial<Now> = { lines, screen: to, round: now.round + 1 };
+    const patch: Partial<Now> = { lines, screen: to, round: now.round + 1, problem: null };
     if (step.kind === 'failed') {
       focus.current = PROBLEM;
       return set({ ...patch, failed: step });
@@ -443,10 +443,13 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     showProblem(pricesProblem(before, after), patch);
   }
 
+  /** An earlier message without an answer can be an order by now. */
+  const standing = () => (waits() ? "We don't know yet if your order reached us." : 'Nothing has been ordered yet.');
+
   const totalProblem = (to: number | null): Now['problem'] =>
     to === null
-      ? { title: 'Your cart changed', text: 'Look at it again. Nothing has been ordered yet.' }
-      : { title: `Your total is now ${inr(to)}`, text: ' Check it, then place your order. Nothing has been ordered yet.', total: to };
+      ? { title: 'Your cart changed', text: `Look at it again. ${standing()}` }
+      : { title: `Your total is now ${inr(to)}`, text: ` Check it, then place your order. ${standing()}`, total: to };
 
   function pricesProblem(before: Totals | null, after: Totals | TotalsFailure): Now['problem'] {
     const to = amountOf(after);
@@ -465,23 +468,11 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     // On some phones a press leaves the cursor in the quantity. Out of it now: the bag then has what the box says.
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
     if (early) return;
-    // What stands on the button counts, not what this page wrote there: a browser that translates can keep an old amount.
-    const button = (e.currentTarget as HTMLElement).querySelector('[type=submit]')!;
-    const read = readAmount(button.textContent!);
-    const { problem, look } = ref.current!;
-    // Nobody can read it: she is asked once, with the total in the message. A total that changed during the press is for `order`.
-    if (seen !== null && seen === shown.current && read !== seen && !(read === null && problem?.button === 'unread')) {
-      moved(); // A second tap right after this one must not order before she can read the message.
-      return showProblem(
-        { title: 'Please check your total', text: ` It is ${inr(seen)}. Nothing has been ordered yet. If that is right, place the order.`, total: seen, button: read === null ? 'unread' : 'wrong' },
-        { look: look + 1 },
-      );
-    }
-    order(seen, JSON.stringify(ref.current!.lines));
+    order(seen, JSON.stringify(ref.current!.lines), (e.currentTarget as HTMLElement).querySelector('[type=submit]')!);
   }
 
-  /** `seen` and `bag`: the total and the pieces at the press. */
-  function order(seen: number | null, bag: string) {
+  /** `seen` and `bag`: the total and the pieces at the press. `button`: what she pressed, not after the wait for a file. */
+  function order(seen: number | null, bag: string, button?: Element) {
     const now = ref.current!;
     if (!onSite || now.getting || now.screen === 'placing' || blocked || !totals.ok) return;
     // Only the total that stood on the button when the press began may be ordered. The press itself can change the
@@ -491,6 +482,17 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const to = amountOf(fresh);
     if (seen !== to || !sameTotals(totals, fresh) || JSON.stringify(lines) !== bag)
       return showProblem(totalProblem(to), { lines, round: now.round + 1, screen: go(bagEvent(fresh)) });
+
+    // What stands on the button counts, not what this page wrote there: a browser that translates can keep an old amount.
+    // Nobody can read it: she is asked once, with the total in the message. Only here, where no order is on its way and the total stands still.
+    const read = button ? readAmount(button.textContent!) : to;
+    if (to !== null && read !== to && !(read === null && now.problem?.button === 'unread')) {
+      moved(); // A second tap right after this one must not order before she can read the message.
+      return showProblem(
+        { title: 'Please check your total', text: ` It is ${inr(to)}. If that is right, place the order. ${standing()}`, total: to, button: read === null ? 'unread' : 'wrong' },
+        { look: now.look + 1 },
+      );
+    }
 
     const typed = now.typedCode.trim();
     if (typed.toUpperCase() !== (now.form.offerCode ?? '').toUpperCase()) {
@@ -533,8 +535,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
-    // Opened again from the bag it is like an order after a load: on a computer she can have paid by the QR code.
-    const own = s.own && { ...s.own, loaded: true };
+    // Opened again from the bag it is like an order after a load: she can have paid since.
+    const own = s.own && justPlaced.get() === s.order?.ref ? { ...s.own, loaded: true } : null;
     set({ lines, own, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: withBag(lines, 'empty') });
   }
 
@@ -759,7 +761,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                 {blocked ? fix : !placing && <p class="co-small">Next you get an order number. The total stays the same after you place the order.</p>}
               </>
             )}
-            {blocked ? !onSite && fix : (!onSite || !totals.ok || s.problem?.load || s.problem?.button) && (
+            {blocked ? !onSite && fix : (!onSite || !totals.ok || s.problem?.load || (s.problem?.button && !waits())) && (
               <WhatsApp href={bagMessage(ORDER_THESE)} testid="whatsapp-bag" onOpen={() => set({ opened: true })}>Send this order on WhatsApp</WhatsApp>
             )}
             {sentIt}
