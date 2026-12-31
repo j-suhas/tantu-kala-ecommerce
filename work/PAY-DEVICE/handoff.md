@@ -78,7 +78,7 @@ text of an element and are right.
 - No text inside a button, link or label takes a press for itself, also one deeper.
 - Test: `e2e-proposed/l3-3-device-twice.spec.mjs`, each state of the button pressed twice, as it is, translated, and with no amount to read.
 
-### Browser tests on the final code
+### Browser tests on f191408
 
 | Group | android-small | iphone | desktop |
 | --- | --- | --- | --- |
@@ -89,6 +89,38 @@ text of an element and are right.
 | l3-3-pay | 83 passed | 82 passed, 1 failed | 83 passed |
 | l3-3-tabs, -breaker, -breaker-owner | 59 passed | 59 passed | 59 passed |
 | l3-3-device (all), -look, -shop-journey, -switch-wild, -preview-device | 113 passed, 3 skipped | 110 passed, 6 skipped | 108 passed, 1 failed, 7 skipped |
+
+### After the approval of f191408: fc4b772
+
+- While an earlier order has no answer, "This page did not load completely" offers no new order by WhatsApp. Her way on is "Load the
+  page again", then "Try again". If the storage of the browser is full, a new load does not help: WhatsApp stays, with the order that
+  was sent and its key. A tab that did not send that order is not told to press "Try again", because it has no such button.
+- On fc4b772: `npm test` (5,509 unit tests), build and all `check:*` exit 0 (pii too); closed pages 38 passed, 4 skipped.
+
+| Group on fc4b772 | android-small | iphone | desktop |
+| --- | --- | --- | --- |
+| l3-1-journey, -press | 55 passed | 55 passed | 54 passed, 1 skipped |
+| proposed: twice, translated, publish, beside | 57 passed | 55 passed, 2 failed (the test, see below) | 57 passed |
+| the three tests of a lost file, written anew | 3 passed | 3 passed | 3 passed |
+
+### Every failed test, alone and against the checkout of release/launch
+
+For "release/launch" I put its files of checkout, paylink, status, `upi.ts`, `checkout.css` and `cart.astro` into this worktree for one run. The rest was this branch.
+
+| Test | Alone, my code | release/launch | Cause |
+| --- | --- | --- | --- |
+| iphone `l3-1-journey:190` two tabs at the same moment | 6 of 6 pass | 6 of 6 pass | A race in the test. If the other tab orders first, this one has no button left and the click waits until the time is over. Shown on both versions: 0 buttons, 1 order. |
+| iphone `l3-1-orders:161` three tabs (d8353c1, limit 45 s) | 6 of 6 pass | 6 of 6 pass | Out of time: each field took 1.6 s that once. All tabs showed the order. |
+| iphone `l3-3-pay:103` In making | 2 of 2 pass | 2 of 2 pass | The laptop slept from 17:12:14 to 17:18:22 (Windows log), in the middle of the load of the page. |
+| desktop `l3-1-money:18` finger, 2 and 4 | fail each time | fail the same | The desktop project has no touch screen, `touchscreen.tap` throws. |
+| desktop `l3-3-device-publish:135` | fails each time | fails the same ("Your last order") | The spec waits for old words. The proposed version passes. |
+| iphone, my new tests of a lost file | pass, written anew | not run | WebKit kept the file in its cache, so it was never lost. Now a new browser with the same storage. |
+
+## Restart here
+
+- Code: fc4b772. After it only tests and notes. Nothing of the code is open.
+- Running: `l3-3-device-twice` complete, on the three devices, only to confirm the rewritten file. Results in `pay-final/index.txt` of the scratchpad.
+- Done: every group above, the failed tests explained, `npm test`, all checks. Left: read that index, repeat what is missing there.
 
 ## Verified by (first report)
 
