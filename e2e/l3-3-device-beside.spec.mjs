@@ -29,7 +29,7 @@ for (const [width, height] of [[1366, 768], [1366, 641], [1280, 600], [1180, 820
     }
     // Each link of the message comes into sight when it has the focus.
     const links = page.locator('#co-problem a');
-    expect(await links.count()).toBeGreaterThan(4);
+    await expect(links).toHaveCount(4); // name, phone, address, pincode
     for (const link of await links.all()) {
       await link.focus();
       await expect(link).toBeInViewport({ ratio: 1 });
