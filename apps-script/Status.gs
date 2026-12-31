@@ -50,7 +50,7 @@ function matchingOrder_(orders, given) {
  * phoneDigits_: the last ten digits of two phones, or of a foreign one, belong to somebody else.
  */
 function wholePhone_(value) {
-  const digits = String(value).replace(/\D/g, '').replace(/^(?:0?0?91|0)(?=[0-9]{10}$)/, '');
+  const digits = plainDigits_(value).replace(/\D/g, '').replace(/^(?:0?0?91|0)(?=[0-9]{10}$)/, '');
   return matches_('phone', digits) ? digits : '';
 }
 
@@ -110,7 +110,7 @@ function isReference_(number) {
 }
 
 function tidyNumber_(value) {
-  return String(value).replace(/\s/g, '').toUpperCase();
+  return plainDigits_(value).replace(/\s/g, '').toUpperCase();
 }
 
 /**
@@ -119,7 +119,7 @@ function tidyNumber_(value) {
  * one in a row they are, and the phone of this customer is one anywhere.
  */
 function isPhoneTyped_(order) {
-  const typed = String(order.consignment);
+  const typed = plainDigits_(order.consignment);
   const groups = typed.match(/(?:^|[\s-])[0-9](?:[\s-]*[0-9])*(?=$|[\s-])/g) || [];
   const isPhone = groups.concat(typed.split(/[\s-]+/)).some(function (part) {
     return /^(?:(?:0?0?91|0)?[6-9][0-9]{9})+$/.test(part.replace(/[\s-]/g, ''));

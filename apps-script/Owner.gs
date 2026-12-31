@@ -47,7 +47,7 @@ function chosenOrder_(ui, title) {
   const row = range && range.getNumRows() === 1 ? readRowAt_(tab, range.getRow())[0] : null;
   if (row && row.ref !== '') return findOrder_(tab, row.ref, '');
   const typed = ask_(ui, title, 'No order is selected. Type its reference, for example TK-260101-AAAA.');
-  return typed === null ? null : findOrder_(tab, typed.toUpperCase(), '');
+  return typed === null ? null : findOrder_(tab, plainDigits_(typed).toUpperCase(), '');
 }
 
 /** Text of a customer for a window: many spaces in a row could push the next words out of sight. */
@@ -59,6 +59,12 @@ function oneLine_(text) {
 function orderWords_(row) {
   const name = oneLine_(String(row.name)).slice(0, 60);
   return ['Order: ' + row.ref, 'Customer: ' + (name || 'no name'), 'Total: \u20b9' + row.total, 'Status: ' + row.status].join('\n');
+}
+
+/** The custom form asks for no address, and a quote can be paid without one. '' when there is one, or the parcel is gone. */
+function noAddress_(row) {
+  if (String(row.address).trim() !== '' || row.status === 'Shipped' || row.status === 'Delivered') return '';
+  return '\n\nThere is no address in this row. Ask the customer, and type address and pincode there. Does the customer take it along? Then type that in "address".';
 }
 
 /** Is the total the sum of its parts (R-08)? */

@@ -413,6 +413,11 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
     const mine = asksHere().filter((x) => x.orderRef === o.ref);
     if (mine.length === 1) Object.assign(mine[0], { status: 'Accepted', why: '' });
     if (mine.length > 1) expect(text).toContain('is in two rows of Requests');
+    expect(/There is no address in this row/.test(text), text).toBe(o.address === '');
+    const twice = r ? ofRequest(r).filter((x) => x !== o && x.where === 'here' && PAID.includes(x.status)) : [];
+    for (const x of twice) expect(text).toContain(`Another order of this request is already paid: ${x.ref}, \u20b9${x.cell}.`);
+    if (!twice.length) expect(text).not.toContain('Another order of this request');
+    if (twice.length) add('paid twice');
     if (r?.where === 'here') {
       const others = ofRequest(r).filter((x) => x !== o && isOpen(x));
       for (const x of others) expect(text).toMatch(new RegExp(`set [^.]*${x.ref}[^.]* to Cancelled`));
@@ -512,7 +517,14 @@ export function runWeeks(seed, { days = 21, perDay = 14, known = false, more = {
         if (wanted.length <= 30) expect(got.lines.map((l) => /^- (.*?, .*?, [A-Z][a-z]+(?: [a-z]+)*)/.exec(l)[1]).sort(), title).toEqual(wanted.map(line).sort());
       };
       is('New orders since the last list', fresh);
-      is('Quotes that end soon and are not paid', all.filter((o) => o.status === 'Placed' && o.paymentRef === '' && o.valid !== '' && [dayOf(t), dayOf(t + DAY)].includes(o.valid)));
+      const isDeclined = (o) => { const mine = o.rq ? asksHere().filter((r) => r.id === o.rq) : []; return mine.length === 1 && mine[0].status === 'Declined'; };
+      const declined = all.filter((o) => ((o.status === 'Placed' && o.paymentRef === '') || o.status === 'Payment claimed') && isDeclined(o));
+      const nowhere = all.filter((o) => ['Paid', 'In making'].includes(o.status) && o.rq && o.address === '');
+      is('Declined, but the customer can still pay', declined);
+      is('Paid, but there is no address', nowhere);
+      if (declined.length) add('declined and open');
+      if (nowhere.length) add('paid without an address');
+      is('Quotes that end soon and are not paid', all.filter((o) => o.status === 'Placed' && o.paymentRef === '' && o.valid !== '' && [dayOf(t), dayOf(t + DAY)].includes(o.valid) && !isDeclined(o)));
       is('Payment claimed, not checked yet', all.filter((o) => o.status === 'Payment claimed'));
       is('Not paid yet.', all.filter((o) => o.status === 'Placed' && o.paymentRef === '' && o.valid === '' && o.statusAt + DAY <= t && o.statusAt + DAY > lastDigest));
       is('Closed since the last list', all.filter((o) => o.status === 'Expired' && o.paymentRef === '' && o.statusAt > lastDigest && (o.claimedAt === '' || o.claimedAt < o.statusAt)));

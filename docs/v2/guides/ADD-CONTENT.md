@@ -47,7 +47,7 @@ All products are in `src/data/products.json`. The file is one list: `[` at the s
 | `shortDescription` | needed, unless hidden | One line, shown under the name and by search sites. Text in quotes. Every product has its own line. | `"Example line."` |
 | `description` | expected | One or two sentences for "About this piece". The check warns if empty. | `"Example text."` |
 | `images` | optional | More photos for the gallery. | `["example-blue-flower-rakhi-side.jpg"]` |
-| `size` | optional | Size in words. | `"4 cm wide"` |
+| `size` | optional | Size in words. Without it customers read `[OWNER: size]` on the product page. With `showOwnerMarkers: false` in `src/config/site.mjs` the page leaves the line out. | `"4 cm wide"` |
 | `discountPercent` | optional | Whole number from 1 to 99. `0` or left out means no discount. | `10` |
 | `stock` | optional | How many you have, or `null` if you do not count. It limits the quantity box of an `available` piece. | `5` |
 | `leadTimeDays` | optional | Days to make it, 1 to 365. The shop does not show it today. | leave out |
@@ -179,9 +179,9 @@ Add `personalisation`: a list of questions for the customer. At most 5.
 }
 ```
 
-**The shop then shows:** today, an ordinary "Made to order" product. The questions are checked but not shown, so do not publish a piece that depends on an answer yet.
+**The shop then shows:** a "Made to order" product with your questions above "Add to cart". A `text` question is a box with the longest answer under its label. A `choice` question is a list to pick from. The customer has to answer all of them before the piece goes into the cart.
 
-Choosing personalisation in the shop: Arrives with L3-1
+You find the answers under the piece in the cart, in the Google Sheet (tab **OrderItems**, column `personalisation`) and in the email about the order.
 
 ## A collection
 
@@ -192,7 +192,7 @@ A collection is a page that gathers pieces by their tags. Add it in `src/config/
 | `slug` | needed | Web name of the page, different for each collection. | `"evil-eye-rakhi"` |
 | `title` | needed | Heading customers read. | `"Evil eye rakhis"` |
 | `blurb` | needed | One or two sentences under the heading. | `"Example text."` |
-| `query` | needed | Which pieces: `types`, `occasions`, `tags`. A piece must match each one you fill in. Inside one list, any match counts. | `{ tags: ['evil-eye'] }` |
+| `query` | needed | Which pieces: `types`, `occasions`, `tags`. A piece must match each one you fill in. Inside one list, any match counts. Write types and occasions here **without** `type:` or `occasion:` in front. | `{ types: ['rakhis'], tags: ['evil-eye'] }` |
 
 Two ideas to copy later (not decided): evil eye and shankh. Your products already carry the tags `evil-eye` and `shankh`.
 

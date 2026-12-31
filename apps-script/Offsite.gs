@@ -87,7 +87,7 @@ function askNumber_(ui, text, names, title) {
     return i + 1 + '  ' + name;
   });
   return askUntil_(ui, text + '\n\n' + lines.join('\n'), function (typed) {
-    const place = typed === '' ? 1 : Number(typed);
+    const place = typed === '' ? 1 : Number(plainDigits_(typed));
     return isWhole_(place, 1, names.length) ? { value: place - 1 } : { problem: 'Type a number from 1 to ' + names.length + '.' };
   }, title);
 }
@@ -97,7 +97,7 @@ function askMoney_(ui, title, text, min, most, usual) {
   const hint = usual === undefined ? '' : ' Empty means \u20b9' + usual + '.';
   return askUntil_(ui, text + hint, function (typed) {
     if (typed === '' && usual !== undefined) return { value: usual };
-    const plain = typed.replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
+    const plain = plainDigits_(typed).replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
     const amount = /^[0-9]{1,9}$/.test(plain) ? Number(plain) : null;
     return isWhole_(amount, min, most) ? { value: amount } : { problem: 'Type whole rupees from ' + min + ' to ' + most + '.' };
   }, title);
@@ -120,8 +120,8 @@ function askCustomer_(ui, draft) {
 
 function askPhone_(ui, draft) {
   const got = askUntil_(ui, 'Mobile number of the customer. Copied from the chat is fine.', function (typed) {
-    const digits = typed.replace(/\D/g, '').replace(/^(?:0?0?91|0)(?=[0-9]{10}$)/, '');
-    return matches_('phone', digits) ? { value: digits } : { problem: 'An Indian mobile number has ten digits, and starts with 6, 7, 8 or 9.' };
+    const digits = wholePhone_(typed);
+    return digits ? { value: digits } : { problem: 'An Indian mobile number has ten digits, and starts with 6, 7, 8 or 9.' };
   });
   if (got) draft.phone = got.value;
   return Boolean(got);
@@ -133,9 +133,10 @@ function askAddress_(ui, draft) {
     'Address with pincode, in one go.\n\nDoes the customer take it along? Leave this empty: then you type the price yourself.',
     function (typed) {
       if (typed === '') return { value: '', pincode: '' };
-      const pins = typed.match(/(?<![0-9])[1-9][0-9]{2} ?[0-9]{3}(?![0-9])/g) || [];
+      const plain = plainDigits_(typed);
+      const pins = plain.match(/(?<![0-9])[1-9][0-9]{2} ?[0-9]{3}(?![0-9])/g) || [];
       const pin = pins[pins.length - 1] || '';
-      const at = typed.lastIndexOf(pin);
+      const at = plain.lastIndexOf(pin);
       const rest = pin === '' ? typed : typed.slice(0, at).replace(/(?:[\s,.:-]+pin ?(?:code)?)?[\s,.:-]*$/i, '') + typed.slice(at + pin.length);
       const value = cleanValue_(rest, ACTIONS_['order.create'].fields['customer.address']);
       return value ? { value: value, pincode: pin.replace(' ', '') } : { problem: 'An address has 10 to 300 signs, without the pincode.' };
@@ -143,7 +144,10 @@ function askAddress_(ui, draft) {
   );
   if (!got) return false;
   if (got.value !== '' && got.pincode === '') {
-    const pin = askField_(ui, 'There is no pincode in that address. Pincode, 6 digits:', 'customer.pincode', 'A pincode has 6 digits.');
+    const pin = askUntil_(ui, 'There is no pincode in that address. Pincode, 6 digits:', function (typed) {
+      const digits = plainDigits_(typed);
+      return matches_('pincode', digits) ? { value: digits } : { problem: 'A pincode has 6 digits.' };
+    });
     if (!pin) return false;
     got.pincode = pin.value;
   }
@@ -173,7 +177,7 @@ function readExtras_(typed) {
   for (let i = 0; i < parts.length; i++) {
     const found = /^\s*(wrap|code|message|note)(?![\p{L}\p{N}])[\s:]*([\s\S]*)$/iu.exec(parts[i]);
     const name = found ? names[found[1].toLowerCase()] : '';
-    const value = name === 'giftWrap' ? found[2].trim() === '' : name && cleanValue_(found[2].trim(), ACTIONS_['order.create'].fields[name]);
+    const value = name === 'giftWrap' ? found[2].trim() === '' : name && cleanValue_(name === 'offerCode' ? plainDigits_(found[2]).trim() : found[2].trim(), ACTIONS_['order.create'].fields[name]);
     if (!value) return { problem: 'This cannot be read: "' + parts[i].trim().slice(0, 60) + '". Each part starts with wrap, code, message or note.' };
     if (own_(extras, name) !== undefined) return { problem: 'There are two of one kind. Type each only once.' };
     extras[name] = value;
@@ -218,7 +222,7 @@ function askPieces_(ui, draft, run) {
 function readOther_(typed) {
   const text = cleanValue_(typed, { rule: 'line', min: 3, max: 200 });
   if (!text) return { problem: 'Type what it is behind "other", in 3 to 200 signs.' };
-  const count = /^([0-9]+)(?![\p{L}\p{N}.,])/u.exec(text);
+  const count = /^([0-9]+)(?![\p{L}\p{N}.,])/u.exec(plainDigits_(text));
   const pieces = count ? Number(count[1]) : 1;
   if (!isWhole_(pieces, 1, 1000)) return { problem: 'How many are there? 1 to 1000.' };
   return { other: { text: text, pieces: pieces } };
@@ -259,8 +263,9 @@ function readPart_(part, products) {
   let words = part;
   let found = exactProducts_(part, products); // a name can start with a number
   if (found.length === 0) {
-    const before = /^([0-9]+)\s*[x\u00d7]?\s+(.+)$/isu.exec(part);
-    const after = /^(.+?)\s*[x\u00d7]\s*([0-9]+)$/isu.exec(part);
+    words = plainDigits_(part);
+    const before = /^([0-9]+)\s*[x\u00d7]?\s+(.+)$/isu.exec(words);
+    const after = /^(.+?)\s*[x\u00d7]\s*([0-9]+)$/isu.exec(words);
     if (before) [qty, words] = [Number(before[1]), before[2]];
     else if (after) [qty, words] = [Number(after[2]), after[1]];
     found = exactProducts_(words, products);
@@ -279,7 +284,7 @@ function productName_(product) {
 
 /** Letters and digits only, small, without accents: "Macram\u00e9" is "macrame". */
 function foldName_(text) {
-  return String(text)
+  return plainDigits_(text)
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
