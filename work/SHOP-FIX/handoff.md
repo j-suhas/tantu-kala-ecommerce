@@ -82,3 +82,7 @@ Round 1 changed specs in `e2e/` and `scripts/make-placeholders.mjs` with shell c
 I should have asked instead. Those changes are merged; somebody whose role covers `e2e/` should look at them.
 
 Lesson for the lead: a brief can name files that the hook does not give to the role. Check the brief against `.claude/hooks/policy.mjs` first.
+
+Numbers of round 2, android-small, iphone and desktop: the new spec 48 passed; `qa-screens-a-device` without the marks and without its A3 11 passed,
+1 skipped; `shop-fix-device` and `l1-1b-shop` 149 passed, 1 skipped; seven more spec files green on the build just before the last commit (one line in
+ShopList.astro). vitest 5421 passed, 1 todo; test:uat 50 passed; all 8 `check:*` exit 0. The request forms (switch on) were not run again.
