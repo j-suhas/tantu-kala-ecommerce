@@ -1,7 +1,7 @@
 // PAY-DEVICE, F2, F4, F5 and F6 of the buying test.
 import { expect, test } from '@playwright/test';
-import { closeNetwork, fill, openBag } from '../../../e2e/bag-shop.mjs';
-import { id, record, REF, reopen, settled } from '../../../e2e/pay-shop.mjs';
+import { closeNetwork, fill, openBag } from './bag-shop.mjs';
+import { id, record, REF, reopen, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
 test.beforeEach(({ page }) => closeNetwork(page));

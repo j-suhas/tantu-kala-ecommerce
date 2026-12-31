@@ -1,8 +1,8 @@
 // PAY-DEVICE: a second press on "Place order" in every state of that button, on a page as it is and on a translated one.
 // Two things hold in each: never more than one order, and never "nothing has been ordered" while nobody can know that.
 import { expect, test } from '@playwright/test';
-import { answer, closeNetwork, fill, holdAnswer, openBag, saved, storage, useFixture } from '../../../e2e/bag-shop.mjs';
-import { id, order, settled } from '../../../e2e/pay-shop.mjs';
+import { answer, closeNetwork, fill, holdAnswer, openBag, saved, storage, useFixture } from './bag-shop.mjs';
+import { id, order, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
 const NOTHING = /nothing (has been|was) ordered/i;

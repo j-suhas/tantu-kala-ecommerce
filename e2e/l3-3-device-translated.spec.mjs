@@ -1,7 +1,7 @@
 // PAY-DEVICE, F1 of the buying test: beside e2e/qa-buy-device.spec.mjs, the other texts of a translated page and the last guard.
 import { expect, test } from '@playwright/test';
-import { closeNetwork, fill, openBag } from '../../../e2e/bag-shop.mjs';
-import { id, order, server, settled } from '../../../e2e/pay-shop.mjs';
+import { closeNetwork, fill, openBag } from './bag-shop.mjs';
+import { id, order, server, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
 /** As Chrome does: every text goes into elements of its own, and the text the page made is no longer in it. */
