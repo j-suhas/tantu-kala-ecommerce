@@ -18,7 +18,7 @@ for (const [name, project, width, height, userAgent, app] of [
 ])
   test(`${name}, ${width} x ${height}: ${app ? 'the UPI app' : 'the QR code'} first, both ways above "I've paid"`, async ({ browser }, info) => {
     test.skip(info.project.name !== project, 'the browser of that device');
-    const touch = app && { hasTouch: true, isMobile: true };
+    const touch = app && { hasTouch: true, isMobile: true, deviceScaleFactor: 1 }; // the 3 of an iPhone at this size takes 30 s to draw
     const context = await browser.newContext({ baseURL: info.project.use.baseURL, viewport: { width, height }, userAgent, ...touch });
     const page = await context.newPage();
     await closeNetwork(page);

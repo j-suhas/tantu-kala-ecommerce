@@ -19,6 +19,8 @@
 | N2 | A browser that stores nothing: the empty cart says so, with WhatsApp |
 | N3 | iPhone, and iPad with a slow answer: after "Place order" the page stood at its end, without number, amount and pay button. It now stands at its top |
 | N4 | More in the cart than in stock: right already, now held by tests |
+| C1 | The pay screen is fetched when the form opens, on a computer with the QR maker. Until it is there nothing is ordered: she hears "Nothing has been ordered yet. Load the page again". Same for "Try again". A load within 30 minutes of the order, in the same tab, shows her order and how to pay |
+| C2 | The tick box and the sum take the price of the gift wrap from one place |
 
 ## Not done
 
@@ -26,13 +28,26 @@
   out, and the shop allows one inline script, which is Astro's own (`scripts/check-csp.mjs`). Two ways: raise that number to 2
   after a security review, or a small file of its own in `public/`. Both lie outside this task. `/pay/` is closed today.
 
+- **On a phone the QR maker still comes only when she asks for the code** (ruling 11). After a publish it can be gone; the page then
+  says "Copy the UPI ID instead". The app button, UPI ID and amount need no other file.
+- **`e2e/rob-1-network.spec.mjs:107` fails now, as it must**: it asserts that the order is saved without the pay screen, which is C1.
+  The file is outside this task. New meaning: after 10 s "Nothing has been ordered yet", no order in the sheet, then `release()`,
+  press again, one order. The same case is in `l3-3-device-publish`; the test at line 107 can also go.
+
 ## Verified by
 
-RESULTS
+- `npm run build`, `npm test` (5,386 unit tests, 49 of `test:uat`) and `check:` scope, deps, pii, seo, urls, csp, content, ui: all exit 0.
+- Browser, last round on the final code: android-small 252, iphone 140, desktop 152 passed. Two failed and pass since: the time of a log
+  entry ended in 489, the amount (test corrected, 16 passed); an iPad test ran out of time at three times the pixels (now 8 to 12 s).
+- One round earlier, before a one-line repair for browsers without storage: `l3-1-bag`, `-look`, `-memory`, `-money`, `-press`,
+  `-device`, `l3-3-look`, `-device`, `-shop-journey`, `-switch`, `nfr-pass`: all passed on the projects they ran on.
+- Closed pages (`/pay/`, order status) in an open build: 32 passed, 4 skipped.
+- C1 and C2 on the old code: 7 of 10 tests failed. On the new code 10 of 10 on each of the three projects.
 
 - Old code against the new browser spec: 46 failed, 18 passed. The same tests pass on the new code.
-- Size, gzip: `mount` 19,098 to MOUNT, `Placed` 6,380 to PLACED, first file 1,401 to HOISTED: together TOTAL bytes more.
-  A phone loads 9,523 less, as long as nobody opens the QR code.
+- Size, gzip: `mount` 19,098 to 19,996, `Placed` 6,380 to 6,502, first file 1,401 to 1,425: together 1,044 bytes more (20 above 1 KB; the first script of the cart alone 898).
+  A phone loads the 9.5 KB QR maker
+  only when she opens the code. New since C1: whoever opens the form loads the 6.5 KB pay screen, on a computer the 9.5 KB too.
 - Screenshots looked at: cart at 768, 820, 1180 and 1366 px, with errors, with text of 200%, more than in stock, not loaded; pay
   screen at 360, 768, 820 and 1366 px; payment link at 820 and 1366 px.
 
@@ -41,20 +56,22 @@ RESULTS
 - No real iPad, iPhone or Android phone, and no real UPI app. Playwright's WebKit is not Safari: it reports no touch points, so the
   rule "Macintosh with a touch screen" is held by unit tests only.
 - The order script was a sample or the local fake.
+- What Cloudflare really answers for a file of the build before: the tests give 404.
 
 ## Follow-ups (not done)
 
 - `docs/design/mockups/cart-checkout.html` says "nothing is sticky". Now the column beside the form is (ruling 4).
 - `LATER.md` line 19 names "I've paid"; it was the order status page.
 - `/privacy/` says "from this phone" about the order code. Policy text, not in these files.
-- The tab now also keeps the number of the order she left (`tk_left_order_v2`). Whoever owns the privacy text should know.
+- The tab now also keeps the number of the order she left (`tk_left_order_v2`)
+  and of the one she just placed (`tk_just_placed_v2`). Whoever owns the privacy text should know.
 
 ## Lesson for the lead
 
 - Concept: a finding loses its page when it is copied from list to list. Fault 2 was repaired in the right place only because
   "I've paid" was measured first.
 - What to check in this PR: `taps.ts` with its test, and the pay screen on one real iPhone and one iPad.
-- Mistakes: I first wrote an inline script, which the shop's policy blocks; an old test caught it, my own did not. My first screenshots
+- Mistakes: my repair of C1 broke the cart in browsers without storage; the older test for that found it, after I had committed. I first wrote an inline script, which the shop's policy blocks; an old test caught it, my own did not. My first screenshots
   were of whole pages, and those cannot show where the page stands: N3 came out only in the last round, with pictures of the screen.
 
 ## Observation
