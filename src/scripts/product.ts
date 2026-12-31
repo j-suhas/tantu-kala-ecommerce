@@ -27,6 +27,12 @@ function syncButtons(val: number) {
 qty?.addEventListener('input', () => {
   if (qty.value.trim() !== '') syncButtons(wholeQty());
 });
+// A number box refuses the digits of a Hindi or Marathi keyboard, and the press would then add another number.
+qty?.addEventListener('beforeinput', (e) => {
+  if (!e.data || !/[०-९]/.test(e.data)) return;
+  e.preventDefault();
+  document.execCommand('insertText', false, e.data.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)));
+});
 qty?.addEventListener('change', () => {
   const val = wholeQty();
   qty.value = String(val);
@@ -49,7 +55,9 @@ document.querySelector('.thumbs')?.addEventListener('click', (e) => {
   const photo = small && document.getElementById(small.hash.slice(1));
   if (!photo) return;
   e.preventDefault();
-  photo.scrollIntoView({ block: 'nearest', inline: 'start' });
+  // The strip only. The page stays, so the small photos are still under her finger.
+  const strip = photo.parentElement!;
+  strip.scrollLeft += photo.getBoundingClientRect().left - strip.getBoundingClientRect().left;
 });
 
 // Back and reload put the typed number back in the box without an input event; the buttons follow it.

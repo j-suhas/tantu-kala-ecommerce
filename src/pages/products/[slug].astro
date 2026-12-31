@@ -31,6 +31,7 @@ interface Props { product: Product; }
 // A stock of 0 is sold out, in the cart too.
 const product: Product = Astro.props.product.stock === 0 ? { ...Astro.props.product, status: 'sold_out' } : Astro.props.product;
 const buyable = isBuyable(product);
+const stock = product.status === 'available' && product.stock ? product.stock : undefined;
 
 // Fields the typed catalog does not carry: extra photos (`images`, optional) and set size (`pieces`).
 const extra = (raw as Array<Record<string, any>>).find((r) => r.slug === product.slug) ?? {};
@@ -86,7 +87,7 @@ const jsonLd = [
                 <button class="step-btn" id="qty-dec" type="button" aria-label="Decrease quantity" hidden>−</button>
                 <input
                   id="qty" class="step-val" type="number" inputmode="numeric" min="1" value="1"
-                  max={product.status === 'available' && product.stock ? product.stock : undefined}
+                  max={stock}
                 />
                 <button class="step-btn" id="qty-inc" type="button" aria-label="Increase quantity" hidden>+</button>
               </div>
@@ -99,6 +100,7 @@ const jsonLd = [
               data-slug={product.slug}
               data-name={product.name}
               data-qty="1"
+              data-stock={stock}
               disabled
             >Add to cart</button>
             {/* Shows by itself after a moment when the script did not come (site.ts takes it away), and when the cart cannot be kept. */}
@@ -125,7 +127,7 @@ const jsonLd = [
           <p>{product.description}</p>
         </section>
 
-        <div class="switch-wrap"><TweakOrCustom name={product.name} /></div>
+        <div class="switch-wrap"><TweakOrCustom name={product.name} buyable={buyable} /></div>
       </div>
     </article>
   </div>

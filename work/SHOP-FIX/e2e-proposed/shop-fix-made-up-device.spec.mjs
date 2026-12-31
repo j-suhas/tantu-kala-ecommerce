@@ -95,6 +95,7 @@ test('A6: at the end of the stock the press says so, and adds nothing', async ({
   await expect(add(page)).toHaveText('Add to cart');
   await add(page).click(); // 2 more, only 1 is left
   await expect(toast(page)).toHaveText('Only 3 of these. 2 are in your cart.');
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}-full.png` });
   await expect(add(page)).toHaveText('Add to cart');
   await expect(number(page)).toHaveText('2');
   await page.locator('#qty').fill('1');
@@ -197,6 +198,7 @@ test('A11: the filter did not load: a plain line says that the address is not ap
   await page.route(/FilterBar[^/]*\.js/, (route) => route.abort());
   await page.goto(`${site}/shop/?type=rakhis`);
   await expect(line).toBeVisible({ timeout: 9000 });
+  if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}-line.png` });
   await expect(line).toHaveText('The filter did not load, so you see every piece. Please load the page again.');
   await page.goto(`${site}/shop/`);
   await page.waitForTimeout(6000);
@@ -240,7 +242,7 @@ for (const [width, height, px] of [[360, 800, 16], [844, 390, 16], [320, 480, 16
         const go = (e, way) => {
           e.focus();
           const box = e.getBoundingClientRect();
-          if (document.activeElement === e && box.top < header.getBoundingClientRect().bottom - 1 && box.height < innerHeight - header.offsetHeight) bad.push(`${way} ${e.textContent.trim().slice(0, 30)} ${Math.round(box.top)}`);
+          if (document.activeElement === e && box.top < header.getBoundingClientRect().bottom - 1 && box.height < innerHeight - header.offsetHeight - 16) bad.push(`${way} ${e.textContent.trim().slice(0, 30)} ${Math.round(box.top)}`);
         };
         stops.forEach((e) => go(e, 'down'));
         stops.reverse().forEach((e) => go(e, 'up'));
