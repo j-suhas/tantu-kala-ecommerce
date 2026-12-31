@@ -1,0 +1,11 @@
+// Made-up catalogues for e2e/l2-1-build.mjs, written next to this file. The shop's own data is only read (through the e2e helper).
+import {writeFileSync} from 'node:fs';import {LISTED} from '../../../../e2e/shop.mjs';
+const out=(n,o)=>writeFileSync(new URL('./fx-'+n+'.json',import.meta.url),JSON.stringify(o));
+const img=LISTED.map(p=>p.image);const day=n=>new Date(Date.now()+n*864e5).toISOString().slice(0,19)+'+05:30';
+const camp=(id,o,a,b,c,t)=>({id,name:id,occasionTag:'occasion:'+o,startISO:a,cutoffISO:b,endISO:c,bannerText:t});
+const mk=(i,x={})=>({slug:'trial-piece-'+i,name:i%9===0?`Trial piece ${i} with a very long made-up name that has to wrap on a narrow phone and on a tablet`:i%7===0?`Trial मणी राखी ${i}`:`Trial piece ${i}`,price:60+((i*37)%900),image:img[i%img.length],shortDescription:'Made-up line.',description:'Made-up text. '.repeat(1+i%12),status:i%11===3?'sold_out':i%3?'available':'made_to_order',...(i%4===0?{discountPercent:15}:{}),...(i%5===0?{addedOn:`2026-1${i%3}-1${i%9}`}:{}),...(i%13===6?{stock:3}:{}),...(i%17===8?{stock:0}:{}),tags:[['type:rakhis','type:jewellery','type:home-decor','type:car-decor','type:office-decor','type:gifts-combos'][i%6],...(i%5===1?['occasion:any']:i%5===2?['occasion:diwali']:i%5===3?['occasion:raksha-bandhan','occasion:diwali']:i%5===4?['occasion:navratri']:[])],...(i===12?{images:[img[1],img[2],img[3]],size:'4 cm wide, 30 cm long with the thread'}:{}),...(i===14?{personalisation:[{id:'initials',label:'Initials',type:'text',maxLength:3},{id:'colour',label:'Colour',type:'choice',options:['Red','Blue']}]}:{}),...x});
+const many=Array.from({length:200},(_,i)=>mk(i+1));
+out('200',{campaigns:[camp('d','diwali',day(-5),day(2),day(8),'Order by the made-up day for delivery before Diwali, the festival of lights')],products:many});
+out('1',{campaigns:[],products:[mk(1,{name:'Only piece',tags:['type:jewellery']})]});
+out('1b',{campaigns:[camp('d','diwali',day(-9),day(-1),day(3),'Closed line')],products:[mk(2,{status:'sold_out',tags:['type:rakhis','occasion:diwali']}),mk(5,{tags:['type:rakhis','occasion:any']}),mk(7,{tags:['type:rakhis','occasion:diwali'],status:'available'})]});
+out('ch',{campaigns:[],products:[mk(14,{status:'available'}),mk(1,{name:'Piece without photo tag',tags:[]}),mk(2,{price:125000,name:'Dear piece',discountPercent:0})]});

@@ -3,11 +3,11 @@ import { whatsappLink } from '../../lib/whatsapp';
 import { REQUESTS_OPEN, customOrderHref } from '../request/open';
 // CAT-6: a small change to this piece (a message before the order) versus a new custom piece
 // (not an order, no price yet). Two separate blocks, never nested.
-interface Props { name: string }
-const { name } = Astro.props;
+interface Props { name: string; buyable: boolean }
+const { name, buyable } = Astro.props;
 ---
 <div class="switch" data-testid="tweak-or-custom">
-  <p class="tweak">Want a small change? <a class="link-btn" href={whatsappLink(`Hello, I would like a small change to ${name}.`)}>Tell us on WhatsApp before you order.</a></p>
+  {buyable && <p class="tweak">Want a small change? <a class="link-btn" href={whatsappLink(`Hello, I would like a small change to ${name}.`)}>Tell us on WhatsApp before you order.</a></p>}
   <div class="custom">
     <h2>Want something made new?</h2>
     <p>{REQUESTS_OPEN ? 'Send us your idea, with photos if you have some.' : 'Tell us your idea on WhatsApp.'} It is a conversation, not an order, and there is no price until we have talked it through.</p>

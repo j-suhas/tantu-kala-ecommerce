@@ -27,6 +27,17 @@ function syncButtons(val: number) {
 qty?.addEventListener('input', () => {
   if (qty.value.trim() !== '') syncButtons(wholeQty());
 });
+// A number box refuses the digits of a Hindi or Marathi keyboard, and the press would then add another number. Chromium
+// tells the digit in `beforeinput`. WebKit tells it only in `keydown`; afterwards `data` is empty, and the box keeps its number.
+function digit(e: Event, typed: string | null) {
+  if (typed && !/^[०-९]+$/.test(typed)) return;
+  e.preventDefault();
+  if (typed) document.execCommand('insertText', false, typed.replace(/./g, (d) => String(d.charCodeAt(0) - 0x966)));
+}
+qty?.addEventListener('keydown', (e) => digit(e, e.key || 'none'));
+qty?.addEventListener('beforeinput', (e) => {
+  if (e.inputType === 'insertText') digit(e, e.data);
+});
 qty?.addEventListener('change', () => {
   const val = wholeQty();
   qty.value = String(val);
@@ -49,7 +60,9 @@ document.querySelector('.thumbs')?.addEventListener('click', (e) => {
   const photo = small && document.getElementById(small.hash.slice(1));
   if (!photo) return;
   e.preventDefault();
-  photo.scrollIntoView({ block: 'nearest', inline: 'start' });
+  // The strip only. The page stays, so the small photos are still under her finger.
+  const strip = photo.parentElement!;
+  strip.scrollLeft += photo.getBoundingClientRect().left - strip.getBoundingClientRect().left;
 });
 
 // Back and reload put the typed number back in the box without an input event; the buttons follow it.

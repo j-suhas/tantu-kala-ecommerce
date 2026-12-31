@@ -20,7 +20,21 @@
     @apply font-display text-maroon;
   }
   h1, h2, h3, h4 { font-weight: 600; }
-  main, [id] { scroll-margin-top: var(--header-h); }
+  /* The real height of the sticky header, worked out from its parts (SiteHeader.astro): logo and buttons need --hdr-needs,
+     and take a second line when the screen is narrower. That is when the last part is above 0. Measured by the A4 test
+     of SHOP-FIX. --header-h is higher only where a page measures it itself (request/sending.ts). */
+  .site-header ~ :is(main, footer) {
+    --hdr-needs: calc(11.3rem + 155px);
+    --head-room: max(var(--header-h), 1.65rem + 17px, min(max(115px, 3.3rem + 24px), (var(--hdr-needs) - 100vw) * 999));
+  }
+  @media (max-width: 339px) {
+    .site-header ~ :is(main, footer) { --hdr-needs: calc(8.7rem + 155px); }
+  }
+  /* Whatever gets the focus stays clear of the header (WCAG 2.2, 2.4.11). No weight: a rule of its own wins. */
+  :where(.site-header ~ *) :where(a, button, input, select, textarea, summary, [tabindex]) {
+    scroll-margin-block: calc(var(--head-room) + var(--s2)) var(--s2);
+  }
+  main, [id] { scroll-margin-top: var(--head-room, var(--header-h)); }
   /* ring that shows on dark fills (umber on umber is 1:1). The footer is sand since F-4, so it uses the normal umber ring */
   .on-dark a:focus-visible,
   .on-dark button:focus-visible,
