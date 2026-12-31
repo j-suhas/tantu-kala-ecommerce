@@ -41,3 +41,4 @@
 - The backup and "Erase a customer" read every tab: try them once with a chart on a sheet of its own (OPS-MENU B)
 - "Your cart is saved on this phone" also shows on a computer: say "on this device" (`CheckoutApp.tsx:625`, also `Placed.tsx:206`, `bulk-form.tsx:111`) (Suhas, 26 Dec)
 - `taps.ts`: remember presses by `pointerId`; with two fingers, or a key pressed while a finger is held, an early press can still count (REL, very rare)
+- Marathi digits in the phone and pincode fields of the site (QA-SCREENS C10). Today she reads "using 0 to 9". `LLD-05` §4a rule 4 says a digit is never changed, so the contract, `form-checks.ts` and its test change together.
