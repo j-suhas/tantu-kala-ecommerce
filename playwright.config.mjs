@@ -58,7 +58,7 @@ const all = [
 // iphone if it touches orders, storage or input. tests/uat/ci-projects.test.mjs fails until it is on
 // that list or in NOT_ON_IPHONE, and also if a test for one project only is not run on that project.
 export const CI_SPECS = {
-  // The smallest common phone and the project most tests are written for. No filter: every test file.
+  // The smallest common phone and the project most tests are written for: every test file but those of NOT_IN_CI.
   'android-small': null,
   // WebKit, the only other browser engine. Where the engine changes the result: placing and paying an
   // order (money, number inputs, storage, network failure), adding to the cart, what a visit stores,
@@ -68,19 +68,46 @@ export const CI_SPECS = {
     'core-order', '*-device*', '*-data*', '*-journey*', '*-wild*', 'l1-2-product', 'l7-1-seo', 'r1-parity',
     'l3-1-bag', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs', 'rob-1-network',
   ],
-  // Same engine as android-small; what differs is the wide screen and the mouse: the order path, the pay
-  // screen (the QR code comes first), the device specs, the wildcard rounds and the shop filter panel.
-  desktop: ['core-order', '*-device*', '*-wild*', 'l1-1b-shop', 'l3-3-pay'],
+  // Same engine as android-small; what differs is the wide screen and the mouse: an order from the cart to the sheet,
+  // the pay screen (the QR code comes first: l3-3-device-ways, l3-3-device-publish, qa-buy-device) and the other device specs.
+  desktop: ['core-order', '*-device*', '*-wild*'],
   // 412 px. Only the spec that sets its own widths and skips on every other project.
   android: ['cart-r-device-layout'],
 };
-// Specs that use the cart, storage, a form or the order sheet and have nothing to run on iPhone.
+// ---- Left out of the pull-request list, with the reason ----
+// The job on GitHub ends at 20 minutes and took 17 to 20 (31 Dec 2026). Out went what looks only, and what another project
+// of the list proves already. Seconds: added up over its tests in run 52974405388. All of it stays in the full list (CI
+// unset), which has to run before a release. These names win over the patterns above.
+/** On no project: how a page looks. No money, no order, no customer data. */
+export const NOT_IN_CI = {
+  'l3-3-look': '74 s; the states of the pay screen at four widths and two text sizes; what they say is tested in l3-3-pay',
+  'l3-1-look': '31 s; the same for the cart; what it says is tested in l3-1-bag and l3-1-journey',
+  'home-hero': '30 s; the picture of the home page at every width',
+};
+/** Same engine as android-small, where they run. */
+export const NOT_ON_DESKTOP = {
+  'l3-1-wild': '58 s; two wildcard rounds on phones',
+  'shop-fix-device': '46 s; the controls of the shop pages, most without a rule of their own for a wide screen',
+  'shop-fix-made-up-device': '32 s and a build; the same with made-up pieces',
+  'l2-1-device': '23 s and two builds; the festival band',
+  'l3-3-device-beside': 'sets its own wide screens on android-small',
+  'l3-3-device-translated': 'the rule is in the code of the page, not in the device',
+  'l3-3-device-twice': 'slow; presses are made in the page, so mouse and finger are the same there',
+};
+/** Specs that use the cart, storage, a form or the order sheet and do not run on iPhone, and slow ones without an order. */
 export const NOT_ON_IPHONE = {
+  'shop-fix-device': '76 s; the controls of the shop pages; l1-2-product and l3-1-bag add to the cart on iphone',
+  'shop-fix-made-up-device': '63 s and a build; the same with made-up pieces',
+  'l2-1-device': '61 s and two builds; the festival band',
+  'l8-2-device': '18 s; the policy pages',
+  'r1-parity': '15 s; compares pages with their drawings',
+  'l3-3-device-beside': 'the form with two columns, on computers and tablets',
+  'l3-3-device-translated': 'the translation of Chrome; qa-buy-device has the amounts of a translated page on iphone',
+  'l3-3-device-twice': 'slow; every state of "Place order" pressed twice; l3-1-press presses twice on iphone',
   '00-slots': 'sends its orders straight to the fake sheet, no browser',
   'nfr-pass': 'reads the accessibility tree of Chromium and skips itself outside android-small',
   'f3-look': 'its tests skip themselves outside android-small',
   'l3-1-hostile': 'nonsense in the data and the fields; l3-1-bag and l3-1-journey type into every field on iphone',
-  'l3-1-look': 'measures at its own widths; l3-1-device and l3-3-device look on iphone',
   'l3-1-memory': 'starts a Chromium of its own',
   'l3-1-money': 'sums in the page; l3-1-journey and l3-3-pay compare every amount on iphone',
   'l3-1-orders': 'repeats of the order path with several tabs; l3-3-tabs runs on iphone',
@@ -89,14 +116,15 @@ export const NOT_ON_IPHONE = {
   'l3-1-switch': 'no path to an order; l3-1-bag has the whatsapp page on iphone',
   'l3-3-breaker': 'the hard cases of l3-3-pay, which runs on iphone',
   'l3-3-breaker-owner': 'the owner in the Sheet; the phone has no part in it',
-  'l3-3-look': 'measures at its own widths; l3-3-device looks on iphone',
   'ver1-breaker': 'skips itself outside android-small',
   'ver1-breaker-csp': 'skips itself outside android-small',
 };
 const pattern = (name) => new RegExp(`(^|[\\\\/])${name.replaceAll('*', '[\\w-]*')}\\.(spec|test)\\.[cm]?[jt]sx?$`);
+const LEFT_OUT = { iphone: NOT_ON_IPHONE, desktop: NOT_ON_DESKTOP };
 const ciProjects = Object.entries(CI_SPECS).map(([name, specs]) => ({
   ...all.find((p) => p.name === name),
   ...(specs ? { testMatch: specs.map(pattern) } : {}),
+  testIgnore: Object.keys({ ...NOT_IN_CI, ...LEFT_OUT[name] }).map(pattern),
 }));
 
 export default defineConfig({
