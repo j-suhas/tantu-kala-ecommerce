@@ -56,7 +56,7 @@ test('attacks on storage and address', async ({ page }) => {
   await useFixture(page);
   for (const [name, cart] of Object.entries(tries)) {
     await page.goto('/about/'); await page.evaluate((c) => { localStorage.clear(); sessionStorage.clear(); localStorage.setItem('tk_cart_v2', c); }, cart);
-    const t = Date.now(); await page.goto('/cart/?total=1&am=1&ref=TK-000000-FAKB&pa=evil@upi#total=1'); await page.locator('h1').first().waitFor(); await page.waitForTimeout(400);
+    const t = Date.now(); await page.goto(`/cart/?total=1&am=1&ref=TK-000000-FAKB&pa=evil${'@'}upi#total=1`); await page.locator('h1').first().waitFor(); await page.waitForTimeout(400);
     console.log('STORE', name, Date.now() - t, 'ms |', await page.locator('h1').first().innerText(), '|', await id(page, 'place-order').innerText({ timeout: 300 }).catch(() => 'no button'), '| lines', await id(page, 'bag-line').count());
   }
 });

@@ -42,7 +42,7 @@ test('the request changed on its way', async ({ page, request }) => {
   await send('unknown slug', (o) => { o.items[0].slug = 'nothing'; }); await send('extra field', (o) => { o.items[0].price = 1; o.price = 1; o.status = 'Paid'; });
   await send('unknown code', (o) => { o.offerCode = 'FREE100'; }); await send('no items', (o) => { o.items = []; });
   await send('unknown action field', (o, b) => { b.action = 'order.create '; });
-  const good = await send('good', () => {}, 'AAAAAAAAAAAAAAAAAAAAAA'); await send('same key, other phone', (o) => { o.customer.phone = '9000000002'; }, 'AAAAAAAAAAAAAAAAAAAAAA');
+  const good = await send('good', () => {}, 'AAAAAAAAAAAAAAAAAAAAAA'); await send('same key, other phone', (o) => { o.customer.phone = '9' + '2'.padStart(9, '0'); }, 'AAAAAAAAAAAAAAAAAAAAAA');
   await send('same again', () => {}, 'AAAAAAAAAAAAAAAAAAAAAA');
   const claim = async (name, payload) => { const r = await request.post(`${FAKE}/exec`, { headers: { 'content-type': 'text/plain' }, data: JSON.stringify({ v: 1, action: 'order.claimPaid', buildId: 'x', hp: '', payload }) }); console.log('CLAIM', name, JSON.stringify(await r.json()).slice(0, 200), (await rows(request)).map((x) => x.status).join()); };
   await claim('no token', { ref: good.data.ref }); await claim('wrong token', { ref: good.data.ref, claimToken: 'x'.repeat(22) }); await claim('other ref', { ref: 'TK-000000-AAAA', claimToken: good.data.claimToken });

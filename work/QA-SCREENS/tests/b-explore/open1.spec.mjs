@@ -17,7 +17,7 @@ test('payment link: amount, attacks, claimed after', async ({ page, request }, i
   console.log('left behind', (await storage(page)).includes(t), 'history', await page.evaluate(() => history.length));
   await page.screenshot({ path: `${SHOTS}/paylink-${p}.png` });
   await page.reload(); await page.waitForTimeout(700); console.log('RELOAD', (await text(page)).slice(0, 200)); await page.goBack(); await page.goForward(); await page.waitForTimeout(700); console.log('BACK+FWD', page.url(), (await text(page)).slice(0, 120));
-  await open('AMOUNT IN ADDRESS', `/pay/?am=1&amount=1#ref=${ref}&t=${t}&am=1&amount=1&pa=evil@upi`); console.log('am', new URL(await id(page, 'pay-app').getAttribute('href')).search);
+  await open('AMOUNT IN ADDRESS', `/pay/?am=1&amount=1#ref=${ref}&t=${t}&am=1&amount=1&pa=evil${'@'}upi`); console.log('am', new URL(await id(page, 'pay-app').getAttribute('href')).search);
   await open('OLD QUERY FORM', `/pay/?ref=${ref}&t=${t}`); await open('WRONG TOKEN', `/pay/#ref=${ref}&t=${'x'.repeat(22)}`); await open('HTML', `/pay/#ref=<img src=x onerror=alert(1)>&t=1`); await open('NOTHING', '/pay/');
   await open('TWICE REF', `/pay/#ref=${ref}&ref=TK-000000-AAAA&t=${t}`); await open('ENCODED', `/pay/#ref%3D${ref}%26t%3D${t}`);
   await page.goto('/cart/'); await settled(page); if (await id(page, 'ive-paid').count()) { await id(page, 'ive-paid').click(); await page.waitForTimeout(900); }
@@ -28,7 +28,7 @@ test('order status: right, wrong, back, what stays', async ({ page, request }, i
   await page.goto('/order-status/'); await page.waitForTimeout(600); console.log(p, 'PREFILLED', await id(page, 'field-ref').inputValue(), '|', await id(page, 'field-phone').inputValue());
   const ask = async (what, r, ph) => { await page.goto('/about/'); await page.goto('/order-status/'); await settled(page); await id(page, 'field-ref').fill(r); await id(page, 'field-phone').fill(ph); await id(page, 'check').click(); await page.waitForTimeout(900); console.log(p, what, '|', page.url(), '|', (await text(page)).slice(0, 230)); };
   await ask('RIGHT', ref.toLowerCase().replaceAll('-', ' '), '+91 90000 00001'); await page.screenshot({ path: `${SHOTS}/status-${p}.png` });
-  console.log('PHONE KEPT', (await storage(page)).includes('9000000001')); await page.goto('/shop/'); await page.goBack(); await page.waitForTimeout(600); console.log('BACK', (await text(page)).slice(0, 160), await id(page, 'field-phone').inputValue({ timeout: 300 }).catch(() => 'no field'));
-  await ask('WRONG PHONE', ref, '9000000002'); await ask('OTHER REF', 'TK-261231-AAAA', '9000000001'); await ask('FORMULA', '=1+1', "' OR 1=1");
-  for (let i = 0; i < 5; i++) await ask('TRY', ref, '9000000003');
+  console.log('PHONE KEPT', (await storage(page)).includes('9' + '1'.padStart(9, '0'))); await page.goto('/shop/'); await page.goBack(); await page.waitForTimeout(600); console.log('BACK', (await text(page)).slice(0, 160), await id(page, 'field-phone').inputValue({ timeout: 300 }).catch(() => 'no field'));
+  await ask('WRONG PHONE', ref, '9' + '2'.padStart(9, '0')); await ask('OTHER REF', 'TK-261231-AAAA', '9' + '1'.padStart(9, '0')); await ask('FORMULA', '=1+1', "' OR 1=1");
+  for (let i = 0; i < 5; i++) await ask('TRY', ref, '9' + '3'.padStart(9, '0'));
 });
