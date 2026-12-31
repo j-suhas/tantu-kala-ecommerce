@@ -118,6 +118,8 @@ interface Now {
   round: number;
   /** Goes up when the whole form has to be drawn as new. */
   look: number;
+  /** See `Bag`. */
+  over: string | null;
   /** The total can be another one now: read it out. */
   changed: boolean;
   /** WhatsApp was opened with this bag. */
@@ -174,7 +176,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !order && !!lastRecord.get(),
       order, lines, form, typedCode: form.offerCode ?? '',
       problem: result === 'other' ? anotherOrder(order) : null,
-      errors: {}, refused: [], failed: null, resent: null, round: 0, look: 0, changed: false, opened: false,
+      errors: {}, refused: [], failed: null, resent: null, round: 0, look: 0, over: null, changed: false, opened: false,
     };
   }
 
@@ -668,7 +670,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     );
   }
 
-  const bag = <Bag shop={shop} lines={lines} issues={issues} prices={prices} errors={s.errors} onRemove={remove} />;
+  const bag = <Bag shop={shop} lines={lines} issues={issues} prices={prices} errors={s.errors} over={s.over} onOver={(over) => set({ over })} onRemove={remove} />;
   const sentIt = s.opened && (
     <button class="co-link" type="button" data-testid="sent-on-whatsapp" onClick={finish}>I have sent it. Empty my cart</button>
   );

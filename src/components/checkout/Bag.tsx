@@ -1,12 +1,13 @@
 /** The pieces: photo, name, choices, price, quantity, remove. */
 import { useState } from 'preact/hooks';
-import { lineKey, setLineQty } from '../../lib/bag';
+import { MAX_QTY, lineKey, setLineQty } from '../../lib/bag';
 import { MAX_LINES } from '../../lib/checkout-order';
 import { inr } from '../../lib/format';
 import type { TotalsLine } from '../../lib/pricing';
 import type { CartLine } from '../../lib/types';
 import { product as productPath } from '../../lib/urls';
 import { whatsappLink } from '../../lib/whatsapp';
+import { bulkOrderHref } from '../request/open';
 import { Err, Notice } from './parts';
 import { bagLabel, mayMiss, type Issue, type Shop } from './view';
 
@@ -18,6 +19,9 @@ interface Props {
   prices: (TotalsLine | undefined)[];
   /** Messages of the server, for a piece by its `lineKey`. */
   errors: Record<string, string>;
+  /** The piece, by its `lineKey`, of which she wanted more than the cart takes. */
+  over: string | null;
+  onOver: (key: string | null) => void;
   onRemove: (line: CartLine) => void;
 }
 
@@ -38,16 +42,20 @@ function BagNotice({ shop }: { shop: Shop }) {
 export const lineId = (place: number): string => `co-line-${place}`;
 
 /** `wrong`: the id of the message about this quantity. */
-function Quantity({ line, name, max, wrong }: { line: CartLine; name: string; max?: number; wrong?: string }) {
+function Quantity({ line, name, max, wrong, onOver }: { line: CartLine; name: string; max?: number; wrong?: string; onOver: Props['onOver'] }) {
   const [typed, setTyped] = useState<string | null>(null);
   const key = lineKey(line);
+  const put = (qty: number | string) => {
+    onOver(Number(qty) > MAX_QTY ? key : null);
+    setLineQty(key, qty);
+  };
   const keep = () => {
-    if (typed !== null) setLineQty(key, typed);
+    if (typed !== null) put(typed);
     setTyped(null); // an empty box shows the old number again
   };
   return (
     <div class="co-stepper" role="group" aria-label={`Quantity of ${name}`}>
-      <button class="co-step" type="button" aria-label="One less" disabled={line.qty <= 1} onClick={() => setLineQty(key, line.qty - 1)}>−</button>
+      <button class="co-step" type="button" aria-label="One less" disabled={line.qty <= 1} onClick={() => put(line.qty - 1)}>−</button>
       <input
         class="co-qty"
         type="text"
@@ -67,12 +75,14 @@ function Quantity({ line, name, max, wrong }: { line: CartLine; name: string; ma
           keep();
         }}
       />
-      <button class="co-step" type="button" aria-label="One more" disabled={max !== undefined && line.qty >= max} onClick={() => setLineQty(key, line.qty + 1)}>+</button>
+      <button class="co-step" type="button" aria-label="One more" disabled={max !== undefined && line.qty >= max} onClick={() => put(line.qty + 1)}>+</button>
     </div>
   );
 }
 
-export default function Bag({ shop, lines, issues, prices, errors, onRemove }: Props) {
+const TOO_MANY = `At most ${MAX_QTY} of one piece here. For more, ${bulkOrderHref ? 'send us a bulk request or ' : ''}ask on WhatsApp.`;
+
+export default function Bag({ shop, lines, issues, prices, errors, over, onOver, onRemove }: Props) {
   const more = lines.length - MAX_LINES;
   return (
     <div>
@@ -82,7 +92,8 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
           const product = shop.products.find((p) => p.slug === line.slug);
           const name = bagLabel(line.slug, shop.products);
           const issue = issues[i];
-          const said = errors[lineKey(line)];
+          const many = over === lineKey(line) && line.qty === MAX_QTY;
+          const said = errors[lineKey(line)] ?? (many ? TOO_MANY : undefined);
           const chosen = (product?.personalisation ?? []).filter(({ id }) => line.personalisation?.[id]);
           return (
             <li class={issue?.gone ? 'co-line co-gone' : 'co-line'} key={lineKey(line)} id={lineId(i)} tabIndex={-1} data-testid="bag-line" data-slug={line.slug}>
@@ -98,7 +109,7 @@ export default function Bag({ shop, lines, issues, prices, errors, onRemove }: P
                   <a class="co-link" href={productPath(product.slug)}>Choose again on its page</a>
                 )}
                 <div class="co-controls">
-                  {!issue?.gone && <Quantity line={line} name={name} max={product?.stock} wrong={issue && !issue.choices ? `${lineId(i)}-said` : undefined} />}
+                  {!issue?.gone && <Quantity line={line} name={name} max={product?.stock} wrong={(issue ? !issue.choices : many) ? `${lineId(i)}-said` : undefined} onOver={onOver} />}
                   <button
                     class={issue?.gone ? 'co-btn co-btn-second co-btn-small' : 'co-link'}
                     type="button"

@@ -167,7 +167,7 @@
   /* The total and "Place order" stay beside the form. A box that is higher than the screen scrolls, and the button stands at its
      lower edge. The 4 px are room for the line around what has the focus. */
   :global(.co-side) { position: sticky; top: calc(var(--s4) - 4px); max-height: calc(100vh - 2 * var(--s4) + 8px); margin: -4px; padding: 4px; overflow-y: auto; }
-  :global(.co-side [type='submit']) { position: sticky; bottom: var(--s3); box-shadow: 0 0 0 var(--s3) var(--sand); }
+  :global(.co-side [type='submit']) { position: sticky; bottom: calc(var(--s3) - 4px); box-shadow: 0 0 0 var(--s3) var(--sand); }
   :global(.co-side .co-notice .co-row) { display: inline-flex; margin-right: var(--s3); }
 }
 @media (max-width: 339px) {
