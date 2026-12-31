@@ -116,6 +116,10 @@ describe('the pay screen does not come', () => {
     for (const again of [true, false]) expect(loadAgainText(again, false)).not.toMatch(/stay|[Ll]oad the page again/);
     for (const kept of [true, false]) expect(loadAgainText(true, kept)).not.toContain('Nothing has been ordered');
   });
+  it('sends her to "Try again" only in the tab that has it', () => {
+    expect(loadAgainText(true, true)).toMatch(/then press Try again\.$/);
+    expect(loadAgainText(true, true, false)).toBe(" We don't know yet if your order reached us. Load the page again, then place the order. Your cart and details stay.");
+  });
 });
 
 describe('"Back to your cart" from an unpaid order', () => {

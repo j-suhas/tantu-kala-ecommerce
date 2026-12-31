@@ -97,12 +97,15 @@ export function placeFrom(reply: any): { city: string; state: string } | null {
   return city.ok && state.ok && city.value && state.value ? { city: city.value, state: state.value } : null;
 }
 
-/** The pay screen does not come, so nothing is sent. `resent`: an order without an answer. `kept`: the browser stores her cart. */
-export function loadAgainText(resent: boolean, kept: boolean): string {
+/**
+ * The pay screen does not come, so nothing is sent. `unsure`: there is an order without an answer. `kept`: the browser
+ * stores her cart. `again`: that order is of this tab, so a new load has "Try again".
+ */
+export function loadAgainText(unsure: boolean, kept: boolean, again = unsure): string {
   const next = kept
-    ? `Load the page again, then ${resent ? 'press Try again.' : 'place the order. Your cart and details stay.'}`
+    ? `Load the page again, then ${again ? 'press Try again.' : 'place the order. Your cart and details stay.'}`
     : 'Send it to us on WhatsApp. This browser would forget it with a new load.';
-  return ` ${resent ? "We don't know yet if your order reached us." : 'Nothing has been ordered yet.'} ${next}`;
+  return ` ${unsure ? "We don't know yet if your order reached us." : 'Nothing has been ordered yet.'} ${next}`;
 }
 
 /** The first sentence as a title, so without its full stop, and the rest. */

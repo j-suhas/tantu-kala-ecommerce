@@ -369,7 +369,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (toPay) return send();
     showProblem({
       title: 'This page did not load completely',
-      text: loadAgainText(!!resent || waits(), !storesNothing()),
+      text: loadAgainText(!!resent || waits(), !storesNothing(), !!resent || !!lastSent()),
       load: true,
     });
   }
@@ -526,6 +526,11 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     fields[fields.indexOf(from) + 1]?.focus();
   }
 
+  /** Beside a problem. While an order has no answer its own message goes, with its key: a new one could become a second order. */
+  const instead = () => {
+    const sent = onSite && waits() ? unconfirmedOrder(products) : null;
+    return sent ? whatsappLink(orderMessage(sent)) : bagMessage(ORDER_THESE);
+  };
   const bagMessage = (first?: string) =>
     whatsappLink(orderMessage({ items: whatsappItems(lines, products), total, name: '', key: null }, first));
 
@@ -761,8 +766,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                 {blocked ? fix : !placing && <p class="co-small">Next you get an order number. The total stays the same after you place the order.</p>}
               </>
             )}
-            {blocked ? !onSite && fix : (!onSite || !totals.ok || s.problem?.load || (s.problem?.button && !waits())) && (
-              <WhatsApp href={bagMessage(ORDER_THESE)} testid="whatsapp-bag" onOpen={() => set({ opened: true })}>Send this order on WhatsApp</WhatsApp>
+            {blocked ? !onSite && fix : (!onSite || !totals.ok || (s.problem?.button && !waits()) || (s.problem?.load && (!waits() || storesNothing()))) && (
+              <WhatsApp href={instead()} testid="whatsapp-bag" onOpen={() => set({ opened: true })}>Send this order on WhatsApp</WhatsApp>
             )}
             {sentIt}
           </div>

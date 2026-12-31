@@ -202,3 +202,82 @@ test('a phone: UPI app opened, the order left and opened again: the page says th
   await expect(id(page, 'ive-paid')).toBeVisible();
   await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid");
 });
+
+for (const [what, text] of [['another amount', 'Place order for ₹589'], ['no amount', 'Order now']])
+  test(`${what} on the button, the total as it was: a second press at once orders nothing, one after 700 ms orders once`, async ({ page }) => {
+    const sent = await answer(page, saved());
+    await cart(page, 'as it is');
+    await page.evaluate((words) => void (document.querySelector('[data-testid="place-order"]').textContent = words), text);
+    await press(page);
+    await expect(page.locator('#co-problem')).toContainText('It is ₹489.');
+    await press(page);
+    await page.waitForTimeout(300);
+    expect(sent).toHaveLength(0);
+    await expect(page.locator('#co-problem')).toContainText('It is ₹489.');
+    await page.waitForTimeout(750);
+    await press(page);
+    await expect(id(page, 'order-screen')).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].payload.clientTotals.total).toBe(489);
+  });
+
+/** An order without an answer, then a new load on which the file of the pay screen does not come, and back in the cart. */
+const lostThenNoFile = async (page) => {
+  const it = { gone: true, noFile: false, sent: [] };
+  await page.route('**/exec', async (route) => {
+    const body = JSON.parse(route.request().postData());
+    it.sent.push(body);
+    return it.gone ? route.abort() : route.fulfill({ json: { serverTime: new Date().toISOString(), ...saved()(body) } });
+  });
+  await page.route(/_astro\/Placed\..*\.js/, (route) => (it.noFile ? route.abort() : route.continue()));
+  await cart(page, 'as it is');
+  await press(page);
+  await lost(page);
+  it.noFile = true;
+  await page.reload();
+  await lost(page);
+  await settled(page);
+  await id(page, 'back-to-details').click();
+  await settled(page);
+  return it;
+};
+test('an order without an answer, and the page did not load completely: no second order by WhatsApp, and a way on', async ({ page }) => {
+  const it = await lostThenNoFile(page);
+  const before = it.sent.length;
+  await press(page);
+  const problem = page.locator('#co-problem');
+  await expect(problem).toContainText('This page did not load completely', { timeout: 15_000 });
+  await expect(problem).toContainText(`${UNSURE}. Load the page again, then press Try again.`);
+  await expect(page.locator('#checkout')).not.toContainText(NOTHING);
+  await expect(id(page, 'whatsapp-bag')).toHaveCount(0);
+  expect(it.sent).toHaveLength(before);
+  it.noFile = false;
+  it.gone = false;
+  await problem.getByRole('link', { name: 'Load the page again' }).click();
+  await settled(page);
+  await id(page, 'retry').click();
+  await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
+  expect(keys(it.sent)).toBe(1);
+});
+test('the same in a browser whose storage is full: WhatsApp stays, with the order that was sent and its key', async ({ page }) => {
+  const it = await lostThenNoFile(page);
+  await page.evaluate(() => void (Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }));
+  await press(page);
+  await expect(page.locator('#co-problem')).toContainText('Send it to us on WhatsApp', { timeout: 15_000 });
+  const text = new URL(await id(page, 'whatsapp-bag').getAttribute('href')).searchParams.get('text');
+  expect(text).toContain('did not get a confirmation');
+  expect(text).toContain(`Reference: ${it.sent[0].key.slice(0, 6)}`);
+});
+test('the message without an answer is of another tab: this one is not sent to a "Try again" it does not have', async ({ page, context }) => {
+  const it = await lostThenNoFile(page);
+  const other = await context.newPage();
+  await closeNetwork(other);
+  await other.route('**/exec', (route) => route.abort());
+  await other.route(/_astro\/Placed\..*\.js/, (route) => route.abort());
+  await cart(other, 'as it is');
+  await press(other);
+  await expect(other.locator('#co-problem')).toContainText('This page did not load completely', { timeout: 15_000 });
+  await expect(other.locator('#co-problem')).toContainText(`${UNSURE}. Load the page again, then place the order.`);
+  await expect(id(other, 'whatsapp-bag')).toHaveCount(0);
+  expect(it.sent.length).toBeGreaterThan(0);
+});
