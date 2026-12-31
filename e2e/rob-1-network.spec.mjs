@@ -84,8 +84,7 @@ test('the line drops in the middle of the answer: Try again gives the same order
   }
 });
 
-// The screens of an order come with a file of their own, asked for at "Place order": without a network then, it has to
-// be asked for again. On iPhone too.
+// The screens of an order come with a file of their own, asked for when the form opens and again at "Place order".
 test('no network at "Place order", then it is back: Try again leads to the pay screen, one order', async ({ page, context, request }) => {
   await ready(page);
   await context.setOffline(true);
@@ -104,21 +103,30 @@ test('no network at "Place order", then it is back: Try again leads to the pay s
   expect(await orders(request)).toHaveLength(1);
 });
 
-test('the file of the pay screen never comes: her order number and WhatsApp are there, and nothing to pay', async ({ page, request }) => {
+// Since PAY-DEVICE (C1) nothing is ordered before the page can show how to pay: an order she cannot pay for is worse than one
+// more press. An order that is there already, and its screen does not come: l3-3-pay.
+test('the file of the pay screen never comes: after 10 seconds she hears that nothing is ordered; it comes, and the next press orders once', async ({ page, request }) => {
   let release;
   const held = new Promise((r) => (release = r));
   await page.route('**/_astro/Placed.*.js', async (r) => (await held, r.fallback()));
+  const sent = created(page);
   await ready(page);
   await id(page, 'place-order').click();
-  await expect.poll(async () => (await orders(request)).length).toBe(1);
-  const [row] = await orders(request);
-  await expect(id(page, 'order-loading')).toContainText(row.ref);
-  await expect(id(page, 'order-whatsapp')).toBeVisible();
+  await expect(id(page, 'placing')).toBeVisible(); // she sees that something happens
   await noWayToPay(page);
-  await expect(id(page, 'order-loading')).toContainText('Your order is saved. This page did not load completely.', { timeout: 15_000 });
-  await expect(page.getByRole('link', { name: 'Load the page again' })).toBeVisible();
+  const notice = page.locator('#co-problem');
+  await expect(notice).toContainText('Nothing has been ordered yet.', { timeout: 15_000 });
+  await expect(notice.getByRole('link', { name: 'Load the page again' })).toBeVisible();
+  await expect(id(page, 'whatsapp-bag')).toBeVisible();
+  await noWayToPay(page);
+  expect([sent.length, (await orders(request)).length]).toEqual([0, 0]);
   release();
+  await settled(page);
+  await id(page, 'place-order').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
+  const [row, ...more] = await orders(request);
+  expect([sent.length, more.length]).toEqual([1, 0]);
+  await expect(id(page, 'order-ref')).toHaveText(row.ref);
 });
 
 for (const [name, press] of [
