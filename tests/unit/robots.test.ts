@@ -23,8 +23,8 @@ function rulesFor(bot: string): string[] {
   return (own.length ? own : groups.filter((g) => g.bots.includes('*'))).flatMap((g) => g.rules);
 }
 
-describe('robots.txt (D-57)', () => {
-  test.each(['GPTBot', 'ClaudeBot', 'Google-Extended', 'Applebot-Extended', 'meta-externalagent', 'Amazonbot', 'CCBot'])(
+describe('robots.txt (D-57, D-145)', () => {
+  test.each(['GPTBot', 'ClaudeBot', 'Applebot-Extended', 'meta-externalagent', 'Amazonbot', 'CCBot'])(
     'asks the training crawler %s to stay away',
     (bot) => expect(rulesFor(bot)).toEqual(['disallow /']),
   );
@@ -33,6 +33,7 @@ describe('robots.txt (D-57)', () => {
     'Googlebot', 'Googlebot-Image', 'Storebot-Google', 'Bingbot', 'Applebot', 'facebookexternalhit', 'WhatsApp',
     'OAI-SearchBot', 'ChatGPT-User', 'Claude-SearchBot', 'Claude-User', 'PerplexityBot', 'Perplexity-User',
     'meta-webindexer', 'meta-externalfetcher', 'Amzn-SearchBot', 'Amzn-User', 'some-new-bot',
+    'Google-Extended', // D-145: the Gemini app may use and name our pages
   ])('lets %s in', (bot) => expect(rulesFor(bot)).toEqual(['allow /']));
 
   test('names the sitemap once, with the full address', () => {
