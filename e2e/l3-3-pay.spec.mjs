@@ -644,6 +644,7 @@ test('the pay screen is here before the press, the QR maker of a phone only when
   const have = (file) => files.filter((f) => f.includes(`/${file}.`));
   expect(have('Placed')).toHaveLength(1);
   const early = have('browser').length;
+  const atPress = files.length; // before it, only the pincode went out
   await id(page, 'place-order').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
   expect(early).toBe((await id(page, 'show-qr').count()) ? 0 : 1);
@@ -656,7 +657,7 @@ test('the pay screen is here before the press, the QR maker of a phone only when
   await expect(id(page, 'qr')).toBeVisible();
   expect(have('browser')).toHaveLength(1);
   expect(have('Placed')).toHaveLength(1);
-  expect(files.filter((f) => !f.startsWith('http://localhost:'))).toEqual([]);
+  expect(files.slice(atPress).filter((f) => !f.startsWith('http://localhost:'))).toEqual([]);
 });
 // Before the order is sent, that is in l3-3-device-publish. Here she comes back to an order.
 test('the pay screen does not load: the order number, a new load and WhatsApp, and after the load she can pay', async ({ page }) => {

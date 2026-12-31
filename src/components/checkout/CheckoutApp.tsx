@@ -155,7 +155,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const bag = bagEvent(totalsOf(lines, form));
     const first = firstStep(bag);
     const { order } = first;
-    const hers = result === 'same' || (justPlaced.get() === order?.ref && Date.now() - order!.firstSent < 30 * 60_000);
+    const hers = order && (result === 'same' || (justPlaced.get() === order.ref && Date.now() - order.firstSent < 30 * 60_000));
     if (result !== 'open') mine.current = undefined; // this order is over for this tab
     if (result === 'other') {
       checkoutKey();
@@ -164,7 +164,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     }
     return {
       screen: result === 'other' || (first.state === 'placed' && wentBack.get() === order?.ref) ? next('empty', bag) : first.state,
-      own: hers && order ? { ref: order.ref, items: [] } : null, newer: null, stuck: false, getting: false,
+      own: hers ? { ref: order.ref, items: [] } : null, newer: null, stuck: false, getting: false,
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !order && !!lastRecord.get(),
       order, lines, form, typedCode: form.offerCode ?? '',
       problem: result === 'other' ? anotherOrder(order) : null,
