@@ -49,8 +49,13 @@ export default function Placed(props: Props) {
   /** The order as it is now, also for an answer that comes after other changes. All changes go through `put`. */
   const latest = useRef<Order>();
   const [phone] = useState(isMobile);
-  /** Has she surely not paid? After a load only on a phone: a scan of the QR code of a computer leaves no trace. */
-  const sure = !!own && (!own.loaded || phone);
+  /** This page got the order itself, just now. */
+  const fresh = !!own && !own.loaded;
+  /**
+   * May the page speak as if she had just placed it? After a load only on a phone (a scan of the QR code of a computer leaves
+   * no trace), and only with an empty cart: else she takes it for the pieces she added since.
+   */
+  const sure = fresh || (!!own && phone && !inBag);
   const order = (latest.current ??= follow({ ...props.order, claimed: said[props.order.ref] }, keptOrder(), Date.now()).order);
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
@@ -186,7 +191,7 @@ export default function Placed(props: Props) {
   );
 
   // An order of an earlier visit, and new pieces in the bag: then the way to the bag comes first (REL journey J-3).
-  const bagFirst = !own && inBag > 0 && (paying || closed); // not where she has just said that she paid
+  const bagFirst = !fresh && inBag > 0 && (paying || closed); // not where she has just said that she paid
   const bag = (
     <>
       {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}

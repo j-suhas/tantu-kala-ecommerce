@@ -17,10 +17,10 @@ const CANT_TELL = "We can't tell from this page if you have paid. If you have, d
 const NOT_CONFIRMED = 'If you just tried to place another order, that one is not confirmed.';
 const text = (html: string) => html.replace(/<[^>]*>/g, ' ').replace(/&#39;/g, "'").replace(/\s+/g, ' ');
 
-function screen(userAgent: string, own: object | null, tried = false): string {
+function screen(userAgent: string, own: object | null, tried = false, inBag = 0): string {
   vi.stubGlobal('navigator', { userAgent, maxTouchPoints: 0 });
   const order = { ref: REF, total: 489, status: 'Placed', claimToken: 'FAKE-claim-token-00001', serverTime: new Date().toISOString(), firstSent: Date.now() };
-  return text(renderToString(h(Placed, { order, own, newer: null, tried, inBag: 0, shop: { payee: 'x', payeeMarker: '' }, onChange: () => {}, onLeave: () => {} } as never)));
+  return text(renderToString(h(Placed, { order, own, newer: null, tried, inBag, shop: { payee: 'x', payeeMarker: '' }, onChange: () => {}, onLeave: () => {} } as never)));
 }
 const memory = () => {
   const all = new Map<string, string>();
@@ -55,6 +55,15 @@ describe('the pay screen', () => {
     expect(screen(agent, loaded, true)).toContain(NOT_CONFIRMED);
     expect(screen(agent, null, true)).toContain(NOT_CONFIRMED);
     expect(screen(agent, loaded)).not.toContain(NOT_CONFIRMED);
+  });
+  it.each([['phone', PHONE], ['computer', COMPUTER]])('%s, loaded again with a new piece in the cart: the way to the cart comes first, and nothing calls it placed', (_, agent) => {
+    const html = screen(agent, loaded, false, 1);
+    expect(html).toContain('Your last order');
+    expect(html).not.toContain('Your order is placed');
+    expect(html.indexOf('Your cart still holds 1 piece.')).toBeGreaterThan(0);
+    expect(html.indexOf('Your cart still holds 1 piece.')).toBeLessThan(html.indexOf('Pay by UPI'));
+    // The order she has this moment is still the first thing.
+    expect(screen(agent, sent, false, 1).indexOf('Your cart still holds')).toBeGreaterThan(screen(agent, sent, false, 1).indexOf('Pay by UPI'));
   });
   it('opening WhatsApp to confirm a payment ends what the tab remembers', () => {
     const links: VNode<any>[] = [];

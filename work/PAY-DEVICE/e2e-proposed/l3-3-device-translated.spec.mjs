@@ -28,10 +28,10 @@ test('translated: every line of the cart says what is true now, and the way to a
   await fill(page, { giftMessage: 'abc' });
   await translate(page);
   await id(page, 'bag-line').nth(1).getByRole('button', { name: 'One more' }).click();
-  await expect(id(page, 'line-price').nth(1)).toHaveText('₹500');
-  await expect(id(page, 'sum-pieces')).toHaveText('₹1,000');
-  await expect(id(page, 'free-delivery')).toHaveText("You've got free delivery");
-  await expect(page.locator('.co-good').first()).toContainText('You save ₹200.');
+  await expect(id(page, 'line-price').nth(1)).toHaveText('₹200');
+  await expect(id(page, 'sum-pieces')).toHaveText('₹700');
+  await expect(id(page, 'free-delivery')).toHaveText('Add ₹48 more for free delivery');
+  await expect(page.locator('.co-good').first()).toContainText('You save ₹140.');
   await id(page, 'field-giftMessage').fill('abcdef');
   await expect(page.locator('.co-count').first()).toContainText('6 / 500');
   await translate(page);
