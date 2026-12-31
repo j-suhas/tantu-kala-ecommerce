@@ -470,11 +470,13 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const read = readAmount(button.textContent!);
     const { problem, look } = ref.current!;
     // Nobody can read it: she is asked once, with the total in the message. A total that changed during the press is for `order`.
-    if (seen !== null && seen === shown.current && read !== seen && !(read === null && problem?.button === 'unread'))
+    if (seen !== null && seen === shown.current && read !== seen && !(read === null && problem?.button === 'unread')) {
+      moved(); // A second tap right after this one must not order before she can read the message.
       return showProblem(
         { title: 'Please check your total', text: ` It is ${inr(seen)}. Nothing has been ordered yet. If that is right, place the order.`, total: seen, button: read === null ? 'unread' : 'wrong' },
         { look: look + 1 },
       );
+    }
     order(seen, JSON.stringify(ref.current!.lines));
   }
 
@@ -531,7 +533,9 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();
-    set({ lines, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: withBag(lines, 'empty') });
+    // Opened again from the bag it is like an order after a load: on a computer she can have paid by the QR code.
+    const own = s.own && { ...s.own, loaded: true };
+    set({ lines, own, order: lastOrder(Date.now()) ?? ref.current!.order, newer: null, unreadable: false, screen: withBag(lines, 'empty') });
   }
 
   const payable = s.order && orderEvent(s.order, Date.now()) === 'placed';

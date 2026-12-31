@@ -120,3 +120,50 @@ test('no amount that can be read: one more press, and never more than one', asyn
   await expect(id(page, 'order-total')).toHaveText('₹489');
   expect(sent.create).toHaveLength(1);
 });
+test('no amount that can be read, and a second tap right after the first: nothing is ordered before she can read the message', async ({ page }) => {
+  const sent = await server(page, {});
+  await ready(page);
+  await onButton(page, 'Order now');
+  // Two taps of a finger, 200 ms apart, each on what is the button then.
+  await page.evaluate(async () => {
+    const tap = async () => {
+      const b = document.querySelector('[data-testid="place-order"]');
+      const send = (type) => b.dispatchEvent(new PointerEvent(type, { bubbles: true, cancelable: true, pointerId: 1, pointerType: 'touch', isPrimary: true, detail: Number(type === 'click') }));
+      send('pointerdown');
+      await new Promise((r) => setTimeout(r, 30));
+      send('pointerup');
+      send('click');
+    };
+    await tap();
+    await new Promise((r) => setTimeout(r, 200));
+    document.querySelector('[data-testid="place-order"]').textContent = 'Order now';
+    await tap();
+  });
+  await expect(page.locator('#co-problem')).toContainText('It is ₹489.');
+  await page.waitForTimeout(500);
+  expect(sent.create).toHaveLength(0);
+  await expect(id(page, 'place-order')).toBeEnabled();
+});
+test('no text inside something to press takes the press for itself', async ({ page }) => {
+  const taken = () => page.evaluate(() => [...document.querySelectorAll('tk-t')].filter((t) => t.closest('button, label, a, summary') && getComputedStyle(t).pointerEvents !== 'none').map((t) => t.textContent));
+  await server(page, {});
+  await ready(page);
+  expect(await page.locator('label tk-t').count()).toBeGreaterThan(5);
+  expect(await taken()).toEqual([]);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  expect(await page.locator('button tk-t').count()).toBeGreaterThan(4);
+  expect(await taken()).toEqual([]);
+});
+test('the order left and opened again without a load: on a computer the page says that she can have paid', async ({ page }) => {
+  await server(page, {});
+  await order(page, ONE);
+  const computer = !(await id(page, 'show-qr').count());
+  await expect(page.locator('#checkout')).not.toContainText("We can't tell from this page");
+  await id(page, 'leave-order').click();
+  await settled(page);
+  await id(page, 'last-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  if (computer) await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid");
+  else await expect(page.locator('h1')).toHaveText('Your order is placed');
+});
