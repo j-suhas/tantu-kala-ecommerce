@@ -1,7 +1,7 @@
 // PAY-DEVICE: a second press on "Place order" in every state of that button, on a page as it is and on a translated one.
 // Two things hold in each: never more than one order, and never "nothing has been ordered" while nobody can know that.
 import { expect, test } from '@playwright/test';
-import { answer, closeNetwork, fill, holdAnswer, openBag, saved } from '../../../e2e/bag-shop.mjs';
+import { answer, closeNetwork, fill, holdAnswer, openBag, saved, storage, useFixture } from '../../../e2e/bag-shop.mjs';
 import { id, order, settled } from '../../../e2e/pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
@@ -221,28 +221,44 @@ for (const [what, text] of [['another amount', 'Place order for ₹589'], ['no a
     expect(sent[0].payload.clientTotals.total).toBe(489);
   });
 
-/** An order without an answer, then a new load on which the file of the pay screen does not come, and back in the cart. */
-const lostThenNoFile = async (page) => {
-  const it = { gone: true, noFile: false, sent: [] };
-  await page.route('**/exec', async (route) => {
+/**
+ * An order without an answer, then a new load on which the file of the pay screen does not come, and back in the cart.
+ * The load is a new browser with the same storage: WebKit keeps the file in its cache over a load, whatever the headers say.
+ */
+const lostThenNoFile = async (first, browser) => {
+  const it = { gone: true, noFile: true, sent: [], page: null };
+  const answers = (page) => page.route('**/exec', async (route) => {
     const body = JSON.parse(route.request().postData());
     it.sent.push(body);
     return it.gone ? route.abort() : route.fulfill({ json: { serverTime: new Date().toISOString(), ...saved()(body) } });
   });
+  await answers(first);
+  await cart(first, 'as it is');
+  await press(first);
+  await lost(first);
+  const kept = JSON.parse(await storage(first));
+  const page = (it.page = await (await browser.newContext()).newPage());
+  page.on('pageerror', (e) => errors.push(e.message));
+  await closeNetwork(page);
+  await useFixture(page);
+  await answers(page);
   await page.route(/_astro\/Placed\..*\.js/, (route) => (it.noFile ? route.abort() : route.continue()));
-  await cart(page, 'as it is');
-  await press(page);
-  await lost(page);
-  it.noFile = true;
-  await page.reload();
+  await page.addInitScript(([local, session]) => {
+    if (sessionStorage.getItem('test-kept')) return;
+    for (const [k, v] of Object.entries(local)) localStorage.setItem(k, v);
+    for (const [k, v] of Object.entries(session)) sessionStorage.setItem(k, v);
+    sessionStorage.setItem('test-kept', '1');
+  }, kept);
+  await page.goto('/cart/');
   await lost(page);
   await settled(page);
   await id(page, 'back-to-details').click();
   await settled(page);
   return it;
 };
-test('an order without an answer, and the page did not load completely: no second order by WhatsApp, and a way on', async ({ page }) => {
-  const it = await lostThenNoFile(page);
+test('an order without an answer, and the page did not load completely: no second order by WhatsApp, and a way on', async ({ page: first, browser }) => {
+  const it = await lostThenNoFile(first, browser);
+  const { page } = it;
   const before = it.sent.length;
   await press(page);
   const problem = page.locator('#co-problem');
@@ -259,8 +275,9 @@ test('an order without an answer, and the page did not load completely: no secon
   await expect(id(page, 'order-screen')).toBeVisible({ timeout: 20_000 });
   expect(keys(it.sent)).toBe(1);
 });
-test('the same in a browser whose storage is full: WhatsApp stays, with the order that was sent and its key', async ({ page }) => {
-  const it = await lostThenNoFile(page);
+test('the same in a browser whose storage is full: WhatsApp stays, with the order that was sent and its key', async ({ page: first, browser }) => {
+  const it = await lostThenNoFile(first, browser);
+  const { page } = it;
   await page.evaluate(() => void (Storage.prototype.setItem = () => { throw new DOMException('full', 'QuotaExceededError'); }));
   await press(page);
   await expect(page.locator('#co-problem')).toContainText('Send it to us on WhatsApp', { timeout: 15_000 });
@@ -268,9 +285,9 @@ test('the same in a browser whose storage is full: WhatsApp stays, with the orde
   expect(text).toContain('did not get a confirmation');
   expect(text).toContain(`Reference: ${it.sent[0].key.slice(0, 6)}`);
 });
-test('the message without an answer is of another tab: this one is not sent to a "Try again" it does not have', async ({ page, context }) => {
-  const it = await lostThenNoFile(page);
-  const other = await context.newPage();
+test('the message without an answer is of another tab: this one is not sent to a "Try again" it does not have', async ({ page: first, browser }) => {
+  const it = await lostThenNoFile(first, browser);
+  const other = await it.page.context().newPage();
   await closeNetwork(other);
   await other.route('**/exec', (route) => route.abort());
   await other.route(/_astro\/Placed\..*\.js/, (route) => route.abort());
