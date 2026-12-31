@@ -164,8 +164,11 @@
   :global(.co-desk) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s5); align-items: start; }
   :global(.co-desk > * + *) { margin-top: 0; }
   :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 36vw, 360px); gap: clamp(var(--s5), 4.6875vw, var(--s7)); align-items: start; }
-  /* The total and "Place order" stay beside the form. On a low screen the top of the box goes out of view, not the button. */
-  :global(.co-side) { position: sticky; top: min(var(--s4), calc(100vh - 42rem)); }
+  /* The total and "Place order" stay beside the form. A box that is higher than the screen scrolls, and the button stands at its
+     lower edge. The 4 px are room for the line around what has the focus. */
+  :global(.co-side) { position: sticky; top: calc(var(--s4) - 4px); max-height: calc(100vh - 2 * var(--s4) + 8px); margin: -4px; padding: 4px; overflow-y: auto; }
+  :global(.co-side [type='submit']) { position: sticky; bottom: var(--s3); box-shadow: 0 0 0 var(--s3) var(--sand); }
+  :global(.co-side .co-notice .co-row) { display: inline-flex; margin-right: var(--s3); }
 }
 @media (max-width: 339px) {
   :global(.co-notice .co-link) { margin-left: calc(-1.25rem - var(--s3)); } /* under the icon: room for a long word in large text */

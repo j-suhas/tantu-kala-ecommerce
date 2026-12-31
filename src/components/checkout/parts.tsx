@@ -25,10 +25,10 @@ export function show(id: string): void {
   const at = document.getElementById(id);
   if (!at) return;
   at.focus({ preventScroll: true });
+  // `nearest` moves nothing that is on the screen already.
+  if (at.tagName !== 'H1') return at.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   const { top, bottom } = at.getBoundingClientRect();
-  if (top >= 0 && bottom <= innerHeight) return;
-  if (at.tagName === 'H1') scrollTo({ top: 0, behavior: 'instant' });
-  else at.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  if (top < 0 || bottom > innerHeight) scrollTo({ top: 0, behavior: 'instant' });
 }
 
 /** The first drawing of a page. NotLoaded.astro goes only after it: when it breaks, that message takes the place of the page. */
