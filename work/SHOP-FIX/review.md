@@ -16,3 +16,19 @@ The builder found and repaired one more: Back pressed before the filter was read
 The lead agrees with the rulings in `rulings.md`. Three type warnings outside this task's files stay for PAY-DEVICE and later.
 
 Verdict: approve
+
+## Round 2 (31 Dec, morning): findings A1 to A11 of the deep test
+
+tk-reviewer (Opus, by reading, on 9d48a09): approve, no Blocker, no Major.
+
+| # | Level | Finding | Outcome |
+| --- | --- | --- | --- |
+| 1 | Minor | Old browsers (before 2021) lost the space above "Start a custom order" | fixed by the lead: the old value is the fallback |
+| 2 | Minor | On a slow line the note told her to load the page again while the filter was still coming | fixed: "is not here yet … If it does not come, load the page again" |
+| 3 | Nit | "You see every piece" is wrong on a type page | fixed with the same line |
+| 4 | Nit | "0 are in your cart" | fixed |
+| 5 | Nit | Hindi digits that a keyboard sends as a composition may still be refused | to try once on a real phone, `UAT.md` |
+
+The browser tests were judged by the test lead (`tests/qa.md`), because the builder's role does not own `e2e/`.
+
+Verdict: approve

@@ -37,7 +37,8 @@ export function addToBag(button: HTMLElement): 'added' | 'choice' | 'again' | 'l
   const [most, have] = stock < MAX_QTY ? [stock, countPieces(getBag().filter((l) => l.slug === slug))] : [MAX_QTY, before ?? 0];
   if (have + line.qty > most) {
     const all = most === 1 ? 'It is' : 'They are all';
-    return `${stock < MAX_QTY ? `Only ${most} of these.` : `At most ${most} of one piece.`} ${have >= most ? all : have === 1 ? '1 is' : `${have} are`} in your cart.`;
+    const limit = stock < MAX_QTY ? `Only ${most} of these.` : `At most ${most} of one piece.`;
+    return have === 0 ? limit : `${limit} ${have >= most ? all : have === 1 ? '1 is' : `${have} are`} in your cart.`;
   }
   addLine(line);
   // Not what this page holds, but what the next one will read.
