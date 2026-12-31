@@ -17,7 +17,8 @@ test.beforeEach(async ({ page, request }) => {
 test.afterEach(async ({ page }) => {
   expect(said.filter((s) => s.startsWith('pageerror'))).toEqual([]);
   const log = page.isClosed() ? '[]' : await page.evaluate(() => localStorage.getItem('tk_events_v2') ?? '[]').catch(() => '[]');
-  for (const v of [...Object.values(WHO), REF, String(TOTAL), 'claim-token', 'Sample City']) expect(`${said.join()} ${log}`).not.toContain(v);
+  const kept = log.replace(/"at":"[^"]*"/g, ''); // a time can end in .489Z, and 489 is the amount
+  for (const v of [...Object.values(WHO), REF, String(TOTAL), 'claim-token', 'Sample City']) expect(`${said.join()} ${kept}`).not.toContain(v);
 });
 const events = (page) => page.evaluate(() => JSON.parse(localStorage.getItem('tk_events_v2') ?? '[]').map(({ name, action, code }) => ({ name, action, code })));
 
