@@ -70,7 +70,7 @@ Scripts: `work/QA-SCREENS/tests/b-explore/`. Lasting tests: `e2e/qa-buy-device.s
 - Payment link and order status in a throwaway build against the script: amount in the address ignored, wrong key, HTML, two numbers, old form, load, Back, after a claim; phone never kept; the sixth try waits.
 - After an order nothing of name, phone, address, note in storage, address, history, cookies.
 
-NUMBERS
+- The tester was cut off by the internet before it wrote its counts. The counts of the final code are in `work/PAY-DEVICE/handoff.md` (written by the lead).
 
 ## Not covered
 
