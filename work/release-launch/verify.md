@@ -22,4 +22,19 @@ By the lead, 26 Dec 2026, on `release/launch` after #124.
 
 **Not checked by anybody yet:** the new order script at Google, orders from a preview into the test Sheet, real phones, a real UPI app, a screen reader. The first two are `UAT.md` section 5, with Suhas at the laptop. CodeQL did not run on the release pull request: so far it has scanned only `main`, so it has not looked at this code. By GitHub's usual setting it scans a pull request into `main` (not checked, the lead may not read the setting): look at it there before the merge.
 
+## 31 December: after the repairs of the night
+
+Release at 0144f61 (shop files as in 55373d2, after it only tests and notes changed).
+
+| What | Result |
+| --- | --- |
+| Unit tests, order tests, build, the eight `check:*` | 5509 passed, 1 todo; 51 passed; ok; ok |
+| Browser tests at GitHub (pull-request list) on 0144f61 | green in 13 min 50 s |
+| The browser tests GitHub does not run, here, on 55373d2 | Android 712 passed, 53 skipped; computer 616 passed, 41 skipped, 2 failed; iPhone 377 passed, 46 skipped, 2 failed; small phone 79 passed |
+| One order through the test script at Google, from the preview shop | `TK-261231-DJ3R`, ₹638 on the button, the pay screen and in the email; "I've paid" answered |
+
+The 4 failures here and 1 earlier at GitHub were faults of the tests: a finger press without a touch screen (2), Tab on links in Safari's engine, a tap counted late on a slow computer, two tabs that did not press together. Repaired, run again: fast taps 12 of 12 on three devices, and red without the guard; two tabs 6 of 6; money 20 of 20.
+
+Not proven: real phones and tablets, a real UPI app, Chrome's own translation. They are in `UAT.md`.
+
 Result: PASS
