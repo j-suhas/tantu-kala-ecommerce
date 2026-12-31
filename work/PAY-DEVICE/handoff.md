@@ -22,6 +22,20 @@
 | C1 | The pay screen is fetched when the form opens, on a computer with the QR maker. Until it is there nothing is ordered: she hears "Nothing has been ordered yet. Load the page again". Same for "Try again". A load within 30 minutes of the order, in the same tab, shows her order and how to pay |
 | C2 | The tick box and the sum take the price of the gift wrap from one place |
 
+## After the review (669e118)
+
+| Point | Result |
+| --- | --- |
+| 1 | On a computer a load after the order always says "We can't tell from this page if you have paid", with the QR code below. On a phone the 30 minutes stay. Opening WhatsApp from the pay screen ends them on every device |
+| 2 | "If you just tried to place another order, that one is not confirmed" shows also when the tab remembers the first order |
+| 3 | "Did not load" goes only after the first drawing (`drawInto` in `parts.tsx`, for all three pages). When that breaks, the message and WhatsApp stand there at once |
+| 4 | `/pay/`: WhatsApp first, then "open the link in our message once more"; no "load the page again" |
+| 5 | A browser that keeps nothing: "Send it to us on WhatsApp. This browser would forget it with a new load.", without the link to load again |
+
+Unit tests: `tests/unit/checkout-reload.test.ts` (7 of 10 failed before). Browser tests are proposals in `e2e-proposed/`, for the
+tester to take over. Until then `e2e/l3-3-device-publish.spec.mjs` "loaded again just after the order" fails on desktop: it still
+expects the words from before point 1.
+
 ## Not done
 
 - **The key of a payment link stays in the address when the first script of `/pay/` is lost** (R-24). A script has to take it

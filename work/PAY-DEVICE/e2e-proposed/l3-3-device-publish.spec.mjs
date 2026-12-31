@@ -230,10 +230,10 @@ test('the gift wrap costs more since a publish: the tick box and the sum name on
 // ---- The page cannot be drawn, or nothing can be kept ----
 test('the first drawing of the cart breaks: a message and WhatsApp in its place at once, not a blank page', async ({ page }) => {
   await page.addInitScript(() => {
-    const make = Document.prototype.createElement;
-    Document.prototype.createElement = function (tag, ...more) {
+    const make = Document.prototype.createElementNS; // Preact's way to make an element
+    Document.prototype.createElementNS = function (space, tag, ...more) {
       if (tag === 'fieldset') throw new Error('broken on purpose');
-      return make.call(this, tag, ...more);
+      return make.call(this, space, tag, ...more);
     };
   });
   await openBag(page, ONE);
