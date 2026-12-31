@@ -323,7 +323,7 @@ function countOpen_(found, job) {
 function hasThisPhone_(value, phone) {
   if (typeof value !== 'string' && typeof value !== 'number') return false;
   const digits = phone.split('').join('[\\s().\\/_-]*');
-  return new RegExp('(?<![0-9])(?:(?:0?0?91|0)[\\s().\\/_-]*)?' + digits + '(?![0-9])').test(String(value));
+  return new RegExp('(?<![0-9])(?:(?:0?0?91|0)[\\s().\\/_-]*)?' + digits + '(?![0-9])').test(plainDigits_(value));
 }
 
 /**

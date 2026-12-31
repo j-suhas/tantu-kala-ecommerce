@@ -50,6 +50,7 @@ function openOrders() {
         ' Then bring that to the site: Deploy, Manage deployments, New version.',
     );
   }
+  checkTabsThere_();
   const hasJobs = hasTrigger_('dailyJob') && hasTrigger_('nightlyJob');
   setProps_({ ORDERS_OPEN: 'true' });
   const warnings = [];
@@ -61,6 +62,27 @@ function openOrders() {
     );
   }
   tell_('The order script takes orders now.' + warnings.join(''), warnings.length > 0 ? 30 : undefined);
+}
+
+/** An order needs all of them: without one every customer gets an error (C11 of the deep test). */
+function checkTabsThere_() {
+  const book = SpreadsheetApp.getActiveSpreadsheet();
+  const names = Object.keys(TABS_);
+  const missing = names.filter(function (name) {
+    return book.getSheetByName(name) === null;
+  });
+  if (missing.length > 0) {
+    const item = isTestCopy_() ? 'Test Sheet: make missing tabs' : 'First set-up: make the tabs';
+    throw new Error('Refused: these tabs are missing: ' + missing.join(', ') + '. In the menu choose "' + item + '" first, then this item again.');
+  }
+  const changed = names.filter(function (name) {
+    return !hasRightColumns_(book.getSheetByName(name), name);
+  });
+  if (changed.length > 0) {
+    throw new Error(
+      'Refused: the first row of these tabs was changed: ' + changed.join(', ') + '. Undo that change, see File, Version history. Then choose this item again.',
+    );
+  }
 }
 
 var NEW_CODE_ = 'Put the text of the new Code.gs in its place, delete any second copy of the old one, and save.';

@@ -181,7 +181,7 @@ test('"Take orders" refuses a short secret and every example secret of this repo
     expect(() => s.ctx.openOrders(), `${name} ${value}`).toThrow(name);
     expect(s.g.props.ORDERS_OPEN).toBe('false');
   }
-  const s = createScript({ props: { ...SETUP, ...good, ORDERS_OPEN: 'false' } });
+  const s = readyScript({ props: { ...SETUP, ...good, ORDERS_OPEN: 'false' } });
   s.ctx.openOrders();
   expect(s.g.props.ORDERS_OPEN).toBe('true');
 });
@@ -211,7 +211,7 @@ test('R-42: the script asks for these permissions and no other', () => {
 });
 
 test('R-16: the menu switches ORDERS_OPEN, exactly to true or false', () => {
-  const s = createScript();
+  const s = readyScript();
   s.ctx.onOpen();
   const names = s.g.menu.map(([, f]) => f);
   for (const f of names) expect(typeof s.ctx[f]).toBe('function');

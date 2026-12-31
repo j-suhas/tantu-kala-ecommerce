@@ -103,7 +103,7 @@ may be behind. Otherwise they are orders like all others: Mark paid, Mark shippe
 
 ### Check it
 
-1. Choose **Take orders on the site**.
+1. Choose **Take orders on the site**. On a new Sheet it refuses while a tab is missing: it names the tabs and the menu item that makes them.
 2. Place an order from the test site. **Orders** has one row with status `Placed`, **OrderItems** one
    row for each line, and **Log** a row with `OK`.
 3. Choose **Stop orders on the site** and order again. No new row, and Log says `SERVER` and `CLOSED`.
@@ -230,7 +230,8 @@ from this order, with no paid orders? Correct `phone` there too. Otherwise **Era
 | the same price and delivery (Enter twice) | the order stays, with the same link and a new last day. An `Expired` one is open again |
 | another price or delivery | the old order becomes `Cancelled` and its link shows no amount. There is a new order with a new link: send that one |
 
-**No order after all?** Set the order to `Cancelled`. The next morning its request is `Declined` too. Does the customer want it later? Set the request
+**No order after all?** Set the **order** to `Cancelled`. The next morning its request is `Declined` too. Declining a request does not close its order: the link still
+works, and the customer can still pay. The morning email names such an order each day until you set it to `Cancelled`. Does the customer want it later? Set the request
 to `New` and choose **Quote a request** again.
 
 An order that is paid keeps its price, so the window refuses it. For something more, choose **Log off-site order**. If the customer says it is
@@ -242,6 +243,9 @@ Only in a **copied** row empty it, and give the copy another `ref`. The window r
 
 **The customer pays the old order after all.** Choose **Mark paid** for the order they paid. The window names the other open order of the same
 request: set that one to `Cancelled`, and the request to `Accepted`.
+
+**The customer pays both.** The second time, the window of **Mark paid** says "Another order of this request is already paid", with its reference and amount. One of the
+two payments probably has to go back. Note both numbers with Mark paid first. Then follow **Refund** below for the one you send back.
 
 **A request from WhatsApp or the shop** can go in **Requests** too. Leave `key` empty and fill in:
 
@@ -294,6 +298,9 @@ customer's own phone number is refused too: with 91 in front it has 12 digits.
 Choosing Mark paid again for an order that has its number changes nothing in the row and works the customer's totals out again.
 An order with a number that was set back or cancelled takes only the same number again.
 
+**No address.** The form for custom requests asks for none, so an order made from it can be paid without one. The window says so. Ask the customer, and
+type `address` and `pincode` in the row. If the customer takes it along, type that in `address`.
+
 ### Undo Mark paid
 
 **Only for a mistake**: the wrong order, a wrong number or a wrong phone. Not for a refund. Select the order, then
@@ -329,7 +336,8 @@ status back. If you correct the phone first, the old phone keeps counting this o
 
 ### Mark shipped
 
-Select the order, then **Tantu Kala → Mark shipped**. It works only from `Paid` and `In making`. Choose the courier (empty
+Select the order, then **Tantu Kala → Mark shipped**. It works only from `Paid` and `In making`. When the row has no address it asks first: **No** changes
+nothing. Choose the courier (empty
 means India Post Speed Post) and type the tracking number. An order with a payment number that
 another order has is refused. Then it shows a message for the customer: select the text, copy
 it, and send it on WhatsApp. For the same message again, choose Mark shipped again: a shipped order is not
@@ -427,6 +435,8 @@ long one comes in parts. Lists that come again each day stop at 30 lines. In the
 | --- | --- |
 | Says they paid, but the order was closed | look in your UPI app. Found: Mark paid. Do you send it back instead? Also Mark paid first, then the steps under Refund: so its number is used. When the line says that a payment is noted already, look first whether you sent it back before. Not found: a WhatsApp message. The line stays for 7 days, or until you change the status |
 | Payment claimed, not checked yet | look in your UPI app, then Mark paid |
+| Declined, but the customer can still pay | you set the request to `Declined`, and its order is still open. Set the order in **Orders** to `Cancelled` too: then its link shows no amount. Does the line say that the customer paid? Look in your UPI app first. If you declined it by mistake, set the request back to `Quoted` |
+| Paid, but there is no address | ask the customer, and type `address` and `pincode` in the row. If the customer takes it along, type that in `address`. Only orders made from a request are in this list, each day until they are shipped |
 | New orders since the last list | compare with your emails: an order without one is only here |
 | Not paid yet | send the customer a WhatsApp reminder. Each order is here once, one day after it was placed |
 | Closed since the last list, because nobody paid | nothing. To open one again, set it back to `Placed`. For a quote choose **Quote a request** instead. For your own price without a request, first type a new last day in `quoteValidUntil`, like 2026-01-31 |
