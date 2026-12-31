@@ -55,6 +55,11 @@ run says "Test shop" at the top.
 - [ ] Leave the pay screen and open the cart again: your order is still there, with its number.
 - [ ] Put another piece in the cart and open it: the order comes first, with "Back to your cart" above it.
 - [ ] Type a wrong phone number and an empty address: the page says what to correct, next to the field.
+- [ ] On your phone, let the browser translate the cart into Marathi or Hindi. Change the number of pieces: the total and the button change too. If
+      the page says "Please check your total", it shows the right one, and the next press orders.
+- [ ] Phone in "Desktop site" mode, and a tablet if you have one: the button for your UPI app stands first. Do not pay.
+- [ ] iPhone, if you can borrow one: after **Place order** you see the order number and the amount without scrolling.
+- [ ] Turn the phone sideways half way through the form: nothing you typed is gone.
 
 ### 4. Pages to read
 - [ ] Shipping and returns, privacy, terms, contact. Everything you still have to fill in is marked `[OWNER: …]`.
