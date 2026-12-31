@@ -14,3 +14,13 @@ lasting tests in `e2e/qa-buy-device.spec.mjs`. Amounts equal to the rupee in car
 
 **Not proven here:** real iPhone, iPad and Android, a real UPI app, a real translation by the browser, the order script at Google. They stand in `work/release-launch/UAT.md`.
 
+## The test lead's part, and the last run (31 Dec, 21:00)
+
+tk-qa (Opus, `tests/qa.md`), no fault of the shop: the four new specs judged and taken into `e2e/`, one hidden fault in a test corrected. On android-small, iphone and desktop:
+beside and twice 102 passed; publish and translated 69; qa-buy-device, l3-1-press and l3-3-device-ways 147 passed, 9 skipped. Without the guard in `order()` 11 of 41 tests turn red, without `fresh.ts` 6 of 17.
+
+The list for pull requests is shorter: what only looks, and what another project proves already, runs in the full list only. So **the full list has to run once on the release before Suhas merges it.**
+
+Lead, on 1fc9e16 (this work, the tests and the release together): build ok; vitest 5509 passed, 1 todo; `test:uat` 51 of 51; all eight `check:*` ok.
+
+Result: PASS
