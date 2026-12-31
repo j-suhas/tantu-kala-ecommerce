@@ -126,6 +126,12 @@ test('A6: no stock number: at most 1000 of one piece', async ({ page }) => {
   await add(page).click();
   await expect(toast(page)).toHaveText('At most 1000 of one piece. They are all in your cart.');
   await expect(add(page)).toHaveText('Add to cart');
+  // Nothing in the cart yet: no second sentence. The quantity box cannot ask for that many, so the number goes to the button.
+  await page.evaluate(() => localStorage.clear());
+  await openPiece(page, 'plain');
+  await add(page).evaluate((b) => { b.dataset.qty = '1001'; b.click(); });
+  await expect(toast(page)).toHaveText('At most 1000 of one piece.');
+  expect(await page.evaluate(() => localStorage.getItem('tk_cart_v2'))).toBeNull();
 });
 
 test('A2: another choice pressed at once is added, the same press twice is not', async ({ page }) => {
@@ -213,7 +219,7 @@ test('A11: the filter did not load: a plain line says that the address is not ap
   await page.route(/FilterBar[^/]*\.js/, (route) => route.abort());
   await page.goto(`${site}/shop/?type=rakhis`);
   await expect(line).toBeVisible({ timeout: 9000 });
-  await expect(line).toHaveText('The filter did not load, so you see every piece. Please load the page again.');
+  await expect(line).toHaveText('The filter is not here yet, so this list is not filtered or sorted. If it does not come, load the page again.');
   await page.goto(`${site}/shop/`);
   await page.waitForTimeout(6000);
   await expect(line).toBeHidden();
@@ -224,7 +230,6 @@ const textSize = (page, px) =>
 
 test('A4: the room kept above an anchor is the real height of the header, for every width and text size', async ({ page }) => {
   await page.goto(`${site}/contact/`);
-  const slack = [];
   for (const width of [320, 339, 340, 360, 390, 430, 540, 700, 768, 1024, 1366]) {
     await page.setViewportSize({ width, height: 800 });
     const seen = await page.evaluate(() => {
@@ -238,10 +243,10 @@ test('A4: the room kept above an anchor is the real height of the header, for ev
       return sizes;
     });
     for (const [px, header, room] of seen) expect(room, `${width} px, text ${px}`).toBeGreaterThanOrEqual(header);
-    slack.push(...seen.map(([px, header, room]) => [Math.round(room - header), width, px, header]));
+    // Not far more either: one line of a large header at most, seen just before the second line comes.
+    for (const [px, header, room] of seen) expect(room - header, `${width} px, text ${px}, too much room`).toBeLessThan(80);
     expect(seen.find(([px]) => px === 16)[2], `${width} px, normal text`).toBe(64);
   }
-  console.log('SLACK', JSON.stringify(slack.sort((a, b) => b[0] - a[0]).slice(0, 12)));
 });
 
 for (const [width, height, px] of [[360, 800, 16], [844, 390, 16], [320, 480, 16], [360, 640, 32]])
