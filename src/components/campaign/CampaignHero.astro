@@ -20,7 +20,8 @@ const { campaign, phase, label } = Astro.props;
   hidden={phase === 'before'}
 >
   <div class="wrap">
-    <h2 class="fest-title" id={`fest-title-${campaign.id}`}>{label}, made by hand</h2>
+    {/* Not a heading: it stands before the h1 of the page. It names the band. */}
+    <p class="fest-title" id={`fest-title-${campaign.id}`}>{label}, made by hand</p>
     {phase !== 'closed' && <p data-fest-if="open">Handmade pieces for the festival, each made to order.</p>}
     <CutoffCallout campaign={campaign} phase={phase} label={label} />
   </div>

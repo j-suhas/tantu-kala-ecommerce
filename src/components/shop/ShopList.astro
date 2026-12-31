@@ -40,6 +40,8 @@ const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
     customHref={customOrderHref}
   />
 
+  {main.length + also.length > 0 && <p class="sh-live" role="alert" data-testid="no-filter" id="no-filter" hidden>The filter is not here yet, so this list is not filtered or sorted. If it does not come, load the page again.</p>}
+
   <ul class="sh-grid" data-shop-grid>
     {main.map((p, i) => <ProductCard summary={p} eager={i < 4} />)}
   </ul>
@@ -53,3 +55,14 @@ const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
     </section>
   )}
 </div>
+
+<script>
+  // The address asks for a choice, and the filter that applies it has not come after 5 seconds.
+  const [note, island] = [document.getElementById('no-filter'), document.querySelector('astro-island')];
+  if (note && island && /[?&](type|occasion|sort)=/.test(location.search))
+    setTimeout(() => {
+      if (!island.hasAttribute('ssr')) return;
+      note.hidden = false;
+      island.addEventListener('astro:hydrate', () => (note.hidden = true));
+    }, 5000);
+</script>

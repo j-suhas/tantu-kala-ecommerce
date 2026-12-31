@@ -38,24 +38,24 @@ function showToast(msg: string, name = '') {
   toast.replaceChildren(...parts.flatMap((part) => [part, ' ']).slice(0, -1));
   toast.classList.remove('opacity-0', 'translate-y-3');
   clearTimeout(t);
-  t = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), 1600);
+  t = setTimeout(() => toast.classList.add('opacity-0', 'translate-y-3'), name ? 1600 : 4000); // without a name it says what went wrong
 }
 
 document.addEventListener('click', (e) => {
   const btn = (e.target as HTMLElement).closest('.add-to-cart') as HTMLElement | null;
   if (!btn) return;
-  // Pressed again while it says "Added" (a double press, or Enter held down): still the same press.
-  if (btn.dataset.added) return again(btn);
   bag
     .then(({ addToBag }) => {
       const result = addToBag(btn);
       if (result === 'choice') return;
+      if (result === 'again') return again(btn);
       if (result === 'lost') {
         if (help) help.dataset.state = 'on';
         return showToast('This browser could not keep this piece.');
       }
+      if (result !== 'added') return showToast(result);
       showToast('added to cart', btn.dataset.name);
-      btn.dataset.added = btn.textContent!;
+      btn.dataset.added ??= btn.textContent!;
       btn.textContent = 'Added';
       again(btn);
     })
