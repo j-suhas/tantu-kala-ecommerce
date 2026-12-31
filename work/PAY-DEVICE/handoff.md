@@ -36,6 +36,22 @@ Unit tests: `tests/unit/checkout-reload.test.ts` (7 of 10 failed before). Browse
 tester to take over. Until then `e2e/l3-3-device-publish.spec.mjs` "loaded again just after the order" fails on desktop: it still
 expects the words from before point 1.
 
+## After the buying test (`work/QA-SCREENS/tests/b.md`)
+
+| Fault | Result |
+| --- | --- |
+| F1 | Every text of the cart, the pay screen, `/pay/` and order status is an element known by its text (`fresh.ts`, one hook for the whole page), so another text is always drawn new. Amounts and counts alone, the UPI ID and the order number carry `translate="no"`. At the press the amount on the button is read, in the digits of any script: another one orders nothing and she reads "Please check your total" with the right one; none that can be read asks once |
+| F2 | The box beside the form scrolls when it is higher than the screen, "Place order" stands at its lower edge, and the links of the message stand side by side |
+| F3 | With a new piece in the cart the way to the cart stands above the order, also after a load, and the page says "Your last order" |
+| F4 | Was repaired with point 1 of the review: opening WhatsApp ends the 30 minutes |
+| F5 | "At most 1000 of one piece here. For more, ask on WhatsApp." The bulk request is named only while that page is open |
+| F6 | "Start a new order" and "Back to your cart" hold for 24 hours |
+
+The same pattern (Preact changes a text in place) outside this task: the filter bar of the shop (`shop/FilterBar.tsx`: the counts and the
+"Remove …" words) and both request forms (`request/RequestApp.tsx`, `bulk-form.tsx`, `PhotoField.tsx`). `import '../checkout/fresh'` as the first
+line of `request/mount.tsx` should do for the forms. "Added", the cart number, the toast and "Copied" on the contact page write the whole
+text of an element and are right.
+
 ## Not done
 
 - **The key of a payment link stays in the address when the first script of `/pay/` is lost** (R-24). A script has to take it
