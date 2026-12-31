@@ -163,7 +163,7 @@ test('WhatsApp opened to confirm the payment, then a load: the page no longer sa
   await expect(page.locator('#checkout')).toContainText(CANT_TELL);
   await expect(id(page, 'ive-paid')).toBeVisible();
 });
-test('a second order was refused after the first one of this tab, then a load: the page says that it is not confirmed', async ({ page }) => {
+test('a second order got no answer after the first one of this tab, then a load: the page says that it is not confirmed', async ({ page }) => {
   await server(page, { create: [saved(), 'offline'] });
   await order(page, ONE);
   await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-200","qty":1}]'));
@@ -174,8 +174,9 @@ test('a second order was refused after the first one of this tab, then a load: t
   await expect(id(page, 'place-failed')).toBeVisible({ timeout: 20_000 });
   await page.reload();
   await settled(page);
-  if (await id(page, 'back-to-details').count()) await id(page, 'back-to-details').click();
-  if (await id(page, 'last-order').count()) await id(page, 'last-order').click();
+  await id(page, 'back-to-details').click();
+  await settled(page);
+  await id(page, 'last-order').click();
   await expect(id(page, 'order-ref')).toHaveText(REF);
   await expect(id(page, 'order-screen')).toContainText(NOT_CONFIRMED);
 });

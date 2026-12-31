@@ -142,7 +142,10 @@ for (const look of Object.keys(LOOKS)) {
       expect(sent).toHaveLength(0);
       hold.release();
       if (comes) await expect(id(page, 'order-screen')).toBeVisible();
-      else await expect(page.locator('#co-problem')).toContainText('This page did not load completely');
+      else {
+        await expect(page.locator('#co-problem')).toContainText('This page did not load completely');
+        await expect(page.locator('#co-problem')).toContainText(NOTHING);
+      }
       await page.waitForTimeout(500);
       expect(sent).toHaveLength(comes ? 1 : 0);
     });
@@ -160,14 +163,11 @@ for (const look of Object.keys(LOOKS)) {
     await expect(page.locator('#co-problem')).toContainText(/Nothing has been ordered yet/);
     await settled(page);
     await press(page);
-    await expect.poll(async () => sent.length || (await page.locator('#co-problem').innerText())).toBeTruthy();
-    if (!sent.length) {
-      await settled(page);
-      await press(page);
-    }
-    await expect.poll(() => sent.length).toBe(1);
-    const seen = sent[0].payload;
-    expect(seen.items[0].qty).toBe(2);
+    // The page has written the new total on the button, so this one press is enough, whatever stood there before.
+    await expect(id(page, 'order-screen')).toBeVisible();
+    expect(sent).toHaveLength(1);
+    expect(sent[0].payload.items[0].qty).toBe(2);
+    expect(sent[0].payload.clientTotals.total).toBe(800); // two of 500 less 20%, delivery is free
   });
 
   test(`${look}: a cart with a piece that is not there: the button does nothing, twice`, async ({ page }) => {
@@ -225,6 +225,10 @@ for (const [what, text] of [['another amount', 'Place order for ₹589'], ['no a
  * An order without an answer, then a new load on which the file of the pay screen does not come, and back in the cart.
  * The load is a new browser with the same storage: WebKit keeps the file in its cache over a load, whatever the headers say.
  */
+const more = []; // closed also when a test fails: WebKit on Windows can stand still while an old page is open
+test.afterEach(async () => {
+  for (const context of more.splice(0)) await context.close();
+});
 const lostThenNoFile = async (first, browser) => {
   const it = { gone: true, noFile: true, sent: [], page: null };
   const answers = (page) => page.route('**/exec', async (route) => {
@@ -237,7 +241,9 @@ const lostThenNoFile = async (first, browser) => {
   await press(first);
   await lost(first);
   const kept = JSON.parse(await storage(first));
-  const page = (it.page = await (await browser.newContext()).newPage());
+  const context = await browser.newContext();
+  more.push(context);
+  const page = (it.page = await context.newPage());
   page.on('pageerror', (e) => errors.push(e.message));
   await closeNetwork(page);
   await useFixture(page);
