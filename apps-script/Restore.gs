@@ -64,8 +64,9 @@ function askWhich_(ui, rows, now) {
   });
   let problem = '';
   for (;;) {
-    const typed = ask_(ui, 'Restore settings', problem + 'Which publish? Type its number.\n\n' + lines.join('\n'));
-    if (typed === null) return null;
+    const answer = ask_(ui, 'Restore settings', problem + 'Which publish? Type its number.\n\n' + lines.join('\n'));
+    if (answer === null) return null;
+    const typed = plainDigits_(answer);
     if (/^[1-9]$/.test(typed) && Number(typed) <= rows.length) return rows[Number(typed) - 1];
     problem = 'Type a number from 1 to ' + rows.length + '.\n\n';
   }

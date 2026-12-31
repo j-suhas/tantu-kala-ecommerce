@@ -22,6 +22,11 @@ function markShipped_(ui) {
     return order.ref + ' is already Shipped. Nothing was changed.' + shippedMessage_(order, couriers.list);
   }
   checkShippable_(order);
+  const missing = noAddress_(order);
+  if (missing) {
+    const text = orderWords_(order) + missing + '\n\nGo on without an address?';
+    if (ui.alert('Mark shipped', text, ui.ButtonSet.YES_NO) !== ui.Button.YES) return '';
+  }
   const courier = askCourier_(ui, order, couriers);
   if (courier === null) return '';
   const number = askConsignment_(ui, order, courier);
@@ -61,7 +66,7 @@ function askCourier_(ui, order, couriers) {
   for (;;) {
     const typed = ask_(ui, 'Mark shipped', problem + text);
     if (typed === null) return null;
-    const place = typed === '' ? 1 : Number(typed);
+    const place = typed === '' ? 1 : Number(plainDigits_(typed));
     if (isWhole_(place, 1, couriers.list.length)) return names[place - 1];
     if (place === names.length) return askName_(ui);
     problem = 'Type a number from 1 to ' + names.length + '.\n\n';
@@ -84,7 +89,7 @@ function askConsignment_(ui, order, courier) {
   for (;;) {
     const typed = ask_(ui, 'Mark shipped', problem + order.ref + ' with ' + courier + '\n\nType the tracking number on the receipt.');
     if (typed === null) return null;
-    const number = typed.replace(/\s/g, '').toUpperCase();
+    const number = tidyNumber_(typed);
     // The customer sees it, so a phone typed here by mistake is refused. After this the spaces that show it are gone.
     const isOther = isPhoneTyped_({ consignment: typed, phone: order.phone }) || isReference_(number);
     if (!isOther && cleanValue_(number, { rule: 'consignment', min: 4, max: 40 })) return number;

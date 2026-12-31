@@ -52,7 +52,7 @@ if (OLD) {
     expect(await bagText(page)).toBe(before);
     await send(page);
     await expect(page.getByRole('heading', { name: 'Quote request sent' })).toBeFocused();
-    await expect(id(page, 'request-sent')).toContainText('Your cart is still saved on this phone.');
+    await expect(id(page, 'request-sent')).toContainText('Your cart is still saved on this device.');
     await expect(id(page, 'request-sent')).toContainText('1 photo received.');
     expect(creates(server).map((m) => m.payload)).toEqual([{
       type: 'bulk', description: 'Sample words.', budget: 'Sample budget', neededBy: '2030-02-01',

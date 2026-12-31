@@ -31,12 +31,12 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
         <li><span class="k">Instagram</span><a class="v" href={SITE.instagram}>@{handle}</a></li>
         <li><span class="k">Facebook</span><a class="v" href={SITE.facebook}>Our Facebook page</a></li>
         <li>
-          <span class="row-l"><span class="k">Email</span><span class="v">{SITE.email}</span></span>
+          <span class="row-l"><span class="k">Email</span><span class="v" id="email-address">{SITE.email}</span></span>
           <span class="acts">
-            <span id="copy-email-done" class="done opacity-0" role="status">Copied</span>
             <button id="copy-email" class="copy" type="button" data-email={SITE.email} hidden>Copy</button>
             <a class="link-btn" href={`mailto:${SITE.email}`}>Email us</a>
           </span>
+          <span id="copy-email-done" class="done" role="status"></span>
         </li>
       </ul>
 
@@ -74,8 +74,8 @@ const handle = SITE.instagram.replace(/\/+$/, '').split('/').pop();
   .v { color: var(--charcoal); }
   a.v { color: var(--text-terracotta); display: inline-flex; align-items: center; min-height: var(--tap); text-decoration: underline; text-underline-offset: 3px; }
   .row-l { display: grid; gap: var(--s1); min-width: 0; max-width: 100%; overflow-wrap: anywhere; }
-  .acts { position: relative; display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
-  .done { position: absolute; left: 0; top: -0.5rem; font-size: var(--text-small); font-weight: 600; color: var(--text-sage); pointer-events: none; }
+  .acts { display: flex; flex-wrap: wrap; gap: var(--s2); align-items: center; }
+  .done:not(:empty) { flex-basis: 100%; font-size: var(--text-small); font-weight: 600; color: var(--umber); }
   .copy { min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s4); font: 600 var(--text-body)/1 var(--font-body); color: var(--umber); background: var(--ivory); border: 1.5px solid var(--umber); border-radius: var(--radius); }
   .copy:active { background: var(--sand); }
   .link-btn { display: inline-flex; align-items: center; min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s2); font: 600 var(--text-body)/1.2 var(--font-body); color: var(--text-terracotta); text-decoration: underline; text-underline-offset: 3px; text-decoration-thickness: 1.5px; }

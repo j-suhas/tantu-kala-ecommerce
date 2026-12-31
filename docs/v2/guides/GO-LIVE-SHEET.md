@@ -72,6 +72,31 @@ It worked when: the window says "The tabs are there". You see nine new tabs; a t
 
 It changes nothing when a tab of that name holds something already, or when a property is wrong. Then it says which one.
 
+### Fill in the Settings tab
+
+The new tab **Settings** has only its titles. Without the rows below, **Check** names every one that is missing, and **Publish** sends nothing.
+
+1. Open `src/config/settings.mjs` on GitHub. It has the values the shop uses today.
+2. Make one row for each line of this table: the name in `key`, the value in `value`. The values here are those of 31 December 2026. Has one changed in the file since then? Then type the new one.
+
+| `key` | `value` |
+| --- | --- |
+| `shipping.standard` | `89` |
+| `shipping.freeAbove` | `599` |
+| `giftWrap.fee` | `30` |
+| `giftMessage.maxLength` | `500` |
+| `cart.bulkPitchQty` | `10` |
+| `cart.quoteAboveQty` | `25` |
+| `offers.auto` | `[{"minGoods":500,"percentOff":20,"label":"20% off full-price pieces, on orders of ₹500 or more"}]` |
+| `offers.codes` | `[]` |
+
+Copy the text of `offers.auto` whole, with its brackets and straight quotes. For no offer type `[]`. What each value means and
+its limits are in `apps-script/README.md`, "The Settings tab".
+
+3. Choose **Tantu Kala → Check**.
+
+It worked when: Check says "No mistakes found". Do not choose **Publish** yet: the launch checklist says when.
+
 ## 6. Copy the old orders over
 
 1. In the **old** Sheet, click the small arrow on the tab **Orders**, then **Copy to → Existing spreadsheet**, and choose the new Sheet.

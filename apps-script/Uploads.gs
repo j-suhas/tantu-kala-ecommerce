@@ -95,6 +95,7 @@ function jpegEnd_(bytes) {
   };
   const notes = { 0xe0: ['JFIF\0', 'JFXX\0'], 0xe2: ['ICC_PROFILE\0'], 0xee: ['Adobe'] };
   let hasFrame = false; // the part that says how large the picture is
+  let hasPicture = false;
   let at = 2;
   while (at + 1 < bytes.length) {
     if ((bytes[at] & 255) !== 0xff) return 0;
@@ -103,7 +104,7 @@ function jpegEnd_(bytes) {
       at++; // a byte that only fills
       continue;
     }
-    if (marker === 0xd9) return hasFrame ? at + 2 : 0;
+    if (marker === 0xd9) return hasPicture ? at + 2 : 0;
     const isPicture = marker >= 0xc0 && marker <= 0xdf && !(marker >= 0xd0 && marker <= 0xd8);
     if (!isPicture && !(own_(notes, marker) && says(at + 4, notes[marker]))) return 0;
     if (marker < 0xd0 && [0xc4, 0xc8, 0xcc].indexOf(marker) === -1) {
@@ -117,13 +118,15 @@ function jpegEnd_(bytes) {
     at += 2 + size;
     if (marker !== 0xda) continue;
     // The picture itself, up to the next marker. FF 00 and FF D0 to FF D7 belong to it.
+    const from = at;
     while (at + 1 < bytes.length) {
       const next = bytes[at + 1] & 255;
       if ((bytes[at] & 255) === 0xff && next !== 0 && !(next >= 0xd0 && next <= 0xd7)) break;
       at++;
     }
+    if (at > from) hasPicture = true;
   }
-  return bytes.length; // it breaks off: a bad picture, but nothing else
+  return 0; // it breaks off
 }
 
 /** The same for a PNG: IHDR first, IEND last, and only the parts that make the picture. Text, EXIF and time are refused. */
@@ -136,13 +139,16 @@ function pngEnd_(bytes) {
   });
   if (!isSmall) return 0;
   const allowed = ['PLTE', 'IDAT', 'IEND', 'tRNS', 'gAMA', 'cHRM', 'sRGB', 'iCCP', 'sBIT', 'bKGD', 'pHYs'];
+  let hasPicture = false;
   for (let at = 33; at + 12 <= bytes.length; ) {
     const name = String.fromCharCode.apply(null, bytes.slice(at + 4, at + 8).map(function (b) {
       return b & 255;
     }));
     if (allowed.indexOf(name) === -1) return 0;
-    at += 12 + twoBytes_(bytes, at) * 65536 + twoBytes_(bytes, at + 2);
-    if (name === 'IEND') return at <= bytes.length ? at : 0;
+    const size = twoBytes_(bytes, at) * 65536 + twoBytes_(bytes, at + 2);
+    if (name === 'IDAT' && size > 0) hasPicture = true;
+    at += 12 + size;
+    if (name === 'IEND') return hasPicture && at <= bytes.length ? at : 0;
   }
   return 0;
 }

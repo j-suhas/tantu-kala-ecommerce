@@ -151,11 +151,16 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
   try {
     for (const [name, { path, fill }] of Object.entries(PAGES))
       for (const sent of [false, true]) {
-        // Chromium sometimes lets a page go and names only "masked": it does not say why. Five tries, then the test is
-        // skipped, not passed. Any reason it does name fails the test.
+        // Chromium lets a page go that is left while the cursor stands in a filled field (IgnoreEventAndEvict). Who presses
+        // a link has left the field, so the test does too. Five tries for a busy computer, then the test fails.
         for (let left = 5; ; left--) {
         const context = await browser.newContext({ ...contextOptions });
         const page = await context.newPage();
+        // The page itself is told only "masked"; the browser says it in full to its own tools.
+        const tools = await context.newCDPSession(page);
+        await tools.send('Page.enable');
+        let reasons = '';
+        tools.on('Page.backForwardCacheNotUsed', (e) => (reasons = e.notRestoredExplanations.map((x) => x.reason).join()));
         const go = (to) => page.goto(at + to);
         if (name === 'bulk') {
           await go('/robots.txt');
@@ -169,6 +174,7 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
           await expect(id(page, 'request-sent')).toBeVisible({ timeout: 30_000 });
         }
         await mark(page);
+        await page.evaluate(() => document.activeElement.blur());
         await go('/about/');
         if (name === 'bulk') await page.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"sample-other","qty":1}]'));
         await page.evaluate(() => void history.back());
@@ -177,7 +183,8 @@ test('a page that Chromium really kept: after sending nothing personal; half fil
         const kept = await page.evaluate(() => window.kept ?? (performance.getEntriesByType('navigation')[0].notRestoredReasons?.reasons ?? []).map((r) => r.reason).join());
         if (kept === 'masked') {
           await context.close();
-          test.skip(left === 1, `NOT CHECKED: Chromium kept no page (${name}, ${sent ? 'sent' : 'half filled in'}), reason "masked"`);
+          console.log(`   not kept (${name}, ${sent ? 'sent' : 'half filled in'}): ${reasons}`);
+          if (left === 1) throw new Error(`Chromium kept no page in five tries: ${reasons}`);
           continue;
         }
         expect(kept, `${name}, ${sent}`).toBe(true);

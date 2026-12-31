@@ -12,12 +12,12 @@ function markPaid_(ui) {
   if (!order) return '';
   if (isMarkedPaid_(order)) {
     checkUnused_(openTab_('Orders'), order, order.paymentRef);
-    return alreadyPaid_(order) + shippedWords_(order, 'set the status back to Shipped or Delivered now.') + settlePaid_(order) + siblingWords_(order).after;
+    return alreadyPaid_(order) + shippedWords_(order, 'set the status back to Shipped or Delivered now.') + settlePaid_(order) + siblingWords_(order).after + noAddress_(order);
   }
   checkPayable_(order);
 
   const sibling = siblingWords_(order);
-  const number = askPayment_(ui, order, sibling.before);
+  const number = askPayment_(ui, order, sibling.before + noAddress_(order));
   if (number === null) return '';
   let isPaidBefore = false;
   const paid = changeOrder_(order.ref, function (row, tab) {
@@ -39,7 +39,7 @@ function markPaid_(ui) {
     return siblingWords_(paid).after;
   }, sibling.after);
   const text = isPaidBefore ? ' has its payment number now. Its status is still "' + paid.status + '".' : ' is Paid.';
-  return order.ref + text + shippedWords_(paid, 'set the status back to Shipped or Delivered now.') + settlePaid_(paid) + siblingNow;
+  return order.ref + text + shippedWords_(paid, 'set the status back to Shipped or Delivered now.') + settlePaid_(paid) + siblingNow + noAddress_(paid);
 }
 
 /** Went through Mark paid before. */
@@ -184,11 +184,8 @@ function readPayment_(typed) {
 
 /** Capitals and plain digits. Marks that nobody sees go, and every dash is a space. */
 function paymentText_(value) {
-  return String(value)
+  return plainDigits_(value)
     .normalize('NFKC')
-    .replace(/[\u0966-\u096F]/g, function (digit) {
-      return String(digit.charCodeAt(0) - 0x0966); // Devanagari
-    })
     .replace(/\p{Cf}/gu, '')
     .replace(/[\s\p{Pd}]+/gu, ' ')
     .trim()

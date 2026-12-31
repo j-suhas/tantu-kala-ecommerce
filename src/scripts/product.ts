@@ -43,6 +43,15 @@ inc?.addEventListener('click', () => step(1));
 if (dec) dec.hidden = false;
 if (inc) inc.hidden = false;
 
+// A small photo moves the strip. As a plain link it would also add a step for the Back button with every press.
+document.querySelector('.thumbs')?.addEventListener('click', (e) => {
+  const small = (e.target as Element).closest('a');
+  const photo = small && document.getElementById(small.hash.slice(1));
+  if (!photo) return;
+  e.preventDefault();
+  photo.scrollIntoView({ block: 'nearest', inline: 'start' });
+});
+
 // Back and reload put the typed number back in the box without an input event; the buttons follow it.
 function syncFromBox() {
   if (qty && qty.value.trim() !== '') syncButtons(wholeQty());

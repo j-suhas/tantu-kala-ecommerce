@@ -59,7 +59,7 @@ function chosenRequest_(ui) {
   });
   if (isFilled) say_('Nothing was changed: the request in row ' + row.row + ' has no number. ' + NUMBER_WORDS_);
   const typed = ask_(ui, QUOTE_, 'No request is selected. Type its number from the column "id" in Requests, for example RQ-260101-AAAA.');
-  return typed === null ? null : typed.toUpperCase();
+  return typed === null ? null : plainDigits_(typed).toUpperCase();
 }
 
 /**
@@ -157,11 +157,11 @@ function highestNumber_(values, id) {
 /**
  * The number after the highest one that was used and can still be seen: in Orders, or in a tab of the owner where she
  * moved rows, such as an archive. A row that comes back from there must not meet another one with its key. A tab that Google
- * does not let us read, such as a chart on a sheet of its own, is left out.
+ * does not let us read is left out.
  */
 function nextNumber_(seen) {
   let highest = seen.highest;
-  SpreadsheetApp.getActiveSpreadsheet().getSheets().forEach(function (sheet) {
+  tabsWithCells_().forEach(function (sheet) {
     soft_(function () {
       if (own_(TABS_, sheet.getName())) return;
       allCells_(sheet).forEach(function (row) {
@@ -386,7 +386,7 @@ function requestWords_(seen) {
 
 /** How many pieces she makes, for the numbers of the shop. The price is for all of them. */
 function piecesAsked_(request) {
-  const typed = String(request.quantity).trim();
+  const typed = plainDigits_(request.quantity).trim();
   const count = /^[0-9]{1,6}$/.test(typed) ? Number(typed) : 0;
   return count > 0 ? { count: count, isKnown: true } : { count: 1, isKnown: false };
 }
@@ -557,13 +557,13 @@ function savedQuoteWords_(seen, saved, isRenewed) {
 /* ------------------------------ The other orders of the same request ------------------------------ */
 
 /**
- * For Mark paid: is another order of the same request still open, or does the request not learn by itself that it is paid,
+ * For Mark paid: is another order of the same request paid too, or still open, or does the request not learn by itself that it is paid,
  * because it names the other one? Gives { before, after } for the windows, both '' when there is nothing to do.
  */
 function siblingWords_(order) {
   const id = quotedIn_(order);
   if (id === '') return { before: '', after: '' };
-  const mine = ordersOf_(readRows_(openTab_('Orders'), ['ref', 'key', 'phone', 'status']), id);
+  const mine = ordersOf_(readRows_(openTab_('Orders'), ['ref', 'key', 'phone', 'total', 'status']), id);
   const requests = readRows_(openTab_('Requests'), ['id', 'phone', 'status', 'orderRef']).filter(function (row) {
     return row.id === id;
   });
@@ -577,6 +577,7 @@ function siblingWords_(order) {
     const words = '\n\n' + twinWords_(mine[i], twin, request);
     return { before: words, after: words + ' Then choose Mark paid once more for ' + order.ref + ': it says whether there is more to do.' };
   }
+  const twice = paidTwice_(order, mine);
   const open = mine.filter(function (row) {
     return row.ref !== order.ref && (row.status === 'Placed' || row.status === 'Payment claimed');
   });
@@ -584,7 +585,7 @@ function siblingWords_(order) {
   if (open.length > 0) steps.push('set ' + refsOf_(open) + ' to Cancelled');
   const isBehind = request !== null && request.status !== 'Accepted' && request.orderRef !== order.ref;
   if (isBehind) steps.push('set ' + id + ' in Requests to Accepted');
-  if (steps.length === 0) return { before: '', after: '' };
+  if (steps.length === 0) return { before: twice, after: twice };
   // The first row of the copy can be gone. Then only the phones show that this may be somebody else.
   const isApart = open.concat(isBehind ? [request] : []).some(function (row) {
     return wholePhone_(row.phone) !== wholePhone_(order.phone);
@@ -593,7 +594,7 @@ function siblingWords_(order) {
     const apart =
       '\n\nThe "key" of ' + order.ref + ' says that it was made from ' + id + (open.length > 0 ? ', like ' + refsOf_(open) : '') + ', but the phones are not the same. Compare name and phone in these rows. ' +
       'Another customer? Then ' + order.ref + ' is a copied row: empty its "key", and leave the others as they are. The same customer? Then ' + steps.join(', and ') + '.';
-    return { before: apart, after: apart };
+    return { before: twice + apart, after: twice + apart };
   }
   const isClaimed = open.some(function (row) {
     return row.status === 'Payment claimed';
@@ -602,5 +603,20 @@ function siblingWords_(order) {
     '\n\nThis order was made from ' + id + '.' + (open.length > 0 ? ' For the same request ' + refsOf_(open) + ' is open too.' : '') +
     (isClaimed ? ' The customer says that one is paid as well. Is the money there twice? Then choose Mark paid for it too, before you cancel it, and send that money back.' : '');
   const end = steps.join(', and ') + (open.length > 0 ? '. Otherwise the customer is asked to pay again.' : '.');
-  return { before: what + ' When this payment is saved, ' + end, after: what + ' Now ' + end };
+  return { before: twice + what + ' When this payment is saved, ' + end, after: twice + what + ' Now ' + end };
+}
+
+/** The customer paid the replaced quote and the new one. '' when no other order of the request is paid. */
+function paidTwice_(order, mine) {
+  return mine
+    .filter(function (row) {
+      return row.ref !== order.ref && PAID_STATUSES_.indexOf(row.status) !== -1;
+    })
+    .map(function (row) {
+      const other = '\n\nAnother order of this request is already paid: ' + safeRef_(row) + ', \u20b9' + row.total + '. ';
+      return wholePhone_(row.phone) === wholePhone_(order.phone)
+        ? other + 'One of the two payments probably has to go back.'
+        : other + 'But the phones are not the same, so it can be of somebody else. Compare name and phone in the two rows before you send money back.';
+    })
+    .join('');
 }

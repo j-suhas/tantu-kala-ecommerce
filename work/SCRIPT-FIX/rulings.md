@@ -1,0 +1,17 @@
+# SCRIPT-FIX: rulings
+
+- Ruling: a request whose order was set to `Cancelled` by hand becomes `Declined` the next morning, unless another order of that request still counts. Why: LLD-06 keeps `Expired` for a quote past its last day, and Erase a customer already does the same. Mark paid still makes it `Accepted`. Cost if wrong: she sets the request to `New` before she quotes again; one word in `expireRequests_` changes it to `Expired`.
+- Ruling: an old `Code.gs` makes the daily job end as failed (`OLD_CODE`), next to the line in the email. Why: with an empty `OWNER_EMAIL` the email of Google is the only sign. Cost if wrong: one more email from Google each morning until the file is replaced.
+- Ruling: the off-site window looks for a twin a second time inside the lock and asks again, also when the first look found another twin that she said Yes to. Why: she has not seen the new one. Cost if wrong: one question more in a very rare moment.
+- Ruling: the photo in the examples of the contract (`tests/contracts/request.uploadPhoto.json`) is only the first 16 bytes of a JPEG, which the script now refuses. The contract stays as it is (plan, step 3); the script's tests put a whole little picture in its place (`wholePhoto`). Cost if wrong: somebody reads the example as a photo that passes. Handed back as a `later` item.
+- Ruling: the record test of Quote a request uses seeds 10 and 14 instead of 3 and 19. Why: with the new rule the random path of the old seeds no longer opens an expired quote again. All 24 seeds agree with the script. Cost if wrong: none seen.
+- Ruling: only tabs of the type GRID are read. A connected sheet (DATASOURCE) is passed over too: it holds no cells of the shop. Cost if wrong: its text is not in the backup.
+
+## Round 2 (findings C3 to C11 of the deep test)
+
+- Ruling: the morning email names a paid order without an address only when it was made from a request. Why: in Log off-site order an empty address means that the customer takes it along, and a line every day about that is noise. Mark paid and Mark shipped speak of it for every order. Cost if wrong: an order she wrote down herself is named only in these two windows.
+- Ruling: "The customer takes it along" is typed in `address`. Why: no new column is allowed, and the line in the email needs an end. Cost if wrong: one word in a cell.
+- Ruling: an order whose request is `Declined` gets no "send a reminder" line any more. Why: the same email would tell her to cancel the order and to remind the customer to pay it. Cost if wrong: one reminder less for a request declined by mistake; the new line names it every day.
+- Ruling: when two paid orders of one request have different phones, Mark paid says "compare name and phone" and not "has to go back". Why: a copied row can be of somebody else, and money sent back cannot be called back. Cost if wrong: one more look.
+- Ruling: Marathi digits are read as digits in the windows and in the cells of the Sheet. The messages of the site keep their rule (`phone` is ten digits 0 to 9), because the contract may not change. The form has to turn them. Cost if wrong: none for orders; the site shows its message as today.
+- Ruling: "Take orders on the site" refuses for any missing tab, not only Orders. Why: with one missing, orders, requests, photos or the publish fail later, and nobody sees it. Cost if wrong: she makes the tab before she opens the shop.

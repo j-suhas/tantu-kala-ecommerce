@@ -24,7 +24,9 @@ function backUpNow() {
       text = 'The backup is made and checked. It is in your Google Drive, in the folder "' + backupWord_('backups') + '".\n\nRows: ' + makeBackup_() + '.';
     } catch (err) {
       code = 'STOPPED';
-      text = 'No backup was made: something went wrong at Google. The earlier ones are still there. Try again in a few minutes. If it comes back, see Backup in the README.';
+      text = err && err.tell
+        ? 'No backup was made. The earlier ones are still there. ' + err.tell
+        : 'No backup was made: something went wrong at Google. The earlier ones are still there. Try again in a few minutes. If it comes back, see Backup in the README.';
     }
     soft_(function () {
       appendLogRow_({ time: new Date(), action: 'backup', code: code });
@@ -153,8 +155,7 @@ function goneOrders_(last, refs) {
 function fewerOrdersLines_() {
   const last = backedUpOrders_();
   const before = Math.max(last.count || 0, last.before || 0);
-  const refs = SpreadsheetApp.getActiveSpreadsheet()
-    .getSheets()
+  const refs = tabsWithCells_()
     .reduce(function (all, sheet) {
       const rows = sheet.getLastRow();
       if (!ORDER_TABS_.test(sheet.getName()) || rows < 2) return all;
@@ -251,8 +252,7 @@ function backupFolder_() {
  */
 function tabsToKeep_() {
   SpreadsheetApp.flush();
-  const sheets = SpreadsheetApp.getActiveSpreadsheet().getSheets();
-  return sheets
+  return tabsWithCells_()
     .filter(function (sheet) {
       return !NOT_IN_BACKUP_.test(sheet.getName());
     })

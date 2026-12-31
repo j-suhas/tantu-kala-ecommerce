@@ -87,7 +87,7 @@ function askNumber_(ui, text, names, title) {
     return i + 1 + '  ' + name;
   });
   return askUntil_(ui, text + '\n\n' + lines.join('\n'), function (typed) {
-    const place = typed === '' ? 1 : Number(typed);
+    const place = typed === '' ? 1 : Number(plainDigits_(typed));
     return isWhole_(place, 1, names.length) ? { value: place - 1 } : { problem: 'Type a number from 1 to ' + names.length + '.' };
   }, title);
 }
@@ -97,7 +97,7 @@ function askMoney_(ui, title, text, min, most, usual) {
   const hint = usual === undefined ? '' : ' Empty means \u20b9' + usual + '.';
   return askUntil_(ui, text + hint, function (typed) {
     if (typed === '' && usual !== undefined) return { value: usual };
-    const plain = typed.replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
+    const plain = plainDigits_(typed).replace(/^(?:\u20b9|rs\.?)\s*/i, '').replace(/[\s,]/g, '');
     const amount = /^[0-9]{1,9}$/.test(plain) ? Number(plain) : null;
     return isWhole_(amount, min, most) ? { value: amount } : { problem: 'Type whole rupees from ' + min + ' to ' + most + '.' };
   }, title);
@@ -120,8 +120,8 @@ function askCustomer_(ui, draft) {
 
 function askPhone_(ui, draft) {
   const got = askUntil_(ui, 'Mobile number of the customer. Copied from the chat is fine.', function (typed) {
-    const digits = typed.replace(/\D/g, '').replace(/^(?:0?0?91|0)(?=[0-9]{10}$)/, '');
-    return matches_('phone', digits) ? { value: digits } : { problem: 'An Indian mobile number has ten digits, and starts with 6, 7, 8 or 9.' };
+    const digits = wholePhone_(typed);
+    return digits ? { value: digits } : { problem: 'An Indian mobile number has ten digits, and starts with 6, 7, 8 or 9.' };
   });
   if (got) draft.phone = got.value;
   return Boolean(got);
@@ -133,9 +133,10 @@ function askAddress_(ui, draft) {
     'Address with pincode, in one go.\n\nDoes the customer take it along? Leave this empty: then you type the price yourself.',
     function (typed) {
       if (typed === '') return { value: '', pincode: '' };
-      const pins = typed.match(/(?<![0-9])[1-9][0-9]{2} ?[0-9]{3}(?![0-9])/g) || [];
+      const plain = plainDigits_(typed);
+      const pins = plain.match(/(?<![0-9])[1-9][0-9]{2} ?[0-9]{3}(?![0-9])/g) || [];
       const pin = pins[pins.length - 1] || '';
-      const at = typed.lastIndexOf(pin);
+      const at = plain.lastIndexOf(pin);
       const rest = pin === '' ? typed : typed.slice(0, at).replace(/(?:[\s,.:-]+pin ?(?:code)?)?[\s,.:-]*$/i, '') + typed.slice(at + pin.length);
       const value = cleanValue_(rest, ACTIONS_['order.create'].fields['customer.address']);
       return value ? { value: value, pincode: pin.replace(' ', '') } : { problem: 'An address has 10 to 300 signs, without the pincode.' };
@@ -143,7 +144,10 @@ function askAddress_(ui, draft) {
   );
   if (!got) return false;
   if (got.value !== '' && got.pincode === '') {
-    const pin = askField_(ui, 'There is no pincode in that address. Pincode, 6 digits:', 'customer.pincode', 'A pincode has 6 digits.');
+    const pin = askUntil_(ui, 'There is no pincode in that address. Pincode, 6 digits:', function (typed) {
+      const digits = plainDigits_(typed);
+      return matches_('pincode', digits) ? { value: digits } : { problem: 'A pincode has 6 digits.' };
+    });
     if (!pin) return false;
     got.pincode = pin.value;
   }
@@ -173,7 +177,7 @@ function readExtras_(typed) {
   for (let i = 0; i < parts.length; i++) {
     const found = /^\s*(wrap|code|message|note)(?![\p{L}\p{N}])[\s:]*([\s\S]*)$/iu.exec(parts[i]);
     const name = found ? names[found[1].toLowerCase()] : '';
-    const value = name === 'giftWrap' ? found[2].trim() === '' : name && cleanValue_(found[2].trim(), ACTIONS_['order.create'].fields[name]);
+    const value = name === 'giftWrap' ? found[2].trim() === '' : name && cleanValue_(name === 'offerCode' ? plainDigits_(found[2]).trim() : found[2].trim(), ACTIONS_['order.create'].fields[name]);
     if (!value) return { problem: 'This cannot be read: "' + parts[i].trim().slice(0, 60) + '". Each part starts with wrap, code, message or note.' };
     if (own_(extras, name) !== undefined) return { problem: 'There are two of one kind. Type each only once.' };
     extras[name] = value;
@@ -218,7 +222,7 @@ function askPieces_(ui, draft, run) {
 function readOther_(typed) {
   const text = cleanValue_(typed, { rule: 'line', min: 3, max: 200 });
   if (!text) return { problem: 'Type what it is behind "other", in 3 to 200 signs.' };
-  const count = /^([0-9]+)(?![\p{L}\p{N}.,])/u.exec(text);
+  const count = /^([0-9]+)(?![\p{L}\p{N}.,])/u.exec(plainDigits_(text));
   const pieces = count ? Number(count[1]) : 1;
   if (!isWhole_(pieces, 1, 1000)) return { problem: 'How many are there? 1 to 1000.' };
   return { other: { text: text, pieces: pieces } };
@@ -259,8 +263,9 @@ function readPart_(part, products) {
   let words = part;
   let found = exactProducts_(part, products); // a name can start with a number
   if (found.length === 0) {
-    const before = /^([0-9]+)\s*[x\u00d7]?\s+(.+)$/isu.exec(part);
-    const after = /^(.+?)\s*[x\u00d7]\s*([0-9]+)$/isu.exec(part);
+    words = plainDigits_(part);
+    const before = /^([0-9]+)\s*[x\u00d7]?\s+(.+)$/isu.exec(words);
+    const after = /^(.+?)\s*[x\u00d7]\s*([0-9]+)$/isu.exec(words);
     if (before) [qty, words] = [Number(before[1]), before[2]];
     else if (after) [qty, words] = [Number(after[2]), after[1]];
     found = exactProducts_(words, products);
@@ -279,7 +284,7 @@ function productName_(product) {
 
 /** Letters and digits only, small, without accents: "Macram\u00e9" is "macrame". */
 function foldName_(text) {
-  return String(text)
+  return plainDigits_(text)
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()
@@ -502,25 +507,42 @@ function pieceWords_(draft, priced, run) {
 
 /* ------------------------------ Saving ------------------------------ */
 
-/** { text } when the order is in the Sheet, { notice } to show the last window again. A fault never costs what she typed. */
-function saveDraft_(ui, draft, priced, run) {
+/**
+ * { text } when the order is in the Sheet, { notice } to show the last window again. A fault never costs what she typed.
+ * approved: the reference of the twin she knows of, when this is not the first look. null is no twin, '' one whose
+ * reference is empty.
+ */
+function saveDraft_(ui, draft, priced, run, approved) {
+  let known = approved === undefined ? null : approved;
+  let isNews = false;
   try {
     const twin = findTwin_(draft, priced.amounts.total);
     // The Sheet was read just now: what a try before this one did is known.
     draft.isTried = false;
-    if (twin && !twin.isMine && !isOneMore_(ui, twin)) {
-      return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twin.ref + '.' };
+    if (twin && !twin.isMine && twin.ref !== known && !isOneMore_(ui, twin)) {
+      return { notice: 'Nothing was saved. If it is the same order, close this window: it is there as ' + twinName_(twin) + '.' };
     }
     const work = draftWork_(draft, priced, run, new Date());
     if (twin && twin.isMine && twin.payloadHash === work.hash) return { text: savedWords_(twin) };
     if (twin && twin.isMine) {
       return { text: twin.ref + ' was saved at the first try, \u20b9' + twin.total + '. What changed after that is not in it. Correct its row, or for another total set it to Cancelled and log a new order.' };
     }
+    known = twin ? twin.ref : null;
+    // Another window can have saved it since that look, and nobody asked her about that one yet.
+    work.lastLook = function () {
+      const last = findTwin_(draft, priced.amounts.total);
+      isNews = Boolean(last) && last.ref !== known;
+      if (isNews) throw new Error('one more look');
+    };
     draft.isTried = true;
     const row = createOnce_(work, run);
     draft.isTried = false;
     return { text: savedWords_(row) };
   } catch (err) {
+    if (isNews) {
+      draft.isTried = false; // nothing is written yet: look and ask again
+      return saveDraft_(ui, draft, priced, run, known);
+    }
     if (err && err.reply) {
       draft.isTried = false; // every refusal comes before the row is written
       if (err.name === 'PRICE') return { notice: 'Nothing was saved: the price in the shop changed just now. Look at the new total.' };
@@ -531,9 +553,15 @@ function saveDraft_(ui, draft, priced, run) {
   }
 }
 
+/** The reference, or where to look when somebody emptied it. */
+function twinName_(twin) {
+  return String(twin.ref).trim() || 'the order without a reference in row ' + twin.row + ' of ' + timeWords_(twin.createdAt) + ', \u20b9' + twin.total;
+}
+
 function isOneMore_(ui, twin) {
+  const name = twinName_(twin);
   const text =
-    twin.ref + ', from the same phone with the same total, was saved at ' + timeWords_(twin.createdAt) + '. Its status is "' + twin.status +
+    name.charAt(0).toUpperCase() + name.slice(1) + ', from the same phone with the same total, was saved at ' + timeWords_(twin.createdAt) + '. Its status is "' + twin.status +
     '".\n\nIs this one more order?';
   return ui.alert(OFFSITE_, text, ui.ButtonSet.YES_NO) === ui.Button.YES;
 }

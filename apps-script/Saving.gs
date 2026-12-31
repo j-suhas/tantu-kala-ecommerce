@@ -10,6 +10,7 @@
  *   isSame(row)        does a saved row hold what this message says? Only asked when a key is in two rows
  *   reply(row)         the reply for a saved row
  *   counts(row)        does a row of today count for the daily total?
+ *   lastLook()         inside the lock, for a new key: stops when something came in since the last look (optional)
  *   alsoTaken()        references that are used somewhere else (optional)
  *   row(ref)           the new row
  *   addFirst(row)      rows of other tabs that go before it (optional)
@@ -121,6 +122,7 @@ function saveNew_(work, run) {
   const rows = readRows_(work.tab, [work.id, 'key', 'createdAt'].concat(work.columns));
   const known = savedAmong_(rows, work);
   if (known) return known;
+  if (work.lastLook) work.lastLook();
 
   const day = work.limit + '.day';
   const savedToday = countToday_(rows.filter(work.counts), work.now);

@@ -40,6 +40,13 @@ function cleanValue_(value, spec) {
   return text;
 }
 
+/** Marathi digits as 0 to 9. Each stays one sign, so a place in the text stays the same place. */
+function plainDigits_(value) {
+  return String(value).replace(/[\u0966-\u096F]/g, function (digit) {
+    return String(digit.charCodeAt(0) - 0x0966);
+  });
+}
+
 /** Holds an @, ten digits of any script with only signs or spaces between them, or an order reference (R-27). */
 function looksPersonal_(text) {
   return /@/.test(text) || /(?:\p{Nd}[\s.()\/_-]*){10}/u.test(text) || /TK-\d{6}/i.test(text);

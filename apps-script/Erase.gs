@@ -98,7 +98,7 @@ function noteErase_(job, code) {
  * first row of the Sheet. left: the column where head and rows start.
  */
 function readTabs_() {
-  return SpreadsheetApp.getActiveSpreadsheet().getSheets().map(readAnyTab_);
+  return tabsWithCells_().map(readAnyTab_);
 }
 
 function readAnyTab_(sheet) {
@@ -323,7 +323,7 @@ function countOpen_(found, job) {
 function hasThisPhone_(value, phone) {
   if (typeof value !== 'string' && typeof value !== 'number') return false;
   const digits = phone.split('').join('[\\s().\\/_-]*');
-  return new RegExp('(?<![0-9])(?:(?:0?0?91|0)[\\s().\\/_-]*)?' + digits + '(?![0-9])').test(String(value));
+  return new RegExp('(?<![0-9])(?:(?:0?0?91|0)[\\s().\\/_-]*)?' + digits + '(?![0-9])').test(plainDigits_(value));
 }
 
 /**
@@ -709,6 +709,8 @@ function doneWords_(before, job) {
   const places = soft_(function () {
     const after = findCustomer_(job.phone);
     const came = eraseRefs_(eraseJob_(after));
+    // Mark paid of another window can count an order that had its phone a moment ago.
+    if (came.length === 0 && countOpen_(after, eraseJob_(after)).length > 0) came.push('a row in Customers. Choose Erase a customer again with this phone');
     if (came.length > 0) notes.push('Something of this phone came in meanwhile and was not erased: ' + came.join(', ') + '.');
     return placesWords_(placesOf_(after.tabs, job.phone));
   }, '\n\nIt could not be seen whether the phone stands anywhere else. Search the Sheet for it.');

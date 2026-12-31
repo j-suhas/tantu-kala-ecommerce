@@ -148,7 +148,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       stats.refused++;
     }
     if (wrong) { // the row next to it, then the way back that the refusal names
-      expect(start(s, 'markPaid', wrong.ref, typed)).toBe(`${wrong.ref} is Paid.`);
+      expect(start(s, 'markPaid', wrong.ref, typed)).toBe(`${wrong.ref} is Paid.${noAddress(wrong)}`);
       expect(start(s, 'markPaid', o.ref, typed)).toBe(`Nothing was changed: this payment number is already used for ${wrong.ref}. One payment is for one order, also after a refund. Only if it was noted there by mistake, select ${wrong.ref}, then choose Undo Mark paid.`);
       const back = wrong.claimedAt === '' ? 'Placed' : 'Payment claimed';
       expect(start(s, 'undoMarkPaid', wrong.ref, 'YES')).toBe(`${wrong.ref} is "${back}" again, without a payment number. The payment was "${typed}".`);
@@ -164,10 +164,10 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     countCustomer(o);
     const request = [...requests.values()].find((r) => r.orderRef === o.ref);
     if (request) request.status = 'Accepted';
-    expect(last).toBe(`${o.ref} is Paid.`);
+    expect(last).toBe(`${o.ref} is Paid.${noAddress(o)}`);
     expect(s.g.dialogs[0].text).toContain(`Order: ${o.ref}\nCustomer: ${o.name}\nTotal: \u20b9${o.total}\n`);
     stats.paid++;
-    if (rnd() < 0.15) expect(start(s, 'markPaid', o.ref)).toBe(`${o.ref} is already Paid, with the payment "${o.paymentRef}". Its row was not changed.`);
+    if (rnd() < 0.15) expect(start(s, 'markPaid', o.ref)).toBe(`${o.ref} is already Paid, with the payment "${o.paymentRef}". Its row was not changed.${noAddress(o)}`);
     if (rnd() < 0.05) later(s.g.now + int(1, 60) * HOUR, 'refund', () => { // the number stays; Customers follows the next morning
       if (!book.has(o.ref) || !PAID.includes(o.status)) return;
       setByHand(o, 'Cancelled');
@@ -176,6 +176,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     });
     later(s.g.now + int(5, 90) * HOUR, 'make and ship', () => ship(o));
   };
+  /** What the windows say about an order without an address. Here only the quotes have none, and copies of them. */
+  const noAddress = (o) => (!o.isBare ? '' : '\n\nThere is no address in this row. Ask the customer, and type address and pincode there. Does the customer take it along? Then type that in "address".');
   const ship = (o) => {
     if (!book.has(o.ref) || o.status !== 'Paid') return;
     if (rnd() < 0.5) { setByHand(o, 'In making'); later(s.g.now + int(2, 60) * HOUR, 'ship', () => reallyShip(o)); } else reallyShip(o);
@@ -184,7 +186,8 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
     if (!book.has(o.ref) || !['Paid', 'In making'].includes(o.status)) return;
     const number = `EM${String(++serial).padStart(9, '0')}IN`;
     const other = rnd() < 0.2;
-    const text = other ? start(s, 'markShipped', o.ref, '2', 'Sample Courier', number.toLowerCase()) : start(s, 'markShipped', o.ref, one(['', '1']), number);
+    const asks = noAddress(o) ? ['YES'] : []; // it asks before it goes on
+    const text = other ? start(s, 'markShipped', o.ref, ...asks, '2', 'Sample Courier', number.toLowerCase()) : start(s, 'markShipped', o.ref, ...asks, one(['', '1']), number);
     Object.assign(o, { status: 'Shipped', statusAt: s.g.now, shippedAt: s.g.now, courier: other ? 'Sample Courier' : 'India Post Speed Post', consignment: number });
     expect(text).toBe(`${o.ref} is Shipped.\n\nCopy this for the customer:\n\nYour Tantu Kala order ${o.ref} is on its way with ${o.courier}.\nTracking number: ${number}${other ? '' : '\nEnter the number here: https://www.indiapost.gov.in/'}`);
     stats.shipped++;
@@ -219,7 +222,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
               later(s.g.now + int(20, 50) * HOUR, 'notes the number, then Cancelled again', () => {
                 if (!book.has(o.ref) || o.status !== 'Cancelled' || !isWhole(o)) return;
                 const late = String(++utr);
-                expect(start(s, 'markPaid', o.ref, late)).toBe(`${o.ref} is Paid.`);
+                expect(start(s, 'markPaid', o.ref, late)).toBe(`${o.ref} is Paid.${noAddress(o)}`);
                 Object.assign(o, { status: 'Paid', statusAt: s.g.now, paidAt: s.g.now, paymentRef: late });
                 countCustomer(o);
                 const request = [...requests.values()].find((r) => r.orderRef === o.ref);
@@ -230,7 +233,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
               return;
             }
             const number = String(++utr);
-            expect(start(s, 'markPaid', o.ref, number)).toBe(`${o.ref} has its payment number now. Its status is still "${o.status}".`);
+            expect(start(s, 'markPaid', o.ref, number)).toBe(`${o.ref} has its payment number now. Its status is still "${o.status}".${['Shipped', 'Delivered'].includes(o.status) ? '' : noAddress(o)}`);
             o.paymentRef = number;
             countCustomer(o);
           } });
@@ -304,6 +307,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
       const o = { ref, phone: `+91${Number(PHONE) + 500 + requests.size}`, name: 'Quote Person', ...sums(900, 0, 89, 0, 989), createdAt: s.g.now, channel: 'website', status: 'Placed', statusAt: s.g.now, claimedAt: '', paidAt: '', paymentRef: '', shippedAt: '', deliveredAt: '', courier: '', consignment: '', quote, check: '', lines: 1, money: rnd() < 0.5 };
       s.seed('Orders', { ...o, createdAt: s.date(s.g.now), statusAt: s.date(s.g.now), quoteValidUntil: quote });
       s.seed('OrderItems', { ref, slug: 'quote', qty: 1, pieces: 1, units: 1, unitPrice: 900, lineTotal: 900 });
+      o.isBare = true; // no address
       book.set(ref, o);
       keep(o);
       Object.assign(r, { status: 'Quoted', orderRef: ref });
@@ -354,6 +358,7 @@ export function runMonth(seed, { days = 40, perDay = 8, more = {} } = {}) {
         if (r && r.status === 'Quoted') r.status = 'Expired';
       }
     }
+    for (const r of requests.values()) if (r.status === 'Quoted' && book.get(r.orderRef)?.status === 'Cancelled') r.status = 'Declined';
     // The owner's words: a cancelled order is never counted.
     for (const o of live()) if (o.status === 'Cancelled' && people.has(o.phone)) countCustomer(o);
     const from = lastDigest ?? t - 7 * DAY;
