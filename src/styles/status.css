@@ -1,0 +1,21 @@
+/* The order status page (mockup order-status.html), on top of checkout.css. Tokens only; sizes in rem where text sits
+   inside. ":global" because the elements come from Preact and do not carry Astro's mark. */
+:global(.os-page) { max-width: 30rem; margin: 0 auto; }
+:global(.os-page h2:focus) { outline: none; }
+:global(.os-page h2:focus-visible) { outline: var(--focus-width) solid var(--focus-color); outline-offset: var(--focus-offset); }
+:global(.os-steps) { padding: 0; list-style: none; }
+:global(.os-steps li) { display: grid; grid-template-columns: 1.75rem minmax(0, 1fr); gap: var(--s3); padding: var(--s2) 0; color: var(--muted); }
+:global(.os-dot) { display: grid; place-items: center; width: 1.75rem; height: 1.75rem; font: 700 var(--text-small)/1 var(--font-body); border: 2px solid var(--muted); border-radius: 50%; }
+:global(.os-what) { display: block; font-size: var(--text-small); font-weight: 400; }
+:global(.os-steps .os-done) { color: var(--charcoal); }
+:global(.os-done .os-dot) { color: var(--ivory); background: var(--text-sage); border-color: var(--text-sage); }
+:global(.os-steps .os-now) { font-weight: 700; color: var(--umber); }
+:global(.os-now .os-dot) { border: 4px solid var(--umber); }
+:global(.os-fact) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); padding: var(--s3) 0; border-bottom: 1px solid var(--sand); }
+:global(.os-fact > span) { min-width: 0; }
+:global(.os-fact .co-small), :global(.os-fact b) { display: block; }
+:global(.os-fact b) { color: var(--umber); }
+:global(.os-number) { user-select: all; -webkit-user-select: all; }
+:global(.os-copy) { display: grid; width: auto; margin-left: auto; }
+:global(.os-copy > span) { grid-area: 1 / 1; }
+:global(.os-copy > [data-off]) { visibility: hidden; }

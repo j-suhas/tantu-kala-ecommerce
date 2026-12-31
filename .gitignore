@@ -33,3 +33,6 @@ playwright-report/
 
 # Generated at build from src/config/redirects.mjs (RT-1); never commit it
 /public/_redirects
+
+# Settings and reviews pulled from the Sheet at build time (PB-1); never commit them
+/src/data/generated/

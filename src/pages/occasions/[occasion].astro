@@ -1,8 +1,13 @@
 ---
 import StoreLayout from '../../layouts/StoreLayout.astro';
 import ShopList from '../../components/shop/ShopList.astro';
+import CampaignHero from '../../components/campaign/CampaignHero.astro';
+import { festivals, pageCampaigns } from '../../components/campaign/view';
 import { applyFilters, groupForOccasion } from '../../lib/filters';
 import { catalog, emptyBase, occasions } from '../../components/shop/shopData';
+import { SITE } from '../../config/site.mjs';
+import { breadcrumbLd, itemListLd } from '../../lib/seo-jsonld';
+import { occasionPage, product as productPath } from '../../lib/urls';
 
 // Always built, every occasion (year-round, D-54 R-2).
 export function getStaticPaths() {
@@ -13,12 +18,23 @@ const { label } = Astro.props;
 const base = { ...emptyBase, occasions: [occasion!] };
 const { main, also } = groupForOccasion(applyFilters(catalog, base), base);
 const total = main.length + also.length;
+// With no festival to show for this occasion the page is the everyday one.
+const fests = pageCampaigns(festivals, occasion!, Date.now());
+const heading = fests.some((f) => f.phase !== 'before') ? `Pieces for ${label}` : label;
+const crumbs = [{ label: 'Home', href: '/' }, { label }];
+const jsonLd = [
+  breadcrumbLd({ siteUrl: SITE.url, crumbs, path: occasionPage(occasion!) }),
+  itemListLd({ siteUrl: SITE.url, items: [...main, ...also].map((p) => ({ name: p.name, path: productPath(p.slug) })) }),
+].filter((block) => block !== null);
 ---
 
 <StoreLayout
   title={label}
   description={total > 0 ? `Handmade pieces from Tantu Kala for ${label}. ${total} ${total === 1 ? 'piece' : 'pieces'} to browse.` : `Handmade pieces from Tantu Kala for ${label}.`}
-  crumbs={[{ label: 'Home', href: '/' }, { label }]}
+  crumbs={crumbs}
+  jsonLd={jsonLd}
+  robots={total === 0 ? 'noindex' : undefined /* nothing to find here yet */}
 >
-  <ShopList heading={label} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />
+  {fests.map((f) => <CampaignHero campaign={f.campaign} phase={f.phase} label={label} />)}
+  <ShopList heading={heading} base={base} main={main} also={also} alsoHeading={`Also good for ${label}`} />
 </StoreLayout>

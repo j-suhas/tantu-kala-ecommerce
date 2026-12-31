@@ -1,29 +1,18 @@
 ---
-// Home collection tiles (L8-1, D-114: one large tile, the rest smaller). A tile shows only when a real
-// photo exists for it: today jewellery and home decor have none, so they are left out, not drawn blank.
-// To add one, give it a `photoSlug` of a product that carries that type tag. Each tile links to its type page
-// with typePage() from lib/urls (L1-1b built those pages).
-import { products, getProduct, productImage, productImageWebp } from '../../data/products';
+// Home collection tiles (L8-1, D-139: chosen from the product data; tiles.ts holds the rule). The first
+// tile is large, the rest smaller. Each links to its type page with typePage() from lib/urls (L1-1b).
+import rawProducts from '../../data/products.json';
+import { products, productImage, productImageWebp } from '../../data/products';
 import { taxonomy } from '../../config/taxonomy.mjs';
 import { typePage } from '../../lib/urls';
+import { collectionTiles, type TileEntry } from './tiles';
 
 interface Props { ownerNote?: string; }
 const { ownerNote } = Astro.props;
 
-const wanted = [
-  { type: 'rakhis', photoSlug: 'moti-bracelet-rakhi-terracotta', alt: 'A terracotta and ivory crocheted moti bracelet rakhi', blurb: 'Crochet rakhis, made to order' },
-  { type: 'gifts-combos', photoSlug: 'vitthal-rakhumai-rakhi-set', alt: 'A yellow tilak rakhi and a maroon crescent rakhi, a matching pair', blurb: 'Matching sets and pairs' },
-  { type: 'jewellery', photoSlug: '', alt: '', blurb: '' },
-  { type: 'home-decor', photoSlug: '', alt: '', blurb: '' },
-];
-const tiles = wanted
-  .map((w) => {
-    const photo = w.photoSlug ? getProduct(w.photoSlug) : undefined;
-    const has = photo && photo.tags.includes(`type:${w.type}`) && products.some((p) => p.tags.includes(`type:${w.type}`));
-    const label = taxonomy.types.find((t) => t.slug === w.type)?.label ?? w.type;
-    return has ? { ...w, photo, label } : null;
-  })
-  .filter(Boolean);
+// Only visible products count; `includes` is read from the data file itself.
+const visible = new Set(products.map((p) => p.slug));
+const tiles = collectionTiles((rawProducts as TileEntry[]).filter((p) => visible.has(p.slug)), taxonomy.types);
 ---
 
 {tiles.length > 0 && (
@@ -32,13 +21,13 @@ const tiles = wanted
       <h2 id="h-coll">Shop by collection</h2>
       <ul class="tiles">
         {tiles.map((t, i) => (
-          <li class={i === 0 ? 'large' : (i === tiles.length - 1 && i % 2 === 1 ? 'wide' : '')}>
+          <li class:list={[(i === 0 || tiles.length === 2) && 'large', i > 0 && i === tiles.length - 1 && i % 2 === 1 && 'wide']}>
             <a class="tile" href={typePage(t.type)} data-testid={`tile-${t.type}`}>
               <picture>
-                <source srcset={productImageWebp(t.photo)} type="image/webp" />
-                <img src={productImage(t.photo)} alt={t.alt} width="1200" height="900" loading="lazy" decoding="async" />
+                <source srcset={productImageWebp(t.entry as Parameters<typeof productImage>[0])} type="image/webp" />
+                <img src={productImage(t.entry as Parameters<typeof productImage>[0])} alt={t.alt} width="1200" height="900" loading="lazy" decoding="async" />
               </picture>
-              <span class="label"><strong>{t.label}</strong><span>{t.blurb}</span></span>
+              <span class="label"><strong>{t.label}</strong>{t.blurb && <span>{t.blurb}</span>}</span>
             </a>
           </li>
         ))}
@@ -64,6 +53,11 @@ const tiles = wanted
   .tile:focus-visible { outline-offset: var(--s1); }
   .owner-line { margin-top: var(--s3); }
   .owner { padding: 0 var(--s1); background: var(--ivory); border: 1.5px dashed var(--muted); border-radius: var(--radius); color: var(--charcoal); font-size: var(--text-small); font-weight: 600; }
+  /* on a phone a last tile that takes a whole row stays lower than the first */
+  @media (max-width: 767px) {
+    .tiles li { align-self: start; } /* a shorter name does not leave a blank strip under it */
+    .tiles li.wide:nth-child(n+4) img { aspect-ratio: 2 / 1; }
+  }
   @media (min-width: 768px) {
     .tiles { grid-template-columns: 1.6fr 1fr; grid-template-rows: auto; }
     .tiles li:first-child { grid-column: 1; grid-row: 1 / span 2; }
@@ -71,5 +65,18 @@ const tiles = wanted
     .tiles li:first-child .tile { display: flex; flex-direction: column; }
     .tiles li:first-child picture { flex: 1; min-height: 0; display: block; }
     .tiles li:first-child img { height: 100%; aspect-ratio: auto; }
+    /* two tiles sit side by side, the same size */
+    .tiles:has(> li:first-child:nth-last-child(2)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles li:first-child:nth-last-child(2), .tiles li:first-child:nth-last-child(2) ~ li { grid-column: auto; grid-row: auto; }
+    .tiles li:first-child:nth-last-child(2) img { height: auto; aspect-ratio: 4 / 3; }
+    /* a single tile takes the whole row */
+    .tiles li:only-child { grid-column: 1 / -1; }
+    .tiles li:only-child img { height: auto; aspect-ratio: 2 / 1; }
+    /* four or more: equal tiles in even rows, so none is bigger than the first and none is stretched */
+    .tiles:has(> li:nth-child(4)) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .tiles:has(> li:nth-child(5)) { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+    .tiles:has(> li:nth-child(4)) > li { grid-column: auto; grid-row: auto; align-self: start; }
+    .tiles:has(> li:nth-child(4)) img { height: auto; aspect-ratio: 4 / 3; }
+    .tiles:has(> li:nth-child(4)) .large .label strong { font: 600 var(--text-h3)/var(--lh-h3) var(--font-body); }
   }
 </style>

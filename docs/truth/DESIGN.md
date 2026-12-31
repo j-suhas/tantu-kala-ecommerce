@@ -27,12 +27,13 @@ D-105, 18 Dec; Work Sans is not used). Karla has no Devanagari: a Hindi line nee
 ## Photography
 Studio register for the catalog (warm ivory paper, one soft light, same angle, 1:1, no props,
 ≥ 2000 px); editorial register for stories (real daylight, real use, 4:5 or 1:1 on mobile).
-Real product photos only.
+Real product photos only. One exception, on the home page: a scene made with AI may set the mood in
+the hero. It never shows a finished piece or a maker and never stands in for a product photo (D-143).
 
 ## Floor: never ships (design-gates)
 WCAG AA contrast and visible focus; no horizontal scroll at 320–412 px; tap targets ≥ 44 px;
 reduced motion respected; `dvh/svh` not `100vh`; no invented facts or reviews; no AI/stock
-product photos; no card inside a card; tokens only; no placeholder copy or buzzwords.
+product photos (an AI scene only as home page atmosphere, D-143); no card inside a card; tokens only; no placeholder copy or buzzwords.
 
 ## Banned defaults (Reflex: fix or waive with a reason)
 AI template (hero + three equal feature cards + CTA + four-column footer); emoji icons;

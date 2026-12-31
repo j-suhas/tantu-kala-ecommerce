@@ -23,19 +23,14 @@ test('R1P-LOOK-1b the menu marks Shop as the current page on /shop/ and not on t
 
 test('R1P-LOOK-2 (Major) home collection tiles open their own type page, not the whole shop', async ({ page }) => {
   await page.goto('/');
-  const hrefFor = (name) => page.locator('main a', { hasText: name }).first().getAttribute('href');
-  expect(await hrefFor('Rakhis'), 'Rakhis tile').toBe('/shop/rakhis/');
-  expect(await hrefFor('Gifts & combos'), 'Gifts & combos tile').toBe('/shop/gifts-combos/');
+  // Whichever tiles the catalogue gives (D-139), each one opens the page of its own type.
+  const tiles = await page.locator('main a[data-testid^="tile-"]').evaluateAll((links) =>
+    links.map((a) => ({ type: a.dataset.testid.slice('tile-'.length), href: a.getAttribute('href') })));
+  expect(tiles.length, 'home has collection tiles').toBeGreaterThan(0);
+  for (const { type, href } of tiles) {
+    expect(href, `${type} tile`).toBe(`/shop/${type}/`);
+    expect((await page.request.get(href)).status(), `${type} page`).toBe(200);
+  }
 });
 
-// Carried (ticket 67): needs two-filter pages that exist without JavaScript.
-test.fixme('R1P-LOOK-3 (Minor) with JavaScript off, a chip that adds a second filter still lands on a filtered list', async ({ browser }) => {
-  const ctx = await browser.newContext({ javaScriptEnabled: false });
-  const page = await ctx.newPage();
-  await page.goto('/shop/jewellery/');
-  const href = await page.locator('[data-testid="chip-occasion-raksha-bandhan"]').getAttribute('href');
-  await page.goto(href);
-  const shown = await page.locator('[data-testid="product-card"]:not([hidden])').count();
-  expect(shown, `${href} shows every piece instead of the 6 jewellery pieces`).toBe(6);
-  await ctx.close();
-});
+// R1P-LOOK-3 (JavaScript off, a chip that adds a second filter): the chip now opens the page of its own topic. See N4 in shop-fix-device.spec.mjs.

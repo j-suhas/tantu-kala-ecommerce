@@ -1,4 +1,5 @@
 import data from './products.json';
+import { payablePrice } from '../lib/pricing';
 
 export type ProductStatus = 'available' | 'made_to_order' | 'sold_out';
 
@@ -51,16 +52,16 @@ function normalize(raw: Record<string, any>): Product | null {
     status = missing ? 'available' : 'sold_out';
   }
 
-  // A product must have a positive numeric price; otherwise treat it as sold out
-  // (so nothing tries to sell it at ₹0) instead of rendering broken.
-  let price = typeof raw?.price === 'number' && raw.price > 0 ? raw.price : 0;
-  if (price <= 0) {
-    issues.push('missing/invalid price → marked sold out');
+  // A product must have a price and discount that pricing.ts accepts; otherwise treat it as
+  // sold out (so nothing tries to sell it at ₹0) instead of rendering broken.
+  const priced = payablePrice(raw as Product) > 0;
+  const price: number = priced ? raw.price : 0;
+  if (!priced) {
+    issues.push('missing/invalid price or discount → marked sold out');
     status = 'sold_out';
   }
 
-  const discountPercent =
-    typeof raw?.discountPercent === 'number' && raw.discountPercent > 0 ? raw.discountPercent : undefined;
+  const discountPercent: number | undefined = priced && raw.discountPercent ? raw.discountPercent : undefined;
   const stock = typeof raw?.stock === 'number' ? raw.stock : undefined;
   const leadTimeDays = typeof raw?.leadTimeDays === 'number' ? raw.leadTimeDays : undefined;
 
@@ -117,7 +118,7 @@ export function productOgImage(p: Product): string {
 export function relatedProducts(current: Product, limit = 4): Product[] {
   const tags = new Set(current.tags ?? []);
   return products
-    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out')
+    .filter((p) => p.slug !== current.slug && p.status !== 'sold_out' && p.stock !== 0)
     .map((p) => ({ p, score: (p.tags ?? []).filter((t) => tags.has(t)).length }))
     .sort((a, b) => b.score - a.score)
     .slice(0, limit)

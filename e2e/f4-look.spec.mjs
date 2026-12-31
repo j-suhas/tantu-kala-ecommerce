@@ -10,7 +10,8 @@ const lum = ([r, g, b]) => {
 const ratio = (a, b) => { const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m); return (x + 0.05) / (y + 0.05); };
 const rgb = (s) => s.match(/[\d.]+/g).slice(0, 3).map(Number);
 
-test('F4-LOOK-1 footer links show a visible focus ring on the sand footer', async ({ page }) => {
+test('F4-LOOK-1 footer links show a visible focus ring on the sand footer', async ({ page, browserName }) => {
+  test.skip(browserName === 'webkit', 'Tab does not stop at links in Safari, unless its owner asks for it');
   await page.goto('/about/');
   const seen = [];
   for (let i = 0; i < 8; i++) {

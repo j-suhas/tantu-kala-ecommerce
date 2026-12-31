@@ -1,0 +1,10 @@
+---
+// One value from legal.mjs inside a sentence: the value, its marker, or nothing.
+import { SITE } from '../../config/site.mjs';
+import OwnerNote from './OwnerNote.astro';
+import { fact } from './policy';
+
+interface Props { value: string; marker: string; }
+const f = fact(Astro.props.value, Astro.props.marker, SITE.showOwnerMarkers);
+---
+{f && (f.owner ? <OwnerNote>{f.text}</OwnerNote> : f.text)}

@@ -1,0 +1,33 @@
+import { expect, test } from '@playwright/test';
+import { closeNetwork, fill, openBag, id, server, settled, translate, SHOTS, claimed, order, record, reopen } from './kit.mjs';
+test.beforeEach(({ page }) => closeNetwork(page));
+const text = async (page) => (await page.locator('#checkout').innerText()).replace(/\n+/g, ' / ');
+test('translated: errors, remove, sold out, code', async ({ page }, info) => {
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  const sent = await server(page, {});
+  await openBag(page, [{ slug: 'full-500', qty: 1 }, { slug: 'full-200', qty: 1 }]);
+  await settled(page); await translate(page);
+  await id(page, 'place-order').click(); await page.waitForTimeout(900);
+  console.log('ERR1', (await text(page)).slice(0, 1800));
+  await translate(page);
+  await fill(page); await page.waitForTimeout(900);
+  console.log('AFTER FILL', (await text(page)).slice(0, 1500));
+  await id(page, 'line-remove').first().click(); await page.waitForTimeout(900);
+  console.log('AFTER REMOVE', (await text(page)).slice(0, 1200));
+  await id(page, 'code').fill('SAMPLE30'); await id(page, 'code-apply').click(); await page.waitForTimeout(900);
+  console.log('CODE', (await id(page, 'code-said').innerText()), await id(page, 'place-order').innerText(), await id(page, 'sum-total').innerText());
+  await id(page, 'place-order').click(); await page.waitForTimeout(1200);
+  await translate(page);
+  console.log('PAY', (await text(page)).slice(0, 500), JSON.stringify(sent.create.map((b) => b.payload.clientTotals.total)));
+  console.log('errs', errs);
+});
+test('translated: pay, claim fails, retry', async ({ page }) => {
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  await server(page, { claim: ['offline', 'offline', claimed()] });
+  await order(page); await translate(page);
+  await id(page, 'ive-paid').click(); await page.waitForTimeout(4000);
+  console.log('CLAIM', (await text(page)).slice(0, 600)); await translate(page); await settled(page);
+  await id(page, 'claim-retry').click(); await page.waitForTimeout(1500);
+  console.log('CLAIM2', (await text(page)).slice(0, 600));
+  console.log('errs', errs);
+});

@@ -1,5 +1,5 @@
 /**
- * Dev helper: generate simple labelled placeholder JPGs for any product in
+ * Dev helper: generate simple labelled placeholder pictures (.jpg and .webp) for any product in
  * products.json that doesn't yet have a real photo. Run: `node scripts/make-placeholders.mjs`
  * Delete/overwrite these files when real photos arrive.
  */
@@ -30,7 +30,10 @@ async function main() {
       `<text x="450" y="470" font-family="Georgia" font-size="46" fill="${bg}" text-anchor="middle">Tantu Kala</text>` +
       `<text x="450" y="820" font-family="Georgia" font-size="40" fill="#FBF4E9" text-anchor="middle">${esc(p.name)}</text>` +
       `</svg>`;
-    await sharp(Buffer.from(svg)).jpeg({ quality: 80 }).toFile(out);
+    const picture = sharp(Buffer.from(svg));
+    await picture.clone().jpeg({ quality: 80 }).toFile(out);
+    // The pages serve the .webp first, and the content check asks for it.
+    await picture.webp({ quality: 80 }).toFile(out.replace(/\.[^.]+$/, '.webp'));
     console.log('placeholder:', p.image);
     i++;
   }

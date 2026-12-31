@@ -195,16 +195,25 @@ describe('URL round trip', () => {
   });
 });
 
-describe('real products.json', () => {
+describe('the product file of the shop', () => {
+  // Counted here, straight from the file, so any catalogue passes: only a wrong count by the code turns this red.
+  const listed = (realProducts as Record<string, any>[]).filter((p) => String(p.status ?? '').toLowerCase() !== 'hidden');
+  const tagged = (...tags: string[]) => listed.filter((p) => tags.some((t) => (p.tags ?? []).includes(t)));
   const real = buildCatalog(realProducts as Record<string, any>[], realTaxonomy);
   const index = { types: realTaxonomy.types.map((t) => t.slug), occasions: realTaxonomy.occasions.map((o) => o.slug) };
-  it('has the expected counts', () => {
-    expect(real).toHaveLength(26);
+
+  it('lists every piece that is not hidden, once', () => {
+    expect(real.map((p) => p.slug).sort()).toEqual(listed.map((p) => p.slug.trim()).sort());
+  });
+
+  it('counts each type and occasion as the tags in the file say', () => {
     const c = chipCounts(real, st(), index);
-    expect(c.types.rakhis).toBe(26);
-    expect(c.types.jewellery).toBe(6);
-    expect(c.types['gifts-combos']).toBe(3);
-    expect(c.occasions['raksha-bandhan']).toBe(26);
-    expect(applyFilters(real, st({ types: ['rakhis'] }))).toHaveLength(26);
+    for (const t of index.types) {
+      expect(c.types[t], `type ${t}`).toBe(tagged(`type:${t}`).length);
+      expect(applyFilters(real, st({ types: [t] })), `filter ${t}`).toHaveLength(tagged(`type:${t}`).length);
+    }
+    for (const o of index.occasions) {
+      expect(c.occasions[o], `occasion ${o}`).toBe(tagged(`occasion:${o}`, 'occasion:any').length);
+    }
   });
 });

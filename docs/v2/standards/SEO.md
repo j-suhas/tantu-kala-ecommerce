@@ -150,7 +150,7 @@ products like ours, Tantu Kala can be found and described correctly.
    gifts, made by hand in Delhi, shipped across India" on the site, Instagram, WhatsApp catalog and
    Merchant Center.
 5. **Product feeds** (RCH-1/2) — Google's shopping results use Merchant Center product data.
-6. **Crawler policy (decided 12 Oct, D-57):** allow AI search and user-triggered crawlers, block
+6. **Crawler policy (decided 12 Oct, D-57; `Google-Extended` allowed since 31 Dec, D-145):** allow AI search and user-triggered crawlers, block
    AI training crawlers — in `robots.txt` **and** Cloudflare's AI Crawl Control, kept in sync. Exact
    bot names are checked against each vendor's current docs when implemented (they change).
 7. **Measure:** first-touch tracking already records the referring site, so visits from

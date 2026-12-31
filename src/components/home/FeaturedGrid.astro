@@ -18,7 +18,7 @@ const items = slugs.flatMap((s) => catalog.find((c) => c.slug === s) ?? []);
         <a class="link-btn" href={typePage('rakhis')}>See all rakhis</a>
       </div>
       <ul class="grid" data-testid="featured-grid">
-        {items.map((p) => <ProductCard summary={p} pill />)}
+        {items.map((p) => <ProductCard summary={p} />)}
       </ul>
       {ownerNote && <p class="owner-line"><span class="owner">{ownerNote}</span></p>}
     </div>

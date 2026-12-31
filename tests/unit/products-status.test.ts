@@ -12,9 +12,16 @@ vi.mock('../../src/data/products.json', () => ({
     { slug: 'e-none', name: 'E', price: 100, image: 'a.jpg' },
     { slug: 'f-hidden', name: 'F', price: 100, image: 'a.jpg', status: 'hidden' },
     { slug: 'g-ok', name: 'G', price: 100, image: 'a.jpg', status: 'available' },
+    // F5-J1: prices the engine refuses
+    { slug: 'p-text', name: 'P1', price: 100, image: 'a.jpg', status: 'available', discountPercent: '20%' },
+    { slug: 'p-150', name: 'P2', price: 100, image: 'a.jpg', status: 'available', discountPercent: 150 },
+    { slug: 'p-fraction', name: 'P3', price: 100, image: 'a.jpg', status: 'made-to-order', discountPercent: 13.6 },
+    { slug: 'p-no-price', name: 'P4', image: 'a.jpg', status: 'available' },
+    { slug: 'p-good', name: 'P5', price: 179, image: 'a.jpg', status: 'available', discountPercent: 10 },
   ],
 }));
 
+import rawProducts from '../../src/data/products.json';
 import { products, isBuyable } from '../../src/data/products';
 import { buildCatalog } from '../../src/lib/catalog';
 import { taxonomy } from '../../src/config/taxonomy.mjs';
@@ -38,6 +45,22 @@ describe('products.ts status normalising', () => {
     expect(by('e-none')?.status).toBe('available');
     expect(by('f-hidden')).toBeUndefined();
     expect(by('g-ok')?.status).toBe('available');
+  });
+});
+
+describe('F5-J1: a piece whose price the engine refuses is sold out', () => {
+  const cards = () => buildCatalog(rawProducts as any, taxonomy);
+  const card = (s: string) => cards().find((c) => c.slug === s);
+
+  test.each(['p-text', 'p-150', 'p-fraction', 'p-no-price'])('%s: on its page and on its card', (slug) => {
+    expect(by(slug)).toMatchObject({ status: 'sold_out', price: 0, discountPercent: undefined });
+    expect(isBuyable(by(slug)!)).toBe(false);
+    expect(card(slug)).toMatchObject({ status: 'sold-out', price: 0, payable: 0 });
+    expect(card(slug)).not.toHaveProperty('discountPercent');
+  });
+  test('a good price and discount are kept', () => {
+    expect(by('p-good')).toMatchObject({ status: 'available', price: 179, discountPercent: 10 });
+    expect(card('p-good')).toMatchObject({ status: 'available', price: 179, payable: 162, discountPercent: 10 });
   });
 });
 

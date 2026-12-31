@@ -57,6 +57,16 @@ tests on its Cloudflare preview link. Safe, secure, robust, well designed. Nothi
 - LAUNCH-CHK owner launch checklist
 - REL release pass and release PR
 - FIX bugs found by reviewers or testers in this release
+- DEP-1 sharp and sitemap version bumps (#80, #81)
+- CTR-1 API contracts and shared types
+- CI-E2E browser tests fit the CI time limit
+- OPS-MENU owner Sheet menu actions and scheduled jobs
+- HOME-HERO new home page hero, its own small release `release/hero` (D-143)
+- PAY-DEVICE every fault on the way to paying, first of all the pay screen on iPads (#127, D-144)
+- SHOP-FIX every control of the shop pages works on every device (#128, D-144)
+- SCRIPT-FIX faults of the order script and the owner's Sheet menu (D-144)
+- QA-SCREENS deep test of the whole shop on all kinds of screens (#130, D-144)
+- DRAW-1 fresh drawings for computer, tablet and phone, and the playful touches (#128, #129, D-144)
 
 Lead work without a task ID goes on `task/lead-<slug>` branches.
 
@@ -76,3 +86,6 @@ fixtures. See LAUNCH-SPRINT "Build the frameworks, not the content".
 
 - 23 Dec 2026: kit v5 version by Cowork (waiting for Suhas's approval line).
 - 23 Dec 2026: frameworks-not-content rule and CONTENT-FW added (Suhas's request).
+- 23 Dec 2026: DEP-1 (Suhas's request), CTR-1, CI-E2E and OPS-MENU added by the lead after the gap review; reasons in `work/release-launch/STATE.md`.
+- 29 Dec 2026: HOME-HERO added. Task, image and layout approved by Suhas in chat (D-143).
+- 31 Dec 2026: PAY-DEVICE, SHOP-FIX, SCRIPT-FIX, QA-SCREENS and DRAW-1 added. Suhas asked for them in chat (D-144).

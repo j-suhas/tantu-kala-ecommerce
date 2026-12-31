@@ -7,7 +7,7 @@ const PDP = '/products/evil-eye-flower-rakhi-blue/';
 test('PAR-1 breadcrumb starts at the same x as the page content at 390 and 1280 px', async ({ page }) => {
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 800 });
-    for (const [path, below] of [['/shop/', 'h1'], ['/about/', 'h1'], ['/contact/', 'h1'], ['/cart/', 'h1'], [PDP, '#gallery']]) {
+    for (const [path, below] of [['/shop/', 'h1'], ['/about/', 'h1'], ['/contact/', 'h1'], [PDP, '#gallery']]) {
       await page.goto(path);
       const d = await page.evaluate((sel) => {
         const r = document.createRange();
@@ -36,24 +36,6 @@ test('PAR-4 the logo is 26 px Fraunces', async ({ page }) => {
   const f = await page.locator('.logo').evaluate((e) => [getComputedStyle(e).fontSize, getComputedStyle(e).fontFamily]);
   expect(f[0]).toBe('26px');
   expect(f[1]).toMatch(/^"?Fraunces/);
-});
-
-test('PAR-5 nothing floats over the cart form; the total above the button is the total', async ({ page }) => {
-  await page.setViewportSize({ width: 390, height: 640 });
-  await page.goto(PDP);
-  await page.locator('#add-btn').click();
-  await page.goto('/cart/');
-  await expect(page.locator('#submit-total')).toHaveText(await page.locator('#total').innerText());
-  await page.locator('.ct-qty').fill('4');
-  await expect(page.locator('#submit-total')).toHaveText(await page.locator('#total').innerText());
-  await page.locator('.ct-form h2').scrollIntoViewIfNeeded();
-  await page.waitForTimeout(400);
-  const floating = await page.evaluate(() =>
-    [...document.querySelectorAll('main *')].filter((e) => {
-      const cs = getComputedStyle(e);
-      return (cs.position === 'fixed' || cs.position === 'sticky') && e.getClientRects().length > 0;
-    }).map((e) => e.id || e.className));
-  expect(floating).toEqual([]);
 });
 
 test('PAR-6 one card, no Add button on cards', async ({ page }) => {

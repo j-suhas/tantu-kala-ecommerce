@@ -4,6 +4,7 @@
 // approved mockups; adding happens on the product page. The data attributes feed the shop filter island.
 import '../styles/card.css';
 import { statusLabel, type ProductSummary } from '../lib/catalog';
+import { cardImage } from '../lib/card-image';
 import { inr } from '../lib/format';
 import { product as productUrl } from '../lib/urls';
 
@@ -11,12 +12,9 @@ interface Props {
   summary: ProductSummary;
   /** Load the photo right away (the first row of a listing). */
   eager?: boolean;
-  /** Also show the "10% off" pill. Home and product pages do, shop lists do not: kept as it was until the owner answers Q1 of the PR #79 review. */
-  pill?: boolean;
 }
-const { summary, eager = false, pill = false } = Astro.props;
+const { summary, eager = false } = Astro.props;
 const image = `/images/products/${summary.image}`;
-const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
 ---
 <li
   class="sh-item"
@@ -32,7 +30,7 @@ const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
 >
   <a class={summary.status === 'sold-out' ? 'sh-card out' : 'sh-card'} href={productUrl(summary.slug)}>
     <picture>
-      <source srcset={webp} type="image/webp" />
+      <source srcset={cardImage(summary.image)} type="image/webp" />
       <img
         src={image}
         alt=""
@@ -51,7 +49,6 @@ const webp = image.replace(/\.(jpe?g|png)$/i, '.webp');
           {summary.payable < summary.price && (
             <s class="sh-was"><span class="sr-only">Was </span>{inr(summary.price)}</s>
           )}
-          {pill && summary.discountPercent && <span class="sh-off">{summary.discountPercent}% off</span>}
         </span>
       )}
       <span class="sh-avail">{statusLabel(summary.status)}</span>

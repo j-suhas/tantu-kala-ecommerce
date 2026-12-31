@@ -3,14 +3,23 @@ import StoreLayout from '../../layouts/StoreLayout.astro';
 import ShopList from '../../components/shop/ShopList.astro';
 import { applyFilters } from '../../lib/filters';
 import { catalog, emptyBase } from '../../components/shop/shopData';
+import { SITE } from '../../config/site.mjs';
+import { breadcrumbLd, itemListLd } from '../../lib/seo-jsonld';
+import { product as productPath, shop as shopPath } from '../../lib/urls';
 
 const main = applyFilters(catalog, emptyBase);
+const crumbs = [{ label: 'Home', href: '/' }, { label: 'Shop' }];
+const jsonLd = [
+  breadcrumbLd({ siteUrl: SITE.url, crumbs, path: shopPath() }),
+  itemListLd({ siteUrl: SITE.url, items: main.map((p) => ({ name: p.name, path: productPath(p.slug) })) }),
+].filter((block) => block !== null);
 ---
 
 <StoreLayout
   title="Shop"
+  jsonLd={jsonLd}
   description={`Handmade crochet, macramé and pipe cleaner gifts from Tantu Kala. ${main.length} pieces to browse.`}
-  crumbs={[{ label: 'Home', href: '/' }, { label: 'Shop' }]}
+  crumbs={crumbs}
 >
   <ShopList
     heading="Shop"

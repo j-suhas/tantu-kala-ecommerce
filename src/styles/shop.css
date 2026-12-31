@@ -2,6 +2,8 @@
 .sh-page { padding-bottom: var(--s7); }
 .sh-head { padding: var(--s2) 0 var(--s4); }
 .sh-head h1 { margin-top: var(--s2); }
+/* a long name of a festival on a 320 px screen with text twice as large */
+.sh-head h1, .sh-empty h2 { overflow-wrap: anywhere; }
 .sh-lede { margin-top: var(--s3); max-width: 34em; }
 
 /* filter bar */

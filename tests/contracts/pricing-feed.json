@@ -1,0 +1,109 @@
+{
+  "about": "What /pricing.json serves (LLD-05 section 9a). coupons and shipping are the old rules for the v1 script; the v2 script reads settings only.",
+  "feed": {
+    "products": [
+      {
+        "slug": "sample-rakhi-red",
+        "name": "Sample Rakhi Red",
+        "price": 200,
+        "discountPercent": 10,
+        "status": "available",
+        "shippingClass": "standard",
+        "includes": [],
+        "personalisation": [],
+        "pieces": 1,
+        "tags": ["type:rakhis", "occasion:raksha-bandhan"]
+      },
+      {
+        "slug": "sample-keychain",
+        "name": "Sample Keychain",
+        "price": 250,
+        "discountPercent": 0,
+        "status": "made_to_order",
+        "shippingClass": "standard",
+        "includes": [],
+        "personalisation": [
+          { "id": "initials", "label": "Initials", "type": "text", "maxLength": 3 },
+          {
+            "id": "colour",
+            "label": "Thread colour",
+            "type": "choice",
+            "options": ["Sample colour 1", "Sample colour 2"]
+          }
+        ],
+        "pieces": 1,
+        "tags": ["type:rakhis", "occasion:any"]
+      },
+      {
+        "slug": "sample-combo",
+        "name": "Sample Combo",
+        "price": 799,
+        "discountPercent": 0,
+        "status": "available",
+        "shippingClass": "standard",
+        "includes": ["sample-rakhi-red", "sample-keychain"],
+        "personalisation": [],
+        "pieces": 2,
+        "tags": ["type:gifts-combos", "occasion:any"]
+      },
+      {
+        "slug": "sample-combo-gap",
+        "name": "Sample Combo With A Gap",
+        "price": 600,
+        "discountPercent": 0,
+        "status": "available",
+        "shippingClass": "standard",
+        "includes": ["sample-rakhi-red", "sample-sold-out"],
+        "personalisation": [],
+        "pieces": 2,
+        "tags": ["type:gifts-combos", "occasion:any"]
+      },
+      {
+        "slug": "sample-sold-out",
+        "name": "Sample Sold Out",
+        "price": 150,
+        "discountPercent": 0,
+        "status": "sold_out",
+        "shippingClass": "standard",
+        "includes": [],
+        "personalisation": [],
+        "pieces": 1,
+        "tags": ["type:rakhis", "occasion:any"]
+      },
+      {
+        "slug": "sample-wall-hanging",
+        "name": "Sample Wall Hanging",
+        "price": 1500,
+        "discountPercent": 0,
+        "status": "made_to_order",
+        "shippingClass": "large",
+        "includes": [],
+        "personalisation": [],
+        "pieces": 1,
+        "tags": ["type:rakhis", "occasion:any"]
+      }
+    ],
+    "coupons": { "autoOrderValue": [{ "minSubtotal": 500, "percentOff": 20, "label": "Sample old offer" }] },
+    "shipping": { "flat": 0, "freeAbove": 0, "strikethroughFrom": 79 },
+    "settings": {
+      "shipping": { "standard": 89, "freeAbove": 599 },
+      "giftWrap": { "fee": 30 },
+      "giftMessage": { "maxLength": 500 },
+      "cart": { "bulkPitchQty": 10, "quoteAboveQty": 25 },
+      "offers": {
+        "auto": [
+          {
+            "minGoods": 500,
+            "percentOff": 20,
+            "label": "20% off full-price pieces, on orders of ₹500 or more"
+          }
+        ],
+        "codes": [
+          { "code": "SAMPLE10", "percentOff": 10, "validUntil": "2025-12-31" },
+          { "code": "SAMPLESHIP", "freeDelivery": true, "minGoods": 300 }
+        ]
+      }
+    },
+    "buildId": "sample-build-1"
+  }
+}

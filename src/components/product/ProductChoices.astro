@@ -1,0 +1,40 @@
+---
+// What the customer chooses for this piece (CAT-5), from `personalisation` in products.json. For the new bag only;
+// src/scripts/add-to-bag.ts checks the fields when "Add to cart" is tapped.
+import type { PersonalisationField } from '../../lib/types';
+
+interface Props { slug: string; fields: PersonalisationField[]; }
+const { slug, fields } = Astro.props;
+---
+<div class="choices" data-choices-of={slug} data-fields={JSON.stringify(fields)} data-testid="choices">
+  {fields.map((f) => (
+    <div class="choice">
+      <label for={`choice-${f.id}`}>{f.label}</label>
+      {f.type === 'choice' ? (
+        <select id={`choice-${f.id}`} name={f.id} aria-describedby={`choice-${f.id}-err`}>
+          <option value="">Choose one</option>
+          {(f.options ?? []).map((o) => <option value={o}>{o}</option>)}
+        </select>
+      ) : (
+        <Fragment>
+          <span class="hint" id={`choice-${f.id}-hint`}>Up to {Math.min(60, f.maxLength ?? 20)} characters</span>
+          <input id={`choice-${f.id}`} name={f.id} type="text" autocomplete="off" aria-describedby={`choice-${f.id}-hint choice-${f.id}-err`} />
+        </Fragment>
+      )}
+      <p class="err" id={`choice-${f.id}-err`} role="alert" hidden></p>
+    </div>
+  ))}
+</div>
+
+<style>
+  .choices { display: grid; gap: var(--s4); }
+  .choice { display: grid; grid-template-columns: minmax(0, 1fr); gap: var(--s1); }
+  label { font-weight: 600; color: var(--umber); }
+  .hint { font-size: var(--text-small); color: var(--muted); }
+  input, select {
+    width: 100%; min-height: 48px; padding: 10px var(--s3); font: 400 var(--text-body)/1.4 var(--font-body);
+    color: var(--charcoal); background: var(--ivory); border: 1.5px solid var(--muted); border-radius: var(--radius);
+  }
+  input[aria-invalid], select[aria-invalid] { border: 3px solid var(--umber); }
+  .err { margin: 0; font-size: var(--text-small); font-weight: 700; color: var(--umber); }
+</style>

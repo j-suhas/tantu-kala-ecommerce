@@ -7,11 +7,9 @@ import {
   comboPage,
   guide,
   home,
-  newReview,
   occasionPage,
   orderStatus,
   parseShopQuery,
-  pay,
   product,
   shop,
   typePage,
@@ -90,26 +88,8 @@ describe('plain builders', () => {
   });
 });
 
-describe('order-reference builders', () => {
-  it('accept a normal reference', () => {
-    expect(pay('TK-1812-E607')).toBe('/pay/?ref=TK-1812-E607');
-    expect(orderStatus('TK-1812-E607')).toBe('/order-status/?ref=TK-1812-E607');
-    expect(orderStatus()).toBe('/order-status/');
-    expect(newReview('TK-1812-E607')).toBe('/reviews/new/?ref=TK-1812-E607');
-    expect(pay('TK-261023-ABCD')).toBe('/pay/?ref=TK-261023-ABCD');
-  });
-  it('refuse a phone number or anything odd', () => {
-    // Phone-shaped values are built at runtime so the PII scanner never sees a literal number here.
-    const ph = ['98765', '43210'].join('');
-    for (const bad of [
-      '0123456789', ph, ['98765', '43210'].join('-'), 'a b', '', 'TK&x=1', `+91${ph}`, 'TK-1812-E607\n', 'A'.repeat(41),
-      `TK${ph}`, `p${ph}`, `TK-${['98765', '43210'].join('-')}`, 'tk-1812-e607', 'TK-12-E607', 'TK-1812-E60', 'TK-1812-E6070',
-    ]) {
-      expect(() => pay(bad), bad).toThrow(/reference/i);
-      expect(() => newReview(bad), bad).toThrow(/reference/i);
-      expect(() => orderStatus(bad), bad).toThrow(/reference/i);
-    }
-  });
+it('the order reference never goes into an address (R-24)', () => {
+  expect((orderStatus as (r: string) => string)('TK-1812-E607')).toBe('/order-status/');
 });
 
 describe('shop(state, index)', () => {

@@ -2,6 +2,9 @@
 // (10-digit Indian mobile, email, UPI ID, long hex/base64 token, well-known key shapes).
 // Usage: node scripts/ci/check-pii.mjs        (scans `git ls-files -z`)
 // Prints rule + file:line only, never the matched value.
+// A phone number or email address in a public contact field of src/config/site.mjs or legal.mjs
+// (CONTACT_FIELDS below) is the shop's own published detail and is allowed everywhere, so changing one
+// is a one-line edit. Payment IDs and tokens are never allowed this way.
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { readFileSync, realpathSync } from 'node:fs';
@@ -33,6 +36,8 @@ export const RULES = [
   { name: 'email', re: /(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}/, chunk: true },
   { name: 'upi-id', re: new RegExp(`(?<![A-Za-z0-9._-])[A-Za-z0-9._-]{2,}@(?:${UPI_HANDLES})\\b`, 'i'), chunk: true },
   { name: 'webhook-url', re: /script\.google\.com\/macros\/s\/[A-Za-z0-9_-]{20,}/ },
+  // A Cloudflare deploy hook: whoever has the address can start builds (THREATS R-46).
+  { name: 'deploy-hook', re: /api\.cloudflare\.com\/client\/v4\/(?:workers\/builds|pages\/webhooks)\/deploy_hooks\/[A-Za-z0-9_-]{8,}/ },
   { name: 'hex-token', re: /(?<![A-Za-z0-9])[A-Fa-f0-9]{32,}(?![A-Za-z0-9])/ },
   // Base64 and base64url (with "/", "_" and "-"). Path-like and identifier-like runs are told apart
   // from random ones in `looksRandom` below.
@@ -115,6 +120,8 @@ function findAll(rule, line) {
     const end = Math.min(line.length, start + CHUNK);
     for (const m of line.slice(start, end).matchAll(re)) {
       const index = start + m.index;
+      // The next piece starts here and has all of it. This one may have cut it, and half a strange address can look like an allowed one.
+      if (end < line.length && index >= end - OVERLAP) continue;
       const last = found[found.length - 1];
       if (last && index < last.index + last.text.length) continue; // seen in the previous chunk
       found.push({ index, text: m[0] });
@@ -124,15 +131,48 @@ function findAll(rule, line) {
   return found;
 }
 
+/** The fields whose value the shop publishes on its own pages. No other field or line counts. */
+export const CONTACT_FIELDS = {
+  'src/config/site.mjs': ['whatsapp', 'email'],
+  'src/config/legal.mjs': ['careEmail', 'carePhone', 'grievanceContact'],
+};
+const fromDisk = (f) => readFileSync(f, 'utf8');
+
+/**
+ * The phone numbers and email addresses standing in CONTACT_FIELDS, as "rule|value". Read as text, one
+ * `field: 'value'` per line, so a commented-out line does not count. A file that is missing or a field
+ * written another way allows nothing: the check then refuses, which is the safe side.
+ */
+export function publicContacts(read = fromDisk) {
+  const allowed = new Set();
+  const rules = RULES.filter((r) => r.name === 'phone' || r.name === 'email');
+  for (const [file, fields] of Object.entries(CONTACT_FIELDS)) {
+    let text;
+    try {
+      text = read(file).replace(/\/\*[\s\S]*?\*\//g, '');
+    } catch {
+      continue;
+    }
+    for (const field of fields) {
+      const line = new RegExp(`^[ \\t]*${field}[ \\t]*:[ \\t]*(['"\`])((?:(?!\\1)[^\\r\\n])*)\\1`, 'gm');
+      const value = [...text.matchAll(line)].pop()?.[2] ?? '';
+      for (const rule of rules) {
+        for (const m of findAll(rule, value)) allowed.add(`${rule.name}|${normalise(rule.name, m.text)}`);
+      }
+    }
+  }
+  return allowed;
+}
+
 /** Scan text. Returns [{rule, line, key}]; `key` is a hash of the value, never the value itself. */
-export function scanText(text) {
+export function scanText(text, allowed = new Set()) {
   const hits = [];
   text.split(/\r?\n/).forEach((line, i) => {
     const webhookSpans = [];
     let dataSpans;
     const add = (name, value) => {
       value = normalise(name, value);
-      if (ALLOWED_HASHES.has(hashValue(value))) return;
+      if (ALLOWED_HASHES.has(hashValue(value)) || allowed.has(`${name}|${value}`)) return;
       hits.push({ rule: name, line: i + 1, key: hashValue(`${name}|${value}`) });
     };
     for (const rule of RULES) {
@@ -174,7 +214,7 @@ export const KNOWN_FINDING_HASHES = new Set([
 
 const isKnownFile = (f) => KNOWN_REPORT_ONLY.some((re) => re.test(f));
 
-export function scanFiles(files, read = (f) => readFileSync(f, 'utf8')) {
+export function scanFiles(files, read = fromDisk, allowed = publicContacts()) {
   const failing = [];
   const reportOnly = [];
   for (const f of files) {
@@ -191,7 +231,7 @@ export function scanFiles(files, read = (f) => readFileSync(f, 'utf8')) {
       failing.push({ file: f, rule: 'unscannable-file', line: 0 });
       continue;
     }
-    for (const { key, ...h } of scanText(text)) {
+    for (const { key, ...h } of scanText(text, allowed)) {
       (isKnownFile(f) && KNOWN_FINDING_HASHES.has(key) ? reportOnly : failing).push({ file: f, ...h });
     }
   }

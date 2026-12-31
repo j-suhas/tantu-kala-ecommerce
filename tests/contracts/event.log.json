@@ -1,0 +1,188 @@
+{
+  "action": "event.log",
+  "cases": [
+    {
+      "id": "three events",
+      "given": "Three Log rows.",
+      "request": {
+        "v": 1,
+        "action": "event.log",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "events": [
+            {
+              "name": "checkout_start",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "browser": "chrome"
+            },
+            {
+              "name": "filter_dead_end",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/shop/",
+              "filters": ["type:rakhis", "occasion:diwali"]
+            },
+            {
+              "name": "client_error",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "action": "order.create",
+              "code": "TIMEOUT",
+              "buildId": "sample-build-0",
+              "browser": "safari"
+            }
+          ]
+        }
+      },
+      "reply": { "ok": true, "data": { "ok": true }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "phone in an event, unknown event",
+      "given": "Dropped: the value that looks like a phone, the field that is not in the table, the unknown event. None of them is in the Log tab, the reply or the console (R-27).",
+      "breaksLimit": true,
+      "typed": false,
+      "extraFields": ["note"],
+      "request": {
+        "v": 1,
+        "action": "event.log",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "events": [
+            {
+              "name": "client_error",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/{{PHONE}}",
+              "note": "Sample Customer"
+            },
+            { "name": "made_up", "at": "2026-01-01T06:30:00.000Z" }
+          ]
+        }
+      },
+      "reply": { "ok": true, "data": { "ok": true }, "serverTime": "2026-01-01T06:30:00.000Z" }
+    },
+    {
+      "id": "too many tries",
+      "given": "The daily cap is reached. No new Log rows; orders still work (R-19).",
+      "request": {
+        "v": 1,
+        "action": "event.log",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "events": [
+            {
+              "name": "checkout_start",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "browser": "chrome"
+            },
+            {
+              "name": "filter_dead_end",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/shop/",
+              "filters": ["type:rakhis", "occasion:diwali"]
+            },
+            {
+              "name": "client_error",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "action": "order.create",
+              "code": "TIMEOUT",
+              "buildId": "sample-build-0",
+              "browser": "safari"
+            }
+          ]
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The script lock is busy, or Google has a short fault. Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "event.log",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": {
+          "events": [
+            {
+              "name": "checkout_start",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "browser": "chrome"
+            },
+            {
+              "name": "filter_dead_end",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/shop/",
+              "filters": ["type:rakhis", "occasion:diwali"]
+            },
+            {
+              "name": "client_error",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "action": "order.create",
+              "code": "TIMEOUT",
+              "buildId": "sample-build-0",
+              "browser": "safari"
+            }
+          ]
+        }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "event.log",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": {
+          "events": [
+            {
+              "name": "checkout_start",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "browser": "chrome"
+            },
+            {
+              "name": "filter_dead_end",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/shop/",
+              "filters": ["type:rakhis", "occasion:diwali"]
+            },
+            {
+              "name": "client_error",
+              "at": "2026-01-01T06:30:00.000Z",
+              "page": "/cart/",
+              "action": "order.create",
+              "code": "TIMEOUT",
+              "buildId": "sample-build-0",
+              "browser": "safari"
+            }
+          ]
+        }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}

@@ -28,6 +28,7 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     </details>
     <a href="/cart/" id="cart-link" class="hdr-btn hdr-cart" aria-label="Cart" data-testid="cart-link">
       <svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"></path></svg>
+      <span id="cart-unpaid" class="unpaid" aria-hidden="true" data-testid="unpaid-dot" hidden></span>
       <span id="cart-count" class="count" aria-hidden="true" hidden>0</span>
     </a>
   </div>
@@ -64,7 +65,12 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
     border-radius: var(--radius-pill); background: var(--umber); color: var(--ivory);
     font-size: var(--text-label); font-weight: 700;
   }
-  .count[hidden] { display: none; }
+  .count[hidden], .unpaid[hidden] { display: none; }
+  /* An order on this device is not paid yet (bag-count.ts). In the corner that the number leaves free. */
+  .unpaid {
+    position: absolute; left: -6px; bottom: -6px; width: 14px; height: 14px;
+    border: 2px solid var(--ivory); border-radius: 50%; background: var(--text-terracotta);
+  }
   details.menu > summary::-webkit-details-marker { display: none; }
   details.menu .t-open { display: none; }
   details.menu[open] .t-open { display: inline; }
@@ -85,25 +91,23 @@ const path = Astro.url.pathname.replace(/\/$/, '') || '/';
 </style>
 
 <script>
-  import { itemCount, CART_EVENT } from '../../lib/cart';
-  const badge = document.getElementById('cart-count');
-  const link = document.getElementById('cart-link');
-  function render() {
-    if (!badge) return;
-    const n = itemCount();
-    badge.textContent = String(n);
-    badge.hidden = n === 0;
-    // A label replaces the link's text for screen readers, so it has to carry the count.
-    link?.setAttribute('aria-label', n ? `Cart, ${n} item${n === 1 ? '' : 's'}` : 'Cart');
-  }
-  // Escape closes the open menu and puts focus back on the Menu button.
+  import '../../scripts/bag-count';
+  // The open menu closes on Escape (focus back on the Menu button), on a press outside, when the focus goes on, and
+  // when the page comes back from the memory of the browser.
   const menu = document.querySelector<HTMLDetailsElement>('details.menu');
-  menu?.addEventListener('keydown', (e) => {
-    if (e.key !== 'Escape' || !menu.open) return;
-    menu.open = false;
-    menu.querySelector<HTMLElement>('summary')?.focus();
-  });
-  render();
-  window.addEventListener(CART_EVENT, render);
-  window.addEventListener('pageshow', render);
+  if (menu) {
+    document.addEventListener('keydown', (e) => {
+      if (e.key !== 'Escape' || !menu.open) return;
+      menu.open = false;
+      menu.querySelector<HTMLElement>('summary')?.focus();
+    });
+    const leave = (e: Event) => {
+      if (!menu.contains(e.target as Node)) menu.open = false;
+    };
+    document.addEventListener('pointerdown', leave);
+    document.addEventListener('focusin', leave);
+    window.addEventListener('pageshow', (e) => {
+      if (e.persisted) menu.open = false;
+    });
+  }
 </script>

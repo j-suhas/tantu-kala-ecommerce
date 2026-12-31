@@ -1,0 +1,167 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: policy pages (DES-R3)</title>
+<!-- DES-R3 part B, PG-2, PG-4, CX-10, CX-11, D-08, D-114. Draft wording for tk-content, tk-brand and a professional to check; not approved policy. PROPOSAL until approved. All data is sample data. Nothing is sticky. -->
+<style>
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
+
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
+
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
+
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
+
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
+
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
+
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.ref{border-top:3px solid var(--mustard);border-bottom:3px solid var(--mustard);padding:var(--s4) 0;text-align:center}
+.ref .muted{display:block}
+.ref .num{display:block;font:700 1.875rem/1.2 var(--font-display);color:var(--umber)}
+.amount{font:700 2rem/1.2 var(--font-display);color:var(--umber)}
+.copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--sand)}
+.copy>span{display:block;min-width:0}
+.copy span span{display:block}
+.copy b{display:block;color:var(--umber);user-select:all}
+.copy .btn{width:auto;flex:none;margin-left:auto}
+.qr{aspect-ratio:1/1;width:100%;max-width:240px;margin:0 auto;border:1.5px dashed var(--muted);background:var(--sand);border-radius:var(--radius);display:grid;place-items:center;text-align:center;padding:var(--s4);font-weight:600}
+details.alt>summary{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);cursor:pointer;list-style:none;padding:var(--s2)}
+details.alt .qr{margin-top:var(--s3)}
+.steps{padding-left:var(--s5)}
+.steps li+li{margin-top:var(--s2)}
+.col{max-width:480px;margin:0 auto}
+.desk{display:grid;gap:var(--s5)}
+@media (min-width:1024px){.states .wide{grid-column:span 2}.desk{grid-template-columns:240px minmax(0,1fr);align-items:start}}
+.lbl{font-weight:600;color:var(--umber)}.ph{overflow-wrap:anywhere;min-width:0;overflow:hidden}.site-footer .groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}.site-footer .groups>div{min-width:0}
+.prose{max-width:65ch;margin:var(--s4) auto 0}.prose>*+*{margin-top:var(--s3)}.prose>h2{padding-top:var(--s5)}.prose ul:not(.pnav){padding-left:var(--s5)}
+.pnav{list-style:none;display:flex;flex-wrap:wrap;gap:var(--s2)}.pnav a{display:flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);border:1.5px solid var(--umber);border-radius:var(--radius-pill);color:var(--umber);font-weight:600;text-decoration:none}
+.pnav a[aria-current]{background:var(--umber);color:var(--ivory)}
+.seller{background:var(--sand);border-radius:var(--radius);padding:var(--s4);margin-top:var(--s7)}.seller>*+*{margin-top:var(--s3)}.seller dl{margin:0}.seller dt{font-weight:700;color:var(--umber);margin-top:var(--s2)}.seller dd{margin:0}
+.state .prose{margin:0}
+</style>
+</head>
+<body>
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: the text page pattern, shown as Shipping and returns (draft wording)</p>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<main class="wrap">
+<div class="prose"><nav aria-label="Policies"><ul class="pnav"><li><a href="#" aria-current="page">Shipping and returns</a></li><li><a href="#">Privacy</a></li><li><a href="#">Terms</a></li></ul></nav><h1>Shipping and returns</h1><p class="muted">Last updated: <span class="owner">[OWNER: date]</span></p><h2>Making and sending</h2><p>Every piece is made to order by hand, after payment.</p><p>We send parcels by India Post Speed Post. If that cannot reach you, we use another courier. <span class="owner">[OWNER: anywhere you do not ship, for example outside India]</span></p><h2>Delivery charge</h2><p>Delivery and packing is &#8377;89 for each order. It is free when your pieces come to &#8377;599 or more after any offer.</p><p>Gift wrap is &#8377;30 once for each order.</p><h2>Tracking</h2><p>Once your parcel is sent, the order status page shows the courier and tracking number.</p><h2>Returns and refunds</h2><p>You pay in full in advance. There is no refund once we start making your order.</p><p>If your parcel arrives damaged or with the wrong piece, message us. <span class="owner">[OWNER: what you offer and by when the customer must tell you]</span></p><div class="seller"><h2>Seller details</h2><dl><div><dt>Legal name of the seller</dt><dd><span class="owner">[OWNER: legal name]</span></dd></div><div><dt>Address</dt><dd><span class="owner">[OWNER: contact address]</span></dd></div><div><dt>Email</dt><dd><span class="owner">[OWNER: customer care email]</span></dd></div><div><dt>Phone</dt><dd><span class="owner">[OWNER: customer care phone]</span></dd></div><div><dt>Complaints contact</dt><dd><span class="owner">[OWNER: grievance contact name and how to reach them]</span></dd></div><div><dt>Complaint timelines</dt><dd><span class="owner">[OWNER: time to acknowledge and to resolve]</span></dd></div></dl><p>Pieces are handmade in Delhi and Pune. We deliver from Delhi and Pune. There is no shop to visit.</p></div><a class="btn btn--secondary" href="#">Ask us on WhatsApp</a></div>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: Privacy page, same pattern"><p class="cap">State 2: Privacy page, same pattern</p><div class="prose"><nav aria-label="Policies"><ul class="pnav"><li><a href="#">Shipping and returns</a></li><li><a href="#" aria-current="page">Privacy</a></li><li><a href="#">Terms</a></li></ul></nav><h1>Privacy</h1><p class="muted">Last updated: <span class="owner">[OWNER: date]</span></p><p>What we collect, why, and how to have it deleted.</p><h2>What we collect</h2><p>For an order: name, phone, address, pincode, and any note or gift message. For a custom or bulk request: what you write, your photos, and your email or company if you give them. For a review: your rating, words, the name you choose and photos.</p><h2>Why</h2><p>To make and send your order, to reply to you, and to publish a review only if you allow it. We use your phone number to reach you on WhatsApp about your order and to match it on the status page.</p><h2>Where it goes</h2><p>It is kept in a private Google Sheet and Google Drive folder. Your pincode is sent to a public pincode service to fill in city and state. The courier gets your name, address and phone.</p><p>We never ask for your UPI PIN, card number or bank password. <span class="owner">[OWNER: confirm whether site analytics is switched on, and name it]</span></p><h2>On your phone</h2><p>Your bag is saved in your browser. What you type in the order form is kept only while the tab is open.</p><h2>How long, and deleting</h2><p>We do not delete records automatically. Ask us and we delete your personal details, photos and published review. We keep the order reference, pieces and total.</p><p><span class="owner">[OWNER: how long a deleted record can stay in backups]</span></p><div class="seller"><h2>Seller details</h2><dl><div><dt>Legal name of the seller</dt><dd><span class="owner">[OWNER: legal name]</span></dd></div><div><dt>Address</dt><dd><span class="owner">[OWNER: contact address]</span></dd></div><div><dt>Email</dt><dd><span class="owner">[OWNER: customer care email]</span></dd></div><div><dt>Phone</dt><dd><span class="owner">[OWNER: customer care phone]</span></dd></div><div><dt>Complaints contact</dt><dd><span class="owner">[OWNER: grievance contact name and how to reach them]</span></dd></div><div><dt>Complaint timelines</dt><dd><span class="owner">[OWNER: time to acknowledge and to resolve]</span></dd></div></dl><p>Pieces are handmade in Delhi and Pune. We deliver from Delhi and Pune. There is no shop to visit.</p></div><a class="btn btn--secondary" href="#">Ask us on WhatsApp</a></div></section>
+<section class="state" aria-label="State 3: Terms page, same pattern"><p class="cap">State 3: Terms page, same pattern</p><div class="prose"><nav aria-label="Policies"><ul class="pnav"><li><a href="#">Shipping and returns</a></li><li><a href="#">Privacy</a></li><li><a href="#" aria-current="page">Terms</a></li></ul></nav><h1>Terms</h1><p class="muted">Last updated: <span class="owner">[OWNER: date]</span></p><h2>Orders and price</h2><p>The total shown before you place an order is what you pay. It does not change after the order is recorded.</p><h2>Payment</h2><p>You pay the full amount in advance by UPI.</p><p><span class="owner">[OWNER: shows only once payee name and UPI ID are confirmed]</span> Payments are received by embox on behalf of Tantu Kala. Your UPI app will not show the name Tantu Kala.</p><h2>Custom and bulk orders</h2><p>A request is not an order. We send a quote that holds for 10 days. An order starts when you accept and pay.</p><h2>Handmade pieces</h2><p>Each piece is made by hand, so colour and shape can differ slightly from the photo.</p><h2>Cancelling</h2><p>There is no refund once we start making your order. <span class="owner">[OWNER: whether an order can be cancelled before making starts, and how]</span></p><div class="seller"><h2>Seller details</h2><dl><div><dt>Legal name of the seller</dt><dd><span class="owner">[OWNER: legal name]</span></dd></div><div><dt>Address</dt><dd><span class="owner">[OWNER: contact address]</span></dd></div><div><dt>Email</dt><dd><span class="owner">[OWNER: customer care email]</span></dd></div><div><dt>Phone</dt><dd><span class="owner">[OWNER: customer care phone]</span></dd></div><div><dt>Complaints contact</dt><dd><span class="owner">[OWNER: grievance contact name and how to reach them]</span></dd></div><div><dt>Complaint timelines</dt><dd><span class="owner">[OWNER: time to acknowledge and to resolve]</span></dd></div></dl><p>Pieces are handmade in Delhi and Pune. We deliver from Delhi and Pune. There is no shop to visit.</p></div><a class="btn btn--secondary" href="#">Ask us on WhatsApp</a></div></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>ContentLayout: one column, 65ch at most, h2 per topic. All text static, no script, no accordion, so nothing is hidden from reading or search.</li>
+<li>The three page links sit at the top of each page. A contents list is added only when a page has more than six headings.</li>
+<li>The wording is a draft that states only what our decisions and design documents say. tk-content writes the final text, tk-brand checks it, a professional checks privacy and terms, and Suhas approves (PG-2, PG-4).</li>
+<li>Delivery, free-delivery and gift wrap amounts come from settings, not typed into the page.</li>
+<li>Every [OWNER] marker stays visible until Suhas fills it. Add Privacy and Terms to the shared footer.</li></ul></div>
+<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a><a href="#">Order status</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+</body>
+</html>

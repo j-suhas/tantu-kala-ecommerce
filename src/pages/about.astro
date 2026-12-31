@@ -1,5 +1,6 @@
 ---
 import StoreLayout from '../layouts/StoreLayout.astro';
+import { customOrderHref } from '../components/request/open';
 import { getProduct, productImage, productImageWebp } from '../data/products';
 import { typePage } from '../lib/urls';
 
@@ -51,7 +52,7 @@ const crochet = getProduct('crescent-evil-eye-rakhi-navy');
     <section class="cta" aria-labelledby="h-cta">
       <h2 id="h-cta">Looking for something of your own?</h2>
       <p>Message us about a custom or bulk piece. There is no price until we have talked it through.</p>
-      <a class="btn" href="/contact/#custom" data-testid="about-custom">Start a custom order</a>
+      <a class="btn" href={customOrderHref} data-testid="about-custom">Start a custom order</a>
       <a class="link-btn" href="/shop/">Shop the pieces</a>
     </section>
   </div>

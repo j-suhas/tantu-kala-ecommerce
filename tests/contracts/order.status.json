@@ -1,0 +1,242 @@
+{
+  "action": "order.status",
+  "cases": [
+    {
+      "id": "being made",
+      "given": "The order is In making.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "In making", "updatedAt": "2026-01-01T06:30:00.000Z" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "shipped, with a tracking link",
+      "given": "The courier template has {number}.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "status": "Shipped",
+          "courier": "Sample Courier",
+          "trackingNumber": "SAMPLE000000IN",
+          "trackingUrl": "https://courier.example/track/SAMPLE000000IN",
+          "updatedAt": "2026-01-01T06:30:00.000Z"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "shipped, no link",
+      "given": "The courier has no template.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": true,
+        "data": {
+          "status": "Shipped",
+          "courier": "Sample Courier",
+          "trackingNumber": "SAMPLE000000IN",
+          "updatedAt": "2026-01-01T06:30:00.000Z"
+        },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "shipped, tracking cell holds a phone",
+      "given": "The owner typed a phone in the tracking cell by mistake. A value that breaks the consignment rule or looks like a phone is left out.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Shipped", "courier": "Sample Courier", "updatedAt": "2026-01-01T06:30:00.000Z" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "old reference",
+      "given": "An order from before v2, moved over as legacy.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-0000-FA4E", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": true,
+        "data": { "status": "Delivered", "updatedAt": "2026-01-01T06:30:00.000Z" },
+        "serverTime": "2026-01-01T06:30:00.000Z"
+      }
+    },
+    {
+      "id": "wrong phone",
+      "given": "The order exists with another phone.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{OTHER_PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "wrong reference",
+      "given": "No order has this reference.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-NNNN", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "not a reference at all",
+      "given": "A bad shape gets the same answer as a wrong one.",
+      "breaksLimit": true,
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "hello", "phone": "123" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "NOT_FOUND",
+          "message": "We could not find an order with those details.",
+          "retryable": false
+        }
+      }
+    },
+    {
+      "id": "sixth wrong try, order exists",
+      "given": "Five lookups with this reference, or with this phone, failed in the last 10 minutes. The order exists.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{OTHER_PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "sixth wrong try, unknown reference",
+      "given": "The same count, and no order has this reference.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-NNNN", "phone": "{{OTHER_PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "right details inside the block",
+      "given": "The same count, and now reference and phone are right. A block lasts at most 10 minutes from the first wrong try.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "RATE_LIMITED",
+          "message": "Too many tries just now. Please wait a few minutes, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "try again",
+      "given": "The script lock is busy, or Google has a short fault. Nothing was saved.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": {
+        "ok": false,
+        "error": {
+          "code": "SERVER",
+          "message": "Something went wrong on our side. Please try again, or message us on WhatsApp.",
+          "retryable": true
+        }
+      }
+    },
+    {
+      "id": "hidden field filled",
+      "given": "The hidden field hp is not empty. Nothing is saved, one Log row with SPAM. The data is empty, so the client check fails and a real person gets the WhatsApp route, never a pay screen.",
+      "request": {
+        "v": 1,
+        "action": "order.status",
+        "buildId": "sample-build-1",
+        "hp": "x",
+        "payload": { "ref": "TK-000000-FAKA", "phone": "{{PHONE}}" }
+      },
+      "reply": { "ok": true, "data": {}, "serverTime": "2026-01-01T06:30:00.000Z" }
+    }
+  ]
+}

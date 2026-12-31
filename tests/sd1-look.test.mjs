@@ -27,20 +27,19 @@ describe('SD-1 look findings', () => {
   });
 
   // Fixed with the R1 page redesign.
-  it.fails('L2 pages do not carry last August Raksha Bandhan ordering copy', () => {
+  it('L2 pages do not carry last August Raksha Bandhan ordering copy', () => {
     expect(read('src/pages/shipping-returns.astro')).not.toMatch(/please order by/i);
     expect(read('src/pages/about.astro')).not.toMatch(/This Raksha Bandhan we're making/);
   });
 
-  // Waits on IN-35.
-  it.fails('L3 no dispatch, delivery or reply times the owner has not given (IN-35)', () => {
+  // Fixed with L3-3: the page that promised "within a few hours" is gone, the others hold [OWNER: …] markers (IN-35).
+  it('L3 no dispatch, delivery or reply times the owner has not given (IN-35)', () => {
     expect(read('src/pages/shipping-returns.astro')).not.toMatch(/within 2 working days|5–9 days/);
-    expect(read('src/pages/cart.astro')).not.toMatch(/within a few hours/);
+    const pages = ['src/pages', 'src/components'].flatMap((d) => readdirSync(d, { recursive: true }).map((f) => `${d}/${f}`));
+    for (const f of pages.filter((f) => /\.(astro|tsx?)$/.test(f))) expect(read(f), f).not.toMatch(/within a few hours|in a few hours/i);
   });
 
-  // Needs the owner to say what is in the set.
-  it.fails('L4 Bhaiya Bhabhi set says what the bhabhi piece actually is', () => {
-    const set = JSON.parse(read('src/data/products.json')).find((p) => p.slug === 'bhaiya-bhabhi-rakhi-set');
-    expect(set.description).not.toMatch(/Lumba-inspired or matching/);
-  });
+  // Needs the owner to say what is in the set. Product text is the owner's (D-133): this is only a
+  // reminder, so rewriting or removing the set never turns the build red.
+  it.todo('L4 Bhaiya Bhabhi set says what the bhabhi piece actually is');
 });

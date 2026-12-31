@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: combo product with personalisation (DES-R3)</title>
+<!-- DES-R3 part B, CAT-4, CAT-5. Prices are samples: the three pieces are 500, 200 and 150 alone; the combo has its own price of 799. PROPOSAL until approved. All data is sample data. Nothing is sticky. -->
+<style>
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
+
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
+
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
+
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
+
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
+
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
+
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
+
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+
+.ref{border-top:3px solid var(--mustard);border-bottom:3px solid var(--mustard);padding:var(--s4) 0;text-align:center}
+.ref .muted{display:block}
+.ref .num{display:block;font:700 1.875rem/1.2 var(--font-display);color:var(--umber)}
+.amount{font:700 2rem/1.2 var(--font-display);color:var(--umber)}
+.copy{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);padding:var(--s3) 0;border-bottom:1px solid var(--sand)}
+.copy>span{display:block;min-width:0}
+.copy span span{display:block}
+.copy b{display:block;color:var(--umber);user-select:all}
+.copy .btn{width:auto;flex:none;margin-left:auto}
+.qr{aspect-ratio:1/1;width:100%;max-width:240px;margin:0 auto;border:1.5px dashed var(--muted);background:var(--sand);border-radius:var(--radius);display:grid;place-items:center;text-align:center;padding:var(--s4);font-weight:600}
+details.alt>summary{display:flex;align-items:center;justify-content:center;text-align:center;min-height:48px;border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);cursor:pointer;list-style:none;padding:var(--s2)}
+details.alt .qr{margin-top:var(--s3)}
+.steps{padding-left:var(--s5)}
+.steps li+li{margin-top:var(--s2)}
+.col{max-width:480px;margin:0 auto}
+.desk{display:grid;gap:var(--s5)}
+@media (min-width:1024px){.states .wide{grid-column:span 2}.desk{grid-template-columns:240px minmax(0,1fr);align-items:start}}
+.lbl{font-weight:600;color:var(--umber)}.ph{overflow-wrap:anywhere;min-width:0;overflow:hidden}.site-footer .groups{grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr))}.site-footer .groups>div{min-width:0}
+.lede{margin-top:var(--s2)}
+.col .block .steps{padding-left:var(--s5)}
+.file{position:relative;display:flex;align-items:center;justify-content:center;min-height:48px;padding:var(--s2) var(--s4);border:2px solid var(--umber);border-radius:var(--radius);font-weight:600;color:var(--umber);text-align:center}
+.file input{position:absolute;inset:0;width:100%;height:100%;opacity:0;cursor:pointer;font-size:1rem}
+.file:focus-within{outline:3px solid var(--umber);outline-offset:2px}
+.photos{list-style:none}
+.photo{display:grid;grid-template-columns:56px minmax(0,1fr);gap:var(--s3);padding:var(--s3) 0;border-bottom:1px solid var(--sand);align-items:start}
+.photo>div:last-child{min-width:0}
+.photo .row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 var(--s2)}
+.photo .row b{font-weight:600;color:var(--umber)}
+.photo .btn{margin-top:var(--s2)}
+.bar--busy i{width:40%}
+@media (prefers-reduced-motion:no-preference){.bar--busy i{animation:slide 1.2s linear infinite}@keyframes slide{from{transform:translateX(-100%)}to{transform:translateX(250%)}}}fieldset{border:0;margin:0;padding:0;min-width:0}
+legend{font-weight:600;color:var(--umber);padding:0;margin-bottom:var(--s1)}
+.check input[type=radio]::before{border-radius:50%}
+.check input[type=radio]:checked::before{content:"";background:var(--umber);box-shadow:inset 0 0 0 4px var(--ivory)}
+.has-error .check input::before{border-width:3px}.hero{max-width:520px;margin-bottom:var(--s4)}@media (min-width:1024px){.pdp2{display:grid;grid-template-columns:minmax(0,520px) minmax(0,1fr);gap:var(--s7);align-items:start}}
+</style>
+</head>
+<body>
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: combo with two personalisation fields (sample data)</p>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><details><summary class="hdr-btn">Menu</summary><nav class="menu-panel" aria-label="Main"><a href="#">Shop</a><a href="#">Custom orders</a><a href="#">About</a><a href="#">Contact</a></nav></details><a class="hdr-btn" href="#" aria-label="Cart, 0 items">Cart 0</a></div></header>
+<main class="wrap">
+<article class="pdp2" style="margin-top:var(--s4)"><div class="hero"><div class="ph">Combo photo<br>all three pieces together</div></div><div class="stack"><h1>Sample combo</h1><p>Sample description of the combo.</p><p class="price">&#8377;799</p><p class="muted">Made to order. Delivery and packing &#8377;89 per order, free from &#8377;599 after any offer.</p><div class="block"><h2>What is inside</h2><ul class="photos"><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece A</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece A</a></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece B</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece B</a></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece C</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece C</a></div></li></ul></div><div class="block"><form method="post" action="#" novalidate class="stack"><h2>Make it yours</h2><div class="field"><label for="p-i">Initials</label><span class="hint" id="p-i-h">Up to 3 letters. Check the spelling; we stitch exactly this.</span><input class="input" id="p-i" aria-describedby="p-i-h" maxlength="3" autocapitalize="characters" autocomplete="off" enterkeyhint="done" type="text" value=""></div><fieldset class="field"><legend>Thread colour</legend><label class="check"><input type="radio" name="p-c" id="p-c-0"><span>Sample colour 1</span></label><label class="check"><input type="radio" name="p-c" id="p-c-1"><span>Sample colour 2</span></label><label class="check"><input type="radio" name="p-c" id="p-c-2"><span>Sample colour 3</span></label></fieldset><div class="field"><span class="lbl">Quantity</span><div class="stepper" role="group" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div></div><button class="btn" type="submit">Add to cart</button><p class="muted">You see the final total before you place the order.</p></form></div></div></article>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: errors (focus goes to the first one)"><p class="cap">State 2: errors (focus goes to the first one)</p><form method="post" action="#" novalidate class="stack"><div class="field has-error"><label for="s2-i">Initials</label><span class="hint" id="s2-i-h">Up to 3 letters. Check the spelling; we stitch exactly this.</span><input class="input" id="s2-i" aria-describedby="s2-i-h s2-i-e" aria-invalid="true" maxlength="3" autocapitalize="characters" autocomplete="off" enterkeyhint="done" type="text" value=""><span class="err" id="s2-i-e"><span class="ic" aria-hidden="true">!</span><span>Enter the initials.</span></span></div><fieldset class="field has-error" aria-describedby="s2-c-e"><legend>Thread colour</legend><label class="check"><input type="radio" name="s2-c" id="s2-c-0"><span>Sample colour 1</span></label><label class="check"><input type="radio" name="s2-c" id="s2-c-1"><span>Sample colour 2</span></label><label class="check"><input type="radio" name="s2-c" id="s2-c-2"><span>Sample colour 3</span></label><span class="err" id="s2-c-e"><span class="ic" aria-hidden="true">!</span><span>Choose a thread colour.</span></span></fieldset><button class="btn" type="submit">Add to cart</button></form></section>
+<section class="state" aria-label="State 3: initials with a character we cannot stitch"><p class="cap">State 3: initials with a character we cannot stitch</p><form method="post" action="#" novalidate class="stack"><div class="field has-error"><label for="s3-i">Initials</label><input class="input" id="s3-i" aria-describedby="s3-i-e" aria-invalid="true" maxlength="3" type="text" value="A1&amp;"><span class="err" id="s3-i-e"><span class="ic" aria-hidden="true">!</span><span>Use letters only.</span></span></div><button class="btn" type="submit">Add to cart</button></form></section>
+<section class="state" aria-label="State 4: added to the cart"><p class="cap">State 4: added to the cart</p><form method="post" action="#" novalidate class="stack"><div class="field"><label for="s4-i">Initials</label><span class="hint" id="s4-i-h">Up to 3 letters. Check the spelling; we stitch exactly this.</span><input class="input" id="s4-i" aria-describedby="s4-i-h" maxlength="3" autocapitalize="characters" autocomplete="off" enterkeyhint="done" type="text" value="AB"></div><fieldset class="field"><legend>Thread colour</legend><label class="check"><input type="radio" name="s4-c" id="s4-c-0" checked><span>Sample colour 1</span></label><label class="check"><input type="radio" name="s4-c" id="s4-c-1"><span>Sample colour 2</span></label><label class="check"><input type="radio" name="s4-c" id="s4-c-2"><span>Sample colour 3</span></label></fieldset></form><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Added to your cart. Initials AB, Sample colour 1.</span></p><a class="btn" href="#">View cart</a><button class="btn btn--secondary" type="button">Add another with different initials</button></section>
+<section class="state" aria-label="State 5: one piece inside is sold out"><p class="cap">State 5: one piece inside is sold out</p><h2>What is inside</h2><ul class="photos"><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece A</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece A</a></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece B</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece B</a><span class="err"><span class="ic" aria-hidden="true">!</span><span>Sold out</span></span></div></li><li class="photo"><div class="ph">Photo</div><div><div class="row"><b>Sample piece C</b><span class="muted">1 piece</span></div><a class="link-btn" href="#">See sample piece C</a></div></li></ul><p class="price">&#8377;799</p><button class="btn" type="button" disabled>Add to cart</button><p>This combo is sold out because one piece in it is.</p><a class="btn btn--secondary" href="#">Tell me when it is back</a><p class="muted">Opens WhatsApp with a message already written. We keep no list on the site.</p></section>
+<section class="state" aria-label="State 6: combo with no personalisation"><p class="cap">State 6: combo with no personalisation</p><p class="price">&#8377;799</p><p class="muted">Made to order. Delivery and packing &#8377;89 per order, free from &#8377;599 after any offer.</p><div class="field"><span class="lbl">Quantity</span><div class="stepper" role="group" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div></div><button class="btn" type="button">Add to cart</button></section>
+<section class="state" aria-label="State 7: page still loading, and script off"><p class="cap">State 7: page still loading, and script off</p><button class="btn" type="submit" disabled>Add to cart</button><p class="muted">Getting the page ready.</p><p class="cap">With script off</p><p>To order this, message us on WhatsApp with your initials and colour.</p><a class="btn" href="#">Order on WhatsApp</a></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>Reuse the product page (product-detail.html): gallery, tags, price, facts, quantity stepper. New: ComboContents and the personalisation fieldset inside AddToCart.</li>
+<li>ComboContents comes from includes[] and is static HTML. A combo with no includes and a product with no personalisation render neither block (no empty headings).</li>
+<li>Fields come from the product data: text with maxLength, or choice. Choices are radio rows, not a select, so all are visible. Personalisation applies to every unit on that line; a different set is a second line.</li>
+<li>Show only the combo price. No struck "bought separately" sum and no saving claim unless the owner asks for one with real earlier prices.</li>
+<li>The delivery line reads from settings. "Free from &#8377;599 after any offer" is measured after the offer (K-5): &#8377;799 less 20% is &#8377;639.20, so this sample would ship free if the offer applies. Do not state that on the page; the bag works it out.</li>
+<li>Buttons: "Add to cart", "View cart", "Add another with different initials", "Tell me when it is back".</li>
+<li>Assumption for the lead: a combo is sold out when any included piece is. "Use letters only" is an example of a per-field rule; the product data has no such rule today.</li></ul></div>
+<footer class="site-footer"><div class="groups"><div><h2>Shop</h2><a href="#">All pieces</a><a href="#">Custom orders</a><a href="#">Order status</a></div><div><h2>Tantu Kala</h2><a href="#">About</a><a href="#">Shipping and returns</a><a href="#">Privacy</a><a href="#">Terms</a><a href="#">Contact on WhatsApp</a></div></div><p class="place">Handmade in Delhi and Pune. Tantu Kala</p></footer>
+</body>
+</html>

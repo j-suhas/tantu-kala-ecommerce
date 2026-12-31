@@ -7,7 +7,7 @@
 import { existsSync, readdirSync, readFileSync, realpathSync, statSync } from 'node:fs';
 import { join } from 'node:path';
 import { pathToFileURL } from 'node:url';
-import { redirects as defaultRedirects } from '../../src/config/redirects.mjs';
+import { parseRedirects } from '../../src/lib/redirects.mjs';
 
 export const TITLE_MAX = 60; // the standard says "about 60": longer is a warn
 export const DESCRIPTION_MAX = 155; // "about 155": longer is a warn
@@ -221,8 +221,10 @@ function jsonldProblem(text) {
  * @param {{strict?: boolean, allowLocal?: boolean, redirects?: {from: string}[]}} [opts]
  * @returns {{pages: number, findings: {level: 'ERROR'|'WARN', rule: string, file: string, detail: string}[]}}
  */
-export function lintSite(dir, { strict = false, allowLocal = false, redirects = defaultRedirects } = {}) {
+export function lintSite(dir, { strict = false, allowLocal = false, redirects } = {}) {
   const files = new Set(listFiles(dir));
+  // Only what the built site holds: a rule that never reached _redirects there redirects nobody.
+  redirects ??= files.has('/_redirects') ? parseRedirects(readFileSync(join(dir, '_redirects'), 'utf8')) : [];
   const redirectFroms = new Set(redirects.map((r) => r.from));
   const findings = [];
   const add = (level, rule, file, detail = '') => findings.push({ level, rule, file, detail });

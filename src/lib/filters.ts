@@ -32,13 +32,16 @@ function byNewest(a: ProductSummary, b: ProductSummary): number {
   return a.addedOn ? -1 : b.addedOn ? 1 : 0;
 }
 
-/** Returns a new array. Sold-out last in every sort (D-50); ties keep featured order. */
+/**
+ * Returns a new array. Sold-out last in every sort (D-50); ties keep featured order. "Featured" puts
+ * the season first when the list carries `seasonRank` (`src/lib/season.ts`).
+ */
 export function sortProducts(list: ProductSummary[], sort: Sort): ProductSummary[] {
   const key = (a: ProductSummary, b: ProductSummary): number => {
     if (sort === 'price-asc') return a.payable - b.payable;
     if (sort === 'price-desc') return b.payable - a.payable;
     if (sort === 'new') return byNewest(a, b);
-    return 0;
+    return (a.seasonRank ?? 0) - (b.seasonRank ?? 0);
   };
   return [...list].sort(
     (a, b) => Number(soldOut(a)) - Number(soldOut(b)) || key(a, b) || a.featured - b.featured,

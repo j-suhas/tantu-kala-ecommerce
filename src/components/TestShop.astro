@@ -1,0 +1,6 @@
+---
+// The first line of every page of a preview (preview.ts). It cannot be closed. The style stands on the element: a style
+// block would also reach the live site.
+import { NOT_REAL, TEST_SHOP } from './preview';
+---
+{import.meta.env.PUBLIC_PREVIEW === '1' && <p data-testid="test-shop" style="margin:0;padding:var(--s2) var(--s3);background:var(--umber);color:var(--ivory);font-weight:600;text-align:center">{TEST_SHOP}. {NOT_REAL}</p>}

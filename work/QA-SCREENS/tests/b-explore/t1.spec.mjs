@@ -1,0 +1,22 @@
+import { expect, test } from '@playwright/test';
+import { closeNetwork, fill, openBag, id, server, settled, translate, SHOTS, rupees } from './kit.mjs';
+test.beforeEach(({ page }) => closeNetwork(page));
+test('translated page: quantity changes', async ({ page }, info) => {
+  const errs = []; page.on('pageerror', (e) => errs.push(String(e)));
+  const sent = await server(page, {});
+  await openBag(page, [{ slug: 'full-500', qty: 1 }]);
+  await fill(page);
+  await settled(page);
+  console.log('translated', await translate(page));
+  const say = async (w) => console.log(info.project.name, w, 'button:', await id(page, 'place-order').innerText().catch(() => 'none'), '| total:', await id(page, 'sum-total').innerText().catch(() => 'none'), '| errs', errs.length, errs[0] ?? '');
+  await say('before');
+  await page.getByRole('button', { name: 'One more' }).click();
+  await settled(page); await say('2 pieces');
+  await id(page, 'gift-wrap').check(); await settled(page); await say('wrap');
+  await page.screenshot({ path: `${SHOTS}/tr-${info.project.name}.png` });
+  await id(page, 'place-order').click();
+  await page.waitForTimeout(1500);
+  console.log('sent', JSON.stringify(sent.create.map((b) => b.payload.clientTotals)));
+  console.log('screen', (await page.locator('#checkout').innerText()).slice(0, 900).replace(/\n+/g, ' / '));
+  console.log('errs', errs);
+});

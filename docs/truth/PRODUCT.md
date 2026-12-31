@@ -38,6 +38,7 @@ Approved by Suhas 29 Oct 2026 (D-87) · facts from `docs/v2/DECISIONS-LOG.md` (v
   (D-01, D-31). Add a product = one JSON entry + image file(s).
 - Never invent: prices, delivery times, reviews, ratings, stock levels, customer quotes, numbers.
 - Product photos: the piece in each photo is real and untouched; an AI tool makes only the background and lighting, and the policies say so, never the picture (D-101, D-107). No stock images.
+- Scenes made with AI: allowed as home page atmosphere only. Never as a product photo, never with a finished piece or a maker in them (D-143).
 - Nothing is posted, sent or published by an agent; Suhas approves public content (D-52).
 
 ## Current goal

@@ -1,0 +1,65 @@
+---
+// The custom order request (REQ-1, REQ-2, mockup custom-order.html) and the bulk request (REQ-3, mockup bulk-order.html).
+// What stands in #request shows before the script runs: a button that cannot be tapped and a way to WhatsApp, so no name
+// or phone can end up in the address (R-25).
+import StoreLayout from '../../layouts/StoreLayout.astro';
+import { whatsappLink } from '../../lib/whatsapp';
+import { askFor } from './bulk';
+import { bulkPieces } from './pieces';
+import { formMessage } from './request';
+
+const { bulk } = Astro.props as { bulk: boolean };
+const words = bulk
+  ? {
+      title: 'Bulk and corporate gifts',
+      description: 'Ask for a quote for handmade gifts for a wedding, an office or an event. You pay nothing now.',
+      heading: 'Gifts in bulk',
+      lede: 'For weddings, offices and events. We price the whole order by hand and you pay nothing now.',
+      send: 'Ask for a quote',
+      without: 'This form needs JavaScript. Message us on WhatsApp with the pieces, how many, and your photos.',
+      whatsapp: 'Ask for a quote on WhatsApp',
+      ask: whatsappLink(askFor({}, 0, {})),
+    }
+  : {
+      title: 'Custom order',
+      description: 'Ask for a piece made for you in crochet, macramé or pipe cleaner. Send your idea and photos. You pay nothing now.',
+      heading: 'Tell us what you have in mind',
+      lede: 'A request for a quote, for a piece in crochet, macramé or pipe cleaner. You pay nothing now.',
+      send: 'Send request',
+      without: 'This form needs JavaScript. Message us on WhatsApp with your idea and photos.',
+      whatsapp: 'Send my idea on WhatsApp',
+      ask: whatsappLink(formMessage({}, 0)),
+    };
+---
+<StoreLayout title={words.title} description={words.description} crumbs={[{ label: 'Home', href: '/' }, { label: words.title }]}>
+  <div class="wrap rq-page" id="request-page">
+    <div class="rq-intro">
+      <h1>{words.heading}</h1>
+      <p>{words.lede}</p>
+      <h2>How it works</h2>
+      <ol>
+        <li>You send the request. You pay nothing now.</li>
+        <li>We reply on WhatsApp with whether we can make it, and the price.</li>
+        <li>If you say yes, you pay in full in advance. The quote holds for 10 days.</li>
+      </ol>
+    </div>
+    <div id="request" data-pieces={bulk ? JSON.stringify(bulkPieces()) : undefined}>
+      <noscript>
+        <style>.rq-wait { display: none; }</style>
+        <div class="rq-stack">
+          <p>{words.without}</p>
+          <a class="rq-btn" href={words.ask}>{words.whatsapp}</a>
+        </div>
+      </noscript>
+      <form class="rq-stack rq-wait" method="post" data-testid="request-loading">
+        <div class="rq-notice" role="note"><span class="rq-ic" aria-hidden="true">i</span><div><strong>Getting the form ready</strong>This takes a moment.</div></div>
+        <button class="rq-btn" type="submit" disabled>{words.send}</button>
+        <a class="rq-link" href={words.ask}>Not loading? Send it on WhatsApp</a>
+      </form>
+    </div>
+  </div>
+</StoreLayout>
+
+<style>
+  @import '../../styles/request.css';
+</style>

@@ -20,7 +20,7 @@ Implemented by `tk-data` (build scripts, validation), `tk-apps-script` (export +
 | Change                                                                                                   | Path                                                                 | Who                  | Reaches the live site                       |
 | -------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- | -------------------- | ------------------------------------------- |
 | Code, products, images, page text                                                                        | Git: task branch → PR → `v2`/`main` → Cloudflare build               | Agents + owner merge | On merge to `main`                          |
-| Settings (thresholds, fees, offers, size limits, courier templates, campaign dates) and approved reviews | Sheet → **Publish** menu → deploy hook → Cloudflare build pulls them | Owner only           | ~2–4 minutes after Publish (to be measured) |
+| Settings (delivery, fees, offers, cart limits) and approved reviews | Sheet → **Publish** menu → deploy hook → Cloudflare build pulls them | Owner only           | ~2–4 minutes after Publish (to be measured) |
 
 Products stay in Git (D-24) so every product change is reviewed, versioned and covered by the
 "add a product = one JSON entry + images" rule.
@@ -28,36 +28,51 @@ Products stay in Git (D-24) so every product change is reviewed, versioned and c
 ## 3. Build pipeline (`npm run build`)
 
 ```
-1 pull       scripts/pull-site-data.mjs  → POST site.export to Apps Script (build token)
-                                           → src/data/generated/{settings,reviews}.json (git-ignored)
+1 pull       scripts/pull-site-data.mjs  → POST site.export to Apps Script (build token in the body; LLD-05 §3)
+                                           → src/data/generated/site-data.json (git-ignored; pages read it through src/data/site-data.ts)
 2 validate   products + taxonomy (LLD-03 §6) · settings schema (§4) · URL registry (RT-1) · env check
 3 astro build → dist/: pages · /pricing.json · /build.json · feeds · sitemap · _redirects · _headers
 4 post-check SEO lint · island size budgets · "production never points at test API" · no personal data in dist
 ```
 
-- **Any failure stops the build**; the current live site keeps serving (to confirm in CI-2).
-- **Local development and CI tests** never call Apps Script: they use committed sample data
-  (`src/data/fixtures/site-data.sample.json`) so agents never need real data or credentials.
-- `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, productCount }`. The build ID is
-  also stamped on every page and sent with every API call (LLD-05), so the server can detect stale
-  pages (`PRICE_CHANGED`).
+- **A failure stops the build**; the current live site keeps serving (to confirm in CI-2). One exception: when the Sheet does
+  not answer after three tries, the build uses `src/config/settings.mjs` and no reviews, warns, and `/build.json` says `source: fallback`.
+  For `main` this holds only while the live site has nothing from the Sheet: the build then reads the `/build.json` that is
+  online, and goes on only on a 404 or when its `source` is `fallback`, `defaults` or `sample`. `sheet`, another answer or none
+  stops the build, so published prices stay online. The same holds when `BUILD_TOKEN` is missing at Cloudflare.
+  A wrong token, a setting that is not allowed or an unknown field stops it.
+- **What `site.export` gives:** the settings of the last publish that may have reached the site (its snapshot in the Publish
+  log), never the open Settings tab. The script property `LAST_PUBLISHED` names that row and holds a hash of its settings.
+  Only when the row says `Not sent` does the one before it count, proven in the same way. Before the first publish it answers `SERVER`, `retryable: true`, so the build takes the
+  committed settings and no reviews (`source: fallback`). When its row is gone, copied, changed or not allowed any more, it
+  answers `retryable: false`: the build stops, and the site does not go back to older prices. Reviews have no snapshot: every
+  build takes the ones that are approved at that moment.
+- **Which script (R-43):** `main` uses the committed addresses. Any other branch at Cloudflare uses `PREVIEW_API_URL` with
+  `PREVIEW_BUILD_TOKEN`, or no address at all.
+- **Local development and CI builds** have no token, so they never call Apps Script: they use the committed settings
+  (`src/config/settings.mjs`) and no reviews. `SITE_DATA_FIXTURE=1` gives the sample data
+  (`src/data/fixtures/site-data.sample.json`) instead; at Cloudflare it stops the build.
+- `/build.json` = `{ buildId, builtAt, gitSha, settingsVersion, source, productCount }`. The build ID is
+  also stamped on every page and sent with every API call (LLD-05). Another build ID only makes the server
+  read `/pricing.json` again; it never refuses an order by itself. `PRICE_CHANGED` comes from a total that
+  differs.
 
 ## 4. Settings: schema and validation (shared code)
 
 One validator (`src/lib/settings-schema.ts`, pure TS) is used **both** by the build and by Apps
-Script (bundled, D-29), so the owner sees errors in the Sheet before anything is published.
+Script (written again in `.gs`, same test cases; LLD-06 §1), so the owner sees errors in the Sheet before anything is published.
 
 | Key                                       | Rule                                                                                                                             |
 | ----------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `shipping.standard`                       | integer ₹, 0–500 (decided ₹89)                                                                                                   |
-| `shipping.freeAbove`                      | integer ₹, 0–10,000 (IN-06)                                                                                                      |
+| `shipping.freeAbove`                      | integer ₹, 0 (never free) or more than `shipping.standard`, up to 10,000 (IN-06; R-48)                                                                                                      |
 | `giftWrap.fee`                            | integer ₹, 0–500 (IN-07)                                                                                                         |
 | `giftMessage.maxLength`                   | 500 (D-10)                                                                                                                       |
-| `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, pitch < quote (IN-08)                                                                                                  |
-| `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, sorted, no overlaps                                                                      |
+| `cart.bulkPitchQty`, `cart.quoteAboveQty` | integers, each 1–1,000 (the most pieces one order line can hold), pitch < quote (IN-08)                                                                                                  |
+| `offers.auto[]`                           | `{ minGoods, percentOff 1–50, label }`, lowest minimum first, percentage never falling, no overlaps                                                                      |
 | `offers.codes[]`                          | `{ code A–Z0–9 4–16, percentOff? \| freeDelivery?, minGoods?, validFrom?, validUntil? }` — exactly one benefit each; dates valid |
-| `couriers[]`                              | `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
-| `campaigns[]`                             | `{ id, occasion (known slug), start ≤ cutoff ≤ end, capacityUnits?, revenueTarget? }`                                            |
+| `couriers[]`                              | In the Sheet, read by the script itself, **not exported**: `{ name, trackingUrlTemplate containing {number} \| trackingPageUrl }` (OPS-8)                                                   |
+| campaigns                                 | **not in the Sheet and not exported**: `src/config/campaigns.mjs` (L2-1). Revenue targets stay in the Sheet only (R-21); capacity is owned by L2-2, on the server |
 | `upi.vpa`, `upi.payeeName`                | **not in the Sheet** — kept in repo config under CODEOWNERS (T3)                                                                 |
 
 The UPI ID deliberately stays out of the Sheet: changing where money goes must go through a
@@ -65,16 +80,19 @@ reviewed code change, never a spreadsheet edit.
 
 ## 5. Publish (owner, from the Sheet menu)
 
-1. **Publish → Check:** runs the validator on Settings and approved Reviews; shows errors in a
-   sidebar ("Free-delivery threshold must be a whole number").
-2. **Publish → Publish now:** saves a snapshot row in a **Publish log** tab (time, version, JSON
-   snapshot), then POSTs the production deploy hook (URL stored in Script Properties). The test
-   Sheet's menu posts the **preview** branch hook instead, so settings can be tried on the preview
-   site first.
-3. **Live check:** about 3 minutes later the script fetches the site's `/build.json`; when
-   `settingsVersion` matches, the Publish log row shows "Live ✓"; otherwise "Still building / failed —
-   check Cloudflare" and an email to the owner.
-4. **Undo:** "Publish → Restore a previous version" copies a snapshot back into Settings and publishes.
+Plain Google windows, no sidebar (PB-2).
+
+1. **Check:** runs the validator on Settings and approved Reviews and names each mistake with its row.
+2. **Publish:** checks, shows what changes, and after Yes saves a row in the **Publish log** tab (time, version, JSON snapshot,
+   result), then POSTs the deploy hook once: `DEPLOY_HOOK_PRODUCTION` in the live script, `DEPLOY_HOOK_TEST` in the test script,
+   which builds the preview branch, so settings can be tried there first. A script that holds the property of the other one
+   refuses. Not twice within three minutes. A publish that was surely not sent says `Not sent` and is never given to a build.
+3. **Is it live?** (a menu item; no automatic check and no email): fetches the site's `/build.json` and `/pricing.json`. When
+   version, source and settings match the log, the row says `Live`; otherwise a window says what the site shows and what to do.
+4. **Restore settings:** copies a snapshot back into Settings, through the same check. It does not publish; that is the next step.
+
+Orders are checked against `/pricing.json` of the live site (LLD-06 §3). So a publish that is not built yet, or that failed,
+changes nothing for customers.
 
 The site footer and the dashboard show "Last published: <time>" — the answer to "I added it, why
 isn't it on the site?" (CX-4 case 6).
@@ -95,7 +113,8 @@ isn't it on the site?" (CX-4 case 6).
 ## 7. Tests
 
 - Settings validator: valid sample passes; each rule in §4 has a failing case with a readable message.
-- Build: missing/invalid generated data fails the build; fixture mode builds without network.
+- Build: a reply that is not allowed stops the build; without a generated file it uses the committed settings and does not fail;
+  fixture mode builds without network.
 - Publish: Apps Script unit tests with a fake hook (called once, snapshot written, live check states).
 - Release smoke (CI-4): `/build.json` matches the commit and settings version just published.
 

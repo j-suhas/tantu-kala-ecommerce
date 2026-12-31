@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Tantu Kala: home hero (HOME-HERO, D-143)</title>
+<meta name="color-scheme" content="light">
+<!--
+  Home hero with the yarn picture. Layout approved by Suhas (D-143, work/HOME-HERO/brief.md).
+  Plain HTML and CSS, no JS. Header as in mockups/homepage.html; the section after the hero is a stub.
+  Tokens from src/styles/tokens.css. New: --text-hero and --text-lead (from 1024 px).
+  Breakpoints: below 768 phone crop, 768 to 1023 full picture with text below, 1024 up text over the picture.
+-->
+<style>
+@font-face { font-family: 'Fraunces'; font-weight: 300 900; font-display: swap; src: url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2'); }
+@font-face { font-family: 'Karla'; font-weight: 200 800; font-display: swap; src: url('../../../public/fonts/karla-normal-latin.woff2') format('woff2'); }
+:root {
+  --umber: #4d3126; --ivory: #faf3e7; --sand: #ede1cc; --charcoal: #33241e;
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s5: 24px; --s6: 32px; --s7: 48px; --tap: 44px;
+  --radius: 8px; --focus-width: 3px; --focus-offset: 2px;
+  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
+  --font-body: 'Karla', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --text-h1: 2rem; --text-h2: 1.625rem; --text-h3: 1.125rem; --text-body: 1rem;
+  --lh-h1: 1.15; --lh-h2: 1.2; --lh-body: 1.6;
+}
+@media (min-width: 1024px) {
+  :root { --text-h1: 2.5rem; --text-h2: 1.75rem; --text-h3: 1.25rem; --text-hero: 3.25rem; --text-lead: 1.125rem; }
+}
+*, *::before, *::after { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; background: var(--ivory); color: var(--charcoal); font-family: var(--font-body); font-size: var(--text-body); line-height: var(--lh-body); overflow-wrap: anywhere; }
+h1, h2 { margin: 0; font-family: var(--font-display); font-weight: 600; color: var(--umber); }
+h1 { font-size: var(--text-h1); line-height: var(--lh-h1); }
+h2 { font-size: var(--text-h2); line-height: var(--lh-h2); }
+p { margin: 0; }
+img { display: block; max-width: 100%; }
+a:focus-visible, summary:focus-visible { outline: var(--focus-width) solid var(--umber); outline-offset: var(--focus-offset); }
+
+/* header, as in homepage.html */
+.site-header { position: relative; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2); min-height: 64px; padding: var(--s2) var(--s3); background: var(--ivory); border-bottom: 1px solid var(--sand); }
+.logo { display: inline-flex; align-items: center; min-height: var(--tap); font: 600 1.625rem/1 var(--font-display); color: var(--umber); text-decoration: none; white-space: nowrap; }
+.hdr-actions { display: flex; align-items: center; gap: var(--s2); margin-left: auto; }
+.hdr-btn { display: inline-flex; align-items: center; justify-content: center; gap: var(--s2); min-height: var(--tap); min-width: var(--tap); padding: 0 var(--s3); font: 600 var(--text-body)/1 var(--font-body); color: var(--umber); border: 1.5px solid var(--umber); border-radius: var(--radius); background: var(--ivory); list-style: none; }
+.hdr-cart { padding: 0; }
+details.menu > summary::-webkit-details-marker { display: none; }
+.menu-panel { position: absolute; left: 0; right: 0; top: 100%; z-index: 2; background: var(--ivory); border-bottom: 1px solid var(--sand); padding: var(--s3); display: grid; }
+.menu-panel a { display: flex; align-items: center; min-height: 48px; color: var(--charcoal); }
+
+/* ===== hero ===== */
+.hero { padding-bottom: var(--s6); }
+.hero picture, .hero img { display: block; width: 100%; }
+.hero img { height: auto; }
+.hero-text { padding: var(--s5) var(--s4) 0; max-width: 35rem; }
+.hero h1 { overflow-wrap: break-word; text-wrap: balance; }
+.hero p { margin: var(--s3) 0 var(--s5); max-width: 34em; text-wrap: balance; }
+.btn { display: inline-flex; align-items: center; justify-content: center; min-height: 3rem; min-width: var(--tap); padding: 0 var(--s5); font: 600 var(--text-body)/1.2 var(--font-body); border: 2px solid var(--umber); border-radius: var(--radius); background: var(--umber); color: var(--ivory); text-decoration: none; text-align: center; }
+.btn:active { background: var(--charcoal); border-color: var(--charcoal); }
+@media (min-width: 640px) {
+  .hero-text { padding-left: var(--s5); padding-right: var(--s5); }
+}
+@media (min-width: 1024px) {
+  .hero { position: relative; display: flex; align-items: center; min-height: clamp(480px, 37.5vw, 800px); padding-bottom: 0; }
+  .hero picture { position: absolute; inset: 0; height: 100%; }
+  .hero img { width: 100%; height: 100%; object-fit: cover; object-position: 50% 50%; }
+  .hero-text { position: relative; width: 41%; min-width: min-content; max-width: none; padding: var(--s6) 0 var(--s6) max(var(--s5), 6%); }
+  .hero h1 { font-size: var(--text-hero); }
+  .hero p { font-size: var(--text-lead); }
+}
+
+/* stub of the next section, only to judge the join */
+.collections { background: var(--sand); padding: var(--s6) var(--s4) var(--s7); }
+.collections .inner { max-width: 1072px; margin: 0 auto; }
+.collections h2 { margin-bottom: var(--s4); }
+.tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--s3); }
+.tile { background: var(--ivory); border-radius: var(--radius); min-height: 9rem; }
+.tile:first-child { grid-column: 1 / -1; }
+@media (min-width: 640px) { .collections { padding-left: var(--s5); padding-right: var(--s5); } }
+@media (min-width: 768px) {
+  .site-header { padding: var(--s2) var(--s5); }
+  .tiles { grid-template-columns: 1.6fr 1fr 1fr; }
+  .tile:first-child { grid-column: auto; }
+}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <a class="logo" href="#">Tantu Kala</a>
+  <div class="hdr-actions">
+    <details class="menu"><summary class="hdr-btn"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M2 5h16M2 10h16M2 15h16" stroke="currentColor" stroke-width="2" stroke-linecap="round" fill="none"/></svg>Menu</summary>
+      <nav class="menu-panel" aria-label="Main"><a href="#collections">Collections</a><a href="#">Custom orders</a></nav></details>
+    <a class="hdr-btn hdr-cart" href="#" aria-label="Cart"><svg width="20" height="20" viewBox="0 0 20 20" aria-hidden="true"><path d="M4 7h12l-1 10H5L4 7zM7 7V5a3 3 0 016 0v2" stroke="currentColor" stroke-width="1.8" fill="none" stroke-linejoin="round"/></svg></a>
+  </div>
+</header>
+
+<main id="main">
+
+<section class="hero" aria-labelledby="h-hero">
+  <picture>
+    <source media="(min-width: 768px)" type="image/webp" sizes="100vw" width="1672" height="941"
+      srcset="../../../public/images/home/yarn-trio-480.webp 480w, ../../../public/images/home/yarn-trio-768.webp 768w, ../../../public/images/home/yarn-trio-1200.webp 1200w, ../../../public/images/home/yarn-trio-1672.webp 1672w">
+    <source media="(min-width: 768px)" sizes="100vw" width="1672" height="941"
+      srcset="../../../public/images/home/yarn-trio-480.jpg 480w, ../../../public/images/home/yarn-trio-768.jpg 768w, ../../../public/images/home/yarn-trio-1200.jpg 1200w, ../../../public/images/home/yarn-trio-1672.jpg 1672w">
+    <source type="image/webp" sizes="100vw" width="851" height="639"
+      srcset="../../../public/images/home/yarn-trio-phone-480.webp 480w, ../../../public/images/home/yarn-trio-phone-768.webp 768w, ../../../public/images/home/yarn-trio-phone-851.webp 851w">
+    <img src="../../../public/images/home/yarn-trio-phone-768.jpg" sizes="100vw" width="851" height="639"
+      srcset="../../../public/images/home/yarn-trio-phone-480.jpg 480w, ../../../public/images/home/yarn-trio-phone-768.jpg 768w, ../../../public/images/home/yarn-trio-phone-851.jpg 851w"
+      alt="Marigold, red and cream balls of thread with a crochet hook on linen, in soft window light" fetchpriority="high" decoding="async">
+  </picture>
+  <div class="hero-text">
+    <h1 id="h-hero">Art made from threads</h1>
+    <p>Crochet, macramé and pipe-cleaner gifts, made to order. Handmade in Delhi&nbsp;&amp;&nbsp;Pune.</p>
+    <a class="btn" href="#collections">Shop the collections</a>
+  </div>
+</section>
+
+<section class="collections" id="collections" aria-labelledby="h-coll">
+  <div class="inner">
+    <h2 id="h-coll">Shop by collection</h2>
+    <div class="tiles"><div class="tile"></div><div class="tile"></div><div class="tile"></div></div>
+  </div>
+</section>
+
+</main>
+</body>
+</html>

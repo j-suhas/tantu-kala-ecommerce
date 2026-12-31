@@ -1,0 +1,14 @@
+---
+/**
+ * Stands right after `#<app class="co-waits">` and takes its place when the script of that page does not come (checkout.css).
+ * A clock in the stylesheet, because the script that could say so is the one that is missing, and the shop allows no script in
+ * the page itself (scripts/check-csp.mjs). The script of a page takes this and `co-waits` away as soon as
+ * it has drawn the page (`drawInto`), also after that.
+ */
+interface Props { app: string; page?: string; }
+const { app, page } = Astro.props;
+---
+<div class="wrap co-page co-lost" id={`${app}-failed`}>
+  <div class:list={[page, 'co-narrow']} role="alert"><slot /></div>
+</div>
+<noscript><style is:inline>.co-lost { display: none !important; } .co-waits { animation: none !important; }</style></noscript>

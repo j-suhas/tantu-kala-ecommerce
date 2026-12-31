@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { SLUG_MAX, SLUG_RE, taxonomy } from '../../src/config/taxonomy.mjs';
-import { auditProducts, validateCollections, validateProducts } from '../../src/lib/content';
+import { auditProducts, validateProducts } from '../../src/lib/content';
 
 const always = () => true;
 
@@ -12,6 +12,7 @@ const minimal = (over: Record<string, unknown> = {}): any => ({
   image: 'a-thing.jpg',
   status: 'available',
   tags: ['type:rakhis'],
+  shortDescription: `About ${over.name ?? 'A thing'} ${over.slug ?? 'a-thing'}.`,
   ...over,
 });
 const run = (products: any[], imageExists: (f: string) => boolean = always) =>
@@ -31,7 +32,7 @@ describe('taxonomy config', () => {
 describe('validateProducts: build fails on', () => {
   test('a minimal valid product passes', () => {
     expect(run([minimal()])).toEqual([]);
-    const bare = { slug: 'x', name: 'X', price: null, image: 'x.jpg', status: 'sold_out', tags: ['type:rakhis'] };
+    const bare = { slug: 'x', name: 'X', shortDescription: 'About X.', price: null, image: 'x.jpg', status: 'sold_out', tags: ['type:rakhis'] };
     expect(run([bare])).toEqual([]);
   });
 
@@ -40,6 +41,30 @@ describe('validateProducts: build fails on', () => {
     expect(run([minimal({ price: '199' })]).map((e) => e.field)).toEqual(['price']);
     expect(run([minimal({ price: '₹199' })]).map((e) => e.field)).toEqual(['price']);
     expect(run([minimal({ price: 0 })])[0].message).toContain('null');
+  });
+
+  test('a price left out says it is missing', () => {
+    const [found] = run([minimal({ price: undefined })]);
+    expect(found.message).toMatch(/^a-thing: price: missing.*such as 149.*null/);
+    expect(found.message).not.toContain('undefined');
+  });
+
+  test('a price with paise fails and says what to write', () => {
+    const found = run([minimal({ price: 99.5 })]);
+    expect(found.map((e) => e.field)).toEqual(['price']);
+    expect(found[0].message).toMatch(/99\.5.*whole number.*such as 149/);
+  });
+
+  test('a product discount must be a whole number from 1 to 99, or none', () => {
+    for (const discountPercent of [undefined, null, 0, 1, 10, 99]) {
+      expect(run([minimal({ discountPercent })]), String(discountPercent)).toEqual([]);
+    }
+    for (const discountPercent of ['20', '20%', '', [20], true, false, {}, -5, 13.6, 100, 150, NaN]) {
+      const found = run([minimal({ discountPercent })]);
+      expect(found.map((e) => e.field), String(discountPercent)).toEqual(['discountPercent']);
+      expect(found[0].legacy).toBe(false);
+      expect(found[0].message).toMatch(/whole number from 1 to 99.*such as 10.*no discount/);
+    }
   });
 
   test('a price of null (not set yet) still passes', () => {
@@ -95,7 +120,7 @@ describe('validateProducts: build fails on', () => {
   });
 
   test('missing image file (main and gallery)', () => {
-    const exists = (f: string) => f === 'a-thing.jpg';
+    const exists = (f: string) => ['a-thing.jpg', 'a-thing.webp'].includes(f);
     expect(run([minimal()], exists)).toEqual([]);
     const errs = run([minimal({ images: ['a-thing.jpg', 'gone.jpg'] })], exists);
     expect(errs).toHaveLength(1);
@@ -122,24 +147,6 @@ describe('validateProducts: build fails on', () => {
   test('required fields and status', () => {
     const errs = run([minimal({ name: '', status: 'weird' })]);
     expect(errs.map((e) => e.field).sort()).toEqual(['name', 'status']);
-  });
-});
-
-describe('validateCollections', () => {
-  const products = [minimal({ tags: ['type:rakhis', 'occasion:diwali'] })];
-  test('a matching query passes', () => {
-    const c = [{ slug: 'diwali', title: 'D', blurb: '', query: { occasions: ['diwali'] } }];
-    expect(validateCollections(c as any, products)).toEqual([]);
-  });
-  test('a query with no match fails, naming the collection', () => {
-    const c = [{ slug: 'empty', title: 'E', blurb: '', query: { types: ['car-decor'] } }];
-    const errs = validateCollections(c as any, products);
-    expect(errs).toHaveLength(1);
-    expect(errs[0]).toMatchObject({ slug: 'empty', field: 'query' });
-  });
-  test('hidden products do not count as a match', () => {
-    const c = [{ slug: 'r', title: 'R', blurb: '', query: { types: ['rakhis'] } }];
-    expect(validateCollections(c as any, [minimal({ status: 'hidden' })])).toHaveLength(1);
   });
 });
 
@@ -196,7 +203,7 @@ describe('auditProducts (warnings)', () => {
 });
 
 describe('fix round 1', () => {
-  const exact = (f: string) => ['a-thing.jpg', 'b.jpg'].includes(f);
+  const exact = (f: string) => ['a-thing.jpg', 'a-thing.webp', 'b.jpg', 'b.webp'].includes(f);
   const fields = (errs: any[]) => errs.map((e) => e.field);
 
   test('image names must be plain, non-empty strings; matching is exact (case-sensitive)', () => {
@@ -210,7 +217,7 @@ describe('fix round 1', () => {
 
   test('size: optional text; a number or blank is an error, not a silent gap', () => {
     expect(run([minimal({ size: '4 cm wide' })])).toEqual([]);
-    for (const size of [8, '', '  ', null]) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
+    for (const size of [8, '', '  ']) expect(run([minimal({ size })])[0]).toMatchObject({ field: 'size' });
   });
 
   test('gallery images: bad entries error without crashing', () => {

@@ -4,11 +4,29 @@ import { SITE } from '../config/site.mjs';
 /**
  * robots.txt as an endpoint so the Sitemap URL always tracks SITE.url
  * (no hard-coded domain to forget updating at deploy).
+ *
+ * D-57: AI training crawlers are asked to stay away. Search engines, AI search, pages opened for a
+ * person and link previews are allowed by "*" and need no line. The names come from each vendor's own
+ * page (work/SEO-F/handoff.md, 23 Dec 2026). They change, so check there before adding one.
+ * Google-Extended is not in the list (D-145): with it Google would also stop using our pages to
+ * back up answers in the Gemini app. Cloudflare's AI Crawl Control has to say the same as this file.
  */
+const TRAINING = [
+  'GPTBot',
+  'ClaudeBot',
+  'Applebot-Extended',
+  'meta-externalagent',
+  'Amazonbot',
+  'CCBot',
+];
+
 export const GET: APIRoute = () => {
   const body = [
+    ...TRAINING.map((bot) => `User-agent: ${bot}`),
+    'Disallow: /',
+    '',
     'User-agent: *',
-    'Allow: /',
+    import.meta.env.PUBLIC_PREVIEW === '1' ? 'Disallow: /' : 'Allow: /', // a preview is not for search engines
     '',
     `Sitemap: ${new URL('/sitemap-index.xml', SITE.url).href}`,
     '',

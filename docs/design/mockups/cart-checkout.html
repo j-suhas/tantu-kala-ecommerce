@@ -1,1064 +1,184 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Tantu Kala — Cart &amp; Checkout Mockup</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,wght@0,400;0,600;0,700;1,400&family=Karla:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Tantu Kala: bag and checkout (DES-R3)</title>
+<!-- DES-R3 part A, LLD-04 section 4. PROPOSAL until approved. Pieces, prices and codes are samples. Fees are launch defaults: delivery 89, free from 599, wrap 30. Nothing is sticky. -->
 <style>
-  :root {
-    --umber: #4D3126;
-    --terracotta: #B5603A;
-    --mustard: #C99A44;
-    --warm-ivory: #FAF3E7;
-    --clay-sand: #EDE1CC;
-    --charcoal-umber: #33241E;
-    --sage: #6B7A5E;
-    --rosewood: #6E2E33;
-    --font-display: 'Fraunces', Georgia, serif;
-    --font-body: 'Karla', system-ui, sans-serif;
-  }
+@font-face{font-family:'Fraunces';src:url('../../../public/fonts/fraunces-normal-latin.woff2') format('woff2');font-weight:100 900;font-display:swap}
+@font-face{font-family:'Karla';src:url('../../../public/fonts/karla-normal-latin.woff2') format('woff2');font-weight:200 800;font-display:swap}
+:root{--umber:#4d3126;--terracotta:#b5603a;--mustard:#c99a44;--ivory:#faf3e7;--sand:#ede1cc;--charcoal:#33241e;--sage:#6b7a5e;--rosewood:#6e2e33;--muted:#6f6053;--text-terracotta:#9a4d2c;--text-sage:#56634a;
+--s1:4px;--s2:8px;--s3:12px;--s4:16px;--s5:24px;--s6:32px;--s7:48px;--tap:44px;--radius:8px;--radius-pill:999px;
+--font-display:'Fraunces',Georgia,system-ui,serif;--font-body:'Karla',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif}
+*,*::before,*::after{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+body{margin:0;background:var(--ivory);color:var(--charcoal);font:400 1rem/1.6 var(--font-body);overflow-wrap:break-word}
+h1,h2,h3{margin:0;font-weight:600;color:var(--umber)}
+h1,h2{font-family:var(--font-display)}
+h1{font-size:2rem;line-height:1.15}h2{font-size:1.375rem;line-height:1.25}h3{font-size:1.125rem;line-height:1.3}
+p{margin:0}ul,ol{margin:0;padding:0}
+a{color:var(--text-terracotta)}
+a:focus-visible,button:focus-visible,summary:focus-visible,input:focus-visible,textarea:focus-visible{outline:3px solid var(--umber);outline-offset:2px}
+.fest-band a:focus-visible{outline-color:var(--ivory)}
+.wrap{max-width:1040px;margin:0 auto;padding:0 var(--s4)}
+.stack>*+*{margin-top:var(--s3)}
+.muted{color:var(--muted);font-size:.875rem}
+.owner{font-weight:700;font-size:.875em}
 
-  * { box-sizing: border-box; }
+.announce{background:var(--umber);color:var(--ivory);text-align:center;font-size:.875rem;font-weight:600;padding:var(--s2) var(--s4)}
+.site-header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s1) var(--s2);min-height:64px;padding:var(--s2) var(--s3);border-bottom:1px solid var(--sand);position:relative}
+.logo{display:inline-flex;align-items:center;min-height:var(--tap);font:600 1.625rem/1.1 var(--font-display);color:var(--umber);text-decoration:none}
+.hdr-actions{display:flex;gap:var(--s2)}
+.hdr-btn{display:inline-flex;align-items:center;justify-content:center;gap:var(--s2);min-height:var(--tap);min-width:var(--tap);padding:0 var(--s3);font:600 1rem/1 var(--font-body);color:var(--umber);border:1.5px solid var(--umber);border-radius:var(--radius);background:var(--ivory);text-decoration:none;cursor:pointer;list-style:none}
+summary::-webkit-details-marker{display:none}
+.menu-panel{position:absolute;left:0;right:0;top:100%;z-index:2;background:var(--ivory);border-bottom:1px solid var(--muted);padding:var(--s3);display:grid;gap:var(--s2)}
+.menu-panel a{display:flex;align-items:center;min-height:48px;padding:0 var(--s3);background:var(--sand);border-radius:var(--radius);color:var(--charcoal);text-decoration:none}
+.site-footer{background:var(--sand);border-top:3px solid var(--mustard);padding:var(--s5) var(--s4);margin-top:var(--s7)}
+.site-footer .groups{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:var(--s4);max-width:1008px;margin:0 auto}
+.site-footer h2{font:700 .875rem/1.4 var(--font-body)}
+.site-footer a{display:flex;align-items:center;min-height:var(--tap);color:var(--charcoal);text-underline-offset:3px}
+.site-footer .place{max-width:1008px;margin:var(--s4) auto 0;padding-top:var(--s3);border-top:1px solid var(--muted);font-size:.875rem}
 
-  html { scroll-behavior: smooth; }
+.btn{display:flex;width:100%;align-items:center;justify-content:center;gap:var(--s2);min-height:48px;padding:var(--s2) var(--s4);font:600 1rem/1.25 var(--font-body);text-align:center;text-decoration:none;border:2px solid var(--umber);border-radius:var(--radius);background:var(--umber);color:var(--ivory);cursor:pointer}
+.btn--secondary{background:var(--ivory);color:var(--umber)}
+.btn[disabled]{background:var(--sand);border:2px dashed var(--muted);color:var(--muted);cursor:not-allowed}
+.btn[aria-busy="true"]{cursor:progress}
+.btn--inline{width:auto;display:inline-flex}
+.link-btn{display:inline-flex;align-items:center;min-height:var(--tap);min-width:var(--tap);padding:0 var(--s1);font:600 1rem/1.25 var(--font-body);color:var(--text-terracotta);text-decoration:underline;text-underline-offset:3px;background:none;border:0;cursor:pointer}
+.spin{width:16px;height:16px;flex:none;border-radius:50%;border:2.5px solid currentColor;border-top-color:transparent}
+@media (prefers-reduced-motion:no-preference){.spin{animation:spin .9s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}}
 
-  body {
-    margin: 0;
-    background: var(--warm-ivory);
-    color: var(--charcoal-umber);
-    font-family: var(--font-body);
-    line-height: 1.6;
-  }
+.field{display:grid;grid-template-columns:minmax(0,1fr);gap:var(--s1);min-width:0}
+.field label{font-weight:600;color:var(--umber)}
+.opt{font-weight:400;color:var(--muted)}
+.hint{font-size:.875rem;color:var(--muted)}
+.input{width:100%;min-width:0;min-height:48px;padding:10px var(--s3);font:400 1rem/1.4 var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius)}
+textarea.input{min-height:96px;resize:vertical}
+.input:focus{border-color:var(--umber)}
+.has-error .input{border:3px solid var(--umber)}
+.err{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:700;color:var(--umber)}
+.ok{display:flex;gap:var(--s2);align-items:flex-start;font-size:.875rem;font-weight:600;color:var(--text-sage)}
+.ic{flex:none;width:20px;height:20px;border-radius:50%;background:var(--umber);color:var(--ivory);font:700 12px/20px var(--font-body);text-align:center}
+.notice{display:flex;gap:var(--s3);padding:var(--s3) var(--s4);border-radius:var(--radius);border:1.5px solid var(--umber);background:var(--sand)}
+.notice>div{min-width:0}
+.notice strong{display:block;color:var(--umber)}
+.notice--problem{background:var(--ivory);border-width:3px}
+.notice .ic{margin-top:2px}
 
-  a { color: inherit; text-decoration: none; }
-  img { max-width: 100%; display: block; }
-  button { font-family: var(--font-body); cursor: pointer; }
+.ph{aspect-ratio:1/1;width:100%;align-self:start;background:var(--sand);border:1.5px dashed var(--muted);border-radius:var(--radius);display:grid;place-items:center;text-align:center;font-size:.75rem;font-weight:600;line-height:1.3;padding:var(--s1)}
 
-  .wrap {
-    max-width: 1120px;
-    margin: 0 auto;
-    padding: 0 20px;
-  }
+.lines{list-style:none}
+.line{display:grid;grid-template-columns:72px minmax(0,1fr);gap:var(--s3);padding:var(--s4) 0;border-bottom:1px solid var(--sand)}
+.line>div{min-width:0}
+.line .top{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s2)}
+.line .name{font-weight:600;color:var(--umber)}
+.price{font:700 1.125rem/1.3 var(--font-display);color:var(--text-terracotta)}
+.line .controls{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:var(--s2);margin-top:var(--s2)}
+.stepper{display:inline-flex;align-items:center;gap:var(--s2)}
+.step-btn{width:var(--tap);height:var(--tap);font:600 1.375rem/1 var(--font-body);color:var(--umber);background:var(--ivory);border:1.5px solid var(--umber);border-radius:var(--radius);padding:0;cursor:pointer}
+.step-btn[disabled]{background:var(--sand);border:1.5px dashed var(--muted);color:var(--muted)}
+.step-val{width:52px;min-height:var(--tap);text-align:center;font:600 1rem var(--font-body);color:var(--charcoal);background:var(--ivory);border:1.5px solid var(--muted);border-radius:var(--radius);padding:0}
+.line.is-out .ph{color:var(--muted)}
+.line.is-out .price{color:var(--muted);font:600 .875rem/1.6 var(--font-body)}
 
-  .eyebrow {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 12px;
-    letter-spacing: 0.12em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    margin: 0 0 10px;
-  }
+.block{padding-top:var(--s6)}
+.block>*+*{margin-top:var(--s3)}
+.code-row{display:flex;flex-wrap:wrap;gap:var(--s2)}
+.code-row .input{flex:1 1 9rem;width:auto}
+.code-row .btn{width:auto;flex:0 1 auto;min-width:0;max-width:100%}
+.bar{height:8px;border-radius:var(--radius-pill);background:var(--sand);border:1px solid var(--muted);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--text-sage)}
+.check{display:flex;gap:var(--s2);align-items:center;min-height:48px;cursor:pointer;font-weight:600;color:var(--umber)}
+.check input{appearance:none;-webkit-appearance:none;flex:none;width:44px;height:44px;margin:0;display:grid;place-items:center;background:none;border:0;border-radius:var(--radius);cursor:pointer}
+.check input::before{content:"";width:24px;height:24px;border:2px solid var(--umber);border-radius:4px;font:700 14px/20px var(--font-body);text-align:center;color:var(--ivory)}
+.check input:checked::before{content:"\2713";background:var(--umber)}
+.count-line{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);font-size:.875rem;color:var(--muted)}
+.count-line span:last-child{margin-left:auto}
+.sum{background:var(--sand);border-radius:var(--radius);padding:var(--s4)}
+.sum>*+*{margin-top:var(--s3)}
+.sum dl{margin:0}
+.sum dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:0 var(--s3);padding:var(--s1) 0}
+.sum dt{flex:1 1 8rem;min-width:0}
+.sum dd{margin:0 0 0 auto;white-space:nowrap}
+.sum .total{border-top:1px solid var(--muted);margin-top:var(--s2);padding-top:var(--s3);font:700 1.25rem/1.3 var(--font-display);color:var(--umber)}
+.sum .total dt{flex-basis:auto}
+.pair{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,8rem),1fr));gap:var(--s3)}
 
-  /* ---------- Placeholder photography blocks (same pattern as homepage) ---------- */
-  .photo-placeholder {
-    position: relative;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-  .photo-placeholder::after {
-    content: attr(data-label);
-    white-space: pre-line;
-    text-align: center;
-    font-family: var(--font-body);
-    font-size: 11.5px;
-    line-height: 1.5;
-    letter-spacing: 0.02em;
-    padding: 8px 10px;
-    max-width: 90%;
-  }
-  .photo-lifestyle {
-    background: linear-gradient(150deg, #E7C9A8 0%, #D9A876 45%, #B5603A 100%);
-  }
-  .photo-lifestyle::after {
-    color: #fff;
-    text-shadow: 0 1px 6px rgba(51, 24, 14, 0.35);
-    font-weight: 500;
-  }
-  .photo-studio {
-    background: linear-gradient(155deg, #F7EFE1 0%, #EDE1CC 55%, #E3D5B8 100%);
-  }
-  .photo-studio::after {
-    color: #9c8a76;
-  }
-
-  section { padding: 40px 0; }
-
-  h1, h2, h3 { font-family: var(--font-display); color: var(--umber); margin: 0; }
-
-  /* ---------- Top bar (same structure as homepage) ---------- */
-  .topbar {
-    background: var(--warm-ivory);
-    border-bottom: 1px solid var(--clay-sand);
-    position: sticky;
-    top: 0;
-    z-index: 20;
-  }
-  .topbar-inner {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 16px 20px;
-    flex-wrap: wrap;
-  }
-  .logo {
-    font-family: var(--font-display);
-    font-weight: 600;
-    font-size: 22px;
-    color: var(--umber);
-    letter-spacing: -0.01em;
-  }
-  .logo .lw { display: inline-block; transition: transform 0.2s ease; }
-  .logo:hover .lw:first-child { transform: translateY(-2px) rotate(-2deg); }
-  .logo:hover .lw:last-child { transform: translateY(2px) rotate(2deg); }
-  .top-nav {
-    display: flex;
-    gap: 20px;
-    flex-wrap: wrap;
-    font-size: 14px;
-    font-weight: 500;
-  }
-  .top-nav a { color: var(--charcoal-umber); }
-  .top-nav a:hover { color: var(--terracotta); }
-  .top-actions {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    font-size: 13px;
-  }
-  .icon-btn {
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    padding: 7px 14px;
-    font-weight: 600;
-    background: #fff;
-  }
-  .icon-btn.active {
-    background: var(--umber);
-    color: var(--warm-ivory);
-    border-color: var(--umber);
-  }
-
-  .btn {
-    display: inline-block;
-    font-family: var(--font-body);
-    font-size: 14.5px;
-    font-weight: 600;
-    padding: 13px 24px;
-    border-radius: 999px;
-    border: 1px solid transparent;
-    cursor: pointer;
-    text-align: center;
-  }
-  .btn-primary { background: var(--umber); color: var(--warm-ivory); }
-  .btn-secondary { background: transparent; border-color: var(--umber); color: var(--umber); }
-  .btn-rosewood { background: var(--rosewood); color: #fff; }
-  .btn-sage { background: var(--sage); color: #fff; }
-  .btn-block { display: block; width: 100%; }
-  .btn[disabled] { opacity: 0.45; cursor: not-allowed; }
-
-  /* ---------- Page header ---------- */
-  .page-header { padding: 32px 0 8px; }
-  .page-header h1 {
-    font-weight: 600;
-    font-size: clamp(28px, 5vw, 38px);
-    margin-bottom: 6px;
-  }
-  .page-header p {
-    font-size: 14.5px;
-    color: #7a6a5f;
-    margin: 0;
-  }
-
-  /* ---------- Step divider ---------- */
-  .step-divider {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    margin: 48px 0 24px;
-  }
-  .step-divider .step-label {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 12.5px;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: var(--umber);
-    background: var(--clay-sand);
-    padding: 7px 14px;
-    border-radius: 999px;
-    white-space: nowrap;
-  }
-  .step-divider .step-note {
-    font-size: 12.5px;
-    color: #7a6a5f;
-  }
-  .step-divider::after {
-    content: "";
-    flex: 1 1 auto;
-    height: 1px;
-    background: var(--clay-sand);
-  }
-
-  /* ---------- Layout: cart + summary ---------- */
-  .checkout-layout {
-    display: flex;
-    gap: 28px;
-    align-items: flex-start;
-    flex-wrap: wrap;
-  }
-  .checkout-main { flex: 1 1 480px; min-width: 0; }
-  .checkout-aside { flex: 0 1 340px; min-width: 280px; position: sticky; top: 90px; }
-
-  .card {
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 16px;
-    padding: 20px;
-  }
-  .card + .card { margin-top: 18px; }
-  .card h2 {
-    font-weight: 600;
-    font-size: 19px;
-    margin-bottom: 4px;
-  }
-  .card .card-sub {
-    font-size: 13px;
-    color: #7a6a5f;
-    margin: 0 0 16px;
-  }
-
-  /* ---------- Cart line items ---------- */
-  .cart-item {
-    display: flex;
-    gap: 14px;
-    padding: 16px 0;
-    border-bottom: 1px solid var(--clay-sand);
-  }
-  .cart-item:last-child { border-bottom: none; padding-bottom: 4px; }
-  .cart-item:first-child { padding-top: 4px; }
-  .cart-item-thumb {
-    flex: 0 0 auto;
-    width: 76px;
-    height: 76px;
-    border-radius: 10px;
-  }
-  .cart-item-thumb .photo-placeholder::after { font-size: 9px; padding: 4px; }
-  .cart-item-info { flex: 1 1 auto; min-width: 0; }
-  .item-tag {
-    display: inline-block;
-    font-size: 10px;
-    font-weight: 600;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--rosewood);
-    background: #F3E4D8;
-    padding: 3px 8px;
-    border-radius: 5px;
-    margin-bottom: 6px;
-  }
-  .cart-item-name {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 14.5px;
-    color: var(--charcoal-umber);
-    margin: 0 0 4px;
-  }
-  .cart-item-unit {
-    font-size: 12.5px;
-    color: #7a6a5f;
-    margin: 0 0 8px;
-  }
-  .item-note-toggle {
-    display: inline-block;
-    font-size: 12px;
-    font-weight: 600;
-    color: var(--sage);
-    border-bottom: 1px dashed var(--sage);
-    line-height: 1.3;
-    padding-bottom: 1px;
-  }
-  .item-note-field {
-    margin-top: 8px;
-    display: none;
-  }
-  .item-note-field.open { display: block; }
-  .item-note-field textarea {
-    width: 100%;
-    max-width: 320px;
-    font-family: var(--font-body);
-    font-size: 12.5px;
-    padding: 8px 10px;
-    border: 1px solid var(--clay-sand);
-    border-radius: 8px;
-    resize: vertical;
-    color: var(--charcoal-umber);
-    background: var(--warm-ivory);
-  }
-  .item-note-field .hint {
-    font-size: 11px;
-    color: #9c8a76;
-    margin: 4px 0 0;
-  }
-  .cart-item-controls {
-    flex: 0 0 auto;
-    display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    justify-content: space-between;
-    gap: 8px;
-    min-width: 88px;
-  }
-  .qty-stepper {
-    display: flex;
-    align-items: center;
-    border: 1px solid var(--clay-sand);
-    border-radius: 999px;
-    overflow: hidden;
-  }
-  .qty-stepper button {
-    border: none;
-    background: var(--clay-sand);
-    width: 26px;
-    height: 26px;
-    font-size: 14px;
-    font-weight: 700;
-    color: var(--umber);
-  }
-  .qty-stepper .qty-val {
-    width: 28px;
-    text-align: center;
-    font-size: 13px;
-    font-weight: 600;
-  }
-  .line-total {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 14.5px;
-    color: var(--terracotta);
-  }
-  .remove-link {
-    font-size: 11.5px;
-    color: #9c8a76;
-    border-bottom: 1px solid transparent;
-  }
-  .remove-link:hover { color: var(--rosewood); border-color: var(--rosewood); }
-
-  /* ---------- Order summary ---------- */
-  .summary-row {
-    display: flex;
-    justify-content: space-between;
-    font-size: 14px;
-    padding: 7px 0;
-    color: var(--charcoal-umber);
-  }
-  .summary-row.muted { color: #7a6a5f; font-size: 13px; }
-  .summary-row.total {
-    border-top: 1px solid var(--clay-sand);
-    margin-top: 6px;
-    padding-top: 14px;
-    font-weight: 700;
-    font-size: 17px;
-    color: var(--umber);
-  }
-  .summary-row.total .amount { color: var(--terracotta); }
-  .summary-note {
-    font-size: 12px;
-    color: #7a6a5f;
-    margin: 10px 0 0;
-  }
-
-  /* ---------- Checkout form ---------- */
-  .form-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
-  }
-  .form-field { display: flex; flex-direction: column; gap: 6px; }
-  .form-field.full { grid-column: 1 / -1; }
-  .form-field label {
-    font-size: 12.5px;
-    font-weight: 600;
-    color: var(--umber);
-  }
-  .form-field .optional {
-    font-weight: 400;
-    color: #9c8a76;
-    text-transform: none;
-    letter-spacing: 0;
-  }
-  .form-field input, .form-field textarea {
-    font-family: var(--font-body);
-    font-size: 14px;
-    padding: 11px 13px;
-    border: 1px solid var(--clay-sand);
-    border-radius: 10px;
-    color: var(--charcoal-umber);
-    background: var(--warm-ivory);
-  }
-  .form-field input:focus, .form-field textarea:focus {
-    outline: 2px solid var(--terracotta);
-    outline-offset: 1px;
-  }
-  .form-field .field-hint {
-    font-size: 11px;
-    color: #9c8a76;
-  }
-  .form-field input[readonly] {
-    color: #7a6a5f;
-    background: var(--clay-sand);
-  }
-  .guest-note {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 12px;
-    color: var(--sage);
-    background: #EEF1EA;
-    border: 1px solid #DCE3D4;
-    border-radius: 10px;
-    padding: 10px 12px;
-    margin-bottom: 16px;
-  }
-
-  .place-order-row {
-    margin-top: 20px;
-  }
-  .place-order-row .btn { padding: 15px 24px; font-size: 15px; }
-  .place-order-fineprint {
-    font-size: 11.5px;
-    color: #9c8a76;
-    text-align: center;
-    margin: 10px 0 0;
-  }
-
-  /* ================= STEP 2 — CONFIRMATION ================= */
-  .confirmation-banner {
-    background: linear-gradient(155deg, #F3F5EF 0%, #EAEEE3 100%);
-    border: 2px solid var(--sage);
-    border-radius: 20px;
-    padding: 40px 28px;
-    text-align: center;
-    position: relative;
-    overflow: hidden;
-  }
-  /* Thread-confetti: a brief, restrained burst behind the checkmark on order confirmation */
-  .confetti-piece {
-    position: absolute;
-    top: -10px;
-    width: 5px;
-    height: 12px;
-    border-radius: 3px;
-    animation: confettiFall 2.6s linear infinite;
-    pointer-events: none;
-  }
-  @keyframes confettiFall {
-    to { transform: translateY(340px) rotate(220deg); opacity: 0; }
-  }
-  .empty-cart-card {
-    text-align: center;
-    padding: 32px 20px;
-  }
-  .empty-cart-card .basket {
-    width: 52px; height: 42px;
-    margin: 0 auto 14px;
-    border: 3px solid var(--clay-sand);
-    border-top: none;
-    border-radius: 0 0 10px 10px;
-    position: relative;
-  }
-  .empty-cart-card .basket::before {
-    content: "";
-    position: absolute;
-    top: -15px; left: 50%;
-    transform: translateX(-50%);
-    width: 26px; height: 15px;
-    border: 3px solid var(--clay-sand);
-    border-bottom: none;
-    border-radius: 13px 13px 0 0;
-  }
-  .empty-cart-card p.empty-line {
-    font-size: 14px;
-    color: #6b5d51;
-    font-style: italic;
-    margin: 0 0 16px;
-  }
-  .confirmation-icon {
-    width: 60px;
-    height: 60px;
-    border-radius: 50%;
-    background: var(--sage);
-    color: #fff;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    font-size: 28px;
-    font-weight: 700;
-    margin: 0 auto 18px;
-  }
-  .confirmation-banner .eyebrow {
-    color: var(--sage);
-    justify-content: center;
-    display: flex;
-  }
-  .confirmation-banner h2 {
-    font-weight: 700;
-    font-size: clamp(26px, 5vw, 36px);
-    margin-bottom: 10px;
-  }
-  .confirmation-banner .sub {
-    font-size: 14.5px;
-    color: var(--charcoal-umber);
-    max-width: 44ch;
-    margin: 0 auto 22px;
-  }
-  .order-ref-box {
-    display: inline-flex;
-    flex-direction: column;
-    gap: 4px;
-    background: #fff;
-    border: 2px dashed var(--terracotta);
-    border-radius: 14px;
-    padding: 14px 28px;
-    margin: 0 auto;
-  }
-  .order-ref-box .ref-label {
-    font-size: 11px;
-    font-weight: 600;
-    letter-spacing: 0.1em;
-    text-transform: uppercase;
-    color: #9c8a76;
-  }
-  .order-ref-box .ref-value {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 24px;
-    color: var(--terracotta);
-    letter-spacing: 0.03em;
-  }
-
-  .confirmation-recap {
-    text-align: left;
-    max-width: 480px;
-    margin: 28px auto 0;
-    background: #fff;
-    border: 1px solid var(--clay-sand);
-    border-radius: 14px;
-    padding: 16px 18px;
-  }
-  .confirmation-recap h3 {
-    font-family: var(--font-body);
-    font-weight: 700;
-    font-size: 13px;
-    letter-spacing: 0.06em;
-    text-transform: uppercase;
-    color: var(--umber);
-    margin-bottom: 10px;
-  }
-  .recap-line {
-    display: flex;
-    justify-content: space-between;
-    gap: 10px;
-    font-size: 13.5px;
-    padding: 5px 0;
-    color: var(--charcoal-umber);
-  }
-  .recap-line .qty { color: #9c8a76; }
-  .recap-total {
-    display: flex;
-    justify-content: space-between;
-    border-top: 1px solid var(--clay-sand);
-    margin-top: 8px;
-    padding-top: 10px;
-    font-weight: 700;
-    font-size: 14.5px;
-    color: var(--umber);
-  }
-  .recap-total .amount { color: var(--terracotta); }
-
-  /* ---------- Payment action (clearly after / below confirmation) ---------- */
-  .payment-step {
-    margin-top: 28px;
-    padding-top: 0;
-  }
-  .payment-step-inner {
-    max-width: 480px;
-    margin: 0 auto;
-    background: var(--umber);
-    color: var(--warm-ivory);
-    border-radius: 18px;
-    padding: 28px 24px;
-    text-align: left;
-  }
-  .payment-step-inner .eyebrow { color: var(--mustard); margin-bottom: 6px; }
-  .payment-step-inner h3 {
-    color: var(--warm-ivory);
-    font-weight: 600;
-    font-size: 20px;
-    margin-bottom: 8px;
-  }
-  .payment-step-inner p.lede {
-    color: #E9DAC8;
-    font-size: 13.5px;
-    margin: 0 0 20px;
-  }
-  .pay-amount {
-    font-family: var(--font-display);
-    font-weight: 700;
-    font-size: 28px;
-    color: var(--warm-ivory);
-    margin-bottom: 18px;
-  }
-  .pay-amount span {
-    font-family: var(--font-body);
-    font-weight: 500;
-    font-size: 12.5px;
-    color: #C9B8A5;
-    display: block;
-    margin-bottom: 2px;
-  }
-
-  .upi-button-mobile { display: block; }
-  .upi-button-mobile .btn {
-    background: var(--terracotta);
-    color: #fff;
-    width: 100%;
-    padding: 15px;
-    font-size: 15px;
-  }
-  .upi-button-mobile .apps-hint {
-    font-size: 11.5px;
-    color: #C9B8A5;
-    text-align: center;
-    margin-top: 8px;
-  }
-
-  .qr-desktop { display: none; }
-  .qr-box {
-    width: 168px;
-    height: 168px;
-    background: repeating-linear-gradient(45deg, #F3E9D8, #F3E9D8 6px, #E9DAC8 6px, #E9DAC8 12px);
-    border: 2px solid var(--mustard);
-    border-radius: 12px;
-    margin: 0 auto 12px;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    text-align: center;
-    font-size: 11px;
-    color: var(--umber);
-    padding: 10px;
-    font-weight: 600;
-  }
-  .qr-desktop .vpa {
-    text-align: center;
-    font-size: 12.5px;
-    color: #E9DAC8;
-  }
-
-  .verify-note {
-    display: flex;
-    gap: 10px;
-    align-items: flex-start;
-    background: rgba(250, 243, 231, 0.08);
-    border: 1px solid rgba(250, 243, 231, 0.18);
-    border-radius: 12px;
-    padding: 12px 14px;
-    margin-top: 20px;
-  }
-  .verify-note .dot {
-    width: 8px;
-    height: 8px;
-    border-radius: 50%;
-    background: var(--mustard);
-    margin-top: 6px;
-    flex: 0 0 auto;
-  }
-  .verify-note p {
-    margin: 0;
-    font-size: 12.5px;
-    color: #F1E4D3;
-  }
-
-  /* ---------- Footer (same as homepage) ---------- */
-  footer {
-    background: var(--charcoal-umber);
-    color: #D9CBBD;
-    padding: 44px 0 28px;
-    margin-top: 48px;
-  }
-  .footer-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(160px, 1fr));
-    gap: 28px;
-    margin-bottom: 28px;
-  }
-  .footer-grid h4 {
-    font-family: var(--font-body);
-    font-weight: 600;
-    font-size: 13px;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--mustard);
-    margin: 0 0 12px;
-  }
-  .footer-grid a, .footer-grid p {
-    display: block;
-    font-size: 13.5px;
-    color: #D9CBBD;
-    margin: 0 0 8px;
-  }
-  .footer-bottom {
-    border-top: 1px solid rgba(217, 203, 189, 0.15);
-    padding-top: 18px;
-    font-size: 12px;
-    color: #A6968A;
-    display: flex;
-    justify-content: space-between;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-
-  @media (min-width: 768px) {
-    .upi-button-mobile { display: none; }
-    .qr-desktop { display: block; }
-  }
-
-  @media (max-width: 640px) {
-    section { padding: 28px 0; }
-    .form-grid { grid-template-columns: 1fr; }
-    .checkout-aside { position: static; flex-basis: 100%; }
-    .cart-item { flex-wrap: wrap; }
-    .cart-item-controls { flex-direction: row; align-items: center; min-width: 0; width: 100%; justify-content: space-between; margin-top: 8px; }
-    .payment-step-inner { padding: 22px 18px; }
-  }
+.gallery{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.states{display:grid;gap:var(--s7);margin-top:var(--s5);grid-template-columns:minmax(0,1fr);align-items:start}
+.state{min-width:0}
+.cap{font:700 .875rem/1.4 var(--font-body);color:var(--muted);border-bottom:1px dashed var(--muted);padding-bottom:var(--s2);margin-bottom:var(--s4)}
+.state>*+*{margin-top:var(--s3)}
+.state>.cap+*{margin-top:0}
+.notes{border-top:2px solid var(--umber);margin-top:var(--s7);padding-top:var(--s5)}
+.notes ul{padding-left:var(--s5);margin-top:var(--s3);max-width:70ch}
+.notes li+li{margin-top:var(--s2)}
+@media (min-width:700px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (min-width:1024px){
+ h1{font-size:2.5rem}h2{font-size:1.5rem}
+ .checkout{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:var(--s7);align-items:start}
+ .states{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:339px){.logo{font-size:1.375rem}.line{grid-template-columns:56px minmax(0,1fr)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-
-  <div class="topbar">
-    <div class="topbar-inner wrap" style="padding-left:0; padding-right:0;">
-      <a href="#" class="logo"><span class="lw">Tantu</span> <span class="lw">Kala</span></a>
-      <nav class="top-nav">
-        <a href="#">Collections</a>
-        <a href="#">Jewelry</a>
-        <a href="#">Decor</a>
-        <a href="#">Festive</a>
-        <a href="#">Custom Orders</a>
-      </nav>
-      <div class="top-actions">
-        <a href="#" class="icon-btn active">Cart (3)</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="wrap">
-
-    <!-- ================= PAGE HEADER ================= -->
-    <div class="page-header">
-      <p class="eyebrow">Cart &amp; Checkout</p>
-      <h1>Review your order</h1>
-      <p>Guest checkout — no account needed. Payment happens after your order is recorded, in the step below.</p>
-    </div>
-
-    <!-- ================= STEP 1 ================= -->
-    <div class="step-divider">
-      <span class="step-label">Step 1 — Cart &amp; details</span>
-      <span class="step-note">Review items, then fill in your delivery details</span>
-    </div>
-
-    <div class="checkout-layout">
-      <div class="checkout-main">
-
-        <!-- ---- Cart items ---- -->
-        <div class="card">
-          <h2>Your items</h2>
-          <p class="card-sub">3 items</p>
-
-          <div class="cart-item">
-            <div class="cart-item-thumb photo-placeholder photo-studio" data-label="studio photo"></div>
-            <div class="cart-item-info">
-              <span class="item-tag">Jewelry</span>
-              <p class="cart-item-name">Terracotta Crochet Jhumkas</p>
-              <p class="cart-item-unit">₹379 each</p>
-              <span class="item-note-toggle">+ Add a note for this item</span>
-              <div class="item-note-field">
-                <textarea rows="2" placeholder="e.g. please make the hooks slightly smaller"></textarea>
-                <p class="hint">Small customisation requests only — for a fully custom piece, use Custom Orders instead.</p>
-              </div>
-            </div>
-            <div class="cart-item-controls">
-              <span class="line-total">₹379</span>
-              <div class="qty-stepper">
-                <button type="button" aria-label="Decrease quantity">–</button>
-                <span class="qty-val">1</span>
-                <button type="button" aria-label="Increase quantity">+</button>
-              </div>
-              <span class="remove-link">Remove</span>
-            </div>
-          </div>
-
-          <div class="cart-item">
-            <div class="cart-item-thumb photo-placeholder photo-studio" data-label="studio photo"></div>
-            <div class="cart-item-info">
-              <span class="item-tag">Office Decor</span>
-              <p class="cart-item-name">Sage Knot Desk Coaster Set</p>
-              <p class="cart-item-unit">₹549 each</p>
-              <span class="item-note-toggle open-example">+ Add a note for this item</span>
-              <div class="item-note-field open">
-                <textarea rows="2" placeholder="e.g. please make the earrings 1cm smaller">Could you use the darker sage shade if in stock?</textarea>
-                <p class="hint">Small customisation requests only — for a fully custom piece, use Custom Orders instead.</p>
-              </div>
-            </div>
-            <div class="cart-item-controls">
-              <span class="line-total">₹549</span>
-              <div class="qty-stepper">
-                <button type="button" aria-label="Decrease quantity">–</button>
-                <span class="qty-val">1</span>
-                <button type="button" aria-label="Increase quantity">+</button>
-              </div>
-              <span class="remove-link">Remove</span>
-            </div>
-          </div>
-
-          <div class="cart-item">
-            <div class="cart-item-thumb photo-placeholder photo-studio" data-label="studio photo"></div>
-            <div class="cart-item-info">
-              <span class="item-tag">Car Decor</span>
-              <p class="cart-item-name">Mini Marigold Garland — Rear View Mirror</p>
-              <p class="cart-item-unit">₹199 each</p>
-              <span class="item-note-toggle">+ Add a note for this item</span>
-              <div class="item-note-field">
-                <textarea rows="2" placeholder="e.g. please make the earrings 1cm smaller"></textarea>
-                <p class="hint">Small customisation requests only — for a fully custom piece, use Custom Orders instead.</p>
-              </div>
-            </div>
-            <div class="cart-item-controls">
-              <span class="line-total">₹398</span>
-              <div class="qty-stepper">
-                <button type="button" aria-label="Decrease quantity">–</button>
-                <span class="qty-val">2</span>
-                <button type="button" aria-label="Increase quantity">+</button>
-              </div>
-              <span class="remove-link">Remove</span>
-            </div>
-          </div>
-        </div>
-
-        <!-- ---- Checkout form ---- -->
-        <div class="card">
-          <h2>Delivery details</h2>
-          <p class="card-sub">We'll use this to ship your order and to send you updates.</p>
-
-          <div class="guest-note">
-            <span>●</span>
-            <span>Guest checkout — Tantu Kala doesn't use accounts or logins. Your details are only used for this order.</span>
-          </div>
-
-          <form>
-            <div class="form-grid">
-              <div class="form-field full">
-                <label for="name">Full name</label>
-                <input id="name" type="text" placeholder="e.g. Ananya Rao">
-              </div>
-              <div class="form-field full">
-                <label for="phone">Phone number</label>
-                <input id="phone" type="tel" placeholder="10-digit mobile number">
-                <span class="field-hint">Used for order updates and delivery coordination.</span>
-              </div>
-              <div class="form-field full">
-                <label for="addr1">Address line 1</label>
-                <input id="addr1" type="text" placeholder="Flat / House no., building, street">
-              </div>
-              <div class="form-field full">
-                <label for="addr2">Address line 2 <span class="optional">(optional)</span></label>
-                <input id="addr2" type="text" placeholder="Landmark, area">
-              </div>
-              <div class="form-field">
-                <label for="pincode">Pincode</label>
-                <input id="pincode" type="text" placeholder="e.g. 411001">
-                <span class="field-hint">City &amp; state auto-fill from this</span>
-              </div>
-              <div class="form-field">
-                <label for="city">City</label>
-                <input id="city" type="text" value="Pune" readonly>
-              </div>
-              <div class="form-field">
-                <label for="state">State</label>
-                <input id="state" type="text" value="Maharashtra" readonly>
-              </div>
-              <div class="form-field">
-                <label for="landmark">Alt. contact <span class="optional">(optional)</span></label>
-                <input id="landmark" type="tel" placeholder="Backup phone number">
-              </div>
-              <div class="form-field full">
-                <label for="ordernote">Order note <span class="optional">(optional)</span></label>
-                <textarea id="ordernote" rows="2" placeholder="Anything else we should know about delivery or this order"></textarea>
-              </div>
-            </div>
-          </form>
-        </div>
-
-      </div>
-
-      <!-- ---- Order summary ---- -->
-      <div class="checkout-aside">
-        <div class="card">
-          <h2>Order summary</h2>
-          <div class="summary-row">
-            <span>Subtotal (3 items)</span>
-            <span>₹1,326</span>
-          </div>
-          <div class="summary-row muted">
-            <span>Shipping</span>
-            <span>Calculated by owner, added at confirmation</span>
-          </div>
-          <div class="summary-row total">
-            <span>Total</span>
-            <span class="amount">₹1,326</span>
-          </div>
-          <p class="summary-note">Payment is not taken here — you'll pay via UPI in the next step, after this order is recorded.</p>
-
-          <div class="place-order-row">
-            <button type="button" class="btn btn-primary btn-block">Place Order</button>
-            <p class="place-order-fineprint">By placing this order you agree to be contacted about it on WhatsApp / phone.</p>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- ================= STEP 2 — CONFIRMATION ================= -->
-    <div class="step-divider">
-      <span class="step-label">Step 2 — After you submit</span>
-      <span class="step-note">This full-width screen replaces the form the moment your order is recorded</span>
-    </div>
-
-    <section aria-label="Order confirmation" style="padding-top:0;">
-      <div class="confirmation-banner">
-        <p class="eyebrow">Order recorded</p>
-        <div class="confetti-host" aria-hidden="true"></div>
-        <div class="confirmation-icon">✓</div>
-        <h2>Order placed!</h2>
-        <p class="sub">Your order has been recorded — we've got it in our sheet and I've been emailed. One last step below: pay via UPI so we can start making it.</p>
-        <div class="order-ref-box">
-          <span class="ref-label">Order reference</span>
-          <span class="ref-value">TK-2026-04831</span>
-        </div>
-
-        <div class="confirmation-recap">
-          <h3>What you ordered</h3>
-          <div class="recap-line"><span>Terracotta Crochet Jhumkas <span class="qty">× 1</span></span><span>₹379</span></div>
-          <div class="recap-line"><span>Sage Knot Desk Coaster Set <span class="qty">× 1</span></span><span>₹549</span></div>
-          <div class="recap-line"><span>Mini Marigold Garland <span class="qty">× 2</span></span><span>₹398</span></div>
-          <div class="recap-total"><span>Total to pay</span><span class="amount">₹1,326</span></div>
-        </div>
-      </div>
-
-      <!-- ---- Payment action, clearly separated and after confirmation ---- -->
-      <div class="payment-step">
-        <div class="payment-step-inner">
-          <p class="eyebrow">Next — complete payment</p>
-          <h3>Pay via UPI</h3>
-          <p class="lede">Order TK-2026-04831 is recorded, but not yet paid. Complete payment below so we can confirm and start on it.</p>
-
-          <div class="pay-amount"><span>Amount to pay</span>₹1,326</div>
-
-          <!-- Mobile: UPI deep-link button -->
-          <div class="upi-button-mobile">
-            <button type="button" class="btn">Pay ₹1,326 via UPI app</button>
-            <p class="apps-hint">Opens your UPI app (GPay, PhonePe, Paytm…) pre-filled with the amount and reference TK-2026-04831</p>
-          </div>
-
-          <!-- Desktop: QR placeholder -->
-          <div class="qr-desktop">
-            <div class="qr-box">QR code placeholder — UPI VPA prefilled, ₹1,326, ref TK-2026-04831</div>
-            <p class="vpa">Scan with any UPI app · tantukala@upi</p>
-          </div>
-
-          <div class="verify-note">
-            <span class="dot"></span>
-            <p>We manually verify each payment against its order reference and ship once confirmed — usually within a few hours. No separate confirmation page will load after you pay; if you don't hear from us by the next day, message us on WhatsApp with your order reference.</p>
-          </div>
-        </div>
-      </div>
-    </section>
-
-  </div>
-
-  <footer>
-    <div class="wrap">
-      <div class="footer-grid">
-        <div>
-          <h4>Shop</h4>
-          <a href="#">Jewelry</a>
-          <a href="#">Home Decor</a>
-          <a href="#">Car &amp; Office Decor</a>
-          <a href="#">Gifting / Combos</a>
-        </div>
-        <div>
-          <h4>Festive</h4>
-          <a href="#">Raksha Bandhan</a>
-          <a href="#">Ganesh Chaturthi</a>
-          <a href="#">Navratri</a>
-          <a href="#">Diwali</a>
-        </div>
-        <div>
-          <h4>Tantu Kala</h4>
-          <a href="#">Custom Orders</a>
-          <a href="#">Our Story</a>
-          <a href="#">Contact on WhatsApp</a>
-        </div>
-        <div>
-          <h4>Say hello</h4>
-          <p>hello@tantukala.in</p>
-          <p>@tantu.kala on Instagram</p>
-        </div>
-      </div>
-      <div class="footer-bottom">
-        <span>© 2026 Tantu Kala. Handmade in India.</span>
-        <span>Mockup for design review — not a live page.</span>
-      </div>
-    </div>
-  </footer>
-
-  <!-- ================= WIRED-IN ENHANCEMENT: empty-cart alternate state ================= -->
-  <!-- Shown here as a separate labeled example screen, not the default state above -->
-  <div class="wrap" style="padding-bottom: 60px;">
-    <div class="step-divider">
-      <span class="step-label">Alternate state — empty cart</span>
-      <span class="step-note">Shown here for review only; not the default view above</span>
-    </div>
-    <div class="card empty-cart-card">
-      <div class="basket"></div>
-      <p class="empty-line">Your cart's as empty as our spool right now.</p>
-      <a href="#" class="btn btn-primary">Browse the collections</a>
-    </div>
-  </div>
-
-  <script>
-    // Thread-confetti: a brief burst behind the order-confirmation checkmark, using the palette's own colors
-    (function () {
-      var host = document.querySelector('.confetti-host');
-      if (!host) return;
-      host.style.position = 'absolute';
-      host.style.inset = '0';
-      var colors = ['#B5603A', '#C99A44', '#6E2E33', '#6B7A5E'];
-      for (var i = 0; i < 18; i++) {
-        var piece = document.createElement('div');
-        piece.className = 'confetti-piece';
-        piece.style.left = (Math.random() * 100) + '%';
-        piece.style.background = colors[i % colors.length];
-        piece.style.animationDelay = (Math.random() * 2.6) + 's';
-        host.appendChild(piece);
-      }
-    })();
-  </script>
+<p class="wrap cap" style="margin-top:var(--s3)">State 1: ready to order, offer applied, script loaded (sample data)</p>
+<header class="site-header"><a class="logo" href="#">Tantu Kala</a><div class="hdr-actions"><a class="hdr-btn" href="#">Back to shop</a></div></header>
+<main class="wrap">
+<h1 style="margin-top:var(--s4)">Your bag</h1>
+<form method="post" action="#" novalidate class="checkout">
+<div>
+<ul class="lines"><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece A</span><span class="price">&#8377;500</span></div><p class="muted">Initials: AB</p><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece A"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece B</span><span class="price">&#8377;200</span></div><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece B"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li></ul>
+<div class="block"><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>20% off orders from &#8377;500 applied. You save &#8377;140.</span></p><div class="field"><label for="code">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="code" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value=""><button class="btn btn--secondary" type="button">Apply</button></div></div></div>
+<div class="block"><p><strong>Add &#8377;48 more for free delivery</strong></p><div class="bar" role="progressbar" aria-label="Progress to free delivery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="93"><i style="width:93%"></i></div></div>
+<div class="block"><h2>Gift</h2><div class="field"><label for="gm">Gift message <span class="opt">(optional)</span></label><textarea class="input" id="gm" rows="3" maxlength="500">Happy birthday</textarea><span class="count-line"><span></span><span>14 / 500</span></span></div><label class="check"><input type="checkbox" checked><span>Gift wrap the order, &#8377;30</span></label></div>
+<div class="block"><h2>Delivery details</h2>
+<div class="field"><label for="n">Name</label><input class="input" id="n" type="text" autocomplete="name" enterkeyhint="next" value=""></div><div class="field"><label for="p">Phone (WhatsApp)</label><span class="hint">10-digit mobile. We use it for updates about this order.</span><input class="input" id="p" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" value=""></div><div class="field"><label for="a">Address</label><textarea class="input" id="a" rows="3" autocomplete="street-address"></textarea></div><div class="field"><label for="pin">Pincode</label><span class="hint">City and state fill in from this.</span><input class="input" id="pin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" enterkeyhint="next" value=""></div><div class="pair"><div class="field"><label for="m-city">City</label><input class="input" id="m-city" type="text" autocomplete="address-level2" value=""></div><div class="field"><label for="m-state">State</label><input class="input" id="m-state" type="text" autocomplete="address-level1" value=""></div></div>
+<div class="field"><label for="note">Order note <span class="opt">(optional)</span></label><textarea class="input" id="note" rows="2" maxlength="500"></textarea></div>
+</div>
+</div>
+<div class="block"><div class="sum"><h2>Your total</h2><dl><div><dt>Pieces</dt><dd>&#8377;700</dd></div><div><dt>Offer: 20% off from &#8377;500</dt><dd>&minus;&#8377;140</dd></div><div><dt>Delivery and packing</dt><dd>&#8377;89</dd></div><div><dt>Gift wrap</dt><dd>&#8377;30</dd></div><div class="total"><dt>Total to pay</dt><dd>&#8377;679</dd></div></dl><p><strong>Payments are received by embox on behalf of Tantu Kala.</strong> Your UPI app will not show the name Tantu Kala.</p><p class="muted">By placing this order you agree to the Terms. You pay in full in advance. No refund once we start making your order.</p><a class="link-btn" href="#">Read the Terms</a><button class="btn" type="submit">Place order for &#8377;679</button><p class="muted">Next you get an order reference, then pay by UPI. The total stays the same after you place the order.</p></div></div>
+</form>
+</main>
+<div class="wrap gallery"><h2>Other states</h2><div class="states"><section class="state" aria-label="State 2: page still loading (submit ships disabled)"><p class="cap">State 2: page still loading (submit ships disabled)</p><div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>Getting your bag ready</strong>This takes a moment.</div></div><button class="btn" type="submit" disabled>Place order</button></section>
+<section class="state" aria-label="State 3: script off"><p class="cap">State 3: script off</p><h2>Your bag needs JavaScript</h2><p>We can't show your bag or take the order on this page without it. Message us on WhatsApp and we will take your order there.</p><a class="btn" href="#">Order on WhatsApp</a></section>
+<section class="state" aria-label="State 4: empty bag"><p class="cap">State 4: empty bag</p><h2>Your bag is empty</h2><p>Each piece is made to order. Pick one, or tell us what you have in mind.</p><a class="btn" href="#">See all pieces</a><a class="btn btn--secondary" href="#">Start a custom order</a></section>
+<section class="state" aria-label="State 5: ordering paused (WhatsApp only, bag kept)"><p class="cap">State 5: ordering paused (WhatsApp only, bag kept)</p><div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>Ordering on the site is paused</strong>Your bag is saved on this phone. Send it to us on WhatsApp to order.</div></div><ul class="lines"><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece A</span><span class="price">&#8377;500</span></div><p class="muted">Initials: AB</p><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece A"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece B</span><span class="price">&#8377;200</span></div><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece B"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li></ul><a class="btn" href="#">Send my bag on WhatsApp</a><p class="muted">We confirm the total there before you pay.</p></section>
+<section class="state" aria-label="State 6: too many orders just now (bag and details kept)"><p class="cap">State 6: too many orders just now (bag and details kept)</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>We can't take this order on the site just now</strong>Your bag and details are still here. Send the order on WhatsApp, or try again later.</div></div><ul class="lines"><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece A</span><span class="price">&#8377;500</span></div><p class="muted">Initials: AB</p><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece A"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece B</span><span class="price">&#8377;200</span></div><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece B"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li></ul><a class="btn" href="#">Send this order on WhatsApp</a><button class="btn btn--secondary" type="button">Try again</button></section>
+<section class="state" aria-label="State 7: a piece sold out"><p class="cap">State 7: a piece sold out</p><ul class="lines"><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece A</span><span class="price">&#8377;500</span></div><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece A"><button class="step-btn" type="button" aria-label="One less" disabled>&minus;</button><input class="step-val" type="text" inputmode="numeric" value="1" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li><li class="line is-out"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece C</span><span class="price">Sold out</span></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>This piece sold out. It is not in your total. Remove it to place the order.</span></span><div class="controls"><button class="btn btn--secondary btn--inline" type="button">Remove sample piece C</button></div></div></li></ul><button class="btn" type="submit" disabled>Place order</button><p class="muted">Remove the sold-out piece to continue.</p></section>
+<section class="state" aria-label="State 8: offer code results (each shown under its cause)"><p class="cap">State 8: offer code results (each shown under its cause)</p>
+    <p class="muted">Code applied</p><div class="field"><label for="c1">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c1" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLECODE"><button class="btn btn--secondary" type="button">Apply</button></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Code applied. You save &#8377;175.</span></p></div>
+    <p class="muted">Free delivery code</p><div class="field"><label for="c2">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c2" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLESHIP"><button class="btn btn--secondary" type="button">Apply</button></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Code applied. Delivery is free.</span></p></div>
+    <p class="muted">Code saves less than the current offer</p><div class="field"><label for="c3">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c3" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLE5"><button class="btn btn--secondary" type="button">Apply</button></div><p class="ok" role="status"><span aria-hidden="true">&#10003;</span><span>Your current offer is better, so we kept it.</span></p></div>
+    <p class="muted">Unknown code</p><div class="field has-error"><label for="c4">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c4" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLEX" aria-invalid="true"><button class="btn btn--secondary" type="button">Apply</button></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>We don't know that code. Check the spelling.</span></span></div>
+    <p class="muted">Ended code</p><div class="field has-error"><label for="c5">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c5" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLEOLD" aria-invalid="true"><button class="btn btn--secondary" type="button">Apply</button></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>This code has ended.</span></span></div>
+    <p class="muted">Bag below the code's minimum</p><div class="field has-error"><label for="c6">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c6" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLEBIG" aria-invalid="true"><button class="btn btn--secondary" type="button">Apply</button></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>This code needs &#8377;1,000 of pieces. Add &#8377;300 more.</span></span></div>
+    <p class="muted">Only sale pieces in the bag</p><div class="field has-error"><label for="c7">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c7" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLECODE" aria-invalid="true"><button class="btn btn--secondary" type="button">Apply</button></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>Codes work on full-price pieces only. Your sale prices stay.</span></span></div>
+    <p class="muted">Could not check</p><div class="field has-error"><label for="c8">Offer code <span class="opt">(optional)</span></label><div class="code-row"><input class="input" id="c8" type="text" autocomplete="off" autocapitalize="characters" enterkeyhint="done" value="SAMPLECODE" aria-invalid="true"><button class="btn btn--secondary" type="button">Apply</button></div><span class="err"><span class="ic" aria-hidden="true">!</span><span>We couldn't check the code. Tap Apply to try again.</span></span></div></section>
+<section class="state" aria-label="State 9: free delivery reached"><p class="cap">State 9: free delivery reached</p><p><strong>You've got free delivery</strong></p><div class="bar" role="progressbar" aria-label="Progress to free delivery" aria-valuemin="0" aria-valuemax="100" aria-valuenow="100"><i style="width:100%"></i></div></section>
+<section class="state" aria-label="State 10: bulk pitch (10 pieces or more, can be ignored)"><p class="cap">State 10: bulk pitch (10 pieces or more, can be ignored)</p><div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>Ordering for a group?</strong>Ask us for bulk rates. Your bag goes with you to the form.</div></div><a class="btn btn--secondary" href="#">Ask for bulk rates</a></section>
+<section class="state" aria-label="State 11: gift message at the limit, no wrap"><p class="cap">State 11: gift message at the limit, no wrap</p><div class="field"><label for="gm2">Gift message <span class="opt">(optional)</span></label><textarea class="input" id="gm2" rows="3" maxlength="500">Sample message text, shown here as if at the 500 character limit.</textarea><span class="count-line"><span>You have reached the limit.</span><span>500 / 500</span></span></div><label class="check"><input type="checkbox"><span>Gift wrap the order, &#8377;30</span></label></section>
+<section class="state" aria-label="State 12: may miss the festival (warns, never blocks)"><p class="cap">State 12: may miss the festival (warns, never blocks)</p><div class="notice" role="note"><span class="ic" aria-hidden="true">i</span><div><strong>This may not arrive before Sample festival</strong>The order date for the festival was <span class="owner">[OWNER: cutoff date]</span>. You can still order. If the date matters, ask us on WhatsApp first.</div></div><a class="link-btn" href="#">Ask on WhatsApp</a></section>
+<section class="state" aria-label="State 13: form errors (summary takes focus, links jump to fields)"><p class="cap">State 13: form errors (summary takes focus, links jump to fields)</p><form method="post" action="#" novalidate class="stack"><div class="notice notice--problem" role="alert" tabindex="-1"><span class="ic" aria-hidden="true">!</span><div><strong>Check 3 details</strong><a class="link-btn" href="#ep">Phone (WhatsApp)</a><br><a class="link-btn" href="#ea">Address</a><br><a class="link-btn" href="#epin">Pincode</a></div></div><div class="field"><label for="en">Name</label><input class="input" id="en" type="text" autocomplete="name" enterkeyhint="next" value="Sample name"></div><div class="field has-error"><label for="ep">Phone (WhatsApp)</label><span class="hint">10-digit mobile. We use it for updates about this order.</span><input class="input" id="ep" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" value="Sample phone" aria-invalid="true" aria-describedby="ep-e"><span class="err" id="ep-e"><span class="ic" aria-hidden="true">!</span><span>Enter a 10-digit mobile number.</span></span></div><div class="field has-error"><label for="ea">Address</label><textarea class="input" id="ea" rows="3" autocomplete="street-address" aria-invalid="true" aria-describedby="ea-e"></textarea><span class="err" id="ea-e"><span class="ic" aria-hidden="true">!</span><span>Enter your address.</span></span></div><div class="field has-error"><label for="epin">Pincode</label><input class="input" id="epin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" enterkeyhint="next" value="1100" aria-invalid="true" aria-describedby="epin-e"><span class="err" id="epin-e"><span class="ic" aria-hidden="true">!</span><span>Enter a 6-digit pincode.</span></span></div><button class="btn" type="submit">Place order for &#8377;679</button></form></section>
+<section class="state" aria-label="State 14: pincode lookup failed (type city and state, never blocks)"><p class="cap">State 14: pincode lookup failed (type city and state, never blocks)</p><div class="field"><label for="lp">Pincode</label><span class="hint">We couldn't look this up. Type your city and state below.</span><input class="input" id="lp" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" enterkeyhint="next" value="110001"></div><div class="pair"><div class="field"><label for="l-city">City</label><input class="input" id="l-city" type="text" autocomplete="address-level2" value=""></div><div class="field"><label for="l-state">State</label><input class="input" id="l-state" type="text" autocomplete="address-level1" value=""></div></div></section>
+<section class="state" aria-label="State 15: prices changed while you were here"><p class="cap">State 15: prices changed while you were here</p><div class="notice notice--problem" role="alert"><span class="ic" aria-hidden="true">!</span><div><strong>Prices were updated</strong>Your new total is &#8377;699 (it was &#8377;679). Nothing has been ordered yet. Check it, then place the order.</div></div><button class="btn" type="submit">Place order for &#8377;699</button></section>
+<section class="state" aria-label="State 16: quote only (over 25 pieces, or a large item)"><p class="cap">State 16: quote only (over 25 pieces, or a large item)</p><h2>This order needs a quote</h2><p>Large orders and large pieces are priced by hand. You pay nothing now.</p><form method="post" action="#" class="stack"><ul class="lines"><li class="line"><div class="ph">Photo</div><div><div class="top"><span class="name">Sample piece A</span><span class="price">&#8377;15,000</span></div><div class="controls"><div class="stepper" role="group" aria-label="Quantity of sample piece A"><button class="step-btn" type="button" aria-label="One less">&minus;</button><input class="step-val" type="text" inputmode="numeric" value="30" aria-label="Quantity"><button class="step-btn" type="button" aria-label="One more">+</button></div><button class="link-btn" type="button">Remove</button></div></div></li></ul><div class="field"><label for="qn">Name</label><input class="input" id="qn" type="text" autocomplete="name" enterkeyhint="next" value=""></div><div class="field"><label for="qp">Phone (WhatsApp)</label><span class="hint">10-digit mobile. We use it for updates about this order.</span><input class="input" id="qp" type="tel" inputmode="tel" autocomplete="tel-national" enterkeyhint="next" value=""></div><div class="field"><label for="qa">Address</label><textarea class="input" id="qa" rows="3" autocomplete="street-address"></textarea></div><div class="field"><label for="qpin">Pincode</label><input class="input" id="qpin" type="text" inputmode="numeric" autocomplete="postal-code" maxlength="6" enterkeyhint="next" value=""></div><div class="pair"><div class="field"><label for="q-city">City</label><input class="input" id="q-city" type="text" autocomplete="address-level2" value=""></div><div class="field"><label for="q-state">State</label><input class="input" id="q-state" type="text" autocomplete="address-level1" value=""></div></div><p>We reply with your price, including delivery. The quote holds for 10 days.</p><p class="muted">By sending this request you agree to the Terms. If you accept the quote, you pay in full in advance.</p><a class="link-btn" href="#">Read the Terms</a><button class="btn" type="submit">Request a quote</button></form></section></div></div>
+<div class="wrap notes"><h2>Build notes</h2><ul><li>Reuse: Header, Footer, buttons, fields, notices and the quantity stepper from the pattern sheet. New inside CheckoutApp: bag line, offer line with code field, free-delivery bar, summary.</li>
+<li>Order on the phone: bag, offer, free delivery, bulk pitch (when due), festival warning (when due), gift, delivery details, total, payee, terms, Place order. Desktop puts the total in a right column that is not sticky. No sticky bar anywhere.</li>
+<li>Every submit button is in the HTML as disabled and the script enables it. Every form has method="post". A noscript block shows state 3; no submit button shows with script off.</li>
+<li>Button wording: "Place order for &#8377;{total}", "Request a quote", "Apply", "Remove", "Order on WhatsApp", "Send my bag on WhatsApp", "Send this order on WhatsApp", "Try again".</li>
+<li>Message wording is as drawn in states 8 to 15. "Your current offer is better, so we kept it." rewords the LLD-04 line without the dash.</li>
+<li>Free-delivery amount: the smallest addition of full-price pieces that really reaches the line after the offer is applied again. Here &#8377;700 + &#8377;48 = &#8377;748, less 20% is &#8377;599.</li>
+<li>The embox sentence shows only when the payee name and UPI ID are set and confirmed in config (DEFAULTS row 14). Until then show the [OWNER] marker.</li>
+<li>Amounts come from settings, never typed into the component. Offer text comes from the offer's own label. Show "Delivery and packing: Free" when waived; no struck price.</li>
+<li>RATE_LIMITED and ordering switched off (THREATS R-15, R-16): keep the bag, offer WhatsApp. The WhatsApp text carries the bag and at most a short prefix of the idempotency key (R-10).</li>
+<li>Form draft follows K-6. Phone accepts +91, spaces and a leading 0 and stores 10 digits. The honeypot field is present and hidden from people and screen readers. Enter in the offer code field applies the code and never places the order.</li>
+<li>On submit with errors, move focus to the summary and set aria-invalid on each field. Stepper changes announce the new total once through one polite live region.</li>
+<li>Slim header (logo, Back to shop) and no footer: this page uses TransactionalLayout (LLD-02), with noindex and no analytics.</li></ul></div>
 
 </body>
 </html>

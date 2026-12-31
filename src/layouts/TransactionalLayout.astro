@@ -1,0 +1,38 @@
+---
+// Pages with a customer's own data (LLD-02 section 3): a slim header, no footer, never indexed, no analytics
+// and no referrer, whatever site.mjs says (R-24). First used by the new /cart/ (L3-1).
+import '../styles/global.css';
+import Seo from '../components/Seo.astro';
+import TestShop from '../components/TestShop.astro';
+import { SITE } from '../config/site.mjs';
+
+interface Props { title: string; description: string; }
+const { title, description } = Astro.props;
+---
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#4D3126" />
+    <meta name="robots" content="noindex" />
+    <meta name="referrer" content="no-referrer" />
+    <link rel="icon" href="/favicon.ico" sizes="any" />
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="manifest" href="/site.webmanifest" />
+    <link rel="preload" href="/fonts/fraunces-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href="/fonts/karla-normal-latin.woff2" as="font" type="font/woff2" crossorigin />
+    <Seo title={title} description={description} />
+  </head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <TestShop />
+    <header class="co-header">
+      <a class="co-logo" href="/">{SITE.name}</a>
+      <a class="co-back" href="/shop/">Back to shop</a>
+    </header>
+    <main id="main"><slot /></main>
+  </body>
+</html>

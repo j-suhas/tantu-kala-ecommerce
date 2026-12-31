@@ -1,0 +1,412 @@
+{
+ "home": [
+  {
+   "fcp": 1712,
+   "lcp": 1720,
+   "cls": 0,
+   "tbt": 213,
+   "total": 675.606,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 558.851,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 81
+  },
+  {
+   "fcp": 1308,
+   "lcp": 1708,
+   "cls": 0,
+   "tbt": 0,
+   "total": 675.606,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 558.851,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 63
+  },
+  {
+   "fcp": 1648,
+   "lcp": 1688,
+   "cls": 0,
+   "tbt": 239,
+   "total": 675.606,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 558.851,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 60
+  }
+ ],
+ "shop": [
+  {
+   "fcp": 1648,
+   "lcp": 2176,
+   "cls": 0,
+   "tbt": 45,
+   "total": 1408.903,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 85
+  },
+  {
+   "fcp": 1584,
+   "lcp": 2132,
+   "cls": 0,
+   "tbt": 16,
+   "total": 1408.903,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 61
+  },
+  {
+   "fcp": 1480,
+   "lcp": 1900,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1408.903,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "vitthal-rakhumai-rakhi-set.webp",
+   "outside": [],
+   "busy": 71
+  }
+ ],
+ "type page": [
+  {
+   "fcp": 1476,
+   "lcp": 3920,
+   "cls": 0,
+   "tbt": 7,
+   "total": 1408.901,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 71
+  },
+  {
+   "fcp": 1460,
+   "lcp": 3932,
+   "cls": 0,
+   "tbt": 55,
+   "total": 1408.901,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 85
+  },
+  {
+   "fcp": 1416,
+   "lcp": 3868,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1408.901,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 56
+  }
+ ],
+ "festival page": [
+  {
+   "fcp": 1664,
+   "lcp": 4240,
+   "cls": 0,
+   "tbt": 19,
+   "total": 1408.94,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 82
+  },
+  {
+   "fcp": 1684,
+   "lcp": 4248,
+   "cls": 0,
+   "tbt": 20,
+   "total": 1408.94,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 67
+  },
+  {
+   "fcp": 1436,
+   "lcp": 3860,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1408.94,
+   "script": 17.436,
+   "font": 99.8,
+   "image": 1279.611,
+   "el": "evil-eye-flower-rakhi-blue.webp",
+   "outside": [],
+   "busy": 37
+  }
+ ],
+ "product, 1 photo": [
+  {
+   "fcp": 2084,
+   "lcp": 2132,
+   "cls": 0,
+   "tbt": 406,
+   "total": 462.835,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 344.543,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 97
+  },
+  {
+   "fcp": 1868,
+   "lcp": 2548,
+   "cls": 0,
+   "tbt": 0,
+   "total": 462.835,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 344.543,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 61
+  },
+  {
+   "fcp": 1704,
+   "lcp": 2264,
+   "cls": 0,
+   "tbt": 0,
+   "total": 462.835,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 344.543,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 69
+  }
+ ],
+ "product, 5 photos": [
+  {
+   "fcp": 1864,
+   "lcp": 2524,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1240.578,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 1122.078,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 76
+  },
+  {
+   "fcp": 1820,
+   "lcp": 2528,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1240.578,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 1122.078,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 65
+  },
+  {
+   "fcp": 1716,
+   "lcp": 2352,
+   "cls": 0,
+   "tbt": 0,
+   "total": 1240.578,
+   "script": 7.727,
+   "font": 99.8,
+   "image": 1122.078,
+   "el": "crescent-evil-eye-rakhi-navy.webp",
+   "outside": [],
+   "busy": 61
+  }
+ ],
+ "cart, empty": [
+  {
+   "fcp": 1060,
+   "lcp": 1552,
+   "cls": 0,
+   "tbt": 88,
+   "total": 139.726,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Each piece is made to order. P",
+   "outside": [],
+   "busy": 66
+  },
+  {
+   "fcp": 1020,
+   "lcp": 1536,
+   "cls": 0,
+   "tbt": 69,
+   "total": 139.726,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Each piece is made to order. P",
+   "outside": [],
+   "busy": 61
+  },
+  {
+   "fcp": 972,
+   "lcp": 1480,
+   "cls": 0,
+   "tbt": 85,
+   "total": 139.726,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Each piece is made to order. P",
+   "outside": [],
+   "busy": 82
+  }
+ ],
+ "cart, 3 pieces": [
+  {
+   "fcp": 1060,
+   "lcp": 2112,
+   "cls": 0,
+   "tbt": 600,
+   "total": 480.091,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 340.365,
+   "el": "SPAN Crescent Evil Eye Rakhi — Navy",
+   "outside": [],
+   "busy": 84
+  },
+  {
+   "fcp": 1032,
+   "lcp": 2004,
+   "cls": 0,
+   "tbt": 593,
+   "total": 480.091,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 340.365,
+   "el": "SPAN Crescent Evil Eye Rakhi — Navy",
+   "outside": [],
+   "busy": 69
+  },
+  {
+   "fcp": 1020,
+   "lcp": 2096,
+   "cls": 0,
+   "tbt": 645,
+   "total": 480.091,
+   "script": 31.328,
+   "font": 99.8,
+   "image": 340.365,
+   "el": "SPAN Crescent Evil Eye Rakhi — Navy",
+   "outside": [],
+   "busy": 72
+  }
+ ],
+ "pay screen": [
+  {
+   "fcp": 1044,
+   "lcp": 2396,
+   "cls": 0,
+   "tbt": 700,
+   "total": 154.318,
+   "script": 45.92,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Your UPI app shows the name Su",
+   "outside": [],
+   "busy": 77
+  },
+  {
+   "fcp": 1052,
+   "lcp": 2136,
+   "cls": 0,
+   "tbt": 423,
+   "total": 154.318,
+   "script": 45.92,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Your UPI app shows the name Su",
+   "outside": [],
+   "busy": 73
+  },
+  {
+   "fcp": 1036,
+   "lcp": 2280,
+   "cls": 0,
+   "tbt": 674,
+   "total": 154.318,
+   "script": 45.92,
+   "font": 99.8,
+   "image": 0,
+   "el": "P Your UPI app shows the name Su",
+   "outside": [],
+   "busy": 71
+  }
+ ],
+ "privacy": [
+  {
+   "fcp": 1480,
+   "lcp": 1480,
+   "cls": 0,
+   "tbt": 215,
+   "total": 115.221,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 0,
+   "el": "P With your order we also receiv",
+   "outside": [],
+   "busy": 80
+  },
+  {
+   "fcp": 1528,
+   "lcp": 1528,
+   "cls": 0,
+   "tbt": 184,
+   "total": 115.221,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 0,
+   "el": "P With your order we also receiv",
+   "outside": [],
+   "busy": 67
+  },
+  {
+   "fcp": 1432,
+   "lcp": 1432,
+   "cls": 0,
+   "tbt": 249,
+   "total": 115.221,
+   "script": 7.141,
+   "font": 99.8,
+   "image": 0,
+   "el": "P With your order we also receiv",
+   "outside": [],
+   "busy": 61
+  }
+ ]
+}

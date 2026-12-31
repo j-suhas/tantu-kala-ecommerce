@@ -1,14 +1,6 @@
-// PENDING: guard-files blocked tk-frontend from writing e2e/. Lead: move to e2e/r1-verfix-ui.spec.mjs and run it.
-// Needs data-testid="promo-bar" on the promo div (added in CutoffBanner.astro).
+// Findings from the R1 verification fixes. VFB-1 (the offer bar's words) is now held by
+// tests/unit/promo-and-tiles.test.ts (the exact words) and l2-1-device.spec.mjs (on the built page).
 import { test, expect } from '@playwright/test';
-
-test('VFB-1 promo bar says "₹500 or more" and carries no gift emoji', async ({ page }) => {
-  await page.goto('/');
-  const bar = await page.getByTestId('promo-bar').innerText();
-  expect(bar).toMatch(/₹500 or more/);
-  expect(bar).not.toMatch(/over ₹500/);
-  expect(bar).not.toMatch(/\p{Extended_Pictographic}/u);
-});
 
 test('VFB-3 product pages do not scroll sideways at 320 px with 200% text', async ({ page }) => {
   await page.setViewportSize({ width: 320, height: 700 });
@@ -44,11 +36,4 @@ test('VFB-6 the sold-out product page shows "Sold out" and no "Price soon"', asy
   const text = await page.locator('main').innerText();
   expect(text).toMatch(/Sold out/i);
   expect(text).not.toMatch(/Price soon/i);
-});
-
-test('VFB-7 the cart note placeholder uses "customisation", not "customization"', async ({ page }) => {
-  await page.goto('/cart/');
-  const holders = (await page.locator('textarea, input').evaluateAll((els) => els.map((e) => e.getAttribute('placeholder') ?? ''))).join(' ');
-  expect(holders).toMatch(/customisation/);
-  expect(holders).not.toMatch(/customization/);
 });
