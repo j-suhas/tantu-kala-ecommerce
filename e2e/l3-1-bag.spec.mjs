@@ -121,7 +121,7 @@ test('offer codes: every answer, and Enter never places an order', async ({ page
   await id(page, 'code').fill('SAMPLE30');
   await page.waitForTimeout(800); // a press right after a change does not count (S3)
   await id(page, 'place-order').click();
-  await expect(id(page, 'code-said')).toContainText('Tap Apply');
+  await expect(id(page, 'code-said')).toContainText('Press Apply');
   expect(sent).toHaveLength(0);
   await id(page, 'code-apply').click();
   await page.waitForTimeout(800); // a press right after a change does not count (S3)

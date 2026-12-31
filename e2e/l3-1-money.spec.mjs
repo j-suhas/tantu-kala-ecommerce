@@ -95,7 +95,7 @@ test('a code typed over the applied one: no order. A code cleared: it is off, an
     await id(page, 'code').fill(typed);
     await page.waitForTimeout(800);
     await id(page, 'place-order').click();
-    await expect(id(page, 'code-said')).toContainText('Tap Apply');
+    await expect(id(page, 'code-said')).toContainText('Press Apply');
   }
   // Fix round 2 (C1): these two expected "Tap Apply" before, with nothing in the field to apply.
   for (const typed of ['', '  ']) {

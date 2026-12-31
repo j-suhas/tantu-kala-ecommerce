@@ -8,6 +8,8 @@ import { Err } from './parts';
 import { placeFrom, type Shop } from './view';
 
 interface Props {
+  /** The price in the sum: a publish can change it while the page is open. */
+  wrapFee: number;
   shop: Shop;
   form: Draft;
   errors: Record<string, string>;
@@ -82,10 +84,9 @@ function usePlace(form: Draft, onChange: Props['onChange']): string {
   return hint;
 }
 
-export default function Details({ shop, form, errors, onChange, onLeave }: Props) {
+export default function Details({ shop, wrapFee, form, errors, onChange, onLeave }: Props) {
   const pinHint = usePlace(form, onChange);
   const giftMax = Math.min(shop.settings.giftMessage.maxLength, LIMITS.giftMessage[1]);
-  const { fee } = shop.settings.giftWrap;
 
   function field(name: Exclude<FormField, 'offerCode'>, opts: { hint?: string; optional?: boolean; rows?: number; max?: number; attrs?: Record<string, string> } = {}) {
     const path = pathOf(name);
@@ -133,7 +134,7 @@ export default function Details({ shop, form, errors, onChange, onLeave }: Props
         {field('giftMessage', { optional: true, rows: 3, max: giftMax })}
         <label class="co-check">
           <input type="checkbox" checked={form.giftWrap === true} data-testid="gift-wrap" onChange={(e) => onChange({ giftWrap: e.currentTarget.checked })} />
-          <span>Gift wrap the order, {fee ? inr(fee) : 'free'}</span>
+          <span>Gift wrap the order, {wrapFee ? inr(wrapFee) : 'free'}</span>
         </label>
       </div>
       <div class="co-part">

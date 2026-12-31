@@ -1,6 +1,7 @@
 /**
  * Paying by UPI. Link and QR code are the same text, from `upiLink()` with the total and number of the order. The QR code
- * is made here: nothing about the order goes to another site. `isMobile()` only decides what comes first.
+ * is made here: nothing about the order goes to another site. `isMobile()` only decides what comes first: both ways stand
+ * above "I've paid".
  */
 import type { ComponentChildren, JSX } from 'preact';
 import { useEffect, useRef, useState } from 'preact/hooks';
@@ -15,10 +16,14 @@ const NO_APP = 'Did no UPI app open?';
 /** Four empty squares around the code, as readers expect. */
 const EDGE = 4;
 
+const qrMaker = () => import('qrcode');
+/** What the first screen needs beside this file: on a computer that is the QR code. */
+export const ready = async () => isMobile() || qrMaker();
+
 function Qr({ text, label }: { text: string; label: string }) {
   const [code, setCode] = useState<{ size: number; path: string } | null | false>(null);
   useEffect(() => {
-    import('qrcode').then(({ default: maker }) => {
+    qrMaker().then(({ default: maker }) => {
       const { size, data } = maker.create(text, { errorCorrectionLevel: 'M' }).modules;
       let path = '';
       for (let i = 0; i < data.length; i++) if (data[i]) path += `M${(i % size) + EDGE} ${Math.floor(i / size) + EDGE}h1v1h-1z`;
@@ -98,7 +103,8 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
     }, 1500);
   };
   const app = <a class="co-btn" href={link} data-testid="pay-app" onClick={openApp}>Pay {inr(total)} with a UPI app</a>;
-  const qr = <Qr text={link} label={`QR code to pay ${inr(total)} by UPI`} />;
+  /** On a phone the QR code and what makes it come only when she asks for it. */
+  const qr = (!phone || open) && <Qr text={link} label={`QR code to pay ${inr(total)} by UPI`} />;
   const more = (title: string, testid: string, inside: ComponentChildren) => (
     <details class="co-more" open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
       <summary data-testid={testid} onClick={(e) => !check() && e.preventDefault()}>{title}</summary>
@@ -108,7 +114,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
   const row = (what: string, name: string, shown: string, text: string, label: string) => (
     <div>
       <div class="co-copy">
-        <span><span class="co-small">{name}</span><b class="co-whole" data-copy={what} data-testid={`pay-${what}`}>{shown}</b></span>
+        <span><span class="co-small">{name}</span><b class="co-whole" translate={false} data-copy={what} data-testid={`pay-${what}`}>{shown}</b></span>
         {copyButton(what, text, label)}
       </div>
       {copyError(what)}
@@ -130,7 +136,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
       {onPaid && (
         <>
           <button class="co-btn co-btn-second" type="button" ref={paid} data-testid="ive-paid" onClick={onPaid} onKeyDown={(e) => e.repeat && e.preventDefault()}>I've paid</button>
-          <p class="co-small">Tap this after you have paid. Then we check the payment.</p>
+          <p class="co-small">Press this after you have paid. Then we check the payment.</p>
         </>
       )}
       {children}
@@ -146,7 +152,7 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
       {onPaid && (
         <p class="co-head">
           <span>Already paid? Don't pay again.</span>
-          <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Tap I've paid</button>
+          <button class="co-link" type="button" data-testid="already-paid" onClick={toPaid}>Use I've paid</button>
         </p>
       )}
       {import.meta.env.PUBLIC_PREVIEW === '1' && <Notice title={TEST_SHOP}>{NOT_REAL}</Notice>}
@@ -171,8 +177,8 @@ export default function UpiPay({ orderRef, total, payee, check, onPaid, copyButt
             {helpNote}
             {rows}
             {name}
-            {done}
             {more('Pay on this device with a UPI app', 'show-app', app)}
+            {done}
           </div>
         </div>
       )}

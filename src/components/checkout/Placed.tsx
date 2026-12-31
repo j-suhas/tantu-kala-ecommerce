@@ -2,22 +2,26 @@
  * The screens of an order the server has: pay, "I've paid", and an order that is closed (LLD-04 §4 and §4a). This file,
  * the payment and the QR maker load only when there is such an order. The page keeps showing this one order.
  */
-import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
 import { next } from '../../lib/checkout-machine';
 import { orderEvent } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
+import { isMobile } from '../../lib/upi';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
-import { Notice, PROBLEM, Payee, WhatsApp } from './parts';
+import { Notice, PROBLEM, Payee, WhatsApp, show } from './parts';
 import type { Own } from './CheckoutApp';
 import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
 import { keptOrder, onItsWay, record, keep, said, type Order } from './record';
 import { useCopying, useTapGuard } from './screen';
+import { justPlaced } from './tabs';
 import { moved } from './taps';
 import type { Shop } from './view';
+
+export { ready } from './UpiPay';
 
 const HEADING = 'co-title';
 const WORKING = 'co-claiming';
@@ -44,6 +48,14 @@ export default function Placed(props: Props) {
   const { own, newer, tried, inBag, shop, onChange, onLeave } = props;
   /** The order as it is now, also for an answer that comes after other changes. All changes go through `put`. */
   const latest = useRef<Order>();
+  const [phone] = useState(isMobile);
+  /** This page got the order itself, just now. */
+  const fresh = !!own && !own.loaded;
+  /**
+   * May the page speak as if she had just placed it? After a load only on a phone (a scan of the QR code of a computer leaves
+   * no trace), and only with an empty cart: else she takes it for the pieces she added since.
+   */
+  const sure = fresh || (!!own && phone && !inBag);
   const order = (latest.current ??= follow({ ...props.order, claimed: said[props.order.ref] }, keptOrder(), Date.now()).order);
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
@@ -63,6 +75,11 @@ export default function Placed(props: Props) {
 
   /** Before every way to pay: may this order still be paid here? Draws the page again if not. */
   const check = (): boolean => viewNow(put()) === view;
+  /** The same when she uses one: from now on she can have paid. */
+  const used = (): boolean => {
+    justPlaced.clear();
+    return check();
+  };
   const again = useRef(check);
   again.current = check;
   useEffect(() => {
@@ -85,21 +102,21 @@ export default function Placed(props: Props) {
   }, []);
 
   useTapGuard();
-  const { copied, setCopied, copyButton, copyError, spoken } = useCopying(root, check);
+  const { copied, setCopied, copyButton, copyError, spoken } = useCopying(root, used);
 
   const before = useRef<string>();
   useLayoutEffect(() => {
     if (before.current === view) return;
     moved();
     if (before.current) setCopied(null);
-    if (before.current) document.getElementById(view === 'claiming' ? WORKING : view === 'unsaved' ? PROBLEM : HEADING)?.focus();
+    if (before.current) show(view === 'claiming' ? WORKING : view === 'unsaved' ? PROBLEM : HEADING);
     before.current = view;
     if (closed) logEvent('client_error', { action: 'order.claimPaid', code: 'CLOSED' });
   });
 
   /** One message on its way at a time. Only the answer of the server moves the page on. */
   async function claim() {
-    if (sending.current || !check()) return;
+    if (sending.current || !used()) return;
     const { ref, claimToken } = order;
     const payload = { ref, claimToken };
     sending.current = true;
@@ -157,7 +174,7 @@ export default function Placed(props: Props) {
   const closed = late || view === 'expired' || view === 'cancelled';
   const rows = paying ? amounts(own?.sums, order.total) : [];
   const whatsapp = (label: string, second = true) => (
-    <WhatsApp href={whatsappLink(question(view, order))} second={second} testid="order-whatsapp">{label}</WhatsApp>
+    <WhatsApp href={whatsappLink(question(view, order))} second={second} testid="order-whatsapp" onOpen={() => justPlaced.clear()}>{label}</WhatsApp>
   );
   const retry = <button class={failed.current?.retry === false ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="claim-retry" onClick={() => void claim()}>Try again</button>;
 
@@ -174,7 +191,7 @@ export default function Placed(props: Props) {
   );
 
   // An order of an earlier visit, and new pieces in the bag: then the way to the bag comes first (REL journey J-3).
-  const bagFirst = !own && inBag > 0 && (paying || closed); // not where she has just said that she paid
+  const bagFirst = !fresh && inBag > 0 && (paying || closed); // not where she has just said that she paid
   const bag = (
     <>
       {inBag > 0 && <p data-testid="still-in-bag">Your cart still holds {inBag} {inBag === 1 ? 'piece' : 'pieces'}. {inBag === 1 ? 'It is' : 'They are'} not part of this order.</p>}
@@ -187,36 +204,36 @@ export default function Placed(props: Props) {
       {spoken}
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
-        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
-        {paying && (own ? <p>Your order is saved.</p> : (
+        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, sure)}</h1>
+        {paying && (
           <p>
-            We can't tell from this page if you have paid. If you have, don't pay again: {view === 'pay' ? "tap I've paid" : 'message us'}.
+            {sure ? 'Your order is saved.' : `We can't tell from this page if you have paid. If you have, don't pay again: ${view === 'pay' ? "press I've paid" : 'message us'}.`}
             {tried && ' If you just tried to place another order, that one is not confirmed.'}
           </p>
-        ))}
+        )}
         {bagFirst && bag}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (
           <Notice title={failed.current?.unsure === false ? 'We could not save this just now' : "We don't know yet if this reached us"} problem>
-            {!failed.current && `You tapped “I've paid” for this order${waits ? ', and we have no answer yet' : ''}. `}
+            {!failed.current && `You pressed “I've paid” for this order${waits ? ', and we have no answer yet' : ''}. `}
             {whole(`If you have paid, please don't pay again. Try again, or message us on WhatsApp with order ${ref}.`)}
           </Notice>
         )}
         {newer && (
-          <Notice title="There is another order from this phone">
+          <Notice title="There is another order from this device">
             {whole(`Its number is ${newer}. This page is about order ${ref}. If you have already paid for ${ref}, please don't pay again.`)}
           </Notice>
         )}
         <div class="co-ref">
           <span class="co-small">Order number</span>
-          <span class="co-num" data-testid="order-ref" data-copy="ref">{ref}</span>
+          <span class="co-num" translate={false} data-testid="order-ref" data-copy="ref">{ref}</span>
           {copyButton('ref', ref, 'Copy order number', 'co-link')}
           {copyError('ref')}
         </div>
         {closed && <p>{whole(closedText(view, ref))}</p>}
         {!paying && sum}
         {view === 'pay' && (
-          <UpiPay orderRef={ref} total={order.total} payee={<Payee {...shop} />} check={check} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
+          <UpiPay orderRef={ref} total={order.total} payee={<Payee {...shop} />} check={used} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
             {whatsapp('Confirm my payment on WhatsApp')}
           </UpiPay>
         )}
@@ -245,7 +262,7 @@ export function Unreadable({ onLeave }: { onLeave: () => void }) {
   return (
     <div class="co-narrow" data-testid="order-unreadable">
       <h1 id={HEADING} tabIndex={-1}>We can't read your last order</h1>
-      <p>This phone kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
+      <p>This device kept an order, but what it kept is not complete. Please don't pay from here. Message us on WhatsApp and we will find your order.</p>
       <WhatsApp href={whatsappLink('Hello, I placed an order on your site, but the page can no longer show it. Can you check it for me?')} testid="order-whatsapp">Message us on WhatsApp</WhatsApp>
       <button class="co-link" type="button" data-testid="leave-order" onClick={leave}>Go to your cart</button>
     </div>

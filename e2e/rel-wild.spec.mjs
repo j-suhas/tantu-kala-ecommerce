@@ -64,10 +64,9 @@ test('W1: a returning customer, another phone, a piece in the bag that is gone; 
   await fill(page, OTHER);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
   await page.reload();
-  // REL-D: the older unpaid order stands in front again, though she chose her cart a moment ago. What she typed is still there.
-  await expect(id(page, 'still-in-bag')).toBeVisible();
-  await settled(page);
-  await id(page, 'leave-order').click();
+  // REL-D, repaired by PAY-DEVICE: she chose her cart a moment ago, so it stays, with a way to the older order. What she typed is still there.
+  await expect(id(page, 'last-order')).toBeVisible();
+  await expect(id(page, 'order-screen')).toHaveCount(0);
   const second = await total(page);
   for (const field of ['name', 'phone', 'address', 'pincode']) await expect(id(page, `field-${field}`)).toHaveValue(OTHER[field]);
   await settled(page);

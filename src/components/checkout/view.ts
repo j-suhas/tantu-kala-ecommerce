@@ -97,8 +97,37 @@ export function placeFrom(reply: any): { city: string; state: string } | null {
   return city.ok && state.ok && city.value && state.value ? { city: city.value, state: state.value } : null;
 }
 
+/**
+ * The pay screen does not come, so nothing is sent. `unsure`: there is an order without an answer. `kept`: the browser
+ * stores her cart. `again`: that order is of this tab, so a new load has "Try again".
+ */
+export function loadAgainText(unsure: boolean, kept: boolean, again = unsure): string {
+  const next = kept
+    ? `Load the page again, then ${again ? 'press Try again.' : 'place the order. Your cart and details stay.'}`
+    : 'Send it to us on WhatsApp. This browser would forget it with a new load.';
+  return ` ${unsure ? "We don't know yet if your order reached us." : 'Nothing has been ordered yet.'} ${next}`;
+}
+
 /** The first sentence as a title, so without its full stop, and the rest. */
 export function splitMessage(message: string): [string, string] {
   const end = message.indexOf('. ');
   return end < 0 ? [message.replace(/\.$/, ''), ''] : [message.slice(0, end), message.slice(end + 2)];
+}
+
+/**
+ * The amount in a text as it stands on the page, in the digits of any script: a translated page can write them its own way.
+ * Null when there is none, or more than one number.
+ */
+export function readAmount(text: string): number | null {
+  const found = text.match(/\p{Nd}+(?:[.,'’٫٬\s]\p{Nd}+)*/gu);
+  if (found?.length !== 1) return null;
+  // The digits of a script stand one after the other, from 0 to 9.
+  const digits = found[0].replace(/\p{Nd}/gu, (d) => {
+    let n = 0;
+    while (/\p{Nd}/u.test(String.fromCodePoint(d.codePointAt(0)! - n - 1))) n++;
+    return String(n % 10);
+  });
+  // A last group of one or two is paise, one of three is thousands.
+  const [, whole, part] = /^(.*?)(?:\D(\d{1,2}))?$/s.exec(digits)!;
+  return Number(`${whole.replace(/\D/g, '')}.${part ?? 0}`);
 }

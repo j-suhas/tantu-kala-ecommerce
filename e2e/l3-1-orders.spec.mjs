@@ -149,9 +149,7 @@ test('a second order after the first is a second order, also for the same piece'
   await id(page, 'leave-order').click();
   await page.evaluate((s) => localStorage.setItem('tk_cart_v2', JSON.stringify([{ slug: s, qty: 1 }])), piece);
   await page.reload();
-  await expect(id(page, 'order-ref')).toHaveText(first); // the unpaid one first
-  await page.waitForTimeout(800); // a tap right after the screen came does not count
-  await id(page, 'leave-order').click();
+  await expect(id(page, 'last-order')).toHaveText(`See your order ${first}`); // she left it for the cart, so the cart stays (PAY-DEVICE)
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
   await page.waitForTimeout(800); // a press right after a change does not count (S3)

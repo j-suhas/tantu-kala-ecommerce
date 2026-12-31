@@ -1,4 +1,5 @@
 /** No order yet: what was sent, Retry when it can help, and WhatsApp always. */
+import type { ComponentChildren } from 'preact';
 import { useState } from 'preact/hooks';
 import { inr } from '../../lib/format';
 import type { OrderMessage } from '../../lib/whatsapp';
@@ -6,6 +7,8 @@ import { Notice, WhatsApp } from './parts';
 import { splitMessage } from './view';
 
 interface Props {
+  /** Comes in place of `message`: the page has to be loaded again first. */
+  problem: ComponentChildren;
   message: string;
   /** The order as it was sent. Null: nothing was sent, or this tab does not have it any more. */
   sent: OrderMessage | null;
@@ -34,13 +37,13 @@ export const SentOrder = ({ sent }: { sent: OrderMessage }) => (
   </dl>
 );
 
-export default function Failure({ message, sent, href, retry, busy, known, onRetry, onBack, onAnother, onDone }: Props) {
+export default function Failure({ problem, message, sent, href, retry, busy, known, onRetry, onBack, onAnother, onDone }: Props) {
   const [opened, setOpened] = useState(false);
   const [title, rest] = splitMessage(message);
   const again = retry && <button class={busy ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="retry" onClick={onRetry}>Try again</button>;
   return (
     <div class="co-narrow" data-testid="place-failed">
-      <Notice title={title} problem>{rest}</Notice>
+      {problem || <Notice title={title} problem>{rest}</Notice>}
       {sent && <SentOrder sent={sent} />}
       {!busy && again}
       <WhatsApp href={href} second={retry && !busy} testid="whatsapp-order" onOpen={() => setOpened(true)}>Send this order on WhatsApp</WhatsApp>

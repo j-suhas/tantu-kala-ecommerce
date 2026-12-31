@@ -39,6 +39,16 @@
   @keyframes co-spin { to { transform: rotate(360deg); } }
 }
 
+/* fresh.ts: a text can be exchanged while a finger is on it. The press stays with the button. */
+:global(:is(button, a, summary, label) tk-t) { pointer-events: none; }
+/* NotLoaded.astro: after 15 s without a script the message takes the place of the page. At once when the page was hidden for it. */
+:global(.co-lost) { display: none; }
+:global(.co-waits + .co-lost) { display: block; animation: co-lost 0s linear 15s backwards; }
+:global(.co-waits) { animation: co-gone 0s linear 15s forwards; }
+:global(.co-waits[hidden] + .co-lost) { animation: none; }
+@keyframes co-lost { from, to { visibility: hidden; max-height: 0; padding-block: 0; overflow: hidden; } }
+@keyframes co-gone { to { visibility: hidden; max-height: 0; padding-block: 0; overflow: hidden; } }
+
 :global(.co-notice) { display: flex; gap: var(--s3); padding: var(--s3) var(--s4); background: var(--sand); border: 1.5px solid var(--umber); border-radius: var(--radius); }
 :global(.co-notice > div) { min-width: 0; }
 :global(.co-notice strong) { display: block; color: var(--umber); }
@@ -114,7 +124,7 @@
 :global(.co-amount) { font: 700 min(2rem, 12vw)/1.2 var(--font-display); color: var(--umber); }
 :global(.co-ref + .co-part) { padding-top: var(--s4); }
 /* Heading and amount, or a sentence and its link, side by side as long as there is room. */
-:global(.co-head) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s3); }
+:global(.co-head) { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0 var(--s2); }
 :global(.co-head > *) { margin: 0; }
 /* Two words in one cell: the button keeps its size when they change. */
 :global(.co-two) { display: inline-grid; vertical-align: top; }
@@ -147,10 +157,18 @@
   :global(.co-page h1) { font-size: min(var(--text-h1), 15vw); } /* large text: no word breaks in the middle */
 }
 @media (min-width: 1024px) {
+  :global(.co-page h2) { font-size: 1.5rem; }
+}
+/* Tablets and computers, not a phone on its side. */
+@media (min-width: 1024px), (min-width: 768px) and (min-height: 500px) {
   :global(.co-desk) { display: grid; grid-template-columns: 240px minmax(0, 1fr); gap: var(--s5); align-items: start; }
   :global(.co-desk > * + *) { margin-top: 0; }
-  :global(.co-page h2) { font-size: 1.5rem; }
-  :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) 360px; gap: var(--s7); align-items: start; }
+  :global(.co-grid) { display: grid; grid-template-columns: minmax(0, 1fr) clamp(300px, 36vw, 360px); gap: clamp(var(--s5), 4.6875vw, var(--s7)); align-items: start; }
+  /* The total and "Place order" stay beside the form. A box that is higher than the screen scrolls, and the button stands at its
+     lower edge. The 4 px are room for the line around what has the focus. */
+  :global(.co-side) { position: sticky; top: calc(var(--s4) - 4px); max-height: calc(100vh - 2 * var(--s4) + 8px); margin: -4px; padding: 4px; overflow-y: auto; }
+  :global(.co-side [type='submit']) { position: sticky; bottom: calc(var(--s3) - 4px); box-shadow: 0 0 0 var(--s3) var(--sand); }
+  :global(.co-side .co-notice .co-row) { display: inline-flex; margin-right: var(--s3); }
 }
 @media (max-width: 339px) {
   :global(.co-notice .co-link) { margin-left: calc(-1.25rem - var(--s3)); } /* under the icon: room for a long word in large text */

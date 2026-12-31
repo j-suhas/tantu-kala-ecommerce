@@ -70,7 +70,7 @@ export const WORDS: Record<View, [title: string, text: string]> = {
   paid: ['Please do not pay again', 'We have this order as paid, or we are checking the payment. If you have not paid yet, or money left your account twice, message us.'],
   closed: ['This payment link has closed', 'Please do not pay. If you have already paid, send us a screenshot of the payment. If you still want the order, ask us for a new link.'],
   invalid: ['This payment link is not valid', 'Open the link again from our WhatsApp message, or ask us for a new one. Do not pay from a link you are unsure of.'],
-  none: ['Please open your payment link again', `${DONT} This page forgets your order when you leave it or load it again. Tap the link in our WhatsApp message once more.`],
+  none: ['Please open your payment link again', `${DONT} This page forgets your order when you leave it or load it again. Open the link in our WhatsApp message once more.`],
   limit: ['Too many tries just now', 'We could not open this link. Wait 10 minutes and open it again from our WhatsApp message, or ask us for a new one.'],
   offline: ['We could not open the link just now', `Check your connection, then try again. Do not pay until the amount shows. ${DONT}`],
   fault: ['We could not open the link just now', `Something went wrong on our side. Try again, or message us. Do not pay until the amount shows. ${DONT}`],

@@ -177,7 +177,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
               {courier && <div class="os-fact"><span><span class="co-small">Courier</span><b data-testid="courier">{courier}</b></span></div>}
               {number && (
                 <div class="os-fact">
-                  <span><span class="co-small">Tracking number</span><b class="os-number" data-testid="tracking-number">{number}</b></span>
+                  <span><span class="co-small">Tracking number</span><b class="os-number" translate={false} data-testid="tracking-number">{number}</b></span>
                   {/* All three stand in the button, one on top of the other, so it never changes its size. */}
                   <button class="co-btn co-btn-second os-copy" type="button" data-testid="copy" onClick={() => void this.copy(number)}>
                     {['Copy number', 'Copied', 'Copy by hand'].map((word, i) => <span key={word} data-off={i !== s.copied || undefined}>{word}</span>)}
@@ -263,7 +263,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
           {field('phone', 'Phone (WhatsApp)', 'The number you ordered with. We use it only to match it with this order.', {
             type: 'tel', inputmode: 'tel', autocomplete: 'tel-national', enterkeyhint: 'go',
           })}
-          <button class="co-btn" type="submit" data-testid="check" disabled={!ready} {...state}>{button('Check status')}</button>
+          <button class="co-btn" type="submit" data-testid="check" disabled={!ready} {...state}>{ready ? button('Check status') : 'Loading the form'}</button>
         </form>
         <Ask about={problem && asked.ref} />
         <p class="co-unseen" role="status" data-testid="said">{s.said && <span key={s.answers}>{s.said}</span>}</p>

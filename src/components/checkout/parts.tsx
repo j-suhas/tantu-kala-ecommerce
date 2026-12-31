@@ -17,6 +17,32 @@ export const Good = ({ children }: { children: ComponentChildren }) => (
 
 export const PROBLEM = 'co-problem';
 
+/**
+ * Puts the focus on something that has just been drawn, and that onto the screen. At once: the site scrolls smoothly, and on
+ * iPhone the next drawing of the page stops that halfway. Then a new screen stood at its end, without number and amount.
+ */
+export function show(id: string): void {
+  const at = document.getElementById(id);
+  if (!at) return;
+  at.focus({ preventScroll: true });
+  // `nearest` moves nothing that is on the screen already.
+  if (at.tagName !== 'H1') return at.scrollIntoView({ block: 'nearest', behavior: 'instant' });
+  const { top, bottom } = at.getBoundingClientRect();
+  if (top < 0 || bottom > innerHeight) scrollTo({ top: 0, behavior: 'instant' });
+}
+
+/** The first drawing of a page. NotLoaded.astro goes only after it: when it breaks, that message takes the place of the page. */
+export function drawInto(root: HTMLElement, draw: () => void): void {
+  try {
+    draw();
+  } catch (e) {
+    root.hidden = true;
+    throw e;
+  }
+  root.nextElementSibling!.remove();
+  root.classList.remove('co-waits');
+}
+
 /** `problem` interrupts: it is read out, and the page puts the focus on it. */
 export function Notice(props: { title: string; problem?: boolean; children?: ComponentChildren }) {
   const { title, problem, children } = props;
@@ -35,6 +61,8 @@ export function Notice(props: { title: string; problem?: boolean; children?: Com
     </div>
   );
 }
+
+export const LoadAgain = ({ look = 'co-link co-row' }: { look?: string }) => <a class={look} href="/cart/">Load the page again</a>;
 
 /** Who gets the money, with the owner's open question beside it as long as there is one. */
 export const Payee = ({ payee, payeeMarker }: { payee: string; payeeMarker: string }) => (

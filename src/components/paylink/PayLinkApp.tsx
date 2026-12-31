@@ -164,7 +164,7 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
         {known && (
           <div class="co-ref">
             <span class="co-small">Order reference</span>
-            <span class="co-num" data-testid="order-ref">{ref}</span>
+            <span class="co-num" translate={false} data-testid="order-ref">{ref}</span>
           </div>
         )}
         {changed && view === 'pay' && (
@@ -182,7 +182,7 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
             </div>
             {!again && still && (
               <p class="co-notice pl-line" id={STILL} tabIndex={-1} data-testid="again">
-                {dont}{until}<br />{nothing}Not paid yet? The amount is still right{tapped && ', so tap the button again'}.
+                {dont}{until}<br />{nothing}Not paid yet? The amount is still right{tapped && ', so press the button again'}.
               </p>
             )}
             <div class={again ? 'pl-hidden' : undefined} data-testid="ways">
