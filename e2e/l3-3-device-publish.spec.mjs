@@ -1,7 +1,7 @@
 // PAY-DEVICE: the owner publishes while a cart is open. The files of the page before are gone from the shop then, and prices
 // can be new. She must see how to pay, or learn before anything is sent that the page has to be loaded again.
 import { expect, test } from '@playwright/test';
-import { closeNetwork, fill, NO, openBag, saved, WHO } from './bag-shop.mjs';
+import { closeNetwork, fill, NO, openBag, saved, useFixture, WHO } from './bag-shop.mjs';
 import { id, order, record, REF, reopen, server, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
@@ -94,28 +94,40 @@ test('the cart changes in another tab while the file is on its way: nothing is s
   expect(sent.create).toHaveLength(0);
 });
 
-test('"Try again" for an order without an answer: without the pay screen nothing goes out, and it never says that nothing was ordered', async ({ page }) => {
+test('"Try again" for an order without an answer: without the pay screen nothing goes out, and it never says that nothing was ordered', async ({ page: first, browser }) => {
+  await server(first, { create: ['offline'] });
+  await ready(first);
+  await id(first, 'place-order').click();
+  await expect(id(first, 'retry')).toBeVisible({ timeout: 20_000 });
+  const kept = await first.evaluate(() => [{ ...localStorage }, { ...sessionStorage }]);
+  // The same tab in a browser that does not have the file: iPhone would take it from its cache, and may.
+  const page = await (await browser.newContext()).newPage();
+  await closeNetwork(page);
   const create = ['offline'];
   const sent = await server(page, { create });
-  await ready(page);
-  await id(page, 'place-order').click();
-  await expect(id(page, 'retry')).toBeVisible({ timeout: 20_000 });
   await published(page, PAY_SCREEN);
-  await page.reload();
+  await useFixture(page);
+  await page.addInitScript((areas) => {
+    if (sessionStorage.length) return;
+    [localStorage, sessionStorage].forEach((area, i) => Object.entries(areas[i]).forEach(([k, v]) => area.setItem(k, v)));
+  }, kept);
+  await page.goto('/cart/');
   await expect(id(page, 'retry')).toBeVisible();
   await settled(page);
-  const before = sent.create.length;
   await id(page, 'retry').click();
   const link = await loadAgain(page, "We don't know yet if your order reached us");
   await expect(page.locator('#checkout')).not.toContainText('Nothing has been ordered');
-  expect(sent.create).toHaveLength(before);
-  create.push(saved());
+  expect(sent.create).toHaveLength(0);
   await page.unroute(PAY_SCREEN);
+  create[0] = saved();
   await link.click();
+  await expect(id(page, 'retry')).toBeVisible();
   await settled(page);
   await id(page, 'retry').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
-  expect(sent.create.at(-1).key).toBe(sent.create[0].key); // the same order, not a second one
+  expect(sent.create).toHaveLength(1);
+  expect(kept[1].tk_checkout_v2).toContain(sent.create[0].key); // the same order, not a second one
+  await page.context().close();
 });
 
 // ---- After a load ----

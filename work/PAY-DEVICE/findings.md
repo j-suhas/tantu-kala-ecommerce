@@ -29,6 +29,8 @@ Places are pixels from the top of the page.
 | N2 | Minor | Browser that refuses all storage, open `/cart/` | "Your cart is empty", though the shop said "added to cart" | Says that this browser keeps no cart, and WhatsApp |
 | N3 | Blocker | iPhone (WebKit), long cart, "Place order" from the end of the page | The pay screen stands at its end: heading 745 px above the screen, number, amount and pay button out of sight, for good. iPad: the same when the answer takes 1.5 s (133 px upright, 502 px on its side). Android and Chrome: right | The new screen from its top |
 | N4 | none | A piece with stock 3, 5 of it in the cart (question of the shop side) | Right already: "We have only 3 of this piece. Lower the quantity to order." beside the piece, "Place order" off, "Fix the marked pieces" under it. Also for 2 and 2 with other choices. Now held by tests | |
+| C1 | Major here (tester: Minor) | From the deep test: publish while the cart is open, then "Place order" | The order was saved, then the file of the pay screen was gone: "Your order is saved. This page did not load completely", and after a load "We can't tell from this page if you have paid". The QR maker of a computer had the same fault | Everything to pay with is here before anything is sent. If not, she hears it first |
+| C2 | Minor | From the deep test: the wrap fee goes from 30 to 45 by a publish | Tick box ₹30, sum ₹45 | One source |
 
 ## Tried and found right
 

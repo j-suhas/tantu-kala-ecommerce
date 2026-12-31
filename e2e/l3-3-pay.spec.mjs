@@ -630,7 +630,7 @@ test('both ways to pay can be reached, whatever the page thinks of the device', 
 });
 
 // ---- The files of the pay screen ----
-test('the pay screen and the QR maker come only with an order, and nothing goes to another site', async ({ page }) => {
+test('the pay screen is here before the press, the QR maker of a phone only when asked for, and nothing goes to another site', async ({ page }) => {
   const files = [];
   page.on('request', (r) => files.push(r.url()));
   await server(page, {});
@@ -640,30 +640,28 @@ test('the pay screen and the QR maker come only with an order, and nothing goes 
   await fill(page);
   await expect(id(page, 'field-city')).toHaveValue('Sample City');
   await page.waitForTimeout(800);
-  expect(files.filter((f) => /\/(Placed|browser)\./.test(f))).toEqual([]);
-  files.length = 0;
+  // PAY-DEVICE C1: after a publish they could not come any more. On a computer the code is the first way to pay.
+  const have = (file) => files.filter((f) => f.includes(`/${file}.`));
+  expect(have('Placed')).toHaveLength(1);
+  const early = have('browser').length;
   await id(page, 'place-order').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
+  expect(early).toBe((await id(page, 'show-qr').count()) ? 0 : 1);
   // On a phone the QR maker comes only when she asks for the code.
   if (await id(page, 'show-qr').count()) {
     await settled(page);
-    expect(files.filter((f) => /\/browser\./.test(f))).toEqual([]);
+    expect(have('browser')).toEqual([]);
     await id(page, 'show-qr').click();
   }
   await expect(id(page, 'qr')).toBeVisible();
-  expect(files.filter((f) => /\/browser\./.test(f))).toHaveLength(1);
-  expect(files.filter((f) => /\/Placed\./.test(f))).toHaveLength(1);
+  expect(have('browser')).toHaveLength(1);
+  expect(have('Placed')).toHaveLength(1);
   expect(files.filter((f) => !f.startsWith('http://localhost:'))).toEqual([]);
 });
+// Before the order is sent, that is in l3-3-device-publish. Here she comes back to an order.
 test('the pay screen does not load: the order number, a new load and WhatsApp, and after the load she can pay', async ({ page }) => {
-  await server(page, {});
   await page.route('**/_astro/Placed.*.js', (r) => r.abort());
-  await useFixture(page);
-  await putBag(page, [{ slug: 'full-500', qty: 1 }]);
-  await page.goto('/cart/');
-  await fill(page);
-  await page.waitForTimeout(750);
-  await id(page, 'place-order').click();
+  await reopen(page, record());
   await expect(id(page, 'order-loading')).toContainText('Your order is saved. This page did not load completely.');
   await expect(page.locator('h1')).toHaveText(`Your order ${REF}`);
   await noWayToPay(page);
@@ -683,13 +681,7 @@ test('the pay screen arrives between the drawing of the page and what it does af
   let release;
   const held = new Promise((r) => (release = r));
   await page.route('**/_astro/Placed.*.js', async (r) => { const response = await r.fetch(); await held; await r.fulfill({ response }); });
-  await server(page, {});
-  await useFixture(page);
-  await putBag(page, [{ slug: 'full-500', qty: 1 }]);
-  await page.goto('/cart/');
-  await fill(page);
-  await page.waitForTimeout(1500);
-  await id(page, 'place-order').click();
+  await reopen(page, record());
   await expect(id(page, 'order-loading')).toBeVisible();
   release();
   await expect(id(page, 'ive-paid')).toBeVisible();
