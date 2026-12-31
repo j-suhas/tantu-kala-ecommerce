@@ -53,7 +53,10 @@
 
 `docs/v2/standards/SEO.md` §7 has the rules and what is built already. Google says that this is still normal SEO, without special files or markup.
 
-- [ ] **AI answers check, monthly:** ask ChatGPT, Gemini, Perplexity and Google's AI Mode the same 15 questions a customer would ask. Note if we are named, if a link leads to us, and if the facts are right (SEO-9)
+- [ ] **Bing, at launch (Suhas, SEO-E):** add the shop to Bing Webmaster Tools. It can take the site over from Google Search Console. Bing feeds Copilot and, by most reports, also ChatGPT search and DuckDuckGo. Its "AI Performance" report shows which of our pages Copilot and Bing's AI answers name, and for which questions; no clicks, and not ChatGPT
+- [ ] **IndexNow:** tells Bing at once when a page is new or changed. Check if Cloudflare can do it for us without cost ("Crawler Hints"), before anybody builds it
+- [ ] **Brave Search:** has its own index, and is reported to stand behind Claude's web search. See if our pages are in it
+- [ ] **AI answers check, monthly:** ask ChatGPT, Gemini, Google's AI Mode, Microsoft Copilot, Perplexity and Claude the same 15 questions a customer would ask. Note if we are named, if a link leads to us, and if the facts are right (SEO-9)
 - [ ] **Answers on the pages:** short, true answers to real questions about size, weight, care, delivery and custom orders. The operations team gives the facts (SEO-6)
 - [ ] **Google Merchant Center:** free product listings from a product feed (RCH-1, RCH-2)
 - [ ] **Gemini:** `Google-Extended` is allowed (D-145). See in the monthly check if the Gemini app names us; if not after three months, ask Suhas again
