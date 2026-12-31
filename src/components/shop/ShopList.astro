@@ -40,7 +40,7 @@ const { heading, lede, base, main, also = [], alsoHeading = '' } = Astro.props;
     customHref={customOrderHref}
   />
 
-  <p class="sh-live" role="alert" data-testid="no-filter" id="no-filter" hidden>The filter did not load, so you see every piece. Please load the page again.</p>
+  {main.length + also.length > 0 && <p class="sh-live" role="alert" data-testid="no-filter" id="no-filter" hidden>The filter did not load, so you see every piece. Please load the page again.</p>}
 
   <ul class="sh-grid" data-shop-grid>
     {main.map((p, i) => <ProductCard summary={p} eager={i < 4} />)}
