@@ -42,3 +42,5 @@
 - "Your cart is saved on this phone" also shows on a computer: say "on this device" (`CheckoutApp.tsx:625`, also `Placed.tsx:206`, `bulk-form.tsx:111`) (Suhas, 26 Dec)
 - `taps.ts`: remember presses by `pointerId`; with two fingers, or a key pressed while a finger is held, an early press can still count (REL, very rare)
 - Marathi digits in the phone and pincode fields of the site (QA-SCREENS C10). Today she reads "using 0 to 9". `LLD-05` §4a rule 4 says a digit is never changed, so the contract, `form-checks.ts` and its test change together.
+- **Before `PAYLINK_OPEN` is switched on:** when the first script of `/pay/` does not load, the key of the payment link stays in the address, and so in the history of a shared phone (PAY-DEVICE ruling 7, R-24). Needs a small file in `public/` or a second inline script with a security review
+- Try Hindi digits in the quantity box once on a real Android phone (SHOP-FIX round 2)
