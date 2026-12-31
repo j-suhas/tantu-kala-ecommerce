@@ -19,7 +19,9 @@ const load = async (ci) => {
     else process.env.CI = before;
   }
 };
-const runs = (project, file) => !project.testMatch || project.testMatch.some((re) => re.test(`e2e/${file}`) && re.test(`e2e\\${file}`));
+const hits = (list, file) => list.some((re) => re.test(`e2e/${file}`) && re.test(`e2e\\${file}`));
+const runs = (project, file) => (!project.testMatch || hits(project.testMatch, file)) && !hits(project.testIgnore ?? [], file);
+const name = (file) => file.replace(/\.(spec|test)\.[cm]?[jt]sx?$/, '');
 
 test('without CI: all four projects, every spec, one worker', async () => {
   const { default: config } = await load(false);
@@ -29,11 +31,13 @@ test('without CI: all four projects, every spec, one worker', async () => {
   assert.equal(config.webServer.length, 2); // the site, and the one with another word at the switch
 });
 
-test('with CI: android-small runs everything, whatever the file is called', async () => {
-  const { default: config } = await load(true);
+test('with CI: android-small runs everything but the named specs of looks, whatever the file is called', async () => {
+  const { default: config, NOT_IN_CI } = await load(true);
   const small = config.projects.find((p) => p.name === 'android-small');
   // Unfiltered: a new .spec.ts or .test.mjs must not run locally and be missing from every CI project.
-  assert.ok(!small.testMatch && !small.testIgnore && !small.grep && !small.grepInvert);
+  assert.ok(!small.testMatch && !small.grep && !small.grepInvert);
+  assert.deepEqual(specs.filter((f) => !runs(small, f)).map(name).sort(), Object.keys(NOT_IN_CI).sort());
+  for (const file of ['x.spec.ts', 'x.test.mjs', 'x-l3-3-look.spec.mjs', 'l3-3-looks.spec.mjs']) assert.ok(runs(small, file), file);
   const iphone = config.projects.find((p) => p.name === 'iphone');
   for (const file of ['x-data.spec.mjs', 'x-data.spec.ts', 'x-data.test.mjs']) assert.ok(runs(iphone, file), file);
   assert.equal(config.webServer.length, config.workers + 1); // one more: another word at the switch, for all workers
@@ -57,12 +61,21 @@ test('with CI: a spec with a test for one project only runs on that project', as
 const USES = /tk_cart|localStorage|sessionStorage|#add-btn|#submit-btn|\.fill\(|FAKE/;
 
 test('with CI: a spec that uses the cart, storage, a form or the order sheet runs on iphone, or says why not', async () => {
-  const { default: config, NOT_ON_IPHONE = {} } = await load(true);
+  const { default: config, NOT_ON_IPHONE = {}, NOT_ON_DESKTOP, NOT_IN_CI } = await load(true);
   const iphone = config.projects.find((p) => p.name === 'iphone');
-  const name = (file) => file.replace(/\.(spec|test)\.[cm]?[jt]sx?$/, '');
-  const missing = specs.filter((f) => USES.test(readFileSync(`e2e/${f}`, 'utf8')) && !runs(iphone, f) && !NOT_ON_IPHONE[name(f)]);
+  const missing = specs.filter((f) => USES.test(readFileSync(`e2e/${f}`, 'utf8')) && !runs(iphone, f) && !NOT_ON_IPHONE[name(f)] && !NOT_IN_CI[name(f)]);
   assert.deepEqual(missing, []);
-  assert.deepEqual(Object.keys(NOT_ON_IPHONE).filter((n) => !specs.map(name).includes(n)), [], 'an exemption for a spec that is gone');
+  for (const list of [NOT_ON_IPHONE, NOT_ON_DESKTOP, NOT_IN_CI])
+    assert.deepEqual(Object.keys(list).filter((n) => !specs.map(name).includes(n)), [], 'an exemption for a spec that is gone');
+});
+
+test('with CI: what guards money, orders and a payment runs on a phone of each engine and on the computer', async () => {
+  const { default: config } = await load(true);
+  const on = (project) => specs.filter((f) => runs(config.projects.find((p) => p.name === project), f)).map(name);
+  for (const spec of ['core-order', 'l3-3-device-publish', 'l3-3-device-ways', 'qa-buy-device'])
+    for (const project of ['android-small', 'iphone', 'desktop']) assert.ok(on(project).includes(spec), `${spec} on ${project}`);
+  for (const spec of ['l3-1-journey', 'l3-1-press', 'l3-3-pay', 'l3-3-tabs', 'rob-1-network'])
+    for (const project of ['android-small', 'iphone']) assert.ok(on(project).includes(spec), `${spec} on ${project}`);
 });
 
 test('a spec or test that builds the site gives it a local order address and its own folder', () => {

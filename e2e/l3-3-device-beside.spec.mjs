@@ -1,7 +1,7 @@
-// PAY-DEVICE, F2, F4, F5 and F6 of the buying test.
+// PAY-DEVICE, F2, F5 and F6 of the buying test (work/QA-SCREENS/tests/b.md). F4 is in l3-3-device-publish.
 import { expect, test } from '@playwright/test';
-import { closeNetwork, fill, openBag } from '../../../e2e/bag-shop.mjs';
-import { id, record, REF, reopen, settled } from '../../../e2e/pay-shop.mjs';
+import { closeNetwork, fill, openBag } from './bag-shop.mjs';
+import { id, record, REF, reopen, settled } from './pay-shop.mjs';
 
 const ONE = [{ slug: 'full-500', qty: 1 }];
 test.beforeEach(({ page }) => closeNetwork(page));
@@ -27,10 +27,13 @@ for (const [width, height] of [[1366, 768], [1366, 641], [1280, 600], [1180, 820
         return b.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
       }), field).toBe(true);
     }
-    // Each link of the message can be reached with the keyboard and leads to its field.
-    const last = page.locator('#co-problem a').last();
-    await last.focus();
-    await expect(last).toBeInViewport({ ratio: 1 });
+    // Each link of the message comes into sight when it has the focus.
+    const links = page.locator('#co-problem a');
+    await expect(links).toHaveCount(4); // name, phone, address, pincode
+    for (const link of await links.all()) {
+      await link.focus();
+      await expect(link).toBeInViewport({ ratio: 1 });
+    }
     expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
     await fill(page);
     await expect(page.locator('#co-problem')).toHaveCount(0);
