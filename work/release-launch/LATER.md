@@ -56,7 +56,7 @@
 - [ ] **AI answers check, monthly:** ask ChatGPT, Gemini, Perplexity and Google's AI Mode the same 15 questions a customer would ask. Note if we are named, if a link leads to us, and if the facts are right (SEO-9)
 - [ ] **Answers on the pages:** short, true answers to real questions about size, weight, care, delivery and custom orders. The operations team gives the facts (SEO-6)
 - [ ] **Google Merchant Center:** free product listings from a product feed (RCH-1, RCH-2)
-- [ ] **Decide on `Google-Extended`:** we block it with the AI training crawlers (D-57, DEFAULTS row 35), so the Gemini app does not use our pages to back up its answers. Allowing it helps us to be found there, and lets Google train on our pages
+- [ ] **Gemini:** `Google-Extended` is allowed (D-145). See in the monthly check if the Gemini app names us; if not after three months, ask Suhas again
 - [ ] **Cloudflare:** see that its AI Crawl Control says the same as `robots.txt` (Suhas)
 - [ ] **Mentions elsewhere:** real reviews, and the same name and one-line description everywhere. Nothing bought or made up
 - [ ] **Google Business Profile:** check first if a shop that sells only online may have one
