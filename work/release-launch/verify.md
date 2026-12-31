@@ -35,6 +35,8 @@ Release at 0144f61 (shop files as in 55373d2, after it only tests and notes chan
 
 The 4 failures here and 1 earlier at GitHub were faults of the tests: a finger press without a touch screen (2), Tab on links in Safari's engine, a tap counted late on a slow computer, two tabs that did not press together. Repaired, run again: fast taps 12 of 12 on three devices, and red without the guard; two tabs 6 of 6; money 20 of 20.
 
+A fifth one came at GitHub on 1 Jan (W1 on the computer): while the cart starts, the page also holds the hidden title of "Your cart did not load", and the test counted it. Measured: that title stays hidden while the cart starts. Every test of the cart now looks at the titles that can be seen; 230 passed on the small phone.
+
 Not proven: real phones and tablets, a real UPI app, Chrome's own translation. They are in `UAT.md`.
 
 Result: PASS

@@ -35,7 +35,7 @@ test('another tab places an order: this one keeps its order, says so, and "I\'ve
   await front(other, page);
   await orderAfter(other);
   await expect(id(other, 'order-ref')).toHaveText(B);
-  await expect(other.locator('h1')).toHaveText('Your order is placed');
+  await expect(other.getByRole('heading', { level: 1 })).toHaveText('Your order is placed');
   // The first tab.
   await front(page, other);
   await expect(page.getByText('There is another order from this device')).toBeVisible();
@@ -54,7 +54,7 @@ test('another tab places an order: this one keeps its order, says so, and "I\'ve
   // After a load this tab shows the last order of the phone, and does not call it "placed".
   await page.reload();
   await expect(id(page, 'order-ref')).toHaveText(B);
-  await expect(page.locator('h1')).toHaveText('Your last order');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your last order');
 });
 
 test('"I\'ve paid" in one tab: the other tab with the same order follows', async ({ page, context }) => {
@@ -63,7 +63,7 @@ test('"I\'ve paid" in one tab: the other tab with the same order follows', async
   const other = await newTab(context);
   await server(other, { claim: [claimed()] });
   await other.goto('/cart/');
-  await expect(other.locator('h1')).toHaveText('Your last order');
+  await expect(other.getByRole('heading', { level: 1 })).toHaveText('Your last order');
   await front(other, page);
   await settled(other);
   await id(other, 'ive-paid').click();
@@ -132,7 +132,7 @@ test('a new order after the first one, in the same tab: its own number and amoun
   await page.waitForTimeout(750);
   await id(page, 'place-order').click();
   await expect(id(page, 'order-ref')).toHaveText(B);
-  await expect(page.locator('h1')).toHaveText('Your order is placed');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is placed');
   await expect(id(page, 'order-total')).toHaveText('₹800'); // 1,000 less 20%, free delivery
   await expect(id(page, 'order-screen')).not.toContainText(REF);
 });
@@ -202,7 +202,7 @@ test('while the message of one tab waits, the other cannot take it back', async 
   await settled(page);
   await id(page, 'ive-paid').click();
   await expect(id(other, 'order-screen')).toHaveAttribute('data-view', 'unsaved');
-  await expect(page.locator('h1')).toHaveText('Please wait a moment');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Please wait a moment');
   await expect(id(other, 'claim-retry')).toBeVisible();
   await expect(id(other, 'not-paid')).toHaveCount(0);
   await noWayToPay(other);

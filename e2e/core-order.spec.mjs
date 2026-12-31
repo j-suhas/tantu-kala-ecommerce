@@ -59,7 +59,7 @@ test('one order end to end: total shown = UPI amount = sheet amount, then "I\'ve
   expect(state.outbox.some((m) => `${m.subject} ${m.body}`.includes(order.ref))).toBe(true);
 
   await id(page, 'ive-paid').click();
-  await expect(page.locator('h1')).toHaveText("Thank you. We'll check your payment.");
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Thank you. We'll check your payment.");
   const after = (await sheet(request)).v2.Orders;
   expect(after.map((o) => [o.ref, o.status, o.total])).toEqual([[order.ref, 'Payment claimed', total]]);
   await page.goto('/shop/');

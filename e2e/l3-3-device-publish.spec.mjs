@@ -142,7 +142,7 @@ test('loaded again just after the order: how to pay is in sight, and on a comput
     await page.reload();
     await expect(id(page, 'order-ref')).toHaveText(REF);
     const computer = await isComputer(page);
-    await expect(page.locator('h1')).toHaveText(computer ? 'Your last order' : 'Your order is placed');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(computer ? 'Your last order' : 'Your order is placed');
     if (computer) await expect(page.locator('#checkout')).toContainText(CANT_TELL);
     else await expect(page.locator('#checkout')).not.toContainText(CANT_TELL);
     await expect(id(page, 'pay-total')).toHaveText('₹489');

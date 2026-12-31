@@ -55,7 +55,7 @@ test('F3: an order, then one more piece within half an hour: the cart does not c
   await expect(way).toBeVisible();
   await expect(way).toBeInViewport();
   // The first order may be named, but not as if this were its first moment.
-  await expect(page.locator('h1')).not.toHaveText('Your order is placed');
+  await expect(page.getByRole('heading', { level: 1 })).not.toHaveText('Your order is placed');
 });
 
 // ---- Held: a publish, on a host that answers a lost file with a page of HTML ----

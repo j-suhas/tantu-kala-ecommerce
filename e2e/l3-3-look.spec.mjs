@@ -127,7 +127,7 @@ for (const [name, go] of Object.entries(STATES))
     test.setTimeout(90_000);
     await closeNetwork(page);
     await go(page);
-    await expect(page.locator('h1')).toHaveCount(1);
+    await expect(page.getByRole('heading', { level: 1 })).toHaveCount(1);
     for (const text of ['100%', '200%'])
       for (const width of [320, 360, 412, 1280]) {
         await page.setViewportSize({ width, height: 800 });

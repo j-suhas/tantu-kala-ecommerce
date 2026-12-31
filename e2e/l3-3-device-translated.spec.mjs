@@ -45,7 +45,7 @@ test('translated: every line of the cart says what is true now, and the way to a
     await id(page, 'line-remove').first().click();
     await expect(id(page, 'bag-line')).toHaveCount(left);
   }
-  await expect(page.locator('h1')).toHaveText('Your cart is empty');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your cart is empty');
 });
 test('translated: from the wrong fields to the order, each message is the right one', async ({ page }) => {
   const sent = await server(page, {});
@@ -165,5 +165,5 @@ test('the order left and opened again without a load: on a computer the page say
   await id(page, 'last-order').click();
   await expect(id(page, 'ive-paid')).toBeVisible();
   if (computer) await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid");
-  else await expect(page.locator('h1')).toHaveText('Your order is placed');
+  else await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is placed');
 });

@@ -86,7 +86,7 @@ test('W1: a returning customer, another phone, a piece in the bag that is gone; 
   await expect(id(tab, 'ive-paid')).toBeVisible();
   await settled(tab);
   await id(tab, 'ive-paid').click();
-  await expect(tab.locator('h1')).toContainText('Thank you');
+  await expect(tab.getByRole('heading', { level: 1 })).toContainText('Thank you');
   state = await sheet(request);
   expect(state.v2.Orders.map((o) => o.status)).toEqual(['Placed', 'Payment claimed']);
   expect(await storage(tab)).not.toContain(WHO.address);

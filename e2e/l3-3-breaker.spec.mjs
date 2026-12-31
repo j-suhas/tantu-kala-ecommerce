@@ -180,7 +180,7 @@ test('F7: a right click while the claim is on its way, then much later Enter on 
   await order(page);
   await id(page, 'ive-paid').click();
   await viewIs(page, 'claiming');
-  await page.locator('h1').click({ button: 'right' });
+  await page.getByRole('heading', { level: 1 }).click({ button: 'right' });
   await viewIs(page, 'unsaved');
   await page.waitForTimeout(2000);
   await id(page, 'claim-retry').focus();

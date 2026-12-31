@@ -262,14 +262,14 @@ for (const wait of [0, 1500])
     await id(page, 'field-note').click();
     await settled(page);
     await id(page, 'place-order').click();
-    await expect(page.locator('h1')).toHaveText('Your order is placed');
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is placed');
     await page.waitForTimeout(1500); // whatever still scrolls has stopped
-    await expect(page.locator('h1')).toBeFocused();
-    for (const it of [page.locator('h1'), id(page, 'order-ref'), id(page, 'pay-total')]) await expect(it).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
+    for (const it of [page.getByRole('heading', { level: 1 }), id(page, 'order-ref'), id(page, 'pay-total')]) await expect(it).toBeInViewport({ ratio: 1 });
     await id(page, 'ive-paid').click();
     await expect(id(page, 'order-screen')).toHaveAttribute('data-view', 'claimed');
     await page.waitForTimeout(1500);
-    await expect(page.locator('h1')).toBeInViewport({ ratio: 1 });
+    await expect(page.getByRole('heading', { level: 1 })).toBeInViewport({ ratio: 1 });
   });
 test('"Place order" with empty fields from the end of the page: what is wrong is on the screen', async ({ page }) => {
   await openBag(page, ONE);

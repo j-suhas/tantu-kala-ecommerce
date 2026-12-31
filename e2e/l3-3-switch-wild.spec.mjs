@@ -88,7 +88,7 @@ test('W1: impatient, dark, less motion: double tap, no signal, old order above: 
   await fill(page);
   await settled(page);
   await id(page, 'place-order').dblclick();
-  await expect(page.locator('h1')).toHaveText('Your order is not confirmed', { timeout: 20_000 });
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is not confirmed', { timeout: 20_000 });
   await noWayToPay(page);
   await expect(page.locator('a[href^="upi:"]')).toHaveCount(0);
   hold.release();
@@ -99,7 +99,8 @@ test('W1: impatient, dark, less motion: double tap, no signal, old order above: 
   await old.close();
   await page.goto('/about/');
   await page.goBack();
-  await expect(page.locator('h1')).toHaveText('Your order is not confirmed');
+  // By role: until the cart has started, the page also holds the hidden title of "Your cart did not load".
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is not confirmed');
   await page.screenshot({ path: `test-results/l3-3-w1-${info.project.name}.png` });
   await page.unroute(/\/exec$/);
   expect(new Set(sent.map((b) => b.key)).size).toBe(1);

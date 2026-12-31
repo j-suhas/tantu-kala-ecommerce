@@ -32,8 +32,8 @@ test('a real order: the amount is the same in the total, the button, the link, t
   await id(page, 'gift-wrap').check();
   await page.waitForTimeout(750);
   await id(page, 'place-order').dblclick(); // the second tap must not reach the pay screen
-  await expect(page.locator('h1')).toHaveText('Your order is placed');
-  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your order is placed');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(page.locator('#checkout')).not.toContainText(/payment noted|not paid|do not know|does not know/);
   await expect(page.locator('#checkout')).toContainText('No refund once we start making your order');
   await expect(id(page, 'order-items')).toContainText(`2 × ${pieces[0].name}`);
@@ -57,8 +57,8 @@ test('a real order: the amount is the same in the total, the button, the link, t
   await expect(id(page, 'payee')).toContainText(link.searchParams.get('pn')); // CX-10
 
   await id(page, 'ive-paid').dblclick();
-  await expect(page.locator('h1')).toHaveText("Thank you. We'll check your payment.");
-  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText("Thank you. We'll check your payment.");
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await expect(id(page, 'next-steps')).toContainText(`payment of ₹${total.toLocaleString('en-IN')}`);
   await noWayToPay(page);
   expect((await row()).status).toBe('Payment claimed');
@@ -104,7 +104,7 @@ for (const [status, view] of Object.entries(VIEW)) {
     await server(page, { create: [saved(status)] });
     await order(page);
     await expect(id(page, 'order-screen')).toHaveAttribute('data-view', view);
-    await expect(page.locator('h1')).toBeFocused();
+    await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
     if (view === 'pay') await expect(id(page, 'ive-paid')).toBeVisible();
     else await noWayToPay(page);
     expect(await saysThanks(page)).toBe(['claimed', 'done'].includes(view));
@@ -259,7 +259,7 @@ for (const [name, hours, view] of [
     await expect(id(page, 'order-screen')).toHaveAttribute('data-view', view);
     await expect(id(page, 'order-ref')).toHaveText(REF);
     if (view === 'pay') {
-      await expect(page.locator('h1')).toHaveText('Your last order');
+      await expect(page.getByRole('heading', { level: 1 })).toHaveText('Your last order');
       await expect(page.locator('#checkout')).toContainText("We can't tell from this page if you have paid. If you have, don't pay again: press I've paid.");
       await expect(page.locator('#checkout')).not.toContainText('another order');
       await expect(id(page, 'order-total')).toHaveText(`₹${TOTAL}`);
@@ -280,8 +280,8 @@ test('the page stays open over the limit: it closes by itself', async ({ page })
   await page.clock.runFor(4 * 60_000);
   await expect(id(page, 'ive-paid')).toBeVisible();
   await page.clock.runFor(4 * 60_000);
-  await expect(page.locator('h1')).toHaveText('This order is more than 3 days old');
-  await expect(page.locator('h1')).toBeFocused();
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('This order is more than 3 days old');
+  await expect(page.getByRole('heading', { level: 1 })).toBeFocused();
   await noWayToPay(page, { amount: false });
 });
 
@@ -665,7 +665,7 @@ test('the pay screen does not load: the order number, a new load and WhatsApp, a
   await page.route('**/_astro/Placed.*.js', (r) => r.abort());
   await reopen(page, record());
   await expect(id(page, 'order-loading')).toContainText('Your order is saved. This page did not load completely.');
-  await expect(page.locator('h1')).toHaveText(`Your order ${REF}`);
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText(`Your order ${REF}`);
   await noWayToPay(page);
   await expect(id(page, 'order-whatsapp')).toBeVisible();
   await page.unroute('**/_astro/Placed.*.js');
