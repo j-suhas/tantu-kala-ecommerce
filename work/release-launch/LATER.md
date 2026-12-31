@@ -48,3 +48,16 @@
 - `/shop/` with an occasion, sorted "Featured": a sold-out piece can stand before a buyable piece for any occasion (D-50); only `src/lib/filters.ts`
 - **Before `REQUESTS_OPEN` is switched on:** the custom form test "a day … typed halfway" failed once on desktop (no message after Send) and then passed 8 of 8. Cause unknown (`work/SHOP-FIX/tests/qa.md`)
 - **Translated pages outside the cart:** the filter bar of the shop and the custom and bulk forms (Preact) can keep showing old numbers when the browser translates the page. No money is involved. The cart has `fresh.ts` for it; load it there too before `REQUESTS_OPEN` (PAY-DEVICE, F1)
+
+## After the launch: being found in AI answers (Suhas, 31 Dec)
+
+`docs/v2/standards/SEO.md` §7 has the rules and what is built already. Google says that this is still normal SEO, without special files or markup.
+
+- [ ] **AI answers check, monthly:** ask ChatGPT, Gemini, Perplexity and Google's AI Mode the same 15 questions a customer would ask. Note if we are named, if a link leads to us, and if the facts are right (SEO-9)
+- [ ] **Answers on the pages:** short, true answers to real questions about size, weight, care, delivery and custom orders. The operations team gives the facts (SEO-6)
+- [ ] **Google Merchant Center:** free product listings from a product feed (RCH-1, RCH-2)
+- [ ] **Decide on `Google-Extended`:** we block it with the AI training crawlers (D-57, DEFAULTS row 35), so the Gemini app does not use our pages to back up its answers. Allowing it helps us to be found there, and lets Google train on our pages
+- [ ] **Cloudflare:** see that its AI Crawl Control says the same as `robots.txt` (Suhas)
+- [ ] **Mentions elsewhere:** real reviews, and the same name and one-line description everywhere. Nothing bought or made up
+- [ ] **Google Business Profile:** check first if a shop that sells only online may have one
+- [ ] **Watch, do not build:** shopping by AI agents (Universal Commerce Protocol, Agentic Commerce Protocol, NPCI's planned protocol for agents that pay by UPI). Parked with D-17; look again every six months
