@@ -50,4 +50,7 @@ Cut from `v2` at bfe7418 on 23 Dec 2026.
 | L3-2, look of the order email | in #125 | c9e162f | none | Asked for by Suhas on 26 Dec, straight into the release. Build, 5346 unit and 49 order tests, every `check:*`; tk-security approve |
 | REL, early tap on the pay screen | in #125 | 1fdb5c8 | none | Found by the browser tests of #125. 5346 unit and 49 order tests, every `check:*`; tk-reviewer approve |
 | SCRIPT-FIX | #131 | see git log | none | Same tree as the branch. 5421 unit and 50 order tests, build, every `check:*`. GitHub could not start its run for an hour (delays at GitHub), so its checks run with #125 |
-| SHOP-FIX | next PR | see git log | none | Same tree as the branch. 5421 unit and 50 order tests, build, every `check:*`, 417 browser tests by the builder. Delays at GitHub, so its checks run with #125 |
+| SHOP-FIX | #132 | see git log | none | Same tree as the branch. 5421 unit and 50 order tests, build, every `check:*`, 417 browser tests by the builder. Delays at GitHub, so its checks run with #125 |
+| SCRIPT-FIX, round 2 | #133 | 34c8015 | none | Findings C3 to C11 of the deep test; test script pushed to Google afterwards (deployment 9) |
+| SHOP-FIX, round 2 | #134 | 7e253c7 | none | Same tree as the branch. 5453 unit and 50 order tests, build, every `check:*`; tk-qa judged the browser tests |
+| PAY-DEVICE | #135 | 55373d2 | none | Same tree as the branch. 5509 unit and 51 order tests, build, every `check:*`; tk-security approve after three readings, tk-qa on the browser tests |

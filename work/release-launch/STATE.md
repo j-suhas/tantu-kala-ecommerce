@@ -37,13 +37,11 @@ Release branch: release/launch   Wave: 7
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (night of 31 Dec, D-144).** All agents Opus 5.6, at most three. Order: (1) PAY-DEVICE, SHOP-FIX, SCRIPT-FIX build side by side, each in its own worktree and branch, briefs in `work/<id>/`; (2) review and merge each into `release/launch`, push the test script once; (3) QA-SCREENS: three fresh testers on the merged shop, repair, again until nothing serious is left; read the order emails in Gmail (read only); (4) DRAW-1: collect the old drawings (`git show 75e8cbc:docs/design/mockups/…`, `docs/design/concepts/`, V1 on `main`), make fresh ones, compare; (5) morning report. Nothing of DRAW-1 is built before Suhas approves it. #125 stays open for him
-- **31 Dec, 20:15. Every functional fault known is repaired, read and tested.** Full run on the paying path: 5509 unit, 50 order tests, 8 checks, build: all ok.
-  1. Test lead a9d4343d6a965de48 (branch `task/PAY-DEVICE-qa`): takes four new browser tests into `e2e/`, makes the CI list about 3 minutes lighter (the job runs into its limit of 20).
-  2. Then the lead: merge that branch into `task/PAY-DEVICE-fix` (worktree a14d51055d3048874), last line `Result: PASS` in its `verify.md`, PR, merge, push (push alone in a command).
-  3. DRAW-1 runs: a02e62281b609bd6d (part A, `task/DRAW-1-frame`) and a25761483b649cf00 (part B, `task/DRAW-1-play`), each in the worktree of the same name. Then part C, then the lead looks at every picture and sends them to Suhas with at most six choices.
-  4. D-145 is done in the release (258c9a6, not pushed yet).
-  5. One `UAT-` order at Google with a look at the email (never pay); #125 green; issues #127, #128; the report to Suhas; delete the hourly job 16550c2e.
-  - Merged before: SCRIPT-FIX (#131, #133), SHOP-FIX (#132, #134). `e2e/` belongs to tk-qa and the testers.
+- **31 Dec, 20:57. All repairs of the night are merged:** SCRIPT-FIX (#131, #133), SHOP-FIX (#132, #134), PAY-DEVICE (#135), Google-Extended allowed (D-145).
+  1. Running: the full list of browser tests on the release (the pull-request list is shorter since #135), results in the session scratchpad, folder `rel-full`. Every failed test gets a cause before Suhas may merge #125.
+  2. Then one `UAT-` order at Google with a look at the email (never pay); #125 green; issues #127, #128, #130.
+  3. DRAW-1: parts A and C done (`task/DRAW-1-frame`, 9d89929), looked at by the lead (A). Part B (`task/DRAW-1-play`, a25761483b649cf00) redraws three pieces. Then its pictures go into `docs/design/draw-1-compare.html`, and all of it to Suhas with at most six choices. **Before a push: the pictures of today's cart show the full name of the UPI payee; cover it.**
+  4. The report to Suhas, then delete the hourly job 16550c2e.
 
 ## Next
 - After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3
