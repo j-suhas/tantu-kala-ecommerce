@@ -244,7 +244,7 @@ export function runYearEnd(seed, { from, days, perDay = 7, instants = [], more =
       if (o.status !== 'Paid' || missing?.ref === o.ref) return;
       if (rnd() < 0.4) { byHand(o, 'In making'); s.g.now += MINUTE; }
       const parcel = `EM${String(++serial).padStart(9, '0')}IN`;
-      expect(start(s, 'markShipped', o.ref, '', parcel)).toMatch(new RegExp(`^${o.ref} is Shipped\\.`));
+      expect(start(s, 'markShipped', o.ref, ...(o.address === '' ? ['YES'] : []), '', parcel)).toMatch(new RegExp(`^${o.ref} is Shipped\\.`));
       Object.assign(o, { status: 'Shipped', statusAt: s.g.now, shippedAt: s.g.now, courier: 'India Post Speed Post', consignment: o.phone === '' ? '' : parcel });
       if (o.phone === '') o.consignment = parcel;
       hit('shipped');
@@ -342,15 +342,19 @@ export function runYearEnd(seed, { from, days, perDay = 7, instants = [], more =
     const isLate = (o) => ['Expired', 'Cancelled'].includes(o.status) && o.claimedAt !== '' && !(o.claimedAt < o.statusAt) && (o.claimedAt > t - 7 * DAY || o.claimedAt > lastDigest);
     const since = (o) => `${line(o)}, since ${clock(o.claimedAt)}`;
     const isOpen = (o) => o.status === 'Placed' && o.paymentRef === '';
+    const asked = (o) => (o.phone === '' ? undefined : requests.get(o.request)); // after an erase nothing joins them
+    const isDeclined = (o) => asked(o)?.status === 'Declined';
     const gone = missing ? [`In the backup of ${saves.filter((x) => x.refs.includes(missing.ref)).at(-1).day} and gone now: ${missing.ref}`] : [];
     if (missing && here().length < saves.at(-1).refs.length) gone.push(`${here().length} now, ${saves.at(-1).refs.length} before`);
     const lists = {
       'Says they paid, but the order was closed': here().filter(isLate).map((o) => since(o) + (o.paymentRef === '' ? '' : '. A payment is noted in its row already: if you sent it back, do not send it again')),
       'Payment claimed, not checked yet': here().filter((o) => o.status === 'Payment claimed').map(since),
+      'Declined, but the customer can still pay': here().filter((o) => (isOpen(o) || o.status === 'Payment claimed') && isDeclined(o)).map((o) => `${line(o)}, made from ${o.request}${o.status === 'Placed' ? '' : '. The customer says it is paid: look in your UPI app before you cancel'}`),
+      'Paid, but there is no address': here().filter((o) => ['Paid', 'In making'].includes(o.status) && asked(o) && o.address === '').map(line),
       'New orders since the last list': here().filter((o) => !named.has(o.ref)).map(line),
       'Not paid yet': here().filter((o) => isOpen(o) && o.quoteValidUntil === '' && o.statusAt + DAY <= t && o.statusAt + DAY > lastDigest).map((o) => `${line(o)}, ordered ${clock(o.createdAt)}${o.statusAt - o.createdAt > HOUR ? `, open again since ${clock(o.statusAt)}` : ''}`),
       'Closed since the last list': here().filter((o) => o.status === 'Expired' && o.paymentRef === '' && o.statusAt > lastDigest && !isLate(o)).map((o) => `${line(o)}, ordered ${clock(o.createdAt)}`),
-      'Quotes that end soon and are not paid': here().filter((o) => isOpen(o) && [dayOf(t), dayOf(t + DAY)].includes(o.quoteValidUntil)).map((o) => line(o) + (o.quoteValidUntil === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quoteValidUntil}`)),
+      'Quotes that end soon and are not paid': here().filter((o) => isOpen(o) && !isDeclined(o) && [dayOf(t), dayOf(t + DAY)].includes(o.quoteValidUntil)).map((o) => line(o) + (o.quoteValidUntil === dayOf(t) ? ', today is its last day' : `, its last day is ${o.quoteValidUntil}`)),
       'Requests without an answer': [...requests.values()].filter((r) => r.status === 'New').map((r) => `${r.id}, custom, ${clock(r.createdAt)}`),
       'Orders are gone': gone,
     };
