@@ -37,7 +37,14 @@ Release branch: release/launch   Wave: 7
 ## In progress
 - **Models (Suhas, 24 Dec):** Opus 5.6 only for extremely important, high-value work: money, saving orders, customer data, uploads, security. Everything else runs on Sonnet 5.6, its testers and reviewers too
 - **Restart here (night of 31 Dec, D-144).** All agents Opus 5.6, at most three. Order: (1) PAY-DEVICE, SHOP-FIX, SCRIPT-FIX build side by side, each in its own worktree and branch, briefs in `work/<id>/`; (2) review and merge each into `release/launch`, push the test script once; (3) QA-SCREENS: three fresh testers on the merged shop, repair, again until nothing serious is left; read the order emails in Gmail (read only); (4) DRAW-1: collect the old drawings (`git show 75e8cbc:docs/design/mockups/…`, `docs/design/concepts/`, V1 on `main`), make fresh ones, compare; (5) morning report. Nothing of DRAW-1 is built before Suhas approves it. #125 stays open for him
-- **Night, 05:30.** Merged: SCRIPT-FIX (#131, test script pushed) and SHOP-FIX (#132). GitHub Actions is slow, so checks run here and with #125 at the end. Running: PAY-DEVICE builder (`task/PAY-DEVICE-fix`, worktree a14d51055d3048874), QA-SCREENS part A (a46ababb78bb9cc0b) and part C (aca53e5f355560b13). Then: security review and merge of PAY-DEVICE, QA-SCREENS part B on it, repairs, one test order at Google, push, DRAW-1, morning report. Testers: start them from the main folder on `release/launch` and let them only rename their branch
+- **31 Dec, 19:05, internet off by Suhas. When it is back:**
+  1. PAY-DEVICE builder a14d51055d3048874 (worktree of the same name, branch `task/PAY-DEVICE-fix`): read "Restart here" in its `work/PAY-DEVICE/handoff.md` and `pay-final/index.txt` in the session scratchpad. The browser groups ran on without internet. Resume it for what is missing and for the reason of each failed test.
+  2. Security reading: approved for f191408 (ae429d4f3f31a6051); fc4b772 came after it, the lead reads that diff.
+  3. Lead: write the readings into `review.md` with `Verdict: approve`, fill `NUMBERS` in `work/QA-SCREENS/tests/b.md`, merge `release/launch` into the branch, full run, `verify.md`, PR, merge, push. Push alone in a command: the hook stops it when the text also names docs with v2 in the path.
+  4. D-145: take `Google-Extended` out of the list in `src/pages/robots.txt.ts`, its test and the comment; SEO.md §7.2 point 6 and DEFAULTS row 35.
+  5. One `UAT-` order at Google with a look at the email (never pay); #125 green; issues #127, #128.
+  6. DRAW-1 (`work/DRAW-1/`, two tk-design agents, Opus high, started from the main folder), then the report to Suhas, then delete the hourly job 16550c2e.
+  - Merged before: SCRIPT-FIX (#131, #133), SHOP-FIX (#132, #134). `e2e/` belongs to tk-qa and the testers.
 
 ## Next
 - After the release PR, only if time is left: SEASON-1 B, L1-4 B, L3-4, SEO-B, L6-2, L6-3, L1-3, L2-2, L5-2, L7-2, PST-3

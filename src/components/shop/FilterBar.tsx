@@ -126,7 +126,9 @@ export default function FilterBar(props: Props) {
   useEffect(() => {
     if (!ready) return;
     const { main, also } = groupForOccasion(results, state);
-    const order = [...main, ...also].map((p) => p.slug);
+    // The pieces of the occasion come first, but never against an order she chose: /shop/ has one list without a heading
+    // for the second group. The page of an occasion has both groups as lists of their own, so there the headings stay.
+    const order = (state.sort === 'featured' ? [...main, ...also] : results).map((p) => p.slug);
     const shown = new Set(order);
     nodes.current.forEach((el, slug) => {
       el.hidden = !shown.has(slug);

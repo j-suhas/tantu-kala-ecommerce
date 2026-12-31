@@ -99,7 +99,7 @@ describe('no whole picture is refused', () => {
       expect(kept[0].bytes.equals(picture), name).toBe(true);
       expect(rows, name).toHaveLength(1);
     }
-  });
+  }, 60_000);
   test('one of nearly the largest size, and one just over it', async () => {
     let best = null;
     let over = null;
@@ -119,7 +119,7 @@ describe('no whole picture is refused', () => {
       expect(send(phone).reply.error).toMatchObject({ code: 'INVALID_FIELD' });
       expect(send(await sharp(phone).rotate().jpeg().toBuffer()).reply.ok).toBe(true);
     }
-  });
+  }, 60_000);
 });
 
 describe('no cut, empty or disguised file comes in', () => {

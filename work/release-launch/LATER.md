@@ -42,3 +42,22 @@
 - "Your cart is saved on this phone" also shows on a computer: say "on this device" (`CheckoutApp.tsx:625`, also `Placed.tsx:206`, `bulk-form.tsx:111`) (Suhas, 26 Dec)
 - `taps.ts`: remember presses by `pointerId`; with two fingers, or a key pressed while a finger is held, an early press can still count (REL, very rare)
 - Marathi digits in the phone and pincode fields of the site (QA-SCREENS C10). Today she reads "using 0 to 9". `LLD-05` §4a rule 4 says a digit is never changed, so the contract, `form-checks.ts` and its test change together.
+- **Before `PAYLINK_OPEN` is switched on:** when the first script of `/pay/` does not load, the key of the payment link stays in the address, and so in the history of a shared phone (PAY-DEVICE ruling 7, R-24). Needs a small file in `public/` or a second inline script with a security review
+- Try Hindi digits in the quantity box once on a real Android phone (SHOP-FIX round 2)
+- With JavaScript off, a filter chip on a topic page shows the number for both topics but opens the whole other topic ("3" opens 26). Marked `test.fail` as N4 in `shop-fix-device` (SHOP-FIX round 2)
+- `/shop/` with an occasion, sorted "Featured": a sold-out piece can stand before a buyable piece for any occasion (D-50); only `src/lib/filters.ts`
+- **Before `REQUESTS_OPEN` is switched on:** the custom form test "a day … typed halfway" failed once on desktop (no message after Send) and then passed 8 of 8. Cause unknown (`work/SHOP-FIX/tests/qa.md`)
+- **Translated pages outside the cart:** the filter bar of the shop and the custom and bulk forms (Preact) can keep showing old numbers when the browser translates the page. No money is involved. The cart has `fresh.ts` for it; load it there too before `REQUESTS_OPEN` (PAY-DEVICE, F1)
+
+## After the launch: being found in AI answers (Suhas, 31 Dec)
+
+`docs/v2/standards/SEO.md` §7 has the rules and what is built already. Google says that this is still normal SEO, without special files or markup.
+
+- [ ] **AI answers check, monthly:** ask ChatGPT, Gemini, Perplexity and Google's AI Mode the same 15 questions a customer would ask. Note if we are named, if a link leads to us, and if the facts are right (SEO-9)
+- [ ] **Answers on the pages:** short, true answers to real questions about size, weight, care, delivery and custom orders. The operations team gives the facts (SEO-6)
+- [ ] **Google Merchant Center:** free product listings from a product feed (RCH-1, RCH-2)
+- [ ] **Gemini:** `Google-Extended` is allowed (D-145). See in the monthly check if the Gemini app names us; if not after three months, ask Suhas again
+- [ ] **Cloudflare:** see that its AI Crawl Control says the same as `robots.txt` (Suhas)
+- [ ] **Mentions elsewhere:** real reviews, and the same name and one-line description everywhere. Nothing bought or made up
+- [ ] **Google Business Profile:** check first if a shop that sells only online may have one
+- [ ] **Watch, do not build:** shopping by AI agents (Universal Commerce Protocol, Agentic Commerce Protocol, NPCI's planned protocol for agents that pay by UPI). Parked with D-17; look again every six months
