@@ -180,14 +180,31 @@ test('A8: a small photo changes the photo, the page stays', async ({ page }) => 
   expect(await page.evaluate(() => scrollY)).toBe(before);
 });
 
-test('A10: a quantity typed with Devanagari digits', async ({ page }) => {
+test('A10: a quantity typed with Devanagari digits', async ({ page, browserName }) => {
   await openPiece(page, 'plain');
-  await page.locator('#qty').selectText();
-  await page.keyboard.insertText('१');
-  await page.keyboard.insertText('२');
-  await expect(page.locator('#qty')).toHaveValue('12');
+  const box = page.locator('#qty');
+  await box.selectText();
+  // WebKit names such a digit only in the key event, which Playwright does not send for it.
+  const type = (d) =>
+    browserName === 'webkit' ? box.evaluate((e, key) => e.dispatchEvent(new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true })), d) : page.keyboard.insertText(d);
+  await type('१');
+  await type('२');
+  await expect(box).toHaveValue('12');
+  if (browserName === 'webkit') {
+    // Without the key event the digit cannot be read: the box keeps the number that will be added.
+    await page.keyboard.insertText('५');
+    await expect(box).toHaveValue('12');
+  }
   await add(page).click();
   await expect(number(page)).toHaveText('12');
+  await expect(add(page)).toHaveText('Add to cart');
+  // The usual keys still work.
+  await box.selectText();
+  await page.keyboard.type('34');
+  await page.keyboard.press('Backspace');
+  await expect(box).toHaveValue('3');
+  await page.keyboard.press('ArrowUp');
+  await expect(box).toHaveValue('4');
 });
 
 test('A11: the filter did not load: a plain line says that the address is not applied', async ({ page }) => {

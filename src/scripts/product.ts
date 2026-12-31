@@ -27,11 +27,16 @@ function syncButtons(val: number) {
 qty?.addEventListener('input', () => {
   if (qty.value.trim() !== '') syncButtons(wholeQty());
 });
-// A number box refuses the digits of a Hindi or Marathi keyboard, and the press would then add another number.
-qty?.addEventListener('beforeinput', (e) => {
-  if (!e.data || !/[०-९]/.test(e.data)) return;
+// A number box refuses the digits of a Hindi or Marathi keyboard, and the press would then add another number. Chromium
+// tells the digit in `beforeinput`. WebKit tells it only in `keydown`; afterwards `data` is empty, and the box keeps its number.
+function digit(e: Event, typed: string | null) {
+  if (typed && !/^[०-९]+$/.test(typed)) return;
   e.preventDefault();
-  document.execCommand('insertText', false, e.data.replace(/[०-९]/g, (d) => String(d.charCodeAt(0) - 0x966)));
+  if (typed) document.execCommand('insertText', false, typed.replace(/./g, (d) => String(d.charCodeAt(0) - 0x966)));
+}
+qty?.addEventListener('keydown', (e) => digit(e, e.key || 'none'));
+qty?.addEventListener('beforeinput', (e) => {
+  if (e.inputType === 'insertText') digit(e, e.data);
 });
 qty?.addEventListener('change', () => {
   const val = wholeQty();
