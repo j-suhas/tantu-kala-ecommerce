@@ -35,7 +35,7 @@ import Summary from './Summary';
 import { LoadAgain, Notice, PROBLEM, Payee, WhatsApp, show } from './parts';
 import type { Order } from './record';
 import { dropSource, orderSource } from './source';
-import { SAVED_KEY, justPlaced, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
+import { SAVED_KEY, justPlaced, markSaved, messageOf, outcome, storedMessage, waits, wentBack, type Sent } from './tabs';
 import { fingerOf, moved, tooSoon } from './taps';
 import { bagLabel, lineIssues, loadAgainText, readAmount, sameTotals, type Shop } from './view';
 
@@ -56,8 +56,6 @@ const loadOrderScreens = () =>
 /** Is everything that shows how to pay on this device? Nothing is ordered before that. */
 let toPay = false;
 const loadToPay = () => loadOrderScreens().then(() => orderScreens!.ready()).then(() => void (toPay = true), () => {});
-/** The number of the unpaid order she left for the cart. In this tab the cart then stays, also after a load; the cart links to the order. */
-const wentBack = slot('sessionStorage', 'tk_left_order_v2');
 const probe = slot('localStorage', 'tk_probe');
 /** A browser that stores nothing: what she put into the cart on another page is not here. */
 const storesNothing = () => !probe.set(1) || probe.clear();
@@ -171,7 +169,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       focus.current = PROBLEM;
     }
     return {
-      screen: result === 'other' || (first.state === 'placed' && wentBack.get() === order?.ref) ? next('empty', bag) : first.state,
+      screen: result === 'other' || (first.state === 'placed' && wentBack.isTo(order!.ref)) ? next('empty', bag) : first.state,
       own: hers ? { ref: order.ref, items: [], loaded: true } : null, newer: null, stuck: false, getting: false,
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !order && !!lastRecord.get(),
       order, lines, form, typedCode: form.offerCode ?? '',
@@ -529,7 +527,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
 
   /** From the screens of an order to the bag. The order stays on this phone, and the bag links to it. */
   function leaveOrder() {
-    wentBack.set(s.order?.ref);
+    if (s.order) wentBack.set(s.order.ref);
     focus.current = HEADING;
     if (outcome(mine.current) !== 'open') return set(start()); // another tab saved what this one sent
     const lines = getBag();

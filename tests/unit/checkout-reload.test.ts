@@ -4,7 +4,7 @@ import { renderToString } from 'preact-render-to-string';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { drawInto } from '../../src/components/checkout/parts';
 import Placed from '../../src/components/checkout/Placed';
-import { justPlaced } from '../../src/components/checkout/tabs';
+import { justPlaced, wentBack } from '../../src/components/checkout/tabs';
 import { loadAgainText } from '../../src/components/checkout/view';
 
 // taps.ts listens to the page as soon as it is loaded.
@@ -115,5 +115,30 @@ describe('the pay screen does not come', () => {
     expect(loadAgainText(true, false)).toMatch(/We don't know yet if your order reached us\. .*WhatsApp/);
     for (const again of [true, false]) expect(loadAgainText(again, false)).not.toMatch(/stay|[Ll]oad the page again/);
     for (const kept of [true, false]) expect(loadAgainText(true, kept)).not.toContain('Nothing has been ordered');
+  });
+});
+
+describe('"Back to your cart" from an unpaid order', () => {
+  it('holds for a day, for that order only, and for nothing that is not whole', () => {
+    vi.useFakeTimers({ now: new Date('2026-12-31T10:00:00Z') });
+    try {
+      expect(wentBack.isTo(REF)).toBe(false);
+      wentBack.set(REF);
+      expect(wentBack.isTo(REF)).toBe(true);
+      expect(wentBack.isTo('TK-000000-FAKB')).toBe(false);
+      vi.advanceTimersByTime(23.9 * 3_600_000);
+      expect(wentBack.isTo(REF)).toBe(true);
+      vi.advanceTimersByTime(0.2 * 3_600_000);
+      expect(wentBack.isTo(REF)).toBe(false);
+      for (const old of ['"TK-000000-FAKA"', '5', 'null', '{"ref":"TK-000000-FAKA"}', 'x']) {
+        sessionStorage.setItem('tk_left_order_v2', old);
+        expect(wentBack.isTo(REF)).toBe(false);
+      }
+      wentBack.set(REF);
+      wentBack.clear();
+      expect(wentBack.isTo(REF)).toBe(false);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
