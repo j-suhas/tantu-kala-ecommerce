@@ -469,8 +469,8 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     const button = (e.currentTarget as HTMLElement).querySelector('[type=submit]')!;
     const read = readAmount(button.textContent!);
     const { problem, look } = ref.current!;
-    // Nobody can read it: she is asked once, with the total in the message.
-    if (seen !== null && read !== seen && !(read === null && problem?.button === 'unread'))
+    // Nobody can read it: she is asked once, with the total in the message. A total that changed during the press is for `order`.
+    if (seen !== null && seen === shown.current && read !== seen && !(read === null && problem?.button === 'unread'))
       return showProblem(
         { title: 'Please check your total', text: ` It is ${inr(seen)}. Nothing has been ordered yet. If that is right, place the order.`, total: seen, button: read === null ? 'unread' : 'wrong' },
         { look: look + 1 },
