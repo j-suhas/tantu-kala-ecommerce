@@ -1,0 +1,182 @@
+// PAY-DEVICE: the owner publishes while a cart is open. The files of the page before are gone from the shop then, and prices
+// can be new. She must see how to pay, or learn before anything is sent that the page has to be loaded again.
+import { expect, test } from '@playwright/test';
+import { closeNetwork, fill, NO, openBag, saved, WHO } from './bag-shop.mjs';
+import { id, order, record, REF, reopen, server, settled } from './pay-shop.mjs';
+
+const ONE = [{ slug: 'full-500', qty: 1 }];
+const FILES = /\/_astro\/.*\.js$/;
+/** What Cloudflare answers for a file of the build before. */
+const published = (page, files = FILES) => page.route(files, (r) => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' }));
+const PAY_SCREEN = /\/_astro\/Placed\..*\.js$/;
+const ready = async (page, lines = ONE) => {
+  await openBag(page, lines);
+  await fill(page);
+  await expect(id(page, 'field-city')).toHaveValue('Sample City');
+  await settled(page);
+};
+/** Nothing was sent, and she knows it. */
+const loadAgain = async (page, words = 'Nothing has been ordered yet') => {
+  const notice = page.locator('#co-problem', { hasText: 'This page did not load completely' });
+  await expect(notice).toContainText(words, { timeout: 15_000 });
+  await expect(notice).toBeFocused();
+  return notice.getByRole('link', { name: 'Load the page again' });
+};
+test.beforeEach(({ page }) => closeNetwork(page));
+
+test('published while the cart was open: "Place order" leads to the number, the amount and every first way to pay', async ({ page }) => {
+  const sent = await server(page, {});
+  await ready(page);
+  await published(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'order-ref')).toHaveText(REF);
+  await expect(id(page, 'pay-total')).toHaveText('₹489');
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  await expect(id(page, 'copy-upi')).toBeVisible();
+  // On a phone the app comes first, on a computer the code: its maker has to be here too.
+  await expect(id(page, (await id(page, 'show-qr').count()) ? 'pay-app' : 'qr')).toBeVisible();
+  expect(sent.create).toHaveLength(1);
+});
+
+test('the file of the pay screen is lost before the press: nothing is sent, she hears it, and after the load her details are there', async ({ page }) => {
+  const sent = await server(page, {});
+  await published(page, PAY_SCREEN);
+  await ready(page);
+  await id(page, 'place-order').click();
+  const link = await loadAgain(page);
+  await page.waitForTimeout(500);
+  expect(sent.create).toHaveLength(0);
+  await expect(id(page, 'place-order')).toBeEnabled();
+  await page.unroute(PAY_SCREEN);
+  await link.click();
+  await expect(id(page, 'field-address')).toHaveValue(WHO.address);
+  await settled(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  expect(sent.create).toHaveLength(1);
+});
+
+test('the file does not come: nothing is sent, a second press neither, and when it does come the next press orders once', async ({ page }) => {
+  const sent = await server(page, {});
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route(PAY_SCREEN, async (r) => { await held; await r.fallback(); });
+  await ready(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'placing')).toBeFocused();
+  await expect(id(page, 'field-name')).toBeDisabled(); // what was checked is what goes
+  await settled(page);
+  await id(page, 'place-order').click({ force: true });
+  await loadAgain(page);
+  expect(sent.create).toHaveLength(0);
+  release();
+  await settled(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  expect(sent.create).toHaveLength(1);
+});
+
+test('the cart changes in another tab while the file is on its way: nothing is sent, the new total is shown', async ({ page, context }) => {
+  const sent = await server(page, {});
+  let release;
+  const held = new Promise((r) => (release = r));
+  await page.route(PAY_SCREEN, async (r) => { await held; await r.fallback(); });
+  await ready(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'placing')).toBeVisible();
+  const other = await context.newPage();
+  await other.goto('/about/');
+  await other.evaluate(() => localStorage.setItem('tk_cart_v2', '[{"slug":"full-1000","qty":1}]'));
+  await other.close();
+  release();
+  await expect(page.locator('#co-problem')).toContainText('Your total is now ₹800');
+  await settled(page);
+  expect(sent.create).toHaveLength(0);
+});
+
+test('"Try again" for an order without an answer: without the pay screen nothing goes out, and it never says that nothing was ordered', async ({ page }) => {
+  const create = ['offline'];
+  const sent = await server(page, { create });
+  await ready(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'retry')).toBeVisible({ timeout: 20_000 });
+  await published(page, PAY_SCREEN);
+  await page.reload();
+  await expect(id(page, 'retry')).toBeVisible();
+  await settled(page);
+  const before = sent.create.length;
+  await id(page, 'retry').click();
+  const link = await loadAgain(page, "We don't know yet if your order reached us");
+  await expect(page.locator('#checkout')).not.toContainText('Nothing has been ordered');
+  expect(sent.create).toHaveLength(before);
+  create.push(saved());
+  await page.unroute(PAY_SCREEN);
+  await link.click();
+  await settled(page);
+  await id(page, 'retry').click();
+  await expect(id(page, 'ive-paid')).toBeVisible();
+  expect(sent.create.at(-1).key).toBe(sent.create[0].key); // the same order, not a second one
+});
+
+// ---- After a load ----
+const CANT_TELL = "We can't tell from this page if you have paid";
+test('loaded again just after the order: her order and how to pay, without a doubt that nobody has', async ({ page }) => {
+  await server(page, {});
+  await order(page, ONE);
+  for (let i = 0; i < 2; i++) {
+    await page.reload();
+    await expect(page.locator('h1')).toHaveText('Your order is placed');
+    await expect(id(page, 'order-ref')).toHaveText(REF);
+    await expect(id(page, 'pay-total')).toHaveText('₹489');
+    await expect(id(page, 'ive-paid')).toBeVisible();
+    await expect(id(page, 'pay')).toContainText("Already paid? Don't pay again.");
+    await expect(page.locator('#checkout')).not.toContainText(CANT_TELL);
+  }
+});
+for (const [name, act] of [
+  ['she had opened a way to pay', (page) => page.locator('[data-testid="show-qr"], [data-testid="show-app"]').click()],
+  ['half an hour has gone by', (page) => page.evaluate(() => {
+    const o = JSON.parse(localStorage.getItem('tk_last_order_v2'));
+    localStorage.setItem('tk_last_order_v2', JSON.stringify({ ...o, firstSent: o.firstSent - 31 * 60_000 }));
+  })],
+])
+  test(`loaded again after ${name}: then she can have paid, and the page says so first`, async ({ page }) => {
+    await server(page, {});
+    await order(page, ONE);
+    await act(page);
+    await page.reload();
+    await expect(page.locator('#checkout')).toContainText(CANT_TELL);
+    await expect(id(page, 'ive-paid')).toBeVisible();
+  });
+test('an order of another tab is still not called hers', async ({ page }) => {
+  await reopen(page, record());
+  await expect(page.locator('#checkout')).toContainText(CANT_TELL);
+});
+
+// ---- One price for the gift wrap ----
+test('the gift wrap costs more since a publish: the tick box and the sum name one price, also after taking it off', async ({ page }) => {
+  const label = page.locator('label', { has: id(page, 'gift-wrap') });
+  const sent = await server(page, { create: [({ payload }) => {
+    const { clientTotals: t } = payload;
+    if (t.wrapFee === 45) return saved()({ payload });
+    return NO({ code: 'PRICE_CHANGED', message: 'x', retryable: false, detail: {
+      totals: { ...t, wrapFee: 45, total: t.total + 15 }, lines: [{ index: 0, slug: 'full-500', unitPrice: 500, lineTotal: 500 }], offerLabel: '20% off full-price pieces, on orders of ₹500 or more', codeStatus: null } });
+  }] });
+  await ready(page);
+  await expect(label).toHaveText('Gift wrap the order, ₹30');
+  await id(page, 'gift-wrap').check();
+  await expect(id(page, 'sum-wrap')).toHaveText('₹30');
+  await settled(page);
+  await id(page, 'place-order').click();
+  await expect(page.locator('#co-problem')).toContainText('Your new total is ₹534 (it was ₹519).');
+  await expect(id(page, 'sum-wrap')).toHaveText('₹45');
+  await expect(label).toHaveText('Gift wrap the order, ₹45');
+  await id(page, 'gift-wrap').uncheck();
+  await expect(id(page, 'place-order')).toHaveText('Place order for ₹489');
+  await expect(label).toHaveText('Gift wrap the order, ₹45');
+  await id(page, 'gift-wrap').check();
+  await settled(page);
+  await id(page, 'place-order').click();
+  await expect(id(page, 'order-total')).toHaveText('₹534');
+  expect(sent.create).toHaveLength(2);
+});

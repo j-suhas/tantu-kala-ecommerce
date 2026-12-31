@@ -16,8 +16,11 @@ import type { Own } from './CheckoutApp';
 import { amounts, claimResult, closedText, follow, question, titleOf, viewOf, type Followed } from './pay';
 import { keptOrder, onItsWay, record, keep, said, type Order } from './record';
 import { useCopying, useTapGuard } from './screen';
+import { justPlaced } from './tabs';
 import { moved } from './taps';
 import type { Shop } from './view';
+
+export { ready } from './UpiPay';
 
 const HEADING = 'co-title';
 const WORKING = 'co-claiming';
@@ -63,6 +66,11 @@ export default function Placed(props: Props) {
 
   /** Before every way to pay: may this order still be paid here? Draws the page again if not. */
   const check = (): boolean => viewNow(put()) === view;
+  /** The same when she uses one: from now on she can have paid. */
+  const used = (): boolean => {
+    justPlaced.clear();
+    return check();
+  };
   const again = useRef(check);
   again.current = check;
   useEffect(() => {
@@ -85,7 +93,7 @@ export default function Placed(props: Props) {
   }, []);
 
   useTapGuard();
-  const { copied, setCopied, copyButton, copyError, spoken } = useCopying(root, check);
+  const { copied, setCopied, copyButton, copyError, spoken } = useCopying(root, used);
 
   const before = useRef<string>();
   useLayoutEffect(() => {
@@ -99,7 +107,7 @@ export default function Placed(props: Props) {
 
   /** One message on its way at a time. Only the answer of the server moves the page on. */
   async function claim() {
-    if (sending.current || !check()) return;
+    if (sending.current || !used()) return;
     const { ref, claimToken } = order;
     const payload = { ref, claimToken };
     sending.current = true;
@@ -216,7 +224,7 @@ export default function Placed(props: Props) {
         {closed && <p>{whole(closedText(view, ref))}</p>}
         {!paying && sum}
         {view === 'pay' && (
-          <UpiPay orderRef={ref} total={order.total} payee={<Payee {...shop} />} check={check} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
+          <UpiPay orderRef={ref} total={order.total} payee={<Payee {...shop} />} check={used} onPaid={() => void claim()} copyButton={copyButton} copyError={copyError}>
             {whatsapp('Confirm my payment on WhatsApp')}
           </UpiPay>
         )}

@@ -12,6 +12,9 @@ export const waits = (): boolean => keys.get()?.firstSent !== undefined;
 /** Written by the tab that got the answer: the key, and a check number of the message. Not her details. */
 const saved = slot('localStorage', SAVED_KEY);
 
+/** The number of the order this tab placed, until she uses a way to pay: up to then a load says no more than it did before. */
+export const justPlaced = slot('sessionStorage', 'tk_just_placed_v2');
+
 /** What this tab sent. Without `sum` it was refused. */
 export interface Sent {
   key: string;

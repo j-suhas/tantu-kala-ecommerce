@@ -16,10 +16,14 @@ const NO_APP = 'Did no UPI app open?';
 /** Four empty squares around the code, as readers expect. */
 const EDGE = 4;
 
+const qrMaker = () => import('qrcode');
+/** What the first screen needs beside this file: on a computer that is the QR code. */
+export const ready = async () => isMobile() || qrMaker();
+
 function Qr({ text, label }: { text: string; label: string }) {
   const [code, setCode] = useState<{ size: number; path: string } | null | false>(null);
   useEffect(() => {
-    import('qrcode').then(({ default: maker }) => {
+    qrMaker().then(({ default: maker }) => {
       const { size, data } = maker.create(text, { errorCorrectionLevel: 'M' }).modules;
       let path = '';
       for (let i = 0; i < data.length; i++) if (data[i]) path += `M${(i % size) + EDGE} ${Math.floor(i / size) + EDGE}h1v1h-1z`;

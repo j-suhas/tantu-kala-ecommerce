@@ -50,6 +50,8 @@ export function Notice(props: { title: string; problem?: boolean; children?: Com
   );
 }
 
+export const LoadAgain = ({ look = 'co-link co-row' }: { look?: string }) => <a class={look} href="/cart/">Load the page again</a>;
+
 /** Who gets the money, with the owner's open question beside it as long as there is one. */
 export const Payee = ({ payee, payeeMarker }: { payee: string; payeeMarker: string }) => (
   <p><strong>{payee}</strong> {payeeMarker && <span class="co-owner">{payeeMarker}</span>}</p>
