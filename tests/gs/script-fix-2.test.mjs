@@ -260,6 +260,17 @@ describe('C10: Marathi digits are digits', () => {
   });
 });
 
+describe('C10: names and offers with Marathi digits', () => {
+  test('a name matches whichever digits it has', () => {
+    const { ctx } = shop();
+    expect(ctx.foldName_('Sample \u0968')).toBe(ctx.foldName_('Sample 2'));
+  });
+  test('"other" reads how many there are', () => {
+    const { ctx } = shop();
+    expect(ctx.readOther_('\u0969 dolls').other.pieces).toBe(3);
+  });
+});
+
 describe('C11: "Take orders on the site" without the tabs', () => {
   const good = { PAY_TOKEN_SECRET: 'k'.repeat(43), BUILD_TOKEN: 'b'.repeat(43), ORDERS_OPEN: 'false' };
   const fresh = (ENV) => createScript({ props: { ...SETUP, ...good, ENV } });
@@ -282,6 +293,18 @@ describe('C11: "Take orders on the site" without the tabs', () => {
     expect(() => t.ctx.openOrders()).toThrow(/^Refused: the first row of these tabs was changed: Orders\. [\s\S]*Version history/);
     expect(() => t.ctx.openOrders()).not.toThrow(/make/);
     expect([s.g.props.ORDERS_OPEN, t.g.props.ORDERS_OPEN]).toEqual(['false', 'false']);
+  });
+  test('a changed first row is named before a missing tab: making the tabs would move the changed one away with its rows', () => {
+    const s = shop(good);
+    s.g.sheets.splice(s.g.sheets.findIndex((t) => t.name === 'Uploads'), 1);
+    s.sheet('Orders').rows[0][3] = 'renamed';
+    expect(() => s.ctx.openOrders()).toThrow(/^Refused: the first row of these tabs was changed: Orders\./);
+    expect(() => s.ctx.openOrders()).not.toThrow(/make/);
+  });
+  test('an empty tab counts as missing', () => {
+    const s = shop(good);
+    s.sheet('Uploads').rows.length = 0;
+    expect(() => s.ctx.openOrders()).toThrow(/^Refused: these tabs are missing: Uploads\./);
   });
   test('with all tabs it agrees', () => {
     const s = shop(good);

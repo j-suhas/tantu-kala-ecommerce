@@ -284,7 +284,7 @@ function productName_(product) {
 
 /** Letters and digits only, small, without accents: "Macram\u00e9" is "macrame". */
 function foldName_(text) {
-  return String(text)
+  return plainDigits_(text)
     .normalize('NFKD')
     .replace(/\p{M}/gu, '')
     .toLowerCase()

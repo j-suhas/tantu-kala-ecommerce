@@ -68,20 +68,25 @@ function openOrders() {
 function checkTabsThere_() {
   const book = SpreadsheetApp.getActiveSpreadsheet();
   const names = Object.keys(TABS_);
-  const missing = names.filter(function (name) {
-    return book.getSheetByName(name) === null;
-  });
-  if (missing.length > 0) {
-    const item = isTestCopy_() ? 'Test Sheet: make missing tabs' : 'First set-up: make the tabs';
-    throw new Error('Refused: these tabs are missing: ' + missing.join(', ') + '. In the menu choose "' + item + '" first, then this item again.');
-  }
+  const isEmpty = function (name) {
+    const tab = book.getSheetByName(name);
+    return tab === null || tab.getLastRow() === 0;
+  };
+  // The changed ones first: on a test copy, making tabs would move such a tab away with its rows.
   const changed = names.filter(function (name) {
-    return !hasRightColumns_(book.getSheetByName(name), name);
+    return !isEmpty(name) && !hasRightColumns_(book.getSheetByName(name), name);
   });
   if (changed.length > 0) {
     throw new Error(
       'Refused: the first row of these tabs was changed: ' + changed.join(', ') + '. Undo that change, see File, Version history. Then choose this item again.',
     );
+  }
+  const missing = names.filter(function (name) {
+    return isEmpty(name);
+  });
+  if (missing.length > 0) {
+    const item = isTestCopy_() ? 'Test Sheet: make missing tabs' : 'First set-up: make the tabs';
+    throw new Error('Refused: these tabs are missing: ' + missing.join(', ') + '. In the menu choose "' + item + '" first, then this item again.');
   }
 }
 
