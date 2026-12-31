@@ -27,6 +27,8 @@ Places are pixels from the top of the page.
 | --- | --- | --- | --- | --- |
 | N1 | Major | `/cart/`, any script of the page lost (`mount`, `preact` or the first one) | After 12 s still "Getting your cart ready. This takes a moment." | Says that it did not load, with a next step. Same cause as 6 |
 | N2 | Minor | Browser that refuses all storage, open `/cart/` | "Your cart is empty", though the shop said "added to cart" | Says that this browser keeps no cart, and WhatsApp |
+| N3 | Blocker | iPhone (WebKit), long cart, "Place order" from the end of the page | The pay screen stands at its end: heading 745 px above the screen, number, amount and pay button out of sight, for good. iPad: the same when the answer takes 1.5 s (133 px upright, 502 px on its side). Android and Chrome: right | The new screen from its top |
+| N4 | none | A piece with stock 3, 5 of it in the cart (question of the shop side) | Right already: "We have only 3 of this piece. Lower the quantity to order." beside the piece, "Place order" off, "Fix the marked pieces" under it. Also for 2 and 2 with other choices. Now held by tests | |
 
 ## Tried and found right
 
