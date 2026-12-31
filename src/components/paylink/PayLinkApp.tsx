@@ -164,7 +164,7 @@ export default function PayLinkApp({ link, shop }: { link: Read; shop: PayShop }
         {known && (
           <div class="co-ref">
             <span class="co-small">Order reference</span>
-            <span class="co-num" data-testid="order-ref">{ref}</span>
+            <span class="co-num" translate={false} data-testid="order-ref">{ref}</span>
           </div>
         )}
         {changed && view === 'pay' && (

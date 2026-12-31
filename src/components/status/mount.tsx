@@ -1,4 +1,5 @@
 /** Starts the form on /order-status/. */
+import '../checkout/fresh';
 import { render } from 'preact';
 import { drawInto } from '../checkout/parts';
 import StatusApp, { EMPTY } from './StatusApp';

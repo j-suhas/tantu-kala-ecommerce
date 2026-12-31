@@ -177,7 +177,7 @@ export default class StatusApp extends Component<{ ready?: boolean; typed?: Type
               {courier && <div class="os-fact"><span><span class="co-small">Courier</span><b data-testid="courier">{courier}</b></span></div>}
               {number && (
                 <div class="os-fact">
-                  <span><span class="co-small">Tracking number</span><b class="os-number" data-testid="tracking-number">{number}</b></span>
+                  <span><span class="co-small">Tracking number</span><b class="os-number" translate={false} data-testid="tracking-number">{number}</b></span>
                   {/* All three stand in the button, one on top of the other, so it never changes its size. */}
                   <button class="co-btn co-btn-second os-copy" type="button" data-testid="copy" onClick={() => void this.copy(number)}>
                     {['Copy number', 'Copied', 'Copy by hand'].map((word, i) => <span key={word} data-off={i !== s.copied || undefined}>{word}</span>)}

@@ -221,7 +221,7 @@ export default function Placed(props: Props) {
         )}
         <div class="co-ref">
           <span class="co-small">Order number</span>
-          <span class="co-num" data-testid="order-ref" data-copy="ref">{ref}</span>
+          <span class="co-num" translate={false} data-testid="order-ref" data-copy="ref">{ref}</span>
           {copyButton('ref', ref, 'Copy order number', 'co-link')}
           {copyError('ref')}
         </div>

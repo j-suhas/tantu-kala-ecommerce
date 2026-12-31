@@ -1,4 +1,5 @@
 /** Starts the checkout on /cart/. */
+import './fresh';
 import { render } from 'preact';
 import CheckoutApp from './CheckoutApp';
 import { drawInto } from './parts';

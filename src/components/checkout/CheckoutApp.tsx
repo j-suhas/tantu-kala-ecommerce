@@ -37,7 +37,7 @@ import type { Order } from './record';
 import { dropSource, orderSource } from './source';
 import { SAVED_KEY, justPlaced, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
 import { fingerOf, moved, tooSoon } from './taps';
-import { bagLabel, lineIssues, loadAgainText, sameTotals, type Shop } from './view';
+import { bagLabel, lineIssues, loadAgainText, readAmount, sameTotals, type Shop } from './view';
 
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
 const QUOTE_THESE = 'Hello, I would like a quote for these pieces.';
@@ -104,6 +104,8 @@ interface Now {
     pieces?: string[];
     /** Loading the page again helps. */
     load?: boolean;
+    /** The button did not show the total: 'unread' is that nobody could say what it showed. */
+    button?: 'wrong' | 'unread';
   } | null;
   /** She pressed, and the page waits for the files that show how to pay. Nothing is sent yet. */
   getting: boolean;
@@ -114,6 +116,8 @@ interface Now {
   resent: OrderMessage | null;
   /** Goes up when the totals have to be worked out again. */
   round: number;
+  /** Goes up when the whole form has to be drawn as new. */
+  look: number;
   /** The total can be another one now: read it out. */
   changed: boolean;
   /** WhatsApp was opened with this bag. */
@@ -170,7 +174,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !order && !!lastRecord.get(),
       order, lines, form, typedCode: form.offerCode ?? '',
       problem: result === 'other' ? anotherOrder(order) : null,
-      errors: {}, refused: [], failed: null, resent: null, round: 0, changed: false, opened: false,
+      errors: {}, refused: [], failed: null, resent: null, round: 0, look: 0, changed: false, opened: false,
     };
   }
 
@@ -460,7 +464,18 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     pressed.current = undefined;
     // On some phones a press leaves the cursor in the quantity. Out of it now: the bag then has what the box says.
     if (document.activeElement instanceof HTMLInputElement) document.activeElement.blur();
-    if (!early) order(seen, JSON.stringify(ref.current!.lines));
+    if (early) return;
+    // What stands on the button counts, not what this page wrote there: a browser that translates can keep an old amount.
+    const button = (e.currentTarget as HTMLElement).querySelector('[type=submit]')!;
+    const read = readAmount(button.textContent!);
+    const { problem, look } = ref.current!;
+    // Nobody can read it: she is asked once, with the total in the message.
+    if (seen !== null && read !== seen && !(read === null && problem?.button === 'unread'))
+      return showProblem(
+        { title: 'Please check your total', text: ` It is ${inr(seen)}. Nothing has been ordered yet. If that is right, place the order.`, total: seen, button: read === null ? 'unread' : 'wrong' },
+        { look: look + 1 },
+      );
+    order(seen, JSON.stringify(ref.current!.lines));
   }
 
   /** `seen` and `bag`: the total and the pieces at the press. */
@@ -676,7 +691,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   }
 
   return (
-    <form method="post" noValidate onSubmit={place} onKeyDown={onKeyDown} data-testid="checkout">
+    <form key={s.look} method="post" noValidate onSubmit={place} onKeyDown={onKeyDown} data-testid="checkout">
       <h1 id={HEADING} tabIndex={-1}>Your cart</h1>
       {oldOrder}
       {!onSite && <Notice title="Ordering on the site is paused">Your cart is saved on this device. Send it to us on WhatsApp to order.</Notice>}
@@ -740,7 +755,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
                 {blocked ? fix : !placing && <p class="co-small">Next you get an order number. The total stays the same after you place the order.</p>}
               </>
             )}
-            {blocked ? !onSite && fix : (!onSite || !totals.ok || s.problem?.load) && (
+            {blocked ? !onSite && fix : (!onSite || !totals.ok || s.problem?.load || s.problem?.button) && (
               <WhatsApp href={bagMessage(ORDER_THESE)} testid="whatsapp-bag" onOpen={() => set({ opened: true })}>Send this order on WhatsApp</WhatsApp>
             )}
             {sentIt}

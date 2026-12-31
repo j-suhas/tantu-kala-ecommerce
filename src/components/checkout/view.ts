@@ -110,3 +110,21 @@ export function splitMessage(message: string): [string, string] {
   const end = message.indexOf('. ');
   return end < 0 ? [message.replace(/\.$/, ''), ''] : [message.slice(0, end), message.slice(end + 2)];
 }
+
+/**
+ * The amount in a text as it stands on the page, in the digits of any script: a translated page can write them its own way.
+ * Null when there is none, or more than one number.
+ */
+export function readAmount(text: string): number | null {
+  const found = text.match(/\p{Nd}+(?:[.,'’٫٬\s]\p{Nd}+)*/gu);
+  if (found?.length !== 1) return null;
+  // The digits of a script stand one after the other, from 0 to 9.
+  const digits = found[0].replace(/\p{Nd}/gu, (d) => {
+    let n = 0;
+    while (/\p{Nd}/u.test(String.fromCodePoint(d.codePointAt(0)! - n - 1))) n++;
+    return String(n % 10);
+  });
+  // A last group of one or two is paise, one of three is thousands.
+  const [, whole, part] = /^(.*?)(?:\D(\d{1,2}))?$/s.exec(digits)!;
+  return Number(`${whole.replace(/\D/g, '')}.${part ?? 0}`);
+}

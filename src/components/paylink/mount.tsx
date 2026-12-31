@@ -1,4 +1,5 @@
 /** Starts the page behind a payment link (from src/scripts/site.ts, only while PAYLINK_OPEN is true). */
+import '../checkout/fresh';
 import { render } from 'preact';
 import { drawInto } from '../checkout/parts';
 import PayLinkApp, { type PayShop } from './PayLinkApp';
