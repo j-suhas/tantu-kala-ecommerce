@@ -93,6 +93,22 @@ test('the order status button says what it waits for, from the first moment', as
   expect([after.width, after.height]).toEqual([before.width, before.height]);
 });
 
+for (const [name, path, app] of [['the payment link', LINK, 'paylink'], ['the order status', '/order-status/', 'status']])
+  test(`${name}: its first drawing breaks: the message and WhatsApp at once`, async ({ page }) => {
+    // Preact makes elements with one of these two, the page that the shop sends needs neither.
+    await page.addInitScript(() => {
+      const broken = () => { throw new Error('broken on purpose'); };
+      Element.prototype.insertBefore = broken;
+      Node.prototype.insertBefore = broken;
+      Object.defineProperty(CharacterData.prototype, 'data', { get: () => '', set: broken });
+    });
+    await page.goto(path);
+    await expect(page.locator(`#${app}-failed`)).toBeVisible();
+    await expect(page.locator(`#${app}`)).toBeHidden();
+    await expect(page.locator(`#${app}-failed`).getByRole('link', { name: /WhatsApp/ })).toBeVisible();
+    if (app === 'paylink') await expect(page.locator('#paylink-failed p')).toHaveText(/^Message us on WhatsApp/);
+  });
+
 const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
 for (const [width, height] of [[820, 1180], [1180, 820]])
   test(`iPad ${width} x ${height}: the app button first, both ways above WhatsApp`, async ({ browser, baseURL }, info) => {

@@ -31,6 +31,18 @@ export function show(id: string): void {
   else at.scrollIntoView({ block: 'nearest', behavior: 'instant' });
 }
 
+/** The first drawing of a page. NotLoaded.astro goes only after it: when it breaks, that message takes the place of the page. */
+export function drawInto(root: HTMLElement, draw: () => void): void {
+  try {
+    draw();
+  } catch (e) {
+    root.hidden = true;
+    throw e;
+  }
+  root.nextElementSibling!.remove();
+  root.classList.remove('co-waits');
+}
+
 /** `problem` interrupts: it is read out, and the page puts the focus on it. */
 export function Notice(props: { title: string; problem?: boolean; children?: ComponentChildren }) {
   const { title, problem, children } = props;

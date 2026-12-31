@@ -1,5 +1,6 @@
 /** Starts the form on /order-status/. */
 import { render } from 'preact';
+import { drawInto } from '../checkout/parts';
 import StatusApp, { EMPTY } from './StatusApp';
 import { lastRef } from './view';
 
@@ -8,10 +9,8 @@ const root = document.getElementById('status')!;
 // After Back or a reload the browser may have filled in what stood there before: on a shared phone that is somebody else's.
 const [visit] = performance.getEntriesByType('navigation') as PerformanceNavigationTiming[];
 const typed = (id: string) => (visit?.type === 'navigate' ? (document.getElementById(id) as HTMLInputElement).value : '');
-root.nextElementSibling!.remove(); // NotLoaded.astro
-root.classList.remove('co-waits');
 let app: StatusApp | null = null;
-render(<StatusApp ref={(it) => void (app = it)} ready typed={{ ref: typed('os-ref') || lastRef(Date.now()), phone: typed('os-phone') }} />, root);
+drawInto(root, () => render(<StatusApp ref={(it) => void (app = it)} ready typed={{ ref: typed('os-ref') || lastRef(Date.now()), phone: typed('os-phone') }} />, root));
 // The browser can keep the page as it is and show it again with Back. Then nothing of the order may stand there (R-24).
 window.addEventListener('pagehide', () => app?.form(EMPTY));
 

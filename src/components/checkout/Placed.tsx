@@ -2,12 +2,13 @@
  * The screens of an order the server has: pay, "I've paid", and an order that is closed (LLD-04 §4 and §4a). This file,
  * the payment and the QR maker load only when there is such an order. The page keeps showing this one order.
  */
-import { useEffect, useLayoutEffect, useReducer, useRef } from 'preact/hooks';
+import { useEffect, useLayoutEffect, useReducer, useRef, useState } from 'preact/hooks';
 import { claimPaid, logEvent } from '../../lib/api';
 import { apiUrl, envelope } from '../../lib/api-send';
 import { next } from '../../lib/checkout-machine';
 import { orderEvent } from '../../lib/checkout-store';
 import { inr } from '../../lib/format';
+import { isMobile } from '../../lib/upi';
 import { whatsappLink } from '../../lib/whatsapp';
 import Claimed from './Claimed';
 import UpiPay from './UpiPay';
@@ -47,6 +48,9 @@ export default function Placed(props: Props) {
   const { own, newer, tried, inBag, shop, onChange, onLeave } = props;
   /** The order as it is now, also for an answer that comes after other changes. All changes go through `put`. */
   const latest = useRef<Order>();
+  const [phone] = useState(isMobile);
+  /** Has she surely not paid? After a load only on a phone: a scan of the QR code of a computer leaves no trace. */
+  const sure = !!own && (!own.loaded || phone);
   const order = (latest.current ??= follow({ ...props.order, claimed: said[props.order.ref] }, keptOrder(), Date.now()).order);
   const [, draw] = useReducer((n: number) => n + 1, 0);
   const root = useRef<HTMLDivElement>(null);
@@ -165,7 +169,7 @@ export default function Placed(props: Props) {
   const closed = late || view === 'expired' || view === 'cancelled';
   const rows = paying ? amounts(own?.sums, order.total) : [];
   const whatsapp = (label: string, second = true) => (
-    <WhatsApp href={whatsappLink(question(view, order))} second={second} testid="order-whatsapp">{label}</WhatsApp>
+    <WhatsApp href={whatsappLink(question(view, order))} second={second} testid="order-whatsapp" onOpen={() => justPlaced.clear()}>{label}</WhatsApp>
   );
   const retry = <button class={failed.current?.retry === false ? 'co-btn co-btn-second' : 'co-btn'} type="button" data-testid="claim-retry" onClick={() => void claim()}>Try again</button>;
 
@@ -195,13 +199,13 @@ export default function Placed(props: Props) {
       {spoken}
       {/* A new element for each screen, so that no button turns into another one under her finger. */}
       <div class="co-narrow" key={view} data-testid="order-screen" data-screen={next('empty', orderEvent(order, Date.now()))} data-view={view}>
-        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, !!own)}</h1>
-        {paying && (own ? <p>Your order is saved.</p> : (
+        <h1 id={HEADING} tabIndex={-1}>{titleOf(view, sure)}</h1>
+        {paying && (
           <p>
-            We can't tell from this page if you have paid. If you have, don't pay again: {view === 'pay' ? "press I've paid" : 'message us'}.
+            {sure ? 'Your order is saved.' : `We can't tell from this page if you have paid. If you have, don't pay again: ${view === 'pay' ? "press I've paid" : 'message us'}.`}
             {tried && ' If you just tried to place another order, that one is not confirmed.'}
           </p>
-        ))}
+        )}
         {bagFirst && bag}
         {view === 'claiming' && <p role="status" id={WORKING} tabIndex={-1} data-testid="claiming">We are saving that you have paid. Please keep this page open. It can take up to half a minute.</p>}
         {view === 'unsaved' && (

@@ -37,7 +37,7 @@ import type { Order } from './record';
 import { dropSource, orderSource } from './source';
 import { SAVED_KEY, justPlaced, markSaved, messageOf, outcome, storedMessage, waits, type Sent } from './tabs';
 import { fingerOf, moved, tooSoon } from './taps';
-import { bagLabel, lineIssues, sameTotals, type Shop } from './view';
+import { bagLabel, lineIssues, loadAgainText, sameTotals, type Shop } from './view';
 
 const ORDER_THESE = 'Hello, I would like to order these pieces.';
 const QUOTE_THESE = 'Hello, I would like a quote for these pieces.';
@@ -72,6 +72,8 @@ export interface Own {
   ref: string;
   items: { name: string; qty: number }[];
   sums?: OrderTotals;
+  /** Known from this tab after a load. She can have paid since. */
+  loaded?: boolean;
 }
 interface Now {
   screen: CheckoutState;
@@ -164,7 +166,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     }
     return {
       screen: result === 'other' || (first.state === 'placed' && wentBack.get() === order?.ref) ? next('empty', bag) : first.state,
-      own: hers ? { ref: order.ref, items: [] } : null, newer: null, stuck: false, getting: false,
+      own: hers ? { ref: order.ref, items: [], loaded: true } : null, newer: null, stuck: false, getting: false,
       unreadable: result !== 'other' && first.state !== 'placeFailed' && !order && !!lastRecord.get(),
       order, lines, form, typedCode: form.offerCode ?? '',
       problem: result === 'other' ? anotherOrder(order) : null,
@@ -363,7 +365,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
     if (toPay) return send();
     showProblem({
       title: 'This page did not load completely',
-      text: ` ${resent ? "We don't know yet if your order reached us. Load the page again, then press Try again." : 'Nothing has been ordered yet. Load the page again, then place the order. Your cart and details stay.'}`,
+      text: loadAgainText(!!resent, !storesNothing()),
       load: true,
     });
   }
@@ -549,7 +551,7 @@ export default function CheckoutApp({ shop }: { shop: Shop }) {
   const problem = s.problem && (
     <Notice title={s.problem.title ?? (left!.length === 1 ? 'Check 1 detail' : `Check ${left!.length} details`)} problem>
       {s.problem.text}
-      {s.problem.load && <LoadAgain />}
+      {s.problem.load && !storesNothing() && <LoadAgain />}
       {left?.map((path) => {
         const at = lines.findIndex((l) => lineKey(l) === path);
         const [label, id] = LABELS[path] ?? (at < 0 ? ['Your cart', HEADING] : [bagLabel(lines[at].slug, products), lineId(at)]);

@@ -1,5 +1,6 @@
 /** Starts the page behind a payment link (from src/scripts/site.ts, only while PAYLINK_OPEN is true). */
 import { render } from 'preact';
+import { drawInto } from '../checkout/parts';
 import PayLinkApp, { type PayShop } from './PayLinkApp';
 import { readLink, type Read } from './view';
 
@@ -17,10 +18,8 @@ let n = 0;
 const show = (link: Read) => render(<PayLinkApp key={n++} link={link} shop={shop} />, root);
 /** `first`: what stood in the address. site.ts has cleaned it already. A link tapped since then counts more. */
 export function start(first: { hash: string; search: string }): void {
-  root.nextElementSibling!.remove(); // NotLoaded.astro
-  root.classList.remove('co-waits');
   const later = take();
-  show(later === 'none' ? readLink(first) : later);
+  drawInto(root, () => show(later === 'none' ? readLink(first) : later));
   // Another link tapped while this page is open changes only what stands behind the "#", and loads nothing.
   window.addEventListener('hashchange', () => {
     const link = take();
