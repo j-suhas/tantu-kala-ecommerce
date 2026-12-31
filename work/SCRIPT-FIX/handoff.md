@@ -72,6 +72,9 @@ looked exact and were not. See a test fail once before you trust its pass.
 
 Branch `task/SCRIPT-FIX-round2`, not pushed. Tests: `tests/gs/script-fix-2.test.mjs`.
 
+Seen on commit cf578b7: `npm test` 5449 passed, 1 todo (150 files), `tests/uat` 50 of 50, the build and all `check:*` passed. The record models of a
+month, a year's end and three weeks of quotes know the new lists and windows (5, 3 and 16 seeds tried).
+
 | Finding | Now |
 | --- | --- |
 | C3 no address | Mark paid says it before and after the payment. The morning email has the list "Paid, but there is no address" for orders made from a request, each day until they are shipped. Mark shipped shows the order and asks; No changes nothing |
