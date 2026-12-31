@@ -64,7 +64,33 @@ text of an element and are right.
   The file is outside this task. New meaning: after 10 s "Nothing has been ordered yet", no order in the sheet, then `release()`,
   press again, one order. The same case is in `l3-3-device-publish`; the test at line 107 can also go.
 
-## Verified by
+## After the security readings (05962b3, d8353c1 and the commit after)
+
+- The guard for another amount on the button (F1) was wrong in three places, all my slips. It spoke over "Your total is now"; it spoke
+  while the order was on its way ("Nothing has been ordered yet", with WhatsApp beside it: a possible second order); and with the
+  cursor still in the quantity and a button nobody can read its message went at once. It now stands in `order()`, after the check
+  that nothing is on its way and the check of the fresh total, so it cannot speak in any other state.
+- No message outlives the answer: failed and quote clear it.
+- While an earlier message has no answer (`waits()`), the cart says "We don't know yet if your order reached us" in place of
+  "Nothing has been ordered yet", and the guard shows no WhatsApp button: that message would have no order key.
+- After that message a second tap within 700 ms does not count.
+- "Start a new order", then "See your order": the page again says that it cannot know if she has paid, on a phone once a way to pay was used.
+- No text inside a button, link or label takes a press for itself, also one deeper.
+- Test: `e2e-proposed/l3-3-device-twice.spec.mjs`, each state of the button pressed twice, as it is, translated, and with no amount to read.
+
+### Browser tests on the final code
+
+| Group | android-small | iphone | desktop |
+| --- | --- | --- | --- |
+| l3-1-journey, -press | 55 passed | 54 passed, 1 failed | 54 passed, 1 skipped |
+| l3-1-money, -orders (limit 90 s a test) | 22 passed | 22 passed | 20 passed, 2 failed |
+| l3-1-bag, qa-buy-device, rel-wild, rob-1-network | 49 passed, 1 skipped | 47 passed, 3 skipped | 49 passed, 1 skipped |
+| proposed: twice, translated, publish, beside | 52 passed | 52 passed | 52 passed |
+| l3-3-pay | 83 passed | 82 passed, 1 failed | 83 passed |
+| l3-3-tabs, -breaker, -breaker-owner | 59 passed | 59 passed | 59 passed |
+| l3-3-device (all), -look, -shop-journey, -switch-wild, -preview-device | 113 passed, 3 skipped | 110 passed, 6 skipped | 108 passed, 1 failed, 7 skipped |
+
+## Verified by (first report)
 
 - `npm run build`, `npm test` (5,386 unit tests, 49 of `test:uat`) and `check:` scope, deps, pii, seo, urls, csp, content, ui: all exit 0.
 - Browser, last round on the final code: android-small 252, iphone 140, desktop 152 passed. Two failed and pass since: the time of a log
