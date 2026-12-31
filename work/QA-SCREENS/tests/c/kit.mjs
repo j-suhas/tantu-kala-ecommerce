@@ -71,7 +71,7 @@ export async function connect(context, s) {
     if (typeof what === 'number') { await new Promise((ok) => setTimeout(ok, what)); what = undefined; }
     if (what === 'offline') return route.abort('internetdisconnected').catch(() => {});
     if (what && typeof what === 'object') return route.fulfill({ json: { serverTime: new Date().toISOString(), ...what } }).catch(() => {});
-    if (s.real) s.g.now = Date.now() + s.offset;
+    if (s.real) s.g.now = (s.base ?? Date.now()) + s.offset;
     let out;
     try { out = s.ctx.doPost({ postData: { contents: text } }).text; } catch (e) { s.broken.push(String(e)); return route.abort().catch(() => {}); }
     if (what === 'lost') return route.abort('connectionreset').catch(() => {});
@@ -87,7 +87,7 @@ export function menu(s, item, tab, key, ...answers) {
     if (n < 0) throw new Error(`no row ${key} in ${tab}`);
     s.g.active = { tab, row: n + 1 };
   } else s.g.active = null;
-  if (s.real) s.g.now = Date.now() + s.offset;
+  if (s.real) s.g.now = (s.base ?? Date.now()) + s.offset;
   s.g.answers = answers;
   s.g.dialogs.length = 0;
   s.g.toasts.length = 0;
